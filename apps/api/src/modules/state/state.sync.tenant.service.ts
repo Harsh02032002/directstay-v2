@@ -1,0 +1,431 @@
+import type { Request } from "express";
+import { validateBookingOrCheckinRecord } from "@directstay/shared/validation/idValidation";
+import {
+  TENANT_SCOPED_STATE_KEYS,
+  preserveGatewaySecretsFromPrev,
+} from "../../legacy/core";
+import type { LegacyRouteContext } from "../../legacy/routeContext";
+
+export function enforceSyncTenantAndValidation(params: {
+  req: Request;
+  data: Record<string, any>;
+  prevData: Record<string, any>;
+  changedKeys: Set<string>;
+  caller: any;
+  callerRole: string;
+  callerHotelId: string;
+  legacyCtx: LegacyRouteContext;
+}): {
+  errorResponse?: { status: number; body: Record<string, any> };
+  explicitDeletedInvSet?: Set<string>;
+  explicitDeletedBkgSet?: Set<string>;
+  isPrivilegedAdmin?: boolean;
+  isSuperAdminCaller?: boolean;
+} {
+  const { req, data, prevData, changedKeys, caller, callerRole, callerHotelId, legacyCtx } = params;
+  const { mergeAuditLogsAppendOnly } = legacyCtx;
+  let isPrivilegedAdmin = callerRole === "SuperAdmin" || callerRole === "Admin" || callerRole === "Manager" || callerRole === "HotelOwner";
+
+        // Guard against unhydrated client tabs accidentally sending empty hotels[] when hotels exist in DB
+        if (
+          Array.isArray(data.hotels) &&
+          data.hotels.length === 0 &&
+          Array.isArray(prevData.hotels) &&
+          prevData.hotels.length > 0 &&
+          req.headers["x-allow-empty-hotels"] !== "true"
+        ) {
+          data.hotels = prevData.hotels;
+          changedKeys.delete("hotels");
+        }
+
+        // Backend ID-Type & Corporate GSTIN Validation on newly added / modified bookings & checkins
+        // (Untouched historical records already in MongoDB are preserved without blocking sync.)
+        if (Array.isArray(data.bookings)) {
+          const prevBookingMap = new Map<string, any>();
+          if (Array.isArray(prevData.bookings)) {
+            for (const pb of prevData.bookings) {
+              if (pb && pb.id) prevBookingMap.set(String(pb.id), pb);
+            }
+          }
+          for (const incomingBkg of data.bookings) {
+            if (!incomingBkg || typeof incomingBkg !== "object") continue;
+            const prevMatch = incomingBkg.id ? prevBookingMap.get(String(incomingBkg.id)) : null;
+            const idCheck = validateBookingOrCheckinRecord(incomingBkg, prevMatch || null);
+            if (!idCheck.valid) {
+              return { errorResponse: { status: 400, body: { success: false, error: idCheck.error } } };
+            }
+          }
+        }
+        if (Array.isArray(data.checkins)) {
+          const prevCheckinMap = new Map<string, any>();
+          if (Array.isArray(prevData.checkins)) {
+            for (const pc of prevData.checkins) {
+              if (pc && pc.id) prevCheckinMap.set(String(pc.id), pc);
+            }
+          }
+          for (const incomingChk of data.checkins) {
+            if (!incomingChk || typeof incomingChk !== "object") continue;
+            const prevMatch = incomingChk.id ? prevCheckinMap.get(String(incomingChk.id)) : null;
+            const idCheck = validateBookingOrCheckinRecord(incomingChk, prevMatch || null);
+            if (!idCheck.valid) {
+              return { errorResponse: { status: 400, body: { success: false, error: idCheck.error } } };
+            }
+          }
+        }
+
+        // Enforce non-SuperAdmin privilege & tenant boundaries on state sync
+        const isSuperAdminCaller =
+          callerRole === "SuperAdmin" ||
+          caller.isSuperAdmin === true ||
+          String(req.headers["x-user-role"] || "").toLowerCase() === "superadmin" ||
+          String(req.headers["x-hotel-id"] || "").toUpperCase() === "SUPERADMIN";
+
+        // Enforce append-only immutability, tenant isolation & authoritative attribution on auditLogs
+        if ("auditLogs" in data) {
+          const auditMerge = mergeAuditLogsAppendOnly({
+            existingLogs: Array.isArray(prevData.auditLogs) ? prevData.auditLogs : [],
+            incomingLogs: Array.isArray(data.auditLogs) ? data.auditLogs : [],
+            caller: {
+              ...caller,
+              role: callerRole,
+              hotelId: callerHotelId,
+            },
+            isSuperAdminCaller,
+          });
+
+          if (auditMerge.crossHotelViolation) {
+            return { errorResponse: { status: 403, body: { success: false, error: auditMerge.crossHotelViolation } } };
+          }
+          if (
+            auditMerge.immutabilityViolation &&
+            req.headers["x-strict-audit-immutability"] === "true"
+          ) {
+            return { errorResponse: {
+              status: 403,
+              body: { success: false, error: auditMerge.immutabilityViolation },
+            } };
+          }
+
+          data.auditLogs = auditMerge.mergedLogs;
+          if (auditMerge.newlyAdded.length === 0) {
+            changedKeys.delete("auditLogs");
+          }
+        } else if (Array.isArray(prevData.auditLogs)) {
+          data.auditLogs = prevData.auditLogs;
+        }
+
+        if (!isSuperAdminCaller) {
+          if (
+            req.headers["x-strict-rbac"] === "true" &&
+            (data.packages || data.customPages)
+          ) {
+            return { errorResponse: {
+              status: 403,
+              body: {
+                success: false,
+                error: "Forbidden: Only SuperAdmin can modify global SaaS packages or CMS pages.",
+              },
+            } };
+          }
+          if (prevData.packages) data.packages = prevData.packages;
+          if (prevData.customPages) data.customPages = prevData.customPages;
+          if (prevData.systemWebsite) data.systemWebsite = prevData.systemWebsite;
+
+          if (callerHotelId && Array.isArray(data.hotels) && Array.isArray(prevData.hotels)) {
+            const prevOwnHotel = prevData.hotels.find((h: any) => h && h.id === callerHotelId);
+            const nextOwnHotel = data.hotels.find((h: any) => h && h.id === callerHotelId);
+            if (
+              prevOwnHotel &&
+              nextOwnHotel &&
+              prevOwnHotel.status !== "Approved" &&
+              nextOwnHotel.status === "Approved"
+            ) {
+              return { errorResponse: {
+                status: 403,
+                body: {
+                  success: false,
+                  error:
+                    "Forbidden: Only SuperAdmin can approve a Pending, Suspended, or Rejected hotel.",
+                },
+              } };
+            }
+            // Preserve all other hotels untouched and restore stripped credentials unless explicitly updated
+            data.hotels = prevData.hotels.map((ph: any) => {
+              if (!ph || ph.id !== callerHotelId || !nextOwnHotel) return ph;
+              const mergedHotel = {
+                ...ph,
+                ...nextOwnHotel,
+                dailySalesReportSchedule: ph.dailySalesReportSchedule,
+                status:
+                  prevOwnHotel?.status === "Approved"
+                    ? "Approved"
+                    : prevOwnHotel?.status || nextOwnHotel.status,
+                password:
+                  nextOwnHotel.password && nextOwnHotel.password !== "[REDACTED]"
+                    ? nextOwnHotel.password
+                    : ph.password,
+                ownerPassword:
+                  nextOwnHotel.ownerPassword && nextOwnHotel.ownerPassword !== "[REDACTED]"
+                    ? nextOwnHotel.ownerPassword
+                    : ph.ownerPassword,
+              };
+              if (ph.emailSettings?.pass && (!nextOwnHotel.emailSettings?.pass || nextOwnHotel.emailSettings.pass === "[REDACTED]")) {
+                mergedHotel.emailSettings = {
+                  ...(nextOwnHotel.emailSettings || ph.emailSettings),
+                  pass: ph.emailSettings.pass,
+                };
+              }
+              if (Array.isArray(ph.paymentModes) && Array.isArray(nextOwnHotel.paymentModes)) {
+                mergedHotel.paymentModes = preserveGatewaySecretsFromPrev(ph.paymentModes, nextOwnHotel.paymentModes);
+              }
+              if (ph.paymentGateway && nextOwnHotel.paymentGateway) {
+                mergedHotel.paymentGateway = preserveGatewaySecretsFromPrev(ph.paymentGateway, nextOwnHotel.paymentGateway);
+              }
+              if (ph.gatewaySettings && nextOwnHotel.gatewaySettings) {
+                mergedHotel.gatewaySettings = preserveGatewaySecretsFromPrev(ph.gatewaySettings, nextOwnHotel.gatewaySettings);
+              }
+              return preserveGatewaySecretsFromPrev(ph, mergedHotel);
+            });
+          } else if (Array.isArray(prevData.hotels)) {
+            data.hotels = prevData.hotels;
+          }
+
+          if (callerHotelId) {
+            const prevStaffMap = new Map<string, any>();
+            if (Array.isArray(prevData.staff)) {
+              for (const ps of prevData.staff) {
+                if (ps && ps.id) prevStaffMap.set(String(ps.id), ps);
+              }
+            }
+
+            for (const key of TENANT_SCOPED_STATE_KEYS) {
+              if (Array.isArray(data[key])) {
+                const hasCrossTenantWrite = data[key].some(
+                  (item: any) => item && item.hotelId && item.hotelId !== callerHotelId
+                );
+                if (hasCrossTenantWrite) {
+                  return { errorResponse: {
+                    status: 403,
+                    body: {
+                      success: false,
+                      error: `Forbidden: Cross-hotel write attempt detected in collection "${key}" by tenant "${callerHotelId}".`,
+                    },
+                  } };
+                }
+                const prevArr: any[] = Array.isArray(prevData[key]) ? prevData[key] : [];
+                const otherHotelItems = prevArr.filter(
+                  (item: any) => item && item.hotelId !== callerHotelId
+                );
+                const ownHotelItems = data[key]
+                  .filter((item: any) => item && (!item.hotelId || item.hotelId === callerHotelId))
+                  .map((item: any) => {
+                    const tagged = { ...item, hotelId: callerHotelId };
+                    if (key === "staff" && tagged.id) {
+                      const prevS = prevStaffMap.get(String(tagged.id));
+                      if (prevS && (!tagged.password || tagged.password === "[REDACTED]")) {
+                        tagged.password = prevS.password;
+                      }
+                      if (prevS && !tagged.plainPassword && prevS.plainPassword) {
+                        tagged.plainPassword = prevS.plainPassword;
+                      }
+                    }
+                    return tagged;
+                  });
+                data[key] = [...otherHotelItems, ...ownHotelItems];
+              } else if (Array.isArray(prevData[key])) {
+                data[key] = prevData[key];
+              }
+            }
+          }
+        } else {
+          // SuperAdmin caller: restore stripped passwords on hotels and staff if omitted or redacted
+          if (Array.isArray(data.hotels) && Array.isArray(prevData.hotels)) {
+            const prevHotelMap = new Map<string, any>();
+            for (const ph of prevData.hotels) {
+              if (ph && ph.id) prevHotelMap.set(String(ph.id), ph);
+            }
+            data.hotels = data.hotels.map((nh: any) => {
+              if (!nh || !nh.id) return nh;
+              const ph = prevHotelMap.get(String(nh.id));
+              if (!ph) return nh;
+              const merged = {
+                ...ph,
+                ...nh,
+                dailySalesReportSchedule: ph.dailySalesReportSchedule,
+                password:
+                  nh.password && nh.password !== "[REDACTED]" ? nh.password : ph.password,
+                ownerPassword:
+                  nh.ownerPassword && nh.ownerPassword !== "[REDACTED]"
+                    ? nh.ownerPassword
+                    : ph.ownerPassword,
+              };
+              if (ph.emailSettings?.pass && (!nh.emailSettings?.pass || nh.emailSettings.pass === "[REDACTED]")) {
+                merged.emailSettings = {
+                  ...(nh.emailSettings || ph.emailSettings),
+                  pass: ph.emailSettings.pass,
+                };
+              }
+              if (Array.isArray(ph.paymentModes) && Array.isArray(nh.paymentModes)) {
+                merged.paymentModes = preserveGatewaySecretsFromPrev(ph.paymentModes, nh.paymentModes);
+              }
+              if (ph.paymentGateway && nh.paymentGateway) {
+                merged.paymentGateway = preserveGatewaySecretsFromPrev(ph.paymentGateway, nh.paymentGateway);
+              }
+              if (ph.gatewaySettings && nh.gatewaySettings) {
+                merged.gatewaySettings = preserveGatewaySecretsFromPrev(ph.gatewaySettings, nh.gatewaySettings);
+              }
+              return preserveGatewaySecretsFromPrev(ph, merged);
+            });
+          }
+          if (Array.isArray(data.staff) && Array.isArray(prevData.staff)) {
+            const prevStaffMap = new Map<string, any>();
+            for (const ps of prevData.staff) {
+              if (ps && ps.id) prevStaffMap.set(String(ps.id), ps);
+            }
+            data.staff = data.staff.map((ns: any) => {
+              if (!ns || !ns.id) return ns;
+              const ps = prevStaffMap.get(String(ns.id));
+              if (!ps) return ns;
+              return {
+                ...ps,
+                ...ns,
+                password:
+                  ns.password && ns.password !== "[REDACTED]" ? ns.password : ps.password,
+                plainPassword:
+                  ns.plainPassword && ns.plainPassword !== "[REDACTED]" ? ns.plainPassword : ps.plainPassword,
+              };
+            });
+          }
+        }
+
+        // Protect rooms: ensure room sync is additive and non-destructive so client tabs with partial rooms never wipe existing rooms
+        if (Array.isArray(data.rooms) && Array.isArray(prevData.rooms)) {
+          const roomMap = new Map<string, any>();
+          for (const r of prevData.rooms) {
+            if (r) {
+              const hId = r.hotelId || "";
+              const num = String(r.number || r.id || "").trim();
+              if (num) roomMap.set(`${hId}:${num}`, r);
+            }
+          }
+          for (const r of data.rooms) {
+            if (r) {
+              const hId = r.hotelId || callerHotelId || "";
+              const num = String(r.number || r.id || "").trim();
+              if (num) {
+                const key = `${hId}:${num}`;
+                const prev = roomMap.get(key);
+                roomMap.set(key, { ...prev, ...r, hotelId: hId });
+              }
+            }
+          }
+          data.rooms = Array.from(roomMap.values());
+        }
+
+        // Backend RBAC & Last-Admin Protection for sensitive HRM/Role mutations
+        const callerRoleLower = String(caller.rawRole || callerRole || "").trim().toLowerCase();
+        isPrivilegedAdmin =
+          isSuperAdminCaller ||
+          callerRoleLower === "admin" ||
+          callerRoleLower === "owner" ||
+          callerRoleLower === "hoteladmin" ||
+          callerRoleLower === "superadmin";
+
+        if (!isPrivilegedAdmin && callerHotelId) {
+          const hotelRoles: any[] = Array.isArray(prevData.rolePermissions)
+            ? prevData.rolePermissions.filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === callerHotelId))
+            : [];
+          const matchedRolePerm = hotelRoles.find(
+            (rp: any) => String(rp.roleName || "").trim().toLowerCase() === callerRoleLower
+          );
+          const canManageStaffOrRoles = Boolean(
+            matchedRolePerm?.canManageStaff ||
+            matchedRolePerm?.modulePermissions?.staff?.manage ||
+            matchedRolePerm?.modulePermissions?.staff?.edit ||
+            matchedRolePerm?.modulePermissions?.roles?.manage ||
+            callerRoleLower === "manager"
+          );
+
+          if (Array.isArray(data.rolePermissions)) {
+            const prevOwnRoles = hotelRoles;
+            const nextOwnRoles = data.rolePermissions.filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === callerHotelId));
+            if (JSON.stringify(prevOwnRoles) !== JSON.stringify(nextOwnRoles) && !canManageStaffOrRoles) {
+              return { errorResponse: {
+                status: 403,
+                body: { success: false, error: `Forbidden: Role "${caller.rawRole || callerRole}" does not have permission to modify Staff Roles & Permissions.` },
+              } };
+            }
+          }
+
+          if (Array.isArray(data.staff)) {
+            const prevOwnStaff = (Array.isArray(prevData.staff) ? prevData.staff : []).filter((s: any) => s && (!s.hotelId || s.hotelId === callerHotelId));
+            const nextOwnStaff = data.staff.filter((s: any) => s && (!s.hotelId || s.hotelId === callerHotelId));
+            if (prevOwnStaff.length !== nextOwnStaff.length && !canManageStaffOrRoles) {
+              return { errorResponse: {
+                status: 403,
+                body: { success: false, error: `Forbidden: Role "${caller.rawRole || callerRole}" does not have permission to add or remove staff accounts.` },
+              } };
+            }
+          }
+
+          if (Array.isArray(data.leaveRequests)) {
+            const prevOwnLeaves = (Array.isArray(prevData.leaveRequests) ? prevData.leaveRequests : []).filter((l: any) => l && (!l.hotelId || l.hotelId === callerHotelId));
+            const prevLeaveMap = new Map(prevOwnLeaves.map((l: any) => [String(l.id), l]));
+            const nextOwnLeaves = data.leaveRequests.filter((l: any) => l && (!l.hotelId || l.hotelId === callerHotelId));
+            const attemptedApproval = nextOwnLeaves.some((nl: any) => {
+              const pl: any = prevLeaveMap.get(String(nl.id));
+              const nextStatus = String(nl.status || "");
+              const prevStatus = String(pl?.status || "Pending");
+              return nextStatus !== prevStatus && (nextStatus === "Approved" || nextStatus === "Rejected");
+            });
+            const canApproveLeaves = Boolean(
+              canManageStaffOrRoles ||
+              matchedRolePerm?.modulePermissions?.leaves?.approve ||
+              matchedRolePerm?.modulePermissions?.staff?.approve
+            );
+            if (attemptedApproval && !canApproveLeaves) {
+              return { errorResponse: {
+                status: 403,
+                body: { success: false, error: `Forbidden: Role "${caller.rawRole || callerRole}" is not authorized to approve or reject staff leave requests.` },
+              } };
+            }
+          }
+        }
+
+        // Last-Admin & In-Use Role Protection on rolePermissions sync
+        if (Array.isArray(data.rolePermissions) && callerHotelId) {
+          const prevOwnRoles = (Array.isArray(prevData.rolePermissions) ? prevData.rolePermissions : [])
+            .filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === callerHotelId));
+          const nextOwnRoles = data.rolePermissions.filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === callerHotelId));
+          const hadAdminRole = prevOwnRoles.some((rp: any) => String(rp.roleName || "").trim().toLowerCase() === "admin");
+          const hasAdminRole = nextOwnRoles.some((rp: any) => String(rp.roleName || "").trim().toLowerCase() === "admin");
+          if (hadAdminRole && !hasAdminRole) {
+            return { errorResponse: {
+              status: 400,
+              body: { success: false, error: "Protected System Role: The Admin role cannot be deleted." },
+            } };
+          }
+        }
+
+        // Super Admin credentials & transient cascade-delete directives can never be persisted in pms_app_state
+        delete (data as any).superAdminPass;
+        delete (data as any).superAdminEmail;
+        const rawExplicitDelInvIds: string[] = Array.isArray((data as any).explicitDeletedInvoiceIds)
+          ? (data as any).explicitDeletedInvoiceIds.map((x: any) => String(x || "").trim()).filter(Boolean)
+          : [];
+        const rawExplicitDelBkgIds: string[] = Array.isArray((data as any).explicitDeletedBookingIds)
+          ? (data as any).explicitDeletedBookingIds.map((x: any) => String(x || "").trim()).filter(Boolean)
+          : [];
+        delete (data as any).explicitDeletedInvoiceIds;
+        delete (data as any).explicitDeletedBookingIds;
+        changedKeys.delete("explicitDeletedInvoiceIds");
+        changedKeys.delete("explicitDeletedBookingIds");
+        const explicitDeletedInvSet = new Set<string>(isPrivilegedAdmin ? rawExplicitDelInvIds : []);
+        const explicitDeletedBkgSet = new Set<string>(isPrivilegedAdmin ? rawExplicitDelBkgIds : []);
+
+        if (data.systemWebsite && typeof data.systemWebsite === "object" && prevData.systemWebsite) {
+          data.systemWebsite = preserveGatewaySecretsFromPrev(prevData.systemWebsite, data.systemWebsite);
+        }
+
+  return { explicitDeletedInvSet, explicitDeletedBkgSet, isPrivilegedAdmin, isSuperAdminCaller };
+}
