@@ -2,11 +2,12 @@ name: CI
 on:
   push:
   pull_request:
+
 jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      # CI never talks to a real database or external service (sandbox mode is the default)
+      # This job never talks to a database or an external service (sandbox mode is the default)
       MONGODB_URI: ''
       DIRECTSTAY_MODE: ''
     steps:
@@ -28,3 +29,40 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health >/dev/null && break; sleep 1; done
           npx tsx tests/e2e/ui-smoke.ts http://localhost:3000 ui-smoke.json
           node tests/e2e/compare-smoke.mjs tests/e2e/ui-smoke-baseline.v1.json ui-smoke.json --ci
+
+  # Tests that need a real MongoDB. The database is a throw-away container inside the CI runner: it starts empty,
+  # is seeded with test data only, and is destroyed with the runner. No production data or credentials are used.
+  db-tests:
+    runs-on: ubuntu-latest
+    env:
+      DIRECTSTAY_MODE: ''
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_test?replicaSet=rs0&directConnection=true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start an isolated MongoDB 7 replica set (needed for transactions)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 60); do docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break; sleep 1; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for i in $(seq 1 60); do docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break; sleep 1; done
+      - name: Seed the empty test database
+        run: node tests/fixtures/seed-test-db.mjs
+      - name: Start the v2 server on 3000 and 3031 (both against the test database)
+        run: |
+          MONGODB_URI="$TEST_MONGODB_URI" PORT=3000 node apps/api/dist/server.cjs --prod > server-3000.log 2>&1 &
+          MONGODB_URI="$TEST_MONGODB_URI" PORT=3031 node apps/api/dist/server.cjs --prod > server-3031.log 2>&1 &
+          for p in 3000 3031; do for i in $(seq 1 60); do curl -sf http://127.0.0.1:$p/api/health >/dev/null && break; sleep 1; done; done
+      - name: v1 regression tests that need a database or a running API
+        run: node tests/run-legacy.mjs --db --server
+      - name: Server logs
+        if: always()
+        run: |
+          tail -n 120 server-3000.log || true
+          tail -n 120 server-3031.log || true
+          cat tests/legacy-results.json || true
