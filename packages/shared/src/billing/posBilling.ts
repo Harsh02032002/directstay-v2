@@ -301,3 +301,151 @@ export function cleanOrderItemBaseName(rawName: string, variant?: string): strin
   }
   return clean;
 }
+
+export interface PosDisplayTaxBreakdown {
+  isNoGst: boolean;
+  effectiveGstRate: number;
+  halfGstPct: number;
+  taxTotal: number;
+  cgst: number;
+  sgst: number;
+  subtotal: number;
+  discount: number;
+  packaging: number;
+  taxableAmount: number;
+  grandTotal: number;
+  advanceApplied: number;
+  amountPaid: number;
+  balanceDue: number;
+}
+
+/**
+ * Shared read-only display tax breakdown for POS A4 & thermal invoices.
+ * Preserves recorded order totals and derives CGST/SGST split & taxable amount identically across screens.
+ */
+export function computePosDisplayTaxBreakdown(
+  order: {
+    isWithoutGst?: boolean;
+    taxAmount?: number;
+    gstRate?: number;
+    subtotal?: number;
+    discount?: number;
+    packagingCharge?: number;
+    grandTotal?: number;
+    advanceDepositApplied?: number;
+    amountPaid?: number;
+    balanceDue?: number;
+  },
+  fallbackGstRate = 5
+): PosDisplayTaxBreakdown {
+  const isNoGst = Boolean(order.isWithoutGst || Number(order.taxAmount || 0) <= 0);
+  const effectiveGstRate = isNoGst
+    ? 0
+    : Number(order.gstRate !== undefined ? order.gstRate : fallbackGstRate) || 0;
+  const halfGstPct = r2(effectiveGstRate / 2);
+  const taxTotal = isNoGst ? 0 : r2(Number(order.taxAmount) || 0);
+  const cgst = isNoGst ? 0 : r2(taxTotal / 2);
+  const sgst = isNoGst ? 0 : r2(taxTotal - cgst);
+  const subtotal = r2(Number(order.subtotal) || 0);
+  const discount = r2(Number(order.discount) || 0);
+  const packaging = r2(Number(order.packagingCharge) || 0);
+  const grandTotal = r2(Number(order.grandTotal) || 0);
+  const taxableAmount = isNoGst
+    ? grandTotal
+    : r2(Math.max(0, grandTotal - taxTotal));
+  const advanceApplied = r2(Number(order.advanceDepositApplied) || 0);
+  const amountPaid = r2(Number(order.amountPaid) || 0);
+  const balanceDue = r2(Number(order.balanceDue) || 0);
+
+  return {
+    isNoGst,
+    effectiveGstRate,
+    halfGstPct,
+    taxTotal,
+    cgst,
+    sgst,
+    subtotal,
+    discount,
+    packaging,
+    taxableAmount,
+    grandTotal,
+    advanceApplied,
+    amountPaid,
+    balanceDue,
+  };
+}
+
+/**
+ * Computes settled POS order totals after clamping an order-level discount and scaling line-level GST proportionally.
+ */
+export function computeSettledPosOrderTotals(
+  order: {
+    subtotal?: number;
+    isWithoutGst?: boolean;
+    taxAmount?: number;
+    items?: Array<{ total?: number; taxRate?: number }>;
+  },
+  discountVal: number,
+  defaultFoodGstRate: number
+): { subtotal: number; discount: number; taxAmount: number; grandTotal: number } {
+  const sub = r2(Number(order.subtotal || 0));
+  const clampedDisc = r2(Math.min(sub, Math.max(0, Number(discountVal || 0))));
+  const factor = sub > 0 ? Math.max(0, sub - clampedDisc) / sub : 0;
+  const tax = order.isWithoutGst
+    ? 0
+    : Array.isArray(order.items) && order.items.length > 0
+    ? r2(
+        order.items.reduce((sum, oi) => {
+          const rate = oi.taxRate ?? defaultFoodGstRate;
+          const lineBase = Number(oi.total || 0) * factor;
+          return sum + (lineBase * rate) / 100;
+        }, 0)
+      )
+    : r2(Number(order.taxAmount || 0) * factor);
+  const grandTotal = r2(Math.max(0, sub - clampedDisc) + tax);
+  return { subtotal: sub, discount: clampedDisc, taxAmount: tax, grandTotal };
+}
+
+export interface FoodAdvanceTotalsInput {
+  pax: number | string;
+  focPax: number | string;
+  ratePerPax: number | string;
+  manualSubtotalOverride?: string;
+  gstEnabled: boolean;
+  gstRate: number | string;
+  splitAmounts: Array<number | string>;
+}
+
+export interface FoodAdvanceTotalsResult {
+  subtotal: number;
+  effectiveGstRate: number;
+  gst: number;
+  cgst: number;
+  sgst: number;
+  total: number;
+  totalSplitPaid: number;
+  balance: number;
+  isOverpaid: boolean;
+}
+
+/**
+ * Pure GST & split-advance balance calculator for POS advance food/banquet bookings.
+ */
+export function computeFoodAdvanceTotals(input: FoodAdvanceTotalsInput): FoodAdvanceTotalsResult {
+  const overrideTrim = String(input.manualSubtotalOverride ?? '').trim();
+  const subtotal =
+    overrideTrim !== ''
+      ? r2(Math.max(0, Number(overrideTrim) || 0))
+      : r2(Math.max(0, (Number(input.pax) || 0) - (Number(input.focPax) || 0)) * (Number(input.ratePerPax) || 0));
+  const effectiveGstRate = input.gstEnabled ? Math.max(0, Number(input.gstRate) || 0) : 0;
+  const gst = r2((subtotal * effectiveGstRate) / 100);
+  const cgst = r2(gst / 2);
+  const sgst = r2(gst - cgst);
+  const total = r2(subtotal + gst);
+  const totalSplitPaid = r2(
+    (input.splitAmounts || []).reduce<number>((s, amt) => s + Math.max(0, Number(amt) || 0), 0)
+  );
+  const balance = r2(Math.max(0, total - totalSplitPaid));
+  const isOverpaid = totalSplitPaid > total + 0.01;
+  return { subtotal, effectiveGstRate, gst, cgst, sgst, total, totalSplitPaid, balance, isOverpaid };
+}

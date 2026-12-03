@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Room, Booking, GuestCheckIn, Invoice, Expense, Staff, HotelSettings, PosOrder, PosItem } from '@directstay/shared/types/pms';
 import DirtyRoomsPanel from '../../housekeeping/DirtyRoomsPanel';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { computeFallbackStayBillTotals } from '@directstay/shared/billing/gstReporting';
+import { resolvePrimaryPaymentMethodByAmount } from '@directstay/shared/billing/canonicalPayments';
 import { DailyReportContext } from './context';
 import { exportDailyReportCsv, exportDailyReportExcel } from './utils/exporters';
 import { SummaryAndFilters } from './components/SummaryAndFilters';
@@ -156,16 +158,12 @@ export default function DailyReportView({
       let waterCharges = 0;
       let extraCharges = 0;
       let totalBill = 0;
-      let discount = 0;
-      let gst = 0;
 
       if (inv) {
         bookingAmount = inv.roomCharges;
         foodCharges = inv.foodCharges;
         waterCharges = inv.waterCharges;
         extraCharges = inv.otherCharges;
-        discount = inv.discount || 0;
-        gst = inv.gst || 0;
         totalBill = inv.finalAmount;
       } else {
         // Fallback calculations using GuestCheckIn or Booking
@@ -188,14 +186,15 @@ export default function DailyReportView({
           });
         }
 
-        // Subtotal
-        const subtotal = bookingAmount + foodCharges + waterCharges + extraCharges;
-        
-        // Dynamic tax calculation (e.g. 5% if subtotal < 3000, 12% if 3000-7500, 18% if > 7500)
-        const taxRate = subtotal > 7500 ? 0.18 : subtotal > 3000 ? 0.12 : 0.05;
-        gst = Math.round(subtotal * taxRate);
-        discount = c?.discountAmount || 0;
-        totalBill = subtotal + gst - discount;
+        // Fallback slabbed tax calculation (shared in @directstay/shared/billing/gstReporting)
+        const fallbackTotals = computeFallbackStayBillTotals({
+          bookingAmount,
+          foodCharges,
+          waterCharges,
+          extraCharges,
+          discountAmount: c?.discountAmount || 0,
+        });
+        totalBill = fallbackTotals.totalBill;
       }
 
       // Payments calculations
@@ -203,21 +202,9 @@ export default function DailyReportView({
       let paymentMethod: 'Cash' | 'UPI' | 'Card' | 'Bank' = 'Cash';
 
       if (c?.payments && c.payments.length > 0) {
-        paidAmount = c.payments.reduce((sum, p) => sum + p.amount, 0);
-        // Determine primary payment method based on largest amount paid
-        const methodSums = c.payments.reduce((acc, p) => {
-          const method = p.paymentMethod || 'Cash';
-          acc[method] = (acc[method] || 0) + p.amount;
-          return acc;
-        }, {} as Record<string, number>);
-
-        let maxVal = -1;
-        Object.entries(methodSums).forEach(([method, val]) => {
-          if (val > maxVal) {
-            maxVal = val;
-            paymentMethod = method as any;
-          }
-        });
+        const resolved = resolvePrimaryPaymentMethodByAmount(c.payments, 'Cash');
+        paidAmount = resolved.paidAmount;
+        paymentMethod = resolved.primaryMethod as any;
       } else {
         // Fallback to advanceAmount on checkin or booking
         paidAmount = c ? c.advanceAmount : (b?.advanceAmount || 0);

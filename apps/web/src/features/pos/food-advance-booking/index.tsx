@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { FoodAdvanceBooking, FoodAdvancePaymentEntry } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { computeFoodAdvanceTotals } from '@directstay/shared/billing/posBilling';
 import { openPrintWindow } from '@directstay/shared/print/printDocument';
 import {
   type FoodAdvanceBookingPanelProps,
@@ -62,28 +63,31 @@ export default function FoodAdvanceBookingPanel({
   const [specialRequest, setSpecialRequest] = useState('');
   const [confirmedBy, setConfirmedBy] = useState(loggedInUser || 'Manager');
 
-  // Tax & totals calculation
-  const computedSubtotal = useMemo(() => {
-    if (manualSubtotalOverride.trim() !== '') {
-      return r2(Math.max(0, Number(manualSubtotalOverride) || 0));
-    }
-    const chargeablePax = Math.max(0, (Number(pax) || 0) - (Number(focPax) || 0));
-    return r2(chargeablePax * (Number(ratePerPax) || 0));
-  }, [pax, focPax, ratePerPax, manualSubtotalOverride]);
-
-  const effectiveGstRate = gstEnabled ? Math.max(0, Number(gstRateInput) || 0) : 0;
-  const computedGst = useMemo(() => r2((computedSubtotal * effectiveGstRate) / 100), [computedSubtotal, effectiveGstRate]);
-  const computedCgst = useMemo(() => r2(computedGst / 2), [computedGst]);
-  const computedSgst = useMemo(() => r2(computedGst - computedCgst), [computedGst, computedCgst]);
-  const computedTotal = useMemo(() => r2(computedSubtotal + computedGst), [computedSubtotal, computedGst]);
-
-  const totalSplitPaid = useMemo(
-    () => r2(splitRows.reduce((s, r) => s + Math.max(0, Number(r.amount) || 0), 0)),
-    [splitRows]
+  // Tax & totals calculation (shared pure calculator in @directstay/shared/billing/posBilling)
+  const advanceTotals = useMemo(
+    () =>
+      computeFoodAdvanceTotals({
+        pax,
+        focPax,
+        ratePerPax,
+        manualSubtotalOverride,
+        gstEnabled,
+        gstRate: gstRateInput,
+        splitAmounts: splitRows.map((r) => r.amount),
+      }),
+    [pax, focPax, ratePerPax, manualSubtotalOverride, gstEnabled, gstRateInput, splitRows]
   );
-
-  const computedBalance = useMemo(() => r2(Math.max(0, computedTotal - totalSplitPaid)), [computedTotal, totalSplitPaid]);
-  const isOverpaid = totalSplitPaid > computedTotal + 0.01;
+  const {
+    subtotal: computedSubtotal,
+    effectiveGstRate,
+    gst: computedGst,
+    cgst: computedCgst,
+    sgst: computedSgst,
+    total: computedTotal,
+    totalSplitPaid,
+    balance: computedBalance,
+    isOverpaid,
+  } = advanceTotals;
 
   const generateNextBookingNo = () => {
     const nums = bookings.map((b) => {
