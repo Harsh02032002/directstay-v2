@@ -1,0 +1,34 @@
+import { lazyScreen, lazyNamed } from '../../shared/lib/lazyScreen';
+
+// [v2] Screens are downloaded when first shown (code splitting); see shared/lib/lazyScreen.tsx.
+export const IntegratedAdminPmsHub = lazyScreen(() => import('../IntegratedAdminPmsHub'), { fullPage: true });
+export const LoginView = lazyScreen(() => import('../../features/auth/LoginView'), { fullPage: true });
+export const FrontWebsite = lazyScreen(() => import('../../features/public-site/FrontWebsite'), { fullPage: true });
+export const FrontWebsitePrototype = lazyScreen(() => import('../../features/public-site/FrontWebsitePrototype'), { fullPage: true });
+export const HotelPublicBookingPage = lazyScreen(() => import('../../features/public-booking/HotelPublicBookingPage'), { fullPage: true });
+export const DigitalMenuView = lazyScreen(() => import('../../features/pos/DigitalMenuView'), { fullPage: true });
+export const DashboardView = lazyScreen(() => import('../../features/dashboard/DashboardView'));
+export const TodayBookingsView = lazyScreen(() => import('../../features/front-desk/TodayBookingsView'));
+export const RoomManagementView = lazyScreen(() => import('../../features/rooms/RoomManagementView'));
+export const CalendarBookingView = lazyScreen(() => import('../../features/front-desk/CalendarBookingView'));
+export const ReservationView = lazyScreen(() => import('../../features/front-desk/ReservationView'));
+export const CheckInFormView = lazyScreen(() => import('../../features/front-desk/CheckInFormView'));
+export const InvoiceView = lazyScreen(() => import('../../features/billing/InvoiceView'));
+export const ReportsView = lazyScreen(() => import('../../features/reports/ReportsView'));
+export const DailyReportView = lazyScreen(() => import('../../features/reports/DailyReportView'));
+export const PolicyManager = lazyScreen(() => import('../../features/settings/PolicyManager'));
+export const ExpenseView = lazyScreen(() => import('../../features/finance/ExpenseView'));
+export const CashHandoverView = lazyScreen(() => import('../../features/finance/CashHandoverView'));
+export const StaffManagementView = lazyScreen(() => import('../../features/staff/StaffManagementView'));
+export const GuestUserListView = lazyScreen(() => import('../../features/guests/GuestUserListView'));
+export const AuditLogsView = lazyScreen(() => import('../../features/audit-logs/AuditLogsView'));
+export const OtaManagerView = lazyScreen(() => import('../../features/ota/OtaManagerView'));
+export const SuperAdminHub = lazyScreen(() => import('../../features/superadmin/SuperAdminHub'), { fullPage: true });
+export const HotelOwnerView = lazyScreen(() => import('../../features/owner/HotelOwnerView'));
+export const ProfileSettingsView = lazyScreen(() => import('../../features/settings/ProfileSettingsView'));
+export const InventoryView = lazyScreen(() => import('../../features/inventory/InventoryView'));
+export const PosView = lazyScreen(() => import('../../features/pos/PosView'));
+export const FinanceView = lazyScreen(() => import('../../features/finance/FinanceView'));
+export const FrontDeskView = lazyScreen(() => import('../../features/front-desk/FrontDeskView'));
+export const HousekeepingView = lazyNamed(() => import('../../features/housekeeping/HousekeepingView'), 'HousekeepingView');
+export const StandalonePosLayout = lazyNamed(() => import('../../features/pos/StandalonePosLayout'), 'StandalonePosLayout', { fullPage: true });

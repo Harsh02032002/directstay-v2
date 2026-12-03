@@ -1,0 +1,39 @@
+import React from 'react';
+import { AppShellProvider } from './context';
+import { useAppBootAndState } from './hooks/useAppBootAndState';
+import { useAppSyncAndRouting } from './hooks/useAppSyncAndRouting';
+import { useAppEffectsAndPos } from './hooks/useAppEffectsAndPos';
+import { useAppSessionAndOnboarding } from './hooks/useAppSessionAndOnboarding';
+import { useAppTenantStateAndHotels } from './hooks/useAppTenantStateAndHotels';
+import { useAppCoreDataHandlers } from './hooks/useAppCoreDataHandlers';
+import { useAppSecondaryHandlers } from './hooks/useAppSecondaryHandlers';
+import { usePublicOrAuthGateElement } from './components/AppPublicAndAuthGates';
+import { AppAuthenticatedShell } from './components/AppAuthenticatedShell';
+
+const AppContent: React.FC = () => {
+  const gateElement = usePublicOrAuthGateElement();
+  if (gateElement) return gateElement;
+  return <AppAuthenticatedShell />;
+};
+
+export default function App() {
+  const s1 = useAppBootAndState();
+  const s2 = useAppSyncAndRouting(s1);
+  const m2 = { ...s1, ...s2 };
+  const s3 = useAppEffectsAndPos(m2);
+  const m3 = { ...m2, ...s3 };
+  const s4 = useAppSessionAndOnboarding(m3);
+  const m4 = { ...m3, ...s4 };
+  const s5 = useAppTenantStateAndHotels(m4);
+  const m5 = { ...m4, ...s5 };
+  const s6 = useAppCoreDataHandlers(m5);
+  const m6 = { ...m5, ...s6 };
+  const s7 = useAppSecondaryHandlers(m6);
+  const ctx = { ...m6, ...s7 };
+
+  return (
+    <AppShellProvider value={ctx}>
+      <AppContent />
+    </AppShellProvider>
+  );
+}

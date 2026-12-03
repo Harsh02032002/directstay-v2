@@ -1,0 +1,255 @@
+import React from 'react';
+import { IntegratedAdminPmsHub, HotelOwnerView } from '../lazyScreens';
+import { useAppShell } from '../context';
+
+export const AppTabContentPrimary: React.FC<{ fallback: React.ReactNode }> = ({ fallback }) => {
+  const {
+    packages,
+    systemWebsite,
+    ownerSubTab,
+    setOwnerSubTab,
+    loggedInUser,
+    rawRolePermissions,
+    inventoryProducts,
+    inventoryCategories,
+    inventorySuppliers,
+    inventoryStockMovements,
+    financeSubTab,
+    setFinanceSubTab,
+    frontDeskSubTab,
+    setFrontDeskSubTab,
+    roomSubTab,
+    setRoomSubTab,
+    housekeepingSubTab,
+    setHousekeepingSubTab,
+    posSubTab,
+    setPosSubTab,
+    inventorySubTab,
+    setInventorySubTab,
+    otaSubTab,
+    setOtaSubTab,
+    reportsSubTab,
+    setReportsSubTab,
+    staffSubTab,
+    setStaffSubTab,
+    invoiceSubTab,
+    setInvoiceSubTab,
+    activeTab,
+    setActiveTab,
+    currentRole,
+    handleUpdateInventoryProducts,
+    handleUpdateInventoryCategories,
+    handleUpdateInventorySuppliers,
+    handleUpdateInventoryPurchases,
+    handleUpdateInventoryMovements,
+    handleUpdatePosItems,
+    handleUpdatePosOrders,
+    handleUpdatePettyCash,
+    handleUpdateCashBankAccounts,
+    handleUpdateVouchers,
+    handleUpdateOwnerPayments,
+    handleUpdateReimbursements,
+    handleUpdateDailyClosings,
+    effectiveTenantHotelId,
+    bookings,
+    checkins,
+    rooms,
+    invoices,
+    expenses,
+    handovers,
+    waterBottles,
+    staff,
+    pettyCash,
+    cashBankAccounts,
+    vouchers,
+    vendors,
+    ownerPayments,
+    reimbursements,
+    dailyClosings,
+    auditLogs,
+    laundryOrders,
+    lostAndFoundItems,
+    cleaningLogs,
+    travelAgents,
+    agentCommissionPayments,
+    posAdvanceBookings,
+    posCategories,
+    posTables,
+    hotelSettings,
+    handleUpdateRooms,
+    handleUpdateBookings,
+    handleUpdateCheckins,
+    handleUpdateInvoices,
+    handleUpdateExpenses,
+    handleUpdateWaterBottles,
+    handleCascadeDeleteGuest,
+    handleUpdateStaff,
+    handleUpdateSingleHotel,
+    handleUpdateHotelSettings,
+    handleAddAuditLogDirectly,
+    handleUpdateLaundryOrders,
+    handleUpdateLostAndFoundItems,
+    handleUpdateCleaningLogs,
+    handleUpdateTravelAgents,
+    handleUpdateAgentCommissionPayments,
+    handleUpdatePosAdvanceBookings,
+    handleUpdatePosCategories,
+    handleUpdatePosTables,
+    handleSetSelectedForCheckin,
+    activeHotelObj,
+    inventoryPurchases,
+    posItems,
+    posOrders,
+  } = useAppShell();
+
+    if (currentRole === 'Owner' && activeTab !== 'profile' && activeTab !== 'notifications' && activeTab !== 'calendar' && activeTab !== 'pos') {
+      return (
+        <HotelOwnerView
+          activeSubTab={ownerSubTab}
+          onSelectSubTab={setOwnerSubTab}
+          hotel={activeHotelObj}
+          packages={packages}
+          rooms={rooms}
+          bookings={bookings}
+          checkins={checkins}
+          invoices={invoices}
+          expenses={expenses}
+          posOrders={posOrders}
+          inventoryPurchases={inventoryPurchases}
+          pettyCash={pettyCash}
+          cashBankAccounts={cashBankAccounts}
+          vouchers={vouchers}
+          vendors={vendors}
+          reimbursements={reimbursements}
+          staff={staff}
+          ownerPayments={ownerPayments}
+          auditLogs={auditLogs}
+          systemWebsite={systemWebsite}
+          onUpdateHotel={handleUpdateSingleHotel}
+          onUpdateExpenses={handleUpdateExpenses}
+          onUpdateOwnerPayments={handleUpdateOwnerPayments}
+          onAddAuditLog={handleAddAuditLogDirectly}
+          onNavigateToProfile={() => setActiveTab('profile')}
+        />
+      );
+    }
+
+    const INTEGRATED_PMS_TABS = new Set([
+      'dashboard',
+      'todayBookings',
+      'calendar',
+      'invoice',
+      'rooms',
+      'housekeeping',
+      'pos',
+      'inventory',
+      'otaManager',
+      'bookingEngine',
+      'finance',
+      'expenses',
+      'reports',
+      'auditLogs',
+    ]);
+
+    if (INTEGRATED_PMS_TABS.has(activeTab)) {
+      return (
+        <IntegratedAdminPmsHub
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          frontDeskSubTab={frontDeskSubTab}
+          setFrontDeskSubTab={setFrontDeskSubTab}
+          financeSubTab={financeSubTab}
+          setFinanceSubTab={setFinanceSubTab}
+          roomSubTab={roomSubTab}
+          setRoomSubTab={setRoomSubTab}
+          housekeepingSubTab={housekeepingSubTab}
+          setHousekeepingSubTab={setHousekeepingSubTab}
+          posSubTab={posSubTab}
+          setPosSubTab={setPosSubTab}
+          inventorySubTab={inventorySubTab}
+          setInventorySubTab={setInventorySubTab}
+          otaSubTab={otaSubTab}
+          setOtaSubTab={setOtaSubTab}
+          reportsSubTab={reportsSubTab}
+          setReportsSubTab={setReportsSubTab}
+          staffSubTab={staffSubTab}
+          setStaffSubTab={setStaffSubTab}
+          invoiceSubTab={invoiceSubTab}
+          setInvoiceSubTab={setInvoiceSubTab}
+          selectedHotelId={effectiveTenantHotelId}
+          hotelName={activeHotelObj?.name || hotelSettings.name}
+          hotelAddress={activeHotelObj?.address || hotelSettings.address}
+          hotelGst={activeHotelObj?.gstNumber || hotelSettings.gstNumber}
+          hotelPhone={activeHotelObj?.phoneNumber || hotelSettings.phoneNumber}
+          hotelEmail={activeHotelObj?.emailAddress || hotelSettings.emailAddress}
+          hotelSettings={activeHotelObj ? { ...hotelSettings, ...activeHotelObj } : hotelSettings}
+          onUpdateHotelSettings={handleUpdateHotelSettings}
+          currentRole={currentRole}
+          loggedInUser={loggedInUser}
+          onAddAuditLog={handleAddAuditLogDirectly}
+          setSelectedBookingForCheckin={handleSetSelectedForCheckin}
+          appRooms={rooms}
+          appBookings={bookings}
+          appCheckins={checkins}
+          appInvoices={invoices}
+          appExpenses={expenses}
+          appStaff={staff}
+          appAuditLogs={auditLogs}
+          appWaterBottles={waterBottles}
+          appPosItems={posItems}
+          appPosOrders={posOrders}
+          appInventoryProducts={inventoryProducts}
+          appInventoryCategories={inventoryCategories}
+          appInventorySuppliers={inventorySuppliers}
+          appInventoryPurchases={inventoryPurchases}
+          appInventoryStockMovements={inventoryStockMovements}
+          appPettyCash={pettyCash}
+          appCashBankAccounts={cashBankAccounts}
+          appVouchers={vouchers}
+          appOwnerPayments={ownerPayments}
+          appHandovers={handovers}
+          appReimbursements={reimbursements}
+          appDailyClosings={dailyClosings}
+          appLaundryOrders={laundryOrders}
+          appLostAndFoundItems={lostAndFoundItems}
+          appCleaningLogs={cleaningLogs}
+          appTravelAgents={travelAgents}
+          appAgentCommissionPayments={agentCommissionPayments}
+          appPosAdvanceBookings={posAdvanceBookings}
+          appPosCategories={posCategories}
+          appPosTables={posTables}
+          appRolePermissions={rawRolePermissions.filter(rp => !rp.hotelId || rp.hotelId === effectiveTenantHotelId)}
+          onUpdateRooms={handleUpdateRooms}
+          onUpdateBookings={handleUpdateBookings}
+          onUpdateCheckins={handleUpdateCheckins}
+          onUpdateInvoices={handleUpdateInvoices}
+          onUpdateExpenses={handleUpdateExpenses}
+          onUpdateStaff={handleUpdateStaff}
+          onUpdateWaterBottles={handleUpdateWaterBottles}
+          onUpdatePosItems={handleUpdatePosItems}
+          onUpdatePosOrders={handleUpdatePosOrders}
+          onUpdateInventoryProducts={handleUpdateInventoryProducts}
+          onUpdateInventoryCategories={handleUpdateInventoryCategories}
+          onUpdateInventorySuppliers={handleUpdateInventorySuppliers}
+          onUpdateInventoryPurchases={handleUpdateInventoryPurchases}
+          onUpdateInventoryMovements={handleUpdateInventoryMovements}
+          onUpdatePettyCash={handleUpdatePettyCash}
+          onUpdateCashBankAccounts={handleUpdateCashBankAccounts}
+          onUpdateVouchers={handleUpdateVouchers}
+          onUpdateOwnerPayments={handleUpdateOwnerPayments}
+          onUpdateReimbursements={handleUpdateReimbursements}
+          onUpdateDailyClosings={handleUpdateDailyClosings}
+          onUpdateLaundryOrders={handleUpdateLaundryOrders}
+          onUpdateLostAndFoundItems={handleUpdateLostAndFoundItems}
+          onUpdateCleaningLogs={handleUpdateCleaningLogs}
+          onUpdateTravelAgents={handleUpdateTravelAgents}
+          onUpdateAgentCommissionPayments={handleUpdateAgentCommissionPayments}
+          onUpdatePosAdvanceBookings={handleUpdatePosAdvanceBookings}
+          onUpdatePosCategories={handleUpdatePosCategories}
+          onUpdatePosTables={handleUpdatePosTables}
+          onCascadeDeleteGuest={handleCascadeDeleteGuest}
+        />
+      );
+    }
+  return <>{fallback}</>;
+};
