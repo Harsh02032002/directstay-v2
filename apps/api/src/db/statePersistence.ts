@@ -317,6 +317,20 @@ export function registerStateValueTransform(fn: ((value: any, key: string) => Pr
 }
 
 let pendingStateFlushWaiter: (() => Promise<boolean>) | null = null;
+/**
+ * [v2] Collection storage: when set, authoritative writes store the new state through this function (per-record
+ * delta in one transaction) instead of the targeted FULL_PMS_BACKUP update. `baseRevision` is the revision the
+ * mutation started from; the persister must refuse (StateConflictError) if a newer one is already stored.
+ */
+export type StatePersister = (
+  data: Record<string, any>,
+  info: { baseRevision: number; nowIso: string; changedKeys: Set<string> }
+) => Promise<void>;
+let statePersister: StatePersister | null = null;
+export function registerStatePersister(fn: StatePersister | null): void {
+  statePersister = fn;
+}
+
 export function registerPendingStateFlushWaiter(fn: (() => Promise<boolean>) | null): void {
   pendingStateFlushWaiter = fn;
 }
@@ -694,8 +708,13 @@ export async function commitAuthoritativeStateMutation<TResult>(
         await recoverFromMismatch(tryTargetedBulk);
       };
 
+      const persister = statePersister;
+      const writeState =
+        persister && !opts.isSandbox
+          ? () => persister(nextStateData, { baseRevision: currentRevision, nowIso, changedKeys: effectiveChangedKeys })
+          : writeBackupDoc;
       await Promise.all([
-        writeBackupDoc(),
+        writeState(),
         opts.syncDomains(nextStateData, effectiveChangedKeys, baseData),
         appendAudit(),
       ]);

@@ -34,10 +34,18 @@ jobs:
 
   # Tests that need a real MongoDB. The database is a throw-away container inside the CI runner: it starts empty,
   # is seeded with test data only, and is destroyed with the runner. No production data or credentials are used.
+  # Runs twice: with the v1 state document (document) and with per-entity collections after migrations 001–010
+  # (collections). Every v1 regression and integration test must pass in both.
   db-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        storage: [document, collections]
+    name: db-tests (${{ matrix.storage }})
     env:
       DIRECTSTAY_MODE: ''
+      STATE_STORAGE: ${{ matrix.storage }}
       TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_test?replicaSet=rs0&directConnection=true
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +63,13 @@ jobs:
           for i in $(seq 1 60); do docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true && break; sleep 1; done
       - name: Seed the empty test database
         run: node tests/fixtures/seed-test-db.mjs
+      - name: Migrate the test database to collection storage (001–010, verified) and compare
+        if: matrix.storage == 'collections'
+        run: |
+          npm run migrate -- up --uri "$TEST_MONGODB_URI"
+          npm run migrate -- verify --uri "$TEST_MONGODB_URI"
+          npm run migrate -- compare --uri "$TEST_MONGODB_URI"
+          npm run migrate -- status --uri "$TEST_MONGODB_URI"
       - name: Start the v2 server on 3000 and 3031 (both against the test database)
         # The v1 regression suites log in hundreds of times from one IP (some on purpose with wrong passwords), so
         # the rate limits are raised for this job only; the limiter itself is covered by unit tests.
@@ -71,6 +86,16 @@ jobs:
         run: node tests/run-legacy.mjs --db --server
       - name: Security and integration tests (API + test database)
         run: npm run test:integration
+      - name: Migration tests on the data the suites created (copy → migrate → write → roll back, scratch database)
+        if: matrix.storage == 'document'
+        run: npm run test:migration
+      - name: A migrated database refuses a server started in the old format, and can be rolled back
+        if: matrix.storage == 'collections'
+        run: |
+          STATE_STORAGE=document MONGODB_URI="$TEST_MONGODB_URI" PORT=3099 timeout 60 node apps/api/dist/server.cjs --prod > server-3099.log 2>&1 && code=0 || code=$?
+          cat server-3099.log | tail -n 5
+          test "$code" = "1"
+          grep -q "keeps the state in per-entity collections" server-3099.log
       - name: Graceful shutdown (SIGTERM → drain → pending writes → exit 0)
         run: |
           PID=$(lsof -ti tcp:3031 -sTCP:LISTEN || true)
@@ -78,6 +103,15 @@ jobs:
           for i in $(seq 1 30); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           if kill -0 $PID 2>/dev/null; then echo "server did not exit after SIGTERM"; exit 1; fi
           grep -q "process.shutdown_complete" server-3031.log
+      - name: Roll the collection storage back to FULL_PMS_BACKUP (changes made by the suites are exported)
+        if: matrix.storage == 'collections'
+        run: |
+          PID=$(lsof -ti tcp:3000 -sTCP:LISTEN || true)
+          if [ -n "$PID" ]; then kill -TERM $PID; for i in $(seq 1 30); do kill -0 $PID 2>/dev/null || break; sleep 1; done; fi
+          npm run migrate -- rollback-storage --uri "$TEST_MONGODB_URI"
+          STATE_STORAGE=document MONGODB_URI="$TEST_MONGODB_URI" PORT=3000 node apps/api/dist/server.cjs --prod > server-after-rollback.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/ready >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:3000/api/ready
       - name: Server logs
         if: always()
         run: |

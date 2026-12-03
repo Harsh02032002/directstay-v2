@@ -9,7 +9,7 @@ import { Db } from "mongodb";
 import { WEB_ROOT, REPO_ROOT } from "./webRoot";
 import { createV2Router } from "./v2Bridge";
 import { installPlatform } from "../platform/install";
-import { installProcessHandlers, onShutdown } from "../platform/lifecycle";
+import { installProcessHandlers, onShutdown, shutdown } from "../platform/lifecycle";
 import { currentContext } from "../platform/requestContext";
 import { errorHandler } from "../middleware/error.middleware";
 import type { SessionStore } from "../middleware/auth.middleware";
@@ -26,7 +26,7 @@ import { executeAuthoritativeCheckoutRevise, executeAuthoritativeInvoiceReissue,
 import { executeAuthoritativeUndoCheckout } from "../modules/payments/payments.service";
 import { executeAuthoritativeDailyClosing } from "../modules/finance/finance.service";
 import { runScheduledDailySalesEmailTick, saveHotelDailySalesSchedule } from "../jobs/dailySalesEmail.job";
-import { IS_LOCAL_READONLY_SANDBOX, PasswordResetOtpRecord, atlasFlushPending, atlasFlushRunning, waitForPendingStateFlush, SseClient, TENANT_SCOPED_STATE_KEYS, ensureExistingColNames, generateServerAuditId, getMongoDatabase, isGenericActorLabel, memStateDoc, migrateAuditLogsOutOfState, migrateCustomGuestsOutOfState, migrateMediaOutOfState, mongoClient, mongoDb, normalizeAuditTimestampIso, pendingStateAuditLogs, rawMongoDb, requeueAuditLogsIntoState, sanitizeAuditText, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "./core";
+import { IS_LOCAL_READONLY_SANDBOX, collectionStore, stateStorageMode, PasswordResetOtpRecord, atlasFlushPending, atlasFlushRunning, waitForPendingStateFlush, SseClient, TENANT_SCOPED_STATE_KEYS, ensureExistingColNames, generateServerAuditId, getMongoDatabase, isGenericActorLabel, memStateDoc, migrateAuditLogsOutOfState, migrateCustomGuestsOutOfState, migrateMediaOutOfState, mongoClient, mongoDb, normalizeAuditTimestampIso, pendingStateAuditLogs, rawMongoDb, requeueAuditLogsIntoState, sanitizeAuditText, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "./core";
 import { registerStateRoutes } from "../modules/state/state.routes";
 import { registerPublicRoutes } from "../modules/public/public.routes";
 import { registerGrcRoutes } from "../modules/grc/grc.routes";
@@ -57,6 +57,8 @@ import { registerAiRoutes } from "../modules/ai/ai.routes";
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+  // [v2] Set once the HTTP server listens (the startup DB check may need to stop it).
+  let listeningServer: import("node:http").Server | null = null;
 
   // [v2] Platform layer (apps/api/src/platform/install.ts), installed before everything else: request ids,
   // structured access log + latency metrics, security headers / CORS allowlist, rate limits, request timeouts,
@@ -140,7 +142,12 @@ async function startServer() {
       rateLimit: platform.rateLimitStats(),
       activeSessions: activeSessions.size,
       notificationStreams: sseClients.size,
-      statePersistence: { flushPending: atlasFlushPending, flushRunning: atlasFlushRunning },
+      statePersistence: {
+        storage: stateStorageMode(),
+        flushPending: atlasFlushPending,
+        flushRunning: atlasFlushRunning,
+        ...(collectionStore ? { collections: collectionStore.stats() } : {}),
+      },
     }),
   });
   app.use("/api/v2", v2.router);
@@ -243,9 +250,10 @@ async function startServer() {
   // Initial background connection attempt to MongoDB Atlas + restore active sessions + warm state cache
   getMongoDatabase()
     .then(async (db) => {
-      console.log(`✅ Connected to MongoDB Atlas database: "${db.databaseName}"`);
-      // Warm FULL_PMS_BACKUP into memory immediately so login & dashboard loads take <5ms
-      db.collection("pms_app_state")
+      console.log(`✅ Connected to MongoDB Atlas database: "${db.databaseName}" (state storage: ${stateStorageMode()})`);
+      // Warm FULL_PMS_BACKUP into memory immediately so login & dashboard loads take <5ms.
+      // [v2] Not in collection storage: the state is loaded on first use, never at startup.
+      if (stateStorageMode() === "document") db.collection("pms_app_state")
         .findOne({ _id: "FULL_PMS_BACKUP" as any })
         .then((doc) => {
           if (doc?.data) {
@@ -287,6 +295,12 @@ async function startServer() {
       } catch {}
     })
     .catch((err) => {
+      // [v2] The database is in the other storage format: reading or writing it would lose data. Stop.
+      if (err?.code === "storage_mode_mismatch") {
+        console.error(`❌ ${err.message}`);
+        void shutdown(listeningServer, { reason: "storage_mode_mismatch", exitCode: 1, drainMs: 1000 });
+        return;
+      }
       console.warn("⚠️ Initial MongoDB Atlas connection warning:", err.message);
     });
 
@@ -2338,7 +2352,7 @@ async function startServer() {
     const memNotes = memStateDoc?.data?.notifications;
     if (Array.isArray(memNotes)) return memNotes;
 
-    const stateDoc = rawMongoDb
+    const stateDoc = rawMongoDb && stateStorageMode() === "document"
       ? await rawMongoDb
           .collection("pms_app_state")
           .findOne({ _id: "FULL_PMS_BACKUP" as any }, { projection: { "data.notifications": 1 } })
@@ -3498,6 +3512,7 @@ async function startServer() {
     console.log(`Server running on http://localhost:${PORT}`);
   });
   // Keep Node HTTP keepAliveTimeout strictly above Apache/Nginx reverse-proxy idle timeout (default Node 5s causes 502 races)
+  listeningServer = httpServer;
   httpServer.keepAliveTimeout = 65_000;
   httpServer.headersTimeout = 66_000;
   httpServer.requestTimeout = 120_000;

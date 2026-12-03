@@ -2,7 +2,7 @@
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
 import type { Express } from "express";
 import { claimIdempotencyKey, completeIdempotencyKey, releaseIdempotencyKey, IdempotencyConflictError } from "../../db/statePersistence";
-import { IS_LOCAL_READONLY_SANDBOX, generateServerAuditId, getMongoDatabase, memStateDoc, rawMongoDb, setMemStateDoc, syncAuditLogsAppendOnly, syncCollectionDocs, withStateWriteLock } from "../../legacy/core";
+import { IS_LOCAL_READONLY_SANDBOX, generateServerAuditId, getMongoDatabase, memStateDoc, persistStateDocumentNow, rawMongoDb, setMemStateDoc, syncAuditLogsAppendOnly, syncCollectionDocs, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
 export function registerGuestServicesRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
@@ -197,11 +197,8 @@ export function registerGuestServicesRoutes(app: Express, legacyCtx: LegacyRoute
         currentState._stateRevision = Number(currentState._stateRevision || 0) + 1;
 
         if (!IS_LOCAL_READONLY_SANDBOX && rawMongoDb) {
-          await rawMongoDb.collection("pms_app_state").replaceOne(
-            { _id: "FULL_PMS_BACKUP" as any },
-            { _id: "FULL_PMS_BACKUP" as any, data: currentState, updatedAt: nowIso },
-            { upsert: true }
-          );
+          // [v2] stored through the active storage (FULL_PMS_BACKUP or per-entity collections)
+          await persistStateDocumentNow(currentState, nowIso);
           setMemStateDoc({ _id: "FULL_PMS_BACKUP", data: currentState, updatedAt: nowIso });
         } else {
           await db.collection("pms_app_state").replaceOne(
@@ -529,11 +526,8 @@ export function registerGuestServicesRoutes(app: Express, legacyCtx: LegacyRoute
       currentState._stateRevision = Number(currentState._stateRevision || 0) + 1;
 
       if (!IS_LOCAL_READONLY_SANDBOX && rawMongoDb) {
-        await rawMongoDb.collection("pms_app_state").replaceOne(
-          { _id: "FULL_PMS_BACKUP" as any },
-          { _id: "FULL_PMS_BACKUP" as any, data: currentState, updatedAt: nowIso },
-          { upsert: true }
-        );
+        // [v2] stored through the active storage (FULL_PMS_BACKUP or per-entity collections)
+        await persistStateDocumentNow(currentState, nowIso);
         setMemStateDoc({ _id: "FULL_PMS_BACKUP", data: currentState, updatedAt: nowIso });
       } else {
         await db.collection("pms_app_state").replaceOne(

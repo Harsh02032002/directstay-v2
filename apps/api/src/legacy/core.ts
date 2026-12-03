@@ -67,7 +67,11 @@ import {
   registerPendingStateFlushWaiter,
   registerAuditLogSink,
   registerStateValueTransform,
+  registerStatePersister,
+  isReplicaSetTransactionsSupported,
 } from "../db/statePersistence";
+import { CollectionStateStore, StateWriteConflictError } from "../db/collectionStateStore";
+import { assertStorageMode } from "../db/storageMode";
 import {
   appendAuditLogDocs,
   ensureAuditLogIndexes,
@@ -159,6 +163,73 @@ export const IS_LOCAL_READONLY_SANDBOX = process.env.PMS_LOCAL_READONLY_SANDBOX 
 
 export let activeStateWrites = 0;
 
+// [v2] Collection storage (STATE_STORAGE=collections): the state lives in one collection per entity instead of the
+// FULL_PMS_BACKUP document. Null in document mode. Everything below reads and writes the state through
+// loadStateDocument / persistStateDocument, so the routes do not know which storage is in use.
+export let collectionStore: CollectionStateStore | null = null;
+
+export function stateStorageMode(): "document" | "collections" {
+  return collectionStore ? "collections" : "document";
+}
+
+async function initStateStorage(raw: Db, client: MongoClient): Promise<void> {
+  const requested = IS_LOCAL_READONLY_SANDBOX ? "document" : platformEnv().stateStorage;
+  // Throws StorageModeMismatchError when the database is in the other format: no state is read or written then.
+  await assertStorageMode(raw, requested);
+  collectionStore = null;
+  registerStatePersister(null);
+  if (requested !== "collections") return;
+  const store = new CollectionStateStore(raw, {
+    client,
+    transactions: await isReplicaSetTransactionsSupported(client),
+  });
+  collectionStore = store;
+  registerStatePersister(async (data, info) => {
+    try {
+      // Only the keys the mutation declared (as the v1 targeted update did); anything else waits for the next flush.
+      await store.persist(data, {
+        updatedAt: info.nowIso,
+        guardRevision: info.baseRevision,
+        throwOnStale: true,
+        onlyKeys: info.changedKeys,
+      });
+    } catch (err) {
+      if (err instanceof StateWriteConflictError) {
+        throw new StateConflictError("The data was changed by another process. Please refresh and try again.", err.storedRevision);
+      }
+      throw err;
+    }
+  });
+}
+
+function loadStateDocument(rawCol: any): Promise<any> {
+  return collectionStore ? collectionStore.load() : rawCol.findOne({ _id: "FULL_PMS_BACKUP" as any });
+}
+
+async function loadStateHead(rawCol: any): Promise<{ updatedAt?: string; data?: Record<string, any> } | null> {
+  if (!collectionStore) {
+    return rawCol.findOne({ _id: "FULL_PMS_BACKUP" as any }, { projection: { updatedAt: 1, "data._stateRevision": 1 } });
+  }
+  const head = await collectionStore.head();
+  return head ? { updatedAt: head.updatedAt, data: { _stateRevision: head.revision } } : null;
+}
+
+/**
+ * Writes the whole state right away (used by routes that must not answer before the state is stored).
+ * Document mode: v1 behaviour (replace FULL_PMS_BACKUP). Collection mode: per-record delta, refused when a newer
+ * revision is already stored.
+ */
+export async function persistStateDocumentNow(data: Record<string, any>, updatedAt: string): Promise<void> {
+  if (collectionStore) {
+    await collectionStore.persist(data, { updatedAt, guardRevision: getStateRevision(data), throwOnStale: true });
+    return;
+  }
+  if (!rawMongoDb) throw new Error("MongoDB is not connected");
+  await rawMongoDb
+    .collection("pms_app_state")
+    .replaceOne({ _id: "FULL_PMS_BACKUP" as any }, { _id: "FULL_PMS_BACKUP" as any, data, updatedAt }, { upsert: true });
+}
+
 export function scheduleAtlasStateFlush(rawCol: any) {
   if (IS_LOCAL_READONLY_SANDBOX) {
     // Strictly block all Atlas writes in isolated local test sandbox mode
@@ -211,6 +282,16 @@ export function scheduleAtlasStateFlush(rawCol: any) {
           mediaMoved = media.moved;
         }
         const snapRev = getStateRevision(snap.data);
+        if (collectionStore) {
+          const res = await collectionStore.persist(dataToWrite, { updatedAt: snap.updatedAt, guardRevision: snapRev });
+          if (res.skipped) {
+            // An authoritative write stored a newer revision after this snapshot was taken. Flush the newest RAM state
+            // instead (it contains that write), unless RAM itself is behind (then the freshness check reloads it).
+            const latest = memStateDoc;
+            if (latest && latest !== snap && getStateRevision(latest.data) >= res.revision) atlasFlushPending = true;
+            else console.warn(`⚠️ State flush skipped: stored revision ${res.revision} is newer than ${snapRev}.`);
+          }
+        } else {
         const upd = await rawCol.updateOne(
           {
             _id: "FULL_PMS_BACKUP" as any,
@@ -242,6 +323,7 @@ export function scheduleAtlasStateFlush(rawCol: any) {
               { upsert: true }
             );
           }
+        }
         }
         if (storedGuestIds && memStateDoc) stripStoredGuestsFromMemState(storedGuestIds);
         if (mediaMoved > 0 && memStateDoc) {
@@ -447,10 +529,7 @@ export async function refreshMemStateIfRemoteNewer(rawCol: any) {
   memStateLastRemoteCheckMs = nowMs;
   remoteFreshnessCheckRunning = true;
   try {
-    const head: any = await rawCol.findOne(
-      { _id: "FULL_PMS_BACKUP" as any },
-      { projection: { updatedAt: 1, "data._stateRevision": 1 } }
-    );
+    const head: any = await loadStateHead(rawCol);
     if (atlasFlushPending || atlasFlushRunning || activeStateWrites > 0 || !memStateDoc) return;
     const remoteTs = String(head?.updatedAt || "");
     const remoteRev = getStateRevision(head?.data);
@@ -459,7 +538,7 @@ export async function refreshMemStateIfRemoteNewer(rawCol: any) {
       remoteRev > localRev ||
       (remoteRev === localRev && Boolean(remoteTs) && remoteTs > String(memStateDoc.updatedAt || ""));
     if (!isRemoteNewer) return;
-    const full: any = await rawCol.findOne({ _id: "FULL_PMS_BACKUP" as any });
+    const full: any = await loadStateDocument(rawCol);
     if (
       full?.data &&
       !atlasFlushPending &&
@@ -499,8 +578,7 @@ export async function ensureMemStateLoaded(rawCol: any) {
     };
   }
   if (!memStateLoadPromise) {
-    memStateLoadPromise = rawCol
-      .findOne({ _id: "FULL_PMS_BACKUP" as any })
+    memStateLoadPromise = loadStateDocument(rawCol)
       .then((doc: any) => {
         if (doc && doc.data && !memStateDoc) {
           memStateDoc = {
@@ -817,7 +895,14 @@ async function connectMongoDatabase(customUri?: string): Promise<Db> {
     attachMongoMonitoring(client, { slowQueryMs: platformEnv().slowQueryMs });
     await client.connect();
     const dbName = extractDbName(targetUri);
-    rawMongoDb = client.db(dbName);
+    const raw = client.db(dbName);
+    try {
+      await initStateStorage(raw, client);
+    } catch (storageErr) {
+      await client.close().catch(() => {});
+      throw storageErr;
+    }
+    rawMongoDb = raw;
     const db = wrapDbWithStateCache(rawMongoDb);
 
     mongoClient = client;
@@ -825,12 +910,20 @@ async function connectMongoDatabase(customUri?: string): Promise<Db> {
     activeMongoUri = targetUri;
     return db;
   } catch (err: any) {
+    if ((err as any)?.code === "storage_mode_mismatch") throw err;
     if (DIRECT_REPLICA_MONGODB_URI && targetUri.startsWith("mongodb+srv://")) {
       const fallbackClient = new MongoClient(DIRECT_REPLICA_MONGODB_URI, mongoClientOptions(platformEnv().mongo));
       attachMongoMonitoring(fallbackClient, { slowQueryMs: platformEnv().slowQueryMs });
       await fallbackClient.connect();
       const dbName = extractDbName(DIRECT_REPLICA_MONGODB_URI);
-      rawMongoDb = fallbackClient.db(dbName);
+      const fallbackRaw = fallbackClient.db(dbName);
+      try {
+        await initStateStorage(fallbackRaw, fallbackClient);
+      } catch (storageErr) {
+        await fallbackClient.close().catch(() => {});
+        throw storageErr;
+      }
+      rawMongoDb = fallbackRaw;
       const db = wrapDbWithStateCache(rawMongoDb);
       mongoClient = fallbackClient;
       mongoDb = db;

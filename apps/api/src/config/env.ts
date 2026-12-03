@@ -59,6 +59,13 @@ const EnvSchema = z.object({
   /** Public (no login) endpoints per minute per IP: booking engine, digital menu, website config. */
   RATE_LIMIT_PUBLIC_PER_MIN: int(300, 10, 100_000),
   METRICS_ENABLED: bool(true),
+  /**
+   * Where the PMS state lives. "document" = the v1 single FULL_PMS_BACKUP document (default). "collections" = one
+   * MongoDB collection per entity (pms_rooms, pms_bookings, ...), created by the migrations in
+   * apps/api/src/migrations. The server refuses to start when this does not match the database (see
+   * docs/DATABASE_MIGRATION.md), so a migrated database is never written in the old format by mistake.
+   */
+  STATE_STORAGE: z.enum(['document', 'collections']).optional().default('document'),
 });
 
 export type Env = {
@@ -79,6 +86,7 @@ export type Env = {
   serveWeb: boolean;
   rateLimit: { enabled: boolean; apiPerMin: number; authPer15Min: number; publicPerMin: number };
   metricsEnabled: boolean;
+  stateStorage: 'document' | 'collections';
 };
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env, opts: { requireMongo?: boolean } = {}): Env {
@@ -122,6 +130,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env, opts: { require
       publicPerMin: e.RATE_LIMIT_PUBLIC_PER_MIN,
     },
     metricsEnabled: e.METRICS_ENABLED,
+    stateStorage: e.STATE_STORAGE,
   };
 }
 
