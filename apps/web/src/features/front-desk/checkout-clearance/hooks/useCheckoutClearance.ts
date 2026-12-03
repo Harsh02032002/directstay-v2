@@ -1,0 +1,493 @@
+import { useState, useEffect, useMemo } from 'react';
+import { OtherServiceItem, PaymentMethod } from '@directstay/shared/types/hub';
+import { useHotelTaxSettings } from '../../../../shared/lib/taxSettings';
+import { BillCharge, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
+import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
+import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
+import { useHotelPaymentModes, buildPaymentOptions } from '../../../billing/PaymentModeDetailsCard';
+import { HybridSplitRow, createInitialHybridRows, getValidHybridSplits, getHybridTotal } from '../../../billing/HybridSplitPaymentBox';
+import type { CheckoutClearanceModalProps } from '../types';
+import { serviceToChargeKind } from '../utils/serviceToChargeKind';
+
+export function useCheckoutClearance({
+  booking,
+  hotelId,
+  paymentModes,
+  existingInvoice,
+  allInvoices = [],
+  billSettings,
+  rawBooking,
+  rawCheckin,
+  posOrders = [],
+  laundryOrders = [],
+  waterBottles = [],
+  waterBottleEnabled = false,
+  rooms = [],
+  onClose,
+  onPreviewInvoice,
+  onCompleteFinalCheckout,
+  onRegisterLostFound,
+}: CheckoutClearanceModalProps) {
+  // Hotel's own Configuration → Payment Mode (enabled + custom tenders, live UPI QR / Bank card)
+  const hotelPayModes = useHotelPaymentModes(hotelId, paymentModes);
+  const hotelPayCfg = buildPaymentOptions(hotelPayModes, 'checkout');
+  const useConfiguredPay = hotelPayCfg.configured;
+
+  const safeRoomNumbers: string[] =
+    Array.isArray(booking.roomNumbers) && booking.roomNumbers.length > 0
+      ? booking.roomNumbers
+      : [(booking as any).roomNumber || (booking as any).room || '101'];
+  const roomDisplay = safeRoomNumbers.join(', ');
+  const paymentsList = Array.isArray(booking.payments) ? booking.payments : [];
+  const guestName = booking.customerName || (booking as any).guestName || 'Guest';
+  const bookingNo = booking.bookingNo || (booking as any).id || 'BK-101';
+  const guestMobile = booking.mobile || (booking as any).phone || '';
+  const checkInDate = booking.checkInDate || new Date().toISOString().slice(0, 10);
+  const checkOutDate = booking.checkOutDate || new Date().toISOString().slice(0, 10);
+
+  // Pre-departure inspection checklist
+  const [coRoomInspected, setCoRoomInspected] = useState(true);
+  const [coMinibarVerified, setCoMinibarVerified] = useState(true);
+  const [coLinenVerified, setCoLinenVerified] = useState(true);
+
+  // Lost & Found quick registration during Checkout
+  const [showCheckoutLf, setShowCheckoutLf] = useState(false);
+  const [coLfItemName, setCoLfItemName] = useState('');
+  const [coLfCategory, setCoLfCategory] = useState('Electronics');
+  const [coLfStorage, setCoLfStorage] = useState('Front Desk Safe');
+  const [coLfNotes, setCoLfNotes] = useState('');
+  const [coLfLoggedItems, setCoLfLoggedItems] = useState<Array<{ itemName: string; category: string }>>([]);
+
+  const handleLogCheckoutFoundItem = () => {
+    if (!coLfItemName.trim()) return;
+    onRegisterLostFound?.({
+      itemName: coLfItemName.trim(),
+      category: coLfCategory,
+      description: coLfNotes.trim(),
+      roomNumber: safeRoomNumbers[0] || roomDisplay,
+      bookingId: booking.id,
+      guestName,
+      guestMobile,
+      storageLocation: coLfStorage.trim() || 'Front Desk Safe',
+    });
+    setCoLfLoggedItems((prev) => [...prev, { itemName: coLfItemName.trim(), category: coLfCategory }]);
+    setCoLfItemName('');
+    setCoLfNotes('');
+  };
+
+  // Existing folio services (read-only) vs ONLY newly added checkout charges (fixes C1 double-charging!)
+  const existingServices: OtherServiceItem[] = useMemo(
+    () => (Array.isArray(booking.otherServices) ? booking.otherServices : []),
+    [booking.otherServices]
+  );
+  const [addedServices, setAddedServices] = useState<OtherServiceItem[]>([]);
+  const [chargeCategory, setChargeCategory] = useState<OtherServiceItem['serviceType']>('DAMAGE / FINE');
+  const [chargeDesc, setChargeDesc] = useState('');
+  const [chargeAmt, setChargeAmt] = useState<number>(0);
+  const [coHasDamageFine, setCoHasDamageFine] = useState(false);
+
+  // Bill adjustments & Tax — strictly locked if an invoice already exists for this stay
+  const [taxSettings] = useHotelTaxSettings();
+  const settings = billSettings || normalizeBillSettings(taxSettings);
+  const configuredRoomGst = settings.roomGstRate;
+
+  const isGstLockedByExistingInvoice = Boolean(
+    existingInvoice &&
+      !existingInvoice.id.startsWith('FOLIO-') &&
+      isActiveInvoice(existingInvoice) &&
+      !isSeparateFoodOnlyInvoiceRecord(existingInvoice)
+  );
+  const settledFood = useMemo(
+    () => getSettledFoodInvoiceSummaryForStay(allInvoices, [booking.id, booking.bookingNo]),
+    [allInvoices, booking.id, booking.bookingNo]
+  );
+  const existingInvHasGst = existingInvoice
+    ? existingInvoice.isWithoutGst === true
+      ? false
+      : existingInvoice.gstRate !== undefined
+      ? Number(existingInvoice.gstRate) > 0
+      : Number(existingInvoice.totalTax || 0) > 0
+    : false;
+
+  const [discount, setDiscount] = useState<number>(booking.discountAmount || 0);
+  const [isGstEnabled, setIsGstEnabled] = useState<boolean>(
+    isGstLockedByExistingInvoice
+      ? existingInvHasGst
+      : Boolean(booking.gstInvoice && Number(booking.taxRate ?? configuredRoomGst) > 0)
+  );
+  const [isInclusiveGst, setIsInclusiveGst] = useState<boolean>(() =>
+    Boolean(
+      (rawCheckin as any)?.roomRateIncludesGst ??
+        (rawBooking as any)?.roomRateIncludesGst ??
+        settings.roomRateIncludesGst
+    )
+  );
+
+  // Payment Clearance State (Single, Split Payment, or Refund)
+  const [isSplitPayment, setIsSplitPayment] = useState<boolean>(false);
+  const [coMarkPaid, setCoMarkPaid] = useState<boolean>(false);
+  const [payInputsTouched, setPayInputsTouched] = useState<boolean>(false);
+  const [primaryPayMethod, setPrimaryPayMethod] = useState<PaymentMethod>('UPI');
+  const [primaryPayAmount, setPrimaryPayAmount] = useState<number>(0);
+  const [primaryRef, setPrimaryRef] = useState<string>(`TXN-${Math.floor(100000 + Math.random() * 900000)}`);
+
+  const [secondaryPayMethod, setSecondaryPayMethod] = useState<PaymentMethod>('Cash');
+  const [secondaryPayAmount, setSecondaryPayAmount] = useState<number>(0);
+  const [secondaryRef, setSecondaryRef] = useState<string>(`CASH-${Math.floor(1000 + Math.random() * 9000)}`);
+
+  // Extra Hybrid / Split rows beyond the first two (Cash + UPI + Card + Bank + custom tenders)
+  const [extraSplitRows, setExtraSplitRows] = useState<
+    Array<{ id: string; method: PaymentMethod; amount: number; ref: string }>
+  >([]);
+
+  const [refundAmount, setRefundAmount] = useState<number>(0);
+  const [confirmExplicitRefund, setConfirmExplicitRefund] = useState<boolean>(false);
+  const [allowCreditCheckout, setAllowCreditCheckout] = useState<boolean>(false);
+  const [splitFoodRoomBill, setSplitFoodRoomBill] = useState<boolean>(false);
+  // Independent Settlement state for Split Room Bill & Split Food Bill (each supports Hybrid / Split Payment!)
+  const [roomSettleMode, setRoomSettleMode] = useState<string>('UPI');
+  const [roomSettleAmt, setRoomSettleAmt] = useState<string>('');
+  const [roomHybridRows, setRoomHybridRows] = useState<HybridSplitRow[]>(() => createInitialHybridRows(0));
+  const [foodSettleMode, setFoodSettleMode] = useState<string>('Cash');
+  const [foodSettleAmt, setFoodSettleAmt] = useState<string>('');
+  const [foodHybridRows, setFoodHybridRows] = useState<HybridSplitRow[]>(() => createInitialHybridRows(0));
+
+  useEffect(() => {
+    if (booking) {
+      setAddedServices([]);
+      setDiscount(booking.discountAmount || 0);
+      if (isGstLockedByExistingInvoice) {
+        setIsGstEnabled(existingInvHasGst);
+      } else {
+        const bRate = booking.taxRate !== undefined ? Number(booking.taxRate) : configuredRoomGst;
+        setIsGstEnabled(Boolean(booking.gstInvoice && bRate > 0));
+      }
+      setIsInclusiveGst(
+        Boolean(
+          (rawCheckin as any)?.roomRateIncludesGst ??
+            (rawBooking as any)?.roomRateIncludesGst ??
+            settings.roomRateIncludesGst
+        )
+      );
+      setIsSplitPayment(false);
+      setExtraSplitRows([]);
+      setCoMarkPaid(false);
+      setPayInputsTouched(false);
+      setPrimaryPayAmount(0);
+      setSecondaryPayAmount(0);
+      setAllowCreditCheckout(false);
+      setSplitFoodRoomBill(false);
+      setRoomSettleMode('UPI');
+      setRoomSettleAmt('');
+      setRoomHybridRows(createInitialHybridRows(0));
+      setFoodSettleMode('Cash');
+      setFoodSettleAmt('');
+      setFoodHybridRows(createInitialHybridRows(0));
+      setPrimaryRef(`TXN-${Math.floor(100000 + Math.random() * 900000)}`);
+      setSecondaryRef(`CASH-${Math.floor(1000 + Math.random() * 9000)}`);
+    }
+  }, [booking?.id, configuredRoomGst, isGstLockedByExistingInvoice, existingInvHasGst]);
+
+  // Convert ONLY newly added checkout charges to BillCharge[]
+  const additionalBillCharges: BillCharge[] = useMemo(
+    () =>
+      addedServices.map((s) => ({
+        id: s.id,
+        kind: serviceToChargeKind(s.serviceType, s.description),
+        description: s.description,
+        amount: r2(s.amount),
+        date: new Date().toISOString().slice(0, 10),
+        roomNumber: s.roomNumber || safeRoomNumbers[0] || '',
+        sourceKey: `chk:${s.id}`,
+      })),
+    [addedServices, safeRoomNumbers]
+  );
+
+  // Single Source of Truth Bill Calculation
+  const stayBill = useMemo(
+    () =>
+      buildStayBill({
+        booking: rawBooking || booking,
+        checkin: rawCheckin || null,
+        posOrders,
+        laundryOrders,
+        waterBottles,
+        rooms,
+        settings: { ...settings, roomRateIncludesGst: isInclusiveGst },
+        additionalCharges: additionalBillCharges,
+        gstEnabledOverride: isGstEnabled,
+        discountOverride: discount,
+        ...(settledFood.hasSettledFoodInvoice
+          ? {
+              excludeFoodOrderNumbers: settledFood.billedPosOrderNumbers,
+              excludeAllPriorFood: settledFood.billedPosOrderNumbers.length === 0,
+              excludeFoodSettlementPayments: true,
+              excludePaymentIds: settledFood.settledFoodPaymentIds,
+            }
+          : {}),
+      }),
+    [
+      rawBooking,
+      booking,
+      rawCheckin,
+      posOrders,
+      laundryOrders,
+      waterBottles,
+      rooms,
+      settings,
+      additionalBillCharges,
+      isGstEnabled,
+      isInclusiveGst,
+      discount,
+      settledFood,
+    ]
+  );
+
+  const { folio, bill } = stayBill;
+  const nights = folio.nights || Math.max(1, Number(booking.nights) || 1);
+  const roomTariffTotal = r2(
+    bill.legacy.roomCharges +
+      bill.legacy.extraBedCharges +
+      bill.legacy.extraPersonCharges +
+      bill.legacy.earlyCheckInCharges +
+      bill.legacy.lateCheckOutCharges
+  );
+  const extrasTotal = r2(bill.subtotal - roomTariffTotal);
+  const activeGstRate = bill.headlineGstRate;
+  const cgstAmt = bill.cgst;
+  const sgstAmt = bill.sgst;
+  const gstAmount = bill.totalTax;
+  const grandTotal = bill.grandTotal;
+  const alreadyPaid = bill.receipts;
+  const netOutstanding = bill.balance;
+  const refundableExcess = bill.refundDue;
+
+  // Sum of extra Hybrid rows (only when Hybrid / Split is active)
+  const extraSplitSum = isSplitPayment
+    ? r2(extraSplitRows.reduce((s, r) => s + (Number(r.amount) || 0), 0))
+    : 0;
+
+  // If client disabled the currently selected tender in Payment Mode setup, fall back to an enabled one
+  useEffect(() => {
+    if (!useConfiguredPay) return;
+    const opts = hotelPayCfg.options;
+    if (!opts.some((o) => o.value === primaryPayMethod)) {
+      setPrimaryPayMethod(opts[0].value as PaymentMethod);
+    }
+    if (!opts.some((o) => o.value === secondaryPayMethod)) {
+      setSecondaryPayMethod((opts[1] || opts[0]).value as PaymentMethod);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useConfiguredPay, hotelPayModes]);
+
+  // Keep payment inputs synchronized with checkbox & net balance without prematurely marking unpaid bills as paid
+  useEffect(() => {
+    if (netOutstanding <= 0) {
+      setCoMarkPaid(true);
+      setPrimaryPayAmount(0);
+      setSecondaryPayAmount(0);
+    } else if (coMarkPaid && !payInputsTouched) {
+      if (!isSplitPayment) {
+        setPrimaryPayAmount(netOutstanding);
+        setSecondaryPayAmount(0);
+      } else {
+        const half = r2(Math.round(netOutstanding / 2));
+        setPrimaryPayAmount(half);
+        setSecondaryPayAmount(Math.max(0, r2(netOutstanding - half)));
+      }
+    } else if (!payInputsTouched) {
+      setPrimaryPayAmount(0);
+      setSecondaryPayAmount(0);
+      setCoMarkPaid(false);
+    } else {
+      const currentEntered = r2(
+        (Number(primaryPayAmount) || 0) + (isSplitPayment ? (Number(secondaryPayAmount) || 0) + extraSplitSum : 0)
+      );
+      setCoMarkPaid(currentEntered >= r2(netOutstanding));
+    }
+    setRefundAmount(confirmExplicitRefund ? refundableExcess : 0);
+  }, [netOutstanding, refundableExcess, isSplitPayment, coMarkPaid, payInputsTouched, extraSplitSum, confirmExplicitRefund]);
+
+  const handleAddCharge = (
+    descOverride?: string,
+    amtOverride?: number,
+    catOverride?: OtherServiceItem['serviceType']
+  ) => {
+    const finalAmt = r2(amtOverride !== undefined ? amtOverride : chargeAmt);
+    const finalDesc = descOverride || chargeDesc.trim() || 'Miscellaneous Charge';
+    const finalCat = catOverride || chargeCategory;
+    if (finalAmt <= 0) return;
+
+    const newItem: OtherServiceItem = {
+      id: `CHK-CHG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      bookingId: booking.id,
+      orderNumber: `CHK-${Math.floor(100 + Math.random() * 900)}`,
+      roomNumber: safeRoomNumbers[0] || '101',
+      roomName: `Room ${safeRoomNumbers[0] || '101'}`,
+      serviceType: finalCat,
+      description: finalDesc,
+      itemsSummary: finalDesc,
+      quantity: 1,
+      amount: finalAmt,
+      taxAmount: 0,
+      dateTime: new Date().toISOString().slice(0, 10),
+      isPaid: false,
+    };
+
+    setAddedServices((prev) => [...prev, newItem]);
+    setChargeDesc('');
+    setChargeAmt(0);
+  };
+
+  const handleRemoveAddedCharge = (id: string) => {
+    setAddedServices((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  // Authoritative Split Room vs Food Breakdown (100% exact to the paise: Room Split + Food Split === Grand Total)
+  const foodPreTaxAuth = r2(Number(bill.legacy.foodCharges) || 0);
+  const splitRoomOnlyBill = useMemo(() => {
+    const nonFoodCharges = stayBill.folio.charges.filter((c) => c.kind !== 'food');
+    return calculateBill({
+      charges: nonFoodCharges,
+      payments: [],
+      discount,
+      gstEnabled: isGstEnabled,
+      settings: { ...settings, roomRateIncludesGst: isInclusiveGst },
+    });
+  }, [stayBill.folio.charges, discount, isGstEnabled, settings, isInclusiveGst]);
+
+  const splitFoodGrandTotal =
+    foodPreTaxAuth > 0 ? Math.max(0, r2(grandTotal - splitRoomOnlyBill.grandTotal)) : 0;
+  const splitFoodGst = Math.max(0, r2(splitFoodGrandTotal - foodPreTaxAuth));
+  const splitRoomBalanceDue = Math.max(0, r2(splitRoomOnlyBill.grandTotal - alreadyPaid));
+  const splitFoodBalanceDue = Math.max(0, r2(netOutstanding - splitRoomBalanceDue));
+
+  const roomSettlingNow = splitFoodRoomBill
+    ? roomSettleMode === '__HYBRID__'
+      ? getHybridTotal(roomHybridRows)
+      : r2(Math.max(0, parseFloat(roomSettleAmt) || 0))
+    : 0;
+  const foodSettlingNow = splitFoodRoomBill
+    ? foodSettleMode === '__HYBRID__'
+      ? getHybridTotal(foodHybridRows)
+      : r2(Math.max(0, parseFloat(foodSettleAmt) || 0))
+    : 0;
+
+  const totalCollectingNow = splitFoodRoomBill
+    ? r2(roomSettlingNow + foodSettlingNow)
+    : r2(
+        (Number(primaryPayAmount) || 0) + (isSplitPayment ? (Number(secondaryPayAmount) || 0) + extraSplitSum : 0)
+      );
+  const remainingAfterCollection = Math.max(0, r2(netOutstanding - totalCollectingNow));
+
+  const handleConfirmCheckout = () => {
+    const paymentsToRecord: Array<{ amount: number; method: PaymentMethod; referenceNo: string; notes: string }> = [];
+
+    if (splitFoodRoomBill && foodPreTaxAuth > 0) {
+      // 1. Record Room Bill Settlement (Single OR Hybrid Split)
+      if (roomSettleMode === '__HYBRID__') {
+        getValidHybridSplits(roomHybridRows).forEach((sp, idx) => {
+          paymentsToRecord.push({
+            amount: r2(sp.amount),
+            method: sp.method as PaymentMethod,
+            referenceNo: sp.reference || `ROOM-HYB-${Date.now()}-${idx + 1}`,
+            notes: `Room Bill Hybrid Settlement (${sp.method})`,
+          });
+        });
+      } else if (roomSettlingNow > 0) {
+        paymentsToRecord.push({
+          amount: r2(roomSettlingNow),
+          method: roomSettleMode as PaymentMethod,
+          referenceNo: `ROOM-${Date.now().toString().slice(-6)}`,
+          notes: `Room Bill Settlement (${roomSettleMode})`,
+        });
+      }
+
+      // 2. Record Separate Food Bill Settlement (Single OR Hybrid Split)
+      if (foodSettleMode === '__HYBRID__') {
+        getValidHybridSplits(foodHybridRows).forEach((sp, idx) => {
+          paymentsToRecord.push({
+            amount: r2(sp.amount),
+            method: sp.method as PaymentMethod,
+            referenceNo: sp.reference || `FOOD-HYB-${Date.now()}-${idx + 1}`,
+            notes: `Food Bill Hybrid Settlement (${sp.method})`,
+          });
+        });
+      } else if (foodSettlingNow > 0) {
+        paymentsToRecord.push({
+          amount: r2(foodSettlingNow),
+          method: foodSettleMode as PaymentMethod,
+          referenceNo: `FOOD-${Date.now().toString().slice(-6)}`,
+          notes: `Food Bill Settlement (${foodSettleMode})`,
+        });
+      }
+    } else {
+      if (primaryPayAmount > 0) {
+        paymentsToRecord.push({
+          amount: r2(primaryPayAmount),
+          method: primaryPayMethod,
+          referenceNo: primaryRef || `TXN-${Date.now()}`,
+          notes: isSplitPayment ? 'Checkout Split Payment (Part 1)' : 'Final Checkout Settlement',
+        });
+      }
+      if (isSplitPayment && secondaryPayAmount > 0) {
+        paymentsToRecord.push({
+          amount: r2(secondaryPayAmount),
+          method: secondaryPayMethod,
+          referenceNo: secondaryRef || `SPLIT-${Date.now()}`,
+          notes: 'Checkout Split Payment (Part 2)',
+        });
+      }
+      if (isSplitPayment) {
+        extraSplitRows.forEach((row, idx) => {
+          if ((Number(row.amount) || 0) > 0) {
+            paymentsToRecord.push({
+              amount: r2(Number(row.amount)),
+              method: row.method,
+              referenceNo: row.ref || `SPLIT-${Date.now()}-${idx + 3}`,
+              notes: `Checkout Split Payment (Part ${idx + 3})`,
+            });
+          }
+        });
+      }
+    }
+
+    onCompleteFinalCheckout({
+      bookingId: booking.id,
+      addedServices, // ONLY newly added checkout charges!
+      updatedDiscount: r2(discount),
+      withGst: isGstEnabled,
+      roomRateIncludesGst: isGstEnabled && isInclusiveGst,
+      updatedGstRate: isGstEnabled ? configuredRoomGst : 0,
+      paymentsToRecord,
+      refundAmount: r2(refundAmount),
+      isFoodRoomSplitSettled: Boolean(splitFoodRoomBill && foodPreTaxAuth > 0),
+    });
+  };
+
+  return {
+    bookingNo, guestName, guestMobile, roomDisplay, onClose, checkInDate, checkOutDate, booking, nights,
+    roomTariffTotal, isGstEnabled, settings, safeRoomNumbers, netOutstanding, allowCreditCheckout,
+    totalCollectingNow, coRoomInspected, setCoRoomInspected, coMinibarVerified, setCoMinibarVerified,
+    waterBottleEnabled, coLinenVerified, setCoLinenVerified, existingServices, coHasDamageFine,
+    addedServices, setCoHasDamageFine, onRegisterLostFound, setShowCheckoutLf, showCheckoutLf,
+    coLfLoggedItems, coLfItemName, setCoLfItemName, coLfCategory, setCoLfCategory, coLfStorage,
+    setCoLfStorage, handleLogCheckoutFoundItem, coLfNotes, setCoLfNotes, handleAddCharge, chargeCategory,
+    setChargeCategory, chargeDesc, setChargeDesc, chargeAmt, setChargeAmt, handleRemoveAddedCharge,
+    extrasTotal, discount, setDiscount, isGstLockedByExistingInvoice, existingInvoice, gstAmount,
+    isInclusiveGst, configuredRoomGst, setIsGstEnabled, setIsInclusiveGst, cgstAmt, sgstAmt, grandTotal,
+    paymentsList, alreadyPaid, refundableExcess, foodPreTaxAuth, rawCheckin, rawBooking, posOrders,
+    useConfiguredPay, hotelPayCfg, splitFoodGrandTotal, splitFoodRoomBill, setSplitFoodRoomBill,
+    setRoomSettleMode, setRoomSettleAmt, splitRoomBalanceDue, setRoomHybridRows, setFoodSettleMode,
+    setFoodSettleAmt, splitFoodBalanceDue, setFoodHybridRows, splitRoomOnlyBill, roomSettleMode,
+    roomSettleAmt, roomHybridRows, splitFoodGst, foodSettleMode, foodSettleAmt, foodHybridRows,
+    roomSettlingNow, foodSettlingNow, remainingAfterCollection, setAllowCreditCheckout, setIsSplitPayment,
+    isSplitPayment, settledFood, confirmExplicitRefund, setConfirmExplicitRefund, setPayInputsTouched,
+    setCoMarkPaid, setPrimaryPayAmount, setSecondaryPayAmount, primaryPayMethod, setPrimaryPayMethod,
+    primaryPayAmount, secondaryPayAmount, extraSplitSum, primaryRef, setPrimaryRef, hotelPayModes,
+    secondaryPayMethod, setSecondaryPayMethod, secondaryRef, setSecondaryRef, extraSplitRows,
+    setExtraSplitRows, onPreviewInvoice, activeGstRate, handleConfirmCheckout,
+  };
+}
+
+export type CheckoutClearanceModel = ReturnType<typeof useCheckoutClearance>;

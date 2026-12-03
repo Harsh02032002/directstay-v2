@@ -82,7 +82,7 @@
   "react-hooks/exhaustive-deps": 18,
   "no-constant-binary-expression": 4
  },
- "apps/web/src/features/front-desk/CheckoutClearanceModal.tsx": {
+ "apps/web/src/features/front-desk/checkout-clearance/hooks/useCheckoutClearance.ts": {
   "react-hooks/exhaustive-deps": 3
  },
  "apps/web/src/features/front-desk/EditCheckoutModal.tsx": {

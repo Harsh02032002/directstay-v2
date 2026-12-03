@@ -1,0 +1,204 @@
+import React from 'react';
+import { Lock } from 'lucide-react';
+import { formatINRDecimal } from '../../../../shared/lib/formatters';
+import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
+
+export default function BillAdjustments({ model }: { model: CheckoutClearanceModel }) {
+  const {
+    nights, roomTariffTotal, waterBottleEnabled, extrasTotal, discount, setDiscount,
+    isGstLockedByExistingInvoice, existingInvoice, isGstEnabled, gstAmount, isInclusiveGst,
+    configuredRoomGst, setIsGstEnabled, setIsInclusiveGst, cgstAmt, sgstAmt, grandTotal, paymentsList,
+    alreadyPaid, refundableExcess, netOutstanding,
+  } = model;
+
+  return (
+    <>
+          {/* SECTION B: BILL ADJUSTMENTS & ADVANCE DEDUCTION */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2 border p-4 rounded-xl bg-slate-50/70">
+              <h5 className="font-mono uppercase font-bold text-[#8B691E] border-b pb-1.5">
+                Checkout Bill Calculation
+              </h5>
+              <div className="space-y-1.5">
+                <div className="flex justify-between">
+                  <span>Room & Stay Charges ({nights} Night(s)):</span>
+                  <span className="font-mono font-bold">{formatINRDecimal(roomTariffTotal)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>{waterBottleEnabled ? 'Food (Pre-Tax), Water, Laundry & Fines:' : 'Food (Pre-Tax), Laundry & Extras:'}</span>
+                  <span className="font-mono font-bold">{formatINRDecimal(extrasTotal)}</span>
+                </div>
+                <div className="flex justify-between items-center pt-1 border-t border-dashed">
+                  <span>Discount / Concession (₹):</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={discount}
+                    onChange={(e) => setDiscount(Math.max(0, Number(e.target.value)))}
+                    className="w-24 px-2 py-1 border rounded text-right font-mono font-bold text-emerald-700 bg-white"
+                  />
+                </div>
+
+                {/* Single Clean GST Invoice Checkbox (or Locked Badge if Invoice Exists) */}
+                <div className="py-2.5 border-t border-b border-dashed space-y-2">
+                  {isGstLockedByExistingInvoice ? (
+                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                      <div className="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Locked Invoice ({existingInvoice?.invoiceNumber}):{' '}
+                          {isGstEnabled
+                            ? `GST Invoice (${formatINRDecimal(gstAmount)} Tax)`
+                            : 'Without GST (0% Bill of Supply)'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-amber-800">
+                        GST mode cannot be edited on an already-generated invoice. Generate a separate invoice in the Invoice module if needed.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono uppercase font-bold text-slate-600">
+                          GST Billing Mode (3 Options)
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                            !isGstEnabled
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : isInclusiveGst
+                              ? 'bg-blue-50 text-blue-800 border-blue-200'
+                              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          }`}
+                        >
+                          {!isGstEnabled
+                            ? 'Non-GST (0%)'
+                            : isInclusiveGst
+                            ? `Including GST (${configuredRoomGst}%)`
+                            : `GST Extra (+${configuredRoomGst}%)`}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsGstEnabled(false);
+                            setIsInclusiveGst(false);
+                          }}
+                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            !isGstEnabled
+                              ? 'bg-amber-50 border-amber-400 text-amber-950 font-extrabold shadow-2xs'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold">Non-GST</div>
+                          <div className="text-[9px] opacity-75">0% Tax</div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsGstEnabled(true);
+                            setIsInclusiveGst(false);
+                          }}
+                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            isGstEnabled && !isInclusiveGst
+                              ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-extrabold shadow-2xs'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold">GST Extra</div>
+                          <div className="text-[9px] opacity-75">+{configuredRoomGst}% on top</div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsGstEnabled(true);
+                            setIsInclusiveGst(true);
+                          }}
+                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            isGstEnabled && isInclusiveGst
+                              ? 'bg-blue-50 border-blue-400 text-blue-950 font-extrabold shadow-2xs'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                          }`}
+                        >
+                          <div className="text-[11px] font-bold">Including GST</div>
+                          <div className="text-[9px] opacity-75">Reverse {configuredRoomGst}% split</div>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isGstEnabled && gstAmount > 0 ? (
+                    <div className="flex justify-between text-[11px] font-mono text-slate-600">
+                      <span>CGST + SGST:</span>
+                      <span className="font-bold text-[#8B691E]">
+                        {formatINRDecimal(cgstAmt)} + {formatINRDecimal(sgstAmt)} = {formatINRDecimal(gstAmount)}
+                      </span>
+                    </div>
+                  ) : !isGstEnabled ? (
+                    <div className="text-[11px] font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg">
+                      Bill of Supply — ₹0.00 Tax
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex justify-between font-extrabold text-sm text-[#17120F] pt-1">
+                  <span>Grand Total Payable:</span>
+                  <span className="font-mono">{formatINRDecimal(grandTotal)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Advance & Prior Payments Ledger */}
+            <div className="space-y-2.5 border p-4 rounded-xl bg-[#FBF4E0]/40 flex flex-col justify-between">
+              <div className="space-y-2">
+                <h5 className="font-mono uppercase font-bold text-[#8B691E] border-b pb-1.5">
+                  Advance & Prior Payments (Auto Carried Forward)
+                </h5>
+                {paymentsList.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 italic">
+                    {alreadyPaid > 0
+                      ? `Prior Advance Payment: ${formatINRDecimal(alreadyPaid)} linked to folio.`
+                      : 'No prior advance or running payment recorded yet.'}
+                  </p>
+                ) : (
+                  <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
+                    {paymentsList.map((p) => (
+                      <div
+                        key={p.id}
+                        className="flex justify-between items-center text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"
+                      >
+                        <span>
+                          <strong>{p.paymentMethod}</strong> ({p.date}) • {p.transactionId}
+                        </span>
+                        <span className="font-mono font-bold text-emerald-700">
+                          {formatINRDecimal(p.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                <div className="flex justify-between font-bold text-emerald-700">
+                  <span>Total Advance / Paid So Far:</span>
+                  <span className="font-mono">- {formatINRDecimal(alreadyPaid)}</span>
+                </div>
+                {refundableExcess > 0 ? (
+                  <div className="flex justify-between font-extrabold text-sm text-indigo-700 bg-indigo-50 p-2 rounded-lg">
+                    <span>Excess Advance (Refund Due to Guest):</span>
+                    <span className="font-mono">{formatINRDecimal(refundableExcess)}</span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between font-extrabold text-sm text-[#9E2A2B] bg-rose-50 p-2 rounded-lg">
+                    <span>Net Outstanding Balance to Clear:</span>
+                    <span className="font-mono">{formatINRDecimal(netOutstanding)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+    </>
+  );
+}
