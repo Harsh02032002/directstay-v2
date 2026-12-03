@@ -36,7 +36,10 @@ assert(fdView.includes('filteredCheckoutGuests.map'), 'Express Check-Out table r
 
 // 2. FrontDeskModule.tsx
 console.log('\n--- 2. FrontDeskModule Date Filter Defaults & Weekly Preset ---');
-const fdMod = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/FrontDeskModule.tsx'), 'utf8');
+const fdMod = [
+  'hooks/useFrontDeskModule.ts',
+  'components/BookingDateFilters.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/front-desk-module/', file), 'utf8')).join('\n');
 
 assert(fdMod.includes("fdDatePreset, setFdDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'FrontDeskModule fdDatePreset defaults to today');
 assert(fdMod.includes('fdFromDate, setFdFromDate] = useState<string>(todayIsoStr)'), 'FrontDeskModule fdFromDate defaults to todayIsoStr');

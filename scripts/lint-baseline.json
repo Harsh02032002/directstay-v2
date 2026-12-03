@@ -92,8 +92,8 @@
   "@typescript-eslint/no-unused-vars": 1,
   "react-hooks/exhaustive-deps": 1
  },
- "apps/web/src/features/front-desk/FrontDeskModule.tsx": {
-  "@typescript-eslint/no-unused-vars": 9,
+ "apps/web/src/features/front-desk/front-desk-module/hooks/useFrontDeskModule.ts": {
+  "@typescript-eslint/no-unused-vars": 1,
   "react-hooks/exhaustive-deps": 2
  },
  "apps/web/src/features/front-desk/FrontDeskView.tsx": {
