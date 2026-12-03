@@ -25,10 +25,8 @@ function resolveMongoUri(): string {
       if (m) return m[1].trim().replace(/^["']|["']$/g, '');
     }
   }
-  const serverPath = path.resolve(process.cwd(), 'apps/api/src/legacy/server.ts');
-  const serverRaw = fs.readFileSync(serverPath, 'utf8');
-  const match = serverRaw.match(/mongodb\+srv:\/\/[^\s"']+/);
-  if (match) return match[0];
+  // [v2] v1 fell back to a database URI found in server.ts source. Removed: tests must only ever use the test
+  // database given in MONGODB_URI (tests/run-legacy.mjs passes TEST_MONGODB_URI).
   throw new Error('Could not resolve MONGODB_URI for QA DB verification');
 }
 

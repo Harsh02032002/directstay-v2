@@ -1,0 +1,680 @@
+{
+ "count": 135,
+ "routes": [
+  {
+   "method": "GET",
+   "path": "(v2) /events",
+   "file": "apps/api/src/legacy/v2Bridge.ts"
+  },
+  {
+   "method": "GET",
+   "path": "*",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ai/analysis",
+   "file": "apps/api/src/modules/ai/ai.routes.ts"
+  },
+  {
+   "method": "ALL",
+   "path": "/api/audit-logs/:id",
+   "file": "apps/api/src/modules/audit-logs/auditLogs.routes.ts"
+  },
+  {
+   "method": "ALL",
+   "path": "/api/audit-logs",
+   "file": "apps/api/src/modules/audit-logs/auditLogs.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/audit-logs",
+   "file": "apps/api/src/modules/audit-logs/auditLogs.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/audit-logs",
+   "file": "apps/api/src/modules/audit-logs/auditLogs.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/forgot-password/request-otp",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/forgot-password/verify-reset",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/login",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/logout",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/pos-handoff/redeem",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/pos-handoff",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/recover-password-disabled",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/recover-password",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/session",
+   "file": "apps/api/src/modules/auth/auth.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/checkout/:stayId/revise",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/checkout/:stayId/undo",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/checkout/finalize",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/checkout/revise",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/checkout/undo",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/invoices/:id/reissue",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/invoices/reissue",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/preview",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/billing/stays/checkin",
+   "file": "apps/api/src/modules/billing/billing.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/bookings/send-email",
+   "file": "apps/api/src/modules/bookings/bookings.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/bookings",
+   "file": "apps/api/src/modules/bookings/bookings.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cron/daily-sales-reports",
+   "file": "apps/api/src/modules/cron/cron.routes.ts"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/custom-guests/:id",
+   "file": "apps/api/src/modules/guests/customGuests.routes.ts"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/custom-guests/:id",
+   "file": "apps/api/src/modules/guests/customGuests.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/custom-guests",
+   "file": "apps/api/src/modules/guests/customGuests.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/custom-guests",
+   "file": "apps/api/src/modules/guests/customGuests.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/db/revision",
+   "file": "apps/api/src/modules/state/state.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/db/state",
+   "file": "apps/api/src/modules/state/state.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/db/status",
+   "file": "apps/api/src/modules/state/state.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/db/sync",
+   "file": "apps/api/src/modules/state/state.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/db/test",
+   "file": "apps/api/src/modules/state/state.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/activate-hotel",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/checkin-welcome",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/checkout-thankyou",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/dispatch-invoice",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/email/logs",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/night-audit",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/onboard-hotel",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/renewal-receipt",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/salary-payslip",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/staff-credentials",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/subscription-expired",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/test",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/email/trial-warning",
+   "file": "apps/api/src/modules/email/email.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/events",
+   "file": "apps/api/src/app.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/expenses/:id/approve",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/expenses/:id/pay",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/expenses",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/gateway/sync",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/gateway/webhook",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/finance/hub-summary",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/invoices/:id/pay",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/owner-transactions",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/finance/purchases/:id/pay",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/finance/summary",
+   "file": "apps/api/src/modules/finance/finance.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/grc/allocate",
+   "file": "apps/api/src/modules/grc/grc.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guest-services/allocate",
+   "file": "apps/api/src/modules/guest-services/guestServices.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/guest-services",
+   "file": "apps/api/src/modules/guest-services/guestServices.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/guest-services",
+   "file": "apps/api/src/modules/guest-services/guestServices.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/hotels/:hotelId/invoice-numbering-settings",
+   "file": "apps/api/src/modules/hotels/hotels.routes.ts"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/hotels/:hotelId/invoice-numbering-settings",
+   "file": "apps/api/src/modules/hotels/hotels.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/hotels/renewal-request",
+   "file": "apps/api/src/modules/hotels/hotels.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/invoices/allocate",
+   "file": "apps/api/src/modules/invoices/invoices.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/invoices/conditions",
+   "file": "apps/api/src/modules/invoices/invoices.routes.ts"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/invoices/conditions",
+   "file": "apps/api/src/modules/invoices/invoices.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/invoices/generate",
+   "file": "apps/api/src/modules/invoices/invoices.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/media/:hash",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/notifications/:id/read",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/notifications/:id/read",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/notifications/read-all",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/notifications/read-all",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications/stream",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications/unread-count",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/notifications",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/notifications",
+   "file": "apps/api/src/modules/notifications/notifications.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ota/aiosell/config",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/aiosell/config",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/aiosell/fetch",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/aiosell/push",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ota/aiosell/webhook",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/aiosell/webhook",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/credentials",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ota/fetch-room-types/:channelBadge",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/inventory/allocation",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/logs/:logId/retry",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/ota/mappings/:id",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/mappings",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/push",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/rates/bulk",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/rates",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/sandbox-partner/:channel/:action",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/settlements",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/ota/state",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/test-connection",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ota/toggle-connection",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/payments/record",
+   "file": "apps/api/src/modules/payments/payments.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/payments/refund",
+   "file": "apps/api/src/modules/payments/payments.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/pms/modules/:collection",
+   "file": "apps/api/src/modules/pms-modules/pmsModules.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/pms/modules/:collection",
+   "file": "apps/api/src/modules/pms-modules/pmsModules.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/pos/orders/:id/settle",
+   "file": "apps/api/src/modules/pos/pos.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/pos/orders",
+   "file": "apps/api/src/modules/pos/pos.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/pos/tables/:tableId/settle",
+   "file": "apps/api/src/modules/pos/pos.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/public/digital-menu/order",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/public/digital-menu",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/public/hotel-booking/:hotelId",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/public/hotel-booking/:hotelId",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/public/hotel-status/:hotelId",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/public/onboard",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/public/website-config",
+   "file": "apps/api/src/modules/public/public.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/reports/daily-closing",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/reports/daily-collection",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/reports/daily-sales-email/schedule",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/reports/daily-sales-email/schedule",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/reports/daily-sales-email/schedule",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/reports/daily-sales-email/send-now",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/reports/night-audit",
+   "file": "apps/api/src/modules/reports/reports.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/subscriptions/renew-request",
+   "file": "apps/api/src/modules/subscriptions/subscriptions.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/subscriptions/verify-payment",
+   "file": "apps/api/src/modules/subscriptions/subscriptions.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/superadmin/overview",
+   "file": "apps/api/src/modules/superadmin/superadmin.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/system/monitoring",
+   "file": "apps/api/src/modules/system/system.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/tenant/:hotelId/records",
+   "file": "apps/api/src/modules/tenant/tenant.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/version",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/webhooks/aiosell",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/webhooks/aiosell",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/webhooks/ota/:channel",
+   "file": "apps/api/src/modules/ota/ota.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/assets/:filename",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/robots.txt",
+   "file": "apps/api/src/legacy/server.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/sitemap.xml",
+   "file": "apps/api/src/legacy/server.ts"
+  }
+ ]
+}

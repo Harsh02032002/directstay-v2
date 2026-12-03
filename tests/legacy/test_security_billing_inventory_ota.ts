@@ -30,7 +30,13 @@ async function runTests() {
   // ---------------------------------------------------------------------------
   // 1. STATIC & CONTRACT VERIFICATION OF PRIORITY 1 (BACKEND SECURITY)
   // ---------------------------------------------------------------------------
-  const serverCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/api/src/legacy/server.ts'), 'utf8');
+  // [v2] server.ts was split into legacy/core.ts + modules/*/*.routes.ts: check the API sources together
+  const readApiSources = (dir: string): string =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .map((e) => (e.isDirectory() ? readApiSources(path.join(dir, e.name)) : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? fs.readFileSync(path.join(dir, e.name), 'utf8') : ''))
+      .join('\n');
+  const serverCode = readApiSources(path.resolve(process.cwd(), 'apps/api/src'));
   const phpCode = fs.readFileSync(path.resolve(process.cwd(), 'public/api/index.php'), 'utf8');
   const supabaseClientCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/data/supabaseClient.ts'), 'utf8');
 
