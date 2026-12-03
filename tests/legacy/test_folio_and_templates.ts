@@ -2,6 +2,7 @@
 import assert from 'assert';
 import { buildStayBill, toInvoicePrintData, toGrcPrintData, allocateInvoiceNumber, allocateGrcNumber } from '@directstay/shared/billing/stayBilling';
 import { renderInvoiceHtml, renderGrcHtml } from '@directstay/shared/print/printTemplates';
+import { normalizeInvoiceNumberingSettings } from '@directstay/shared/billing/invoiceNumbering';
 
 // 1. Test C1 + C2 + C3 + C5 + C6:
 //    - POS order posted to room (grandTotal=525 incl 5% tax, subtotal=500)
@@ -90,8 +91,25 @@ assert.strictEqual(bill.balance, 3132, 'balance');
 assert.strictEqual(bill.paymentStatus, 'Partially Paid', 'paymentStatus');
 
 // 2. Verify Invoice Number & GRC Number formatting + HTML templates
-const { invoiceNumber } = allocateInvoiceNumber([], settings, new Date('2025-11-05'));
-assert.strictEqual(invoiceNumber, 'MMPR/1014/2025-26');
+// Invoice numbers now come from the separate GST / non-GST numbering settings (invoiceNumberingSettings); the old
+// "PREFIX/SEQ/FY" format of this test was replaced on purpose by "PREFIX<sep>FY<sep>SEQ".
+const { invoiceNumber } = allocateInvoiceNumber(
+  [],
+  {
+    ...settings,
+    invoiceNumbering: normalizeInvoiceNumberingSettings({
+      gstPrefix: 'MMPR',
+      gstStartingNumber: 1014,
+      separator: '/',
+      includeFinancialYearInNumber: true,
+    }),
+  },
+  new Date('2025-11-05')
+);
+assert.strictEqual(invoiceNumber, 'MMPR/2526/1014');
+// Pinned current behaviour: the legacy-only fields (invoicePrefix / nextInvoiceSequence) are NOT used by the
+// allocator. See FEATURE_PARITY_REPORT.md "Findings" (F-1) before changing this.
+assert.strictEqual(allocateInvoiceNumber([], settings, new Date('2025-11-05')).invoiceNumber, 'GST-0001');
 const grcNo = allocateGrcNumber([], settings, new Date('2026-11-01'));
 assert.strictEqual(grcNo, 'HRR/452/26');
 

@@ -23,6 +23,8 @@ if (!local || !/(test|local|sandbox|qa|e2e|ci)/i.test(dbName)) {
   process.exit(1);
 }
 
+const sha256 = (v) => crypto.createHash('sha256').update(v).digest('hex');
+
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
 await client.connect();
 try {
@@ -34,8 +36,30 @@ try {
       $setOnInsert: {
         _id: 'FULL_PMS_BACKUP',
         data: {
-          superAdminPass: crypto.createHash('sha256').update(process.env.TEST_SUPERADMIN_PASSWORD || 'admin123').digest('hex'),
-          hotels: [],
+          superAdminPass: sha256(process.env.TEST_SUPERADMIN_PASSWORD || 'admin123'),
+          // A hotel admin for tests that need a real hotel session (test-invoice-numbering "other hotel" admin,
+          // test-finance-e2e, verify-ota-complete). Throw-away test data only.
+          hotels: [
+            {
+              id: 'hotel-ci-admin',
+              name: 'CI Test Hotel',
+              city: 'Jaipur',
+              username: process.env.TEST_HOTEL_ADMIN_USER || 'Harsh',
+              password: sha256(process.env.TEST_HOTEL_ADMIN_PASSWORD || '123456'),
+              status: 'Approved',
+              subscriptionPlan: 'Yearly',
+              subscriptionStatus: 'Active',
+              subscriptionStartDate: '2026-01-01',
+              subscriptionEndDate: '2099-12-31',
+              isGstEnabled: true,
+              defaultGstRate: 12,
+              foodGstRate: 5,
+            },
+          ],
+          rooms: [
+            { id: 'room-ci-101', hotelId: 'hotel-ci-admin', roomNumber: '101', roomType: 'Deluxe', category: 'Deluxe', price: 3000, status: 'Available', floor: '1' },
+            { id: 'room-ci-102', hotelId: 'hotel-ci-admin', roomNumber: '102', roomType: 'Deluxe', category: 'Deluxe', price: 3000, status: 'Available', floor: '1' },
+          ],
           _stateRevision: 1,
         },
         updatedAt: now,

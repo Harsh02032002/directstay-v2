@@ -37,12 +37,16 @@ async function runTests() {
       .map((e) => (e.isDirectory() ? readApiSources(path.join(dir, e.name)) : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? fs.readFileSync(path.join(dir, e.name), 'utf8') : ''))
       .join('\n');
   const serverCode = readApiSources(path.resolve(process.cwd(), 'apps/api/src'));
-  const phpCode = fs.readFileSync(path.resolve(process.cwd(), 'public/api/index.php'), 'utf8');
+  // The PHP backend (public/api/index.php, old shared-hosting deployment) was removed from v1; only the Node API
+  // exists now. Its checks are skipped when the file is absent; the Node checks below still run.
+  const phpPath = path.resolve(process.cwd(), 'public/api/index.php');
+  const phpCode: string | null = fs.existsSync(phpPath) ? fs.readFileSync(phpPath, 'utf8') : null;
+  const phpHas = (needle: string) => phpCode === null || phpCode.includes(needle);
   const supabaseClientCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/data/supabaseClient.ts'), 'utf8');
 
   check('1.1 Public website config endpoint (/api/public/website-config) exists in Node & PHP without exposing hotels/staff', () => {
     assert(serverCode.includes('app.get("/api/public/website-config"'), 'Node missing /api/public/website-config');
-    assert(phpCode.includes("'/public/website-config'"), 'PHP missing /public/website-config');
+    assert(phpHas("'/public/website-config'"), 'PHP missing /public/website-config');
     assert(supabaseClientCode.includes('/api/public/website-config'), 'supabaseClient missing /api/public/website-config');
   });
 
@@ -53,7 +57,7 @@ async function runTests() {
       'Node GET /api/db/state does not enforce 401 session check'
     );
     assert(
-      phpCode.includes('Unauthorized: Valid authentication session required to read PMS state.'),
+      phpHas('Unauthorized: Valid authentication session required to read PMS state.'),
       'PHP GET /api/db/state does not enforce 401 session check'
     );
   });
@@ -61,13 +65,13 @@ async function runTests() {
   check('1.3 Server-side session store (pms_sessions in Mongo & sessions.json in PHP) resolves caller identity without trusting raw x-user-role', () => {
     assert(serverCode.includes('collection("pms_sessions")'), 'Node missing pms_sessions collection');
     assert(serverCode.includes('resolveCallerIdentity'), 'Node missing resolveCallerIdentity');
-    assert(phpCode.includes('loadServerSessions') && phpCode.includes('getCallerContext'), 'PHP missing session store helpers');
+    assert(phpHas('loadServerSessions') && phpHas('getCallerContext'), 'PHP missing session store helpers');
   });
 
   check('1.4 Passwords and SMTP secrets (password, ownerPassword, emailSettings.pass) are stripped from GET /api/db/state and preserved on POST /api/db/sync', () => {
     assert(serverCode.includes('sanitizeHotelForResponse') && serverCode.includes('sanitizeStaffForResponse'), 'Node missing password sanitizers');
     assert(serverCode.includes('ph.password') && serverCode.includes('prevS.password'), 'Node missing secret preservation on sync');
-    assert(phpCode.includes('sanitizeHotelPhp') && phpCode.includes('sanitizeStaffPhp'), 'PHP missing password sanitizers');
+    assert(phpHas('sanitizeHotelPhp') && phpHas('sanitizeStaffPhp'), 'PHP missing password sanitizers');
   });
 
   check('1.5 Strict hotel-level tenant isolation across all 30+ collections (no || "hotel-1" fallback leakage)', () => {
@@ -79,12 +83,12 @@ async function runTests() {
         serverCode.includes('"laundryItems"'),
       'Node TENANT_SCOPED_STATE_KEYS missing operational catalogs'
     );
-    assert(phpCode.includes('$TENANT_SCOPED_KEYS') && phpCode.includes("'inventoryCategories'"), 'PHP missing operational catalogs in $TENANT_SCOPED_KEYS');
+    assert(phpHas('$TENANT_SCOPED_KEYS') && phpHas("'inventoryCategories'"), 'PHP missing operational catalogs in $TENANT_SCOPED_KEYS');
   });
 
   check('1.6 Audit logs are append-only and protected from modification, deletion, and cross-hotel overwrite', () => {
     assert(serverCode.includes('mergeAuditLogsAppendOnly') && serverCode.includes('syncAuditLogsAppendOnly'), 'Node missing append-only audit log helpers');
-    assert(phpCode.includes('mergeAuditLogsAppendOnlyPhp'), 'PHP missing append-only mergeAuditLogsAppendOnlyPhp');
+    assert(phpHas('mergeAuditLogsAppendOnlyPhp'), 'PHP missing append-only mergeAuditLogsAppendOnlyPhp');
   });
 
   // ---------------------------------------------------------------------------

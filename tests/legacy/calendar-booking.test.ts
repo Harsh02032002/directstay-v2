@@ -9,10 +9,16 @@ assert.match(today, /^\d{4}-\d{2}-\d{2}$/, 'Today must be YYYY-MM-DD');
 console.log('  PASS [1]: getTodayIst returns valid date: ' + today);
 
 // Test 2: Past date detection
-const pastDate = '2026-11-15';
-assert.equal(pastDate < today, true, '2026-11-15 must be detected as a past date when today is 2026-11-20');
-const futureDate = '2026-11-25';
-assert.equal(futureDate < today, false, '2026-11-25 must not be detected as a past date');
+// Dates are relative to today (they were hard-coded to Nov 2026 and the test started failing once that passed)
+const shiftDays = (ymd: string, days: number) => {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const pastDate = shiftDays(today, -5);
+assert.equal(pastDate < today, true, `${pastDate} must be detected as a past date when today is ${today}`);
+const futureDate = shiftDays(today, 5);
+assert.equal(futureDate < today, false, `${futureDate} must not be detected as a past date`);
 console.log('  PASS [2]: Past date vs future date comparison works accurately');
 
 // Test 3: Deduplication logic between bookings and checkins

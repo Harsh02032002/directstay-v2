@@ -1,0 +1,6 @@
+{
+ "note": "Import cycles inherited from v1. Remove entries as cycles are broken; never add new ones.",
+ "cycles": [
+  "apps/web/src/data/billingApi.ts <-> apps/web/src/data/dummyData.ts <-> apps/web/src/data/supabaseClient.ts"
+ ]
+}

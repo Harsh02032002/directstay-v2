@@ -87,7 +87,8 @@ test('Search and category filters work', () => {
   const cashier = filterReportCatalog(REPORTS_CATALOG, { category: 'Cashier' });
   assert.deepEqual(
     cashier.map((r) => r.id).sort(),
-    ['advance_collections', 'daily_cash', 'pending_dues']
+    // daily_collection_sheet (the Daily Collection Report) was added to Cashier after this test was written
+    ['advance_collections', 'daily_cash', 'daily_collection_sheet', 'pending_dues']
   );
 
   const none = filterReportCatalog(REPORTS_CATALOG, { query: 'zzzz-not-a-report' });

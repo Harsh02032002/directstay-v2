@@ -24,7 +24,9 @@ assert(fdView.includes("applyInHouseDatePreset('today')"), 'FrontDeskView has Re
 assert(fdView.includes('activeInHouseGuests = activeCheckins.filter'), 'activeInHouseGuests filters checkins by search and date');
 
 assert(fdView.includes('checkoutDatePreset'), 'FrontDeskView defines checkoutDatePreset');
-assert(fdView.includes("checkoutDatePreset, setCheckoutDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'checkoutDatePreset defaults to today');
+// The checkout desk was later changed on purpose to default to 'all' so open / overdue stays are never hidden
+// (see the comment above checkoutDatePreset in FrontDeskView.tsx).
+assert(fdView.includes("checkoutDatePreset, setCheckoutDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('all')"), 'checkoutDatePreset defaults to all pending checkouts');
 assert(fdView.includes('checkoutFromDate'), 'FrontDeskView defines checkoutFromDate');
 assert(fdView.includes('matchesCheckoutDate'), 'FrontDeskView defines matchesCheckoutDate filter helper');
 assert(fdView.includes('applyCheckoutDatePreset'), 'FrontDeskView defines applyCheckoutDatePreset handler');

@@ -1,0 +1,296 @@
+{
+ "apps/api/src/legacy/core.ts": {
+  "@typescript-eslint/no-unused-vars": 92
+ },
+ "apps/api/src/legacy/server.ts": {
+  "@typescript-eslint/no-unused-vars": 6,
+  "no-constant-condition": 1,
+  "prefer-const": 1
+ },
+ "apps/api/src/modules/finance/finance.routes.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/api/src/modules/guest-services/guestServices.routes.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/api/src/modules/guests/customGuests.repository.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/api/src/modules/guests/guests.repository.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/api/src/modules/invoices/invoices.routes.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/api/src/modules/pms-modules/pmsModules.routes.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/api/src/modules/state/state.routes.ts": {
+  "@typescript-eslint/no-unused-vars": 3
+ },
+ "apps/api/src/modules/stays/stays.service.ts": {
+  "@typescript-eslint/no-unused-vars": 5
+ },
+ "apps/web/src/app/App.tsx": {
+  "@typescript-eslint/no-unused-vars": 20,
+  "react-hooks/exhaustive-deps": 4
+ },
+ "apps/web/src/app/IntegratedAdminPmsHub.tsx": {
+  "@typescript-eslint/no-unused-vars": 6
+ },
+ "apps/web/src/app/Sidebar.tsx": {
+  "@typescript-eslint/no-unused-vars": 4,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/auth/LoginView.tsx": {
+  "@typescript-eslint/no-unused-vars": 19,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/billing/InvoiceModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 5,
+  "react-hooks/exhaustive-deps": 3
+ },
+ "apps/web/src/features/billing/InvoicePreviewModal.tsx": {
+  "@typescript-eslint/no-unused-vars": 3,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/billing/InvoiceView.tsx": {
+  "@typescript-eslint/no-unused-vars": 13,
+  "react-hooks/exhaustive-deps": 3,
+  "prefer-const": 2
+ },
+ "apps/web/src/features/dashboard/DashboardModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 7
+ },
+ "apps/web/src/features/dashboard/DashboardView.tsx": {
+  "@typescript-eslint/no-unused-vars": 9
+ },
+ "apps/web/src/features/finance/ExpenseView.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/finance/FinanceModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 41,
+  "react-hooks/exhaustive-deps": 11
+ },
+ "apps/web/src/features/finance/FinanceView.tsx": {
+  "@typescript-eslint/no-unused-vars": 19,
+  "react-hooks/exhaustive-deps": 8
+ },
+ "apps/web/src/features/front-desk/CalendarBookingView.tsx": {
+  "@typescript-eslint/no-unused-vars": 15,
+  "react-hooks/exhaustive-deps": 4
+ },
+ "apps/web/src/features/front-desk/CheckInFormView.tsx": {
+  "@typescript-eslint/no-unused-vars": 43,
+  "react-hooks/exhaustive-deps": 18,
+  "no-constant-binary-expression": 4
+ },
+ "apps/web/src/features/front-desk/CheckoutClearanceModal.tsx": {
+  "react-hooks/exhaustive-deps": 3
+ },
+ "apps/web/src/features/front-desk/EditCheckoutModal.tsx": {
+  "@typescript-eslint/no-unused-vars": 1,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/FrontDeskModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 9,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/front-desk/FrontDeskView.tsx": {
+  "@typescript-eslint/no-unused-vars": 20,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/front-desk/QuickAddBookingModal.tsx": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/ReservationView.tsx": {
+  "@typescript-eslint/no-unused-vars": 11,
+  "prefer-const": 2,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/TodayBookingsView.tsx": {
+  "@typescript-eslint/no-unused-vars": 25,
+  "prefer-const": 1
+ },
+ "apps/web/src/features/front-desk/TravelAgentManagerView.tsx": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/guests/GuestUserListView.tsx": {
+  "@typescript-eslint/no-unused-vars": 11
+ },
+ "apps/web/src/features/housekeeping/HousekeepingModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 7,
+  "react-hooks/exhaustive-deps": 3
+ },
+ "apps/web/src/features/housekeeping/HousekeepingView.tsx": {
+  "@typescript-eslint/no-unused-vars": 12
+ },
+ "apps/web/src/features/inventory/InventoryModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/inventory/InventoryView.tsx": {
+  "@typescript-eslint/no-unused-vars": 5,
+  "prefer-const": 2
+ },
+ "apps/web/src/features/lost-and-found/LostAndFoundWorkspace.tsx": {
+  "@typescript-eslint/no-unused-vars": 8
+ },
+ "apps/web/src/features/notifications/NotificationBellAndDrawer.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/ota/OtaManagerModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 12
+ },
+ "apps/web/src/features/ota/OtaManagerView.tsx": {
+  "@typescript-eslint/no-unused-vars": 17
+ },
+ "apps/web/src/features/owner/HotelOwnerView.tsx": {
+  "@typescript-eslint/no-unused-vars": 7
+ },
+ "apps/web/src/features/pos/DigitalMenuView.tsx": {
+  "@typescript-eslint/no-unused-vars": 4,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/pos/FoodAdvanceBookingPanel.tsx": {
+  "@typescript-eslint/no-unused-vars": 7,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/pos/PosModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 7,
+  "react-hooks/exhaustive-deps": 5
+ },
+ "apps/web/src/features/pos/PosView.tsx": {
+  "@typescript-eslint/no-unused-vars": 22
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosCatalogManager.tsx": {
+  "@typescript-eslint/no-unused-vars": 8
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosDashboard.tsx": {
+  "@typescript-eslint/no-unused-vars": 5
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosKdsView.tsx": {
+  "@typescript-eslint/no-unused-vars": 6
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosMenuCustomizerModal.tsx": {
+  "@typescript-eslint/no-unused-vars": 6
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosReceiptModal.tsx": {
+  "@typescript-eslint/no-unused-vars": 4
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosReportsView.tsx": {
+  "@typescript-eslint/no-unused-vars": 10
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosSplitBillModal.tsx": {
+  "@typescript-eslint/no-unused-vars": 4
+ },
+ "apps/web/src/features/pos/legacy-pos-view/PosTableManager.tsx": {
+  "@typescript-eslint/no-unused-vars": 8
+ },
+ "apps/web/src/features/public-booking/HotelPublicBookingPage.tsx": {
+  "@typescript-eslint/no-unused-vars": 3,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/public-site/FrontWebsite.tsx": {
+  "@typescript-eslint/no-unused-vars": 13,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/public-site/FrontWebsitePrototype.tsx": {
+  "@typescript-eslint/no-unused-vars": 23,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/recycle-bin/DeletedFolderView.tsx": {
+  "@typescript-eslint/no-unused-vars": 8
+ },
+ "apps/web/src/features/reports/DailyCollectionSheet.tsx": {
+  "@typescript-eslint/no-unused-vars": 8
+ },
+ "apps/web/src/features/reports/DailyReportView.tsx": {
+  "@typescript-eslint/no-unused-vars": 14,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/reports/ReportsModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 6
+ },
+ "apps/web/src/features/reports/ReportsView.tsx": {
+  "@typescript-eslint/no-unused-vars": 20,
+  "prefer-const": 1
+ },
+ "apps/web/src/features/rooms/BuildingFloorView.tsx": {
+  "@typescript-eslint/no-unused-vars": 13
+ },
+ "apps/web/src/features/rooms/RoomManagementModule.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/rooms/RoomManagementView.tsx": {
+  "@typescript-eslint/no-unused-vars": 17
+ },
+ "apps/web/src/features/settings/PolicyManager.tsx": {
+  "@typescript-eslint/no-unused-vars": 3,
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/settings/ProfileSettingsView.tsx": {
+  "@typescript-eslint/no-unused-vars": 7
+ },
+ "apps/web/src/features/settings/profile/CouponsView.tsx": {
+  "@typescript-eslint/no-unused-vars": 4
+ },
+ "apps/web/src/features/settings/profile/MasterSetupView.tsx": {
+  "@typescript-eslint/no-unused-vars": 4,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/settings/profile/PaymentModeView.tsx": {
+  "@typescript-eslint/no-unused-vars": 3
+ },
+ "apps/web/src/features/settings/profile/PropertiesView.tsx": {
+  "@typescript-eslint/no-unused-vars": 6
+ },
+ "apps/web/src/features/settings/profile/ShiftSetupView.tsx": {
+  "@typescript-eslint/no-unused-vars": 5
+ },
+ "apps/web/src/features/settings/profile/TaxSetupView.tsx": {
+  "react-hooks/exhaustive-deps": 2
+ },
+ "apps/web/src/features/settings/profile/WhatsAppView.tsx": {
+  "@typescript-eslint/no-unused-vars": 6
+ },
+ "apps/web/src/features/staff/StaffManagementView.tsx": {
+  "@typescript-eslint/no-unused-vars": 21
+ },
+ "apps/web/src/features/staff/hrm/StaffAttendanceView.tsx": {
+  "@typescript-eslint/no-unused-vars": 5
+ },
+ "apps/web/src/features/staff/hrm/StaffLeavesView.tsx": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/staff/hrm/StaffRosterView.tsx": {
+  "@typescript-eslint/no-unused-vars": 5
+ },
+ "apps/web/src/features/subscription/MembershipRenewalCheckout.tsx": {
+  "@typescript-eslint/no-unused-vars": 3
+ },
+ "apps/web/src/features/superadmin/SupabaseDatabaseCard.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/superadmin/SuperAdminHub.tsx": {
+  "@typescript-eslint/no-unused-vars": 29
+ },
+ "apps/web/src/shared/lib/formatters.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "packages/shared/src/billing/dailyCollectionEngine.ts": {
+  "@typescript-eslint/no-unused-vars": 1,
+  "no-constant-binary-expression": 1
+ },
+ "packages/shared/src/billing/invoiceConditions.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "packages/shared/src/billing/posBilling.ts": {
+  "no-useless-escape": 2
+ },
+ "packages/shared/src/billing/stayBilling.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "packages/shared/src/print/pdfDownload.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ }
+}

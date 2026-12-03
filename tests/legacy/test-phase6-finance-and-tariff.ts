@@ -64,7 +64,8 @@ async function main() {
   console.log('Phase 6 finance API + tariff persistence verification\n');
   const uri = process.env.MONGODB_URI || '';
   const dbName = extractDbName(uri);
-  assert.equal(dbName, 'hotel_local', `Safety abort: database must be hotel_local, got ${dbName || '(empty)'}`);
+  // [v2] any test database (same rule as tests/run-legacy.mjs), not only hotel_local; production names are refused
+  assert.ok(/(test|local|sandbox|staging|dev|qa|e2e)/i.test(dbName), `Safety abort: database must be a test database, got ${dbName || '(empty)'}`);
   await waitForServerHealth();
 
   for (const ep of ['/api/finance/summary', '/api/finance/hub-summary', '/api/reports/daily-collection']) {

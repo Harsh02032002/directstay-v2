@@ -72,7 +72,8 @@ async function main() {
   console.log('=== PHASE 7: 20-SCENARIO ACCEPTANCE VERIFICATION ===\n');
   const uri = process.env.MONGODB_URI || '';
   const dbName = extractDbName(uri);
-  assert.equal(dbName, 'hotel_local', `ABORT: must run strictly on hotel_local, got "${dbName}"`);
+  // [v2] any test database (same rule as tests/run-legacy.mjs), not only hotel_local; production names are refused
+  assert.ok(/(test|local|sandbox|staging|dev|qa|e2e)/i.test(dbName), `ABORT: must run on a test database, got "${dbName}"`);
   await waitHealth();
 
   const client = new MongoClient(uri);

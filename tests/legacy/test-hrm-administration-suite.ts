@@ -59,8 +59,13 @@ if (adminSubMap.get('adm-building-floor')?.roomSubTab !== 'buildingFloor') {
 if (adminSubMap.get('adm-users')?.staffSubTab !== 'allUsers') {
   throw new Error('❌ adm-users does not target staffSubTab: allUsers');
 }
-if (adminSubMap.get('adm-user-roles')?.staffSubTab !== 'roles') {
-  throw new Error('❌ adm-user-roles does not target staffSubTab: roles');
+// "User Roles" moved from Administration into HRM Module › Staff Roles & RBAC (same screen: staffSubTab "roles")
+if (adminSubMap.has('adm-user-roles')) {
+  throw new Error('❌ adm-user-roles should no longer be under Administration (it lives in HRM Module)');
+}
+const hrmRolesTarget = (hrmNode.children || []).find((c) => c.id === 'hrm-staff-roles')?.target;
+if (hrmRolesTarget?.activeTab !== 'staff' || hrmRolesTarget?.staffSubTab !== 'roles') {
+  throw new Error('❌ hrm-staff-roles does not target staff › roles');
 }
 if (adminSubMap.get('adm-profile-setup')?.profileSection !== 'master') {
   throw new Error('❌ adm-profile-setup does not target profileSection: master');

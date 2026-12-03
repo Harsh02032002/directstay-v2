@@ -15,6 +15,8 @@ const SANDBOX_USER = 'qasandbox';
 const SANDBOX_PASS = 'QaSandbox123!';
 
 function resolveMongoUri(): string {
+  // [v2] tests/run-legacy.mjs passes the test database in MONGODB_URI
+  if (process.env.MONGODB_URI) return process.env.MONGODB_URI;
   const envPath = path.resolve(process.cwd(), '.env');
   if (fs.existsSync(envPath)) {
     const raw = fs.readFileSync(envPath, 'utf8');

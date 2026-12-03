@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - name: Type check (fails on new errors only, see scripts/typecheck-baseline.json)
         run: npm run typecheck
+      - name: Lint (fails on new problems only, see scripts/lint-baseline.json) + import cycle check
+        run: npm run lint
       - name: Unit tests + migrated v1 regression tests
         run: npm test
       - run: npm run build

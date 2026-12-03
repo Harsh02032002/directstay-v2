@@ -1,16 +1,32 @@
 // E2E Verification Script for Financial Hub Data Flow & Scenarios 1-6
-const HOTEL_ID = 'hotel-1792243651273';
-const TOKEN = `ds_sess_test_${Date.now()}`;
-const HEADERS = {
-  'Content-Type': 'application/json',
-  'x-session-token': TOKEN,
-  'x-user-role': 'Admin',
-  'x-hotel-id': HOTEL_ID,
-  'x-target-hotel-id': HOTEL_ID,
-  'x-user-name': 'TestAdmin',
-};
+// [v2] These calls used to send a made-up session token, which the hardened API correctly rejects with 401.
+// The test now logs in for a real session (test hotel admin; seeded in CI by tests/fixtures/seed-test-db.mjs).
+let HOTEL_ID = '';
+let HEADERS = {};
+async function loginForRealSession() {
+  const username = process.env.TEST_HOTEL_ADMIN_USER || 'Harsh';
+  const password = process.env.TEST_HOTEL_ADMIN_PASSWORD || '123456';
+  const res = await fetch('http://localhost:3000/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, recordAuditLog: false }),
+  }).then((r) => r.json());
+  if (!res.success) throw new Error(`Test hotel admin login failed: ${res.error || res.message || 'unknown'}`);
+  const token = res.token || res.sessionToken;
+  HOTEL_ID = res.hotelId;
+  HEADERS = {
+    'Content-Type': 'application/json',
+    'x-session-token': token,
+    Authorization: `Bearer ${token}`,
+    'x-user-role': 'Admin',
+    'x-hotel-id': HOTEL_ID,
+    'x-target-hotel-id': HOTEL_ID,
+    'x-user-name': 'TestAdmin',
+  };
+}
 
 async function runTests() {
+  await loginForRealSession();
   console.log('=== DIRECTSTAY HOTEL PMS - FINANCIAL HUB E2E AUDIT & VERIFICATION ===\n');
 
   // 1. Verify GET /api/pms/modules/vendorBills

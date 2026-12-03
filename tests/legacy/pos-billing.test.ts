@@ -457,9 +457,11 @@ const stayCollected = collectStayCharges({
 });
 const stayFolioCalc = calculateBill({ gstEnabled: true, charges: stayCollected.charges, payments: [], settings: staySettings });
 const foodCharges = stayCollected.charges.filter((c) => c.kind === 'food');
-eq('38. Room Folio posts confirmed Half Biryani (₹180 pre-tax, labeled "(Half)") and excludes Voided & Held orders',
-  [stayFolioCalc.totalsByKind.food, foodCharges.length, foodCharges[0]?.description.includes('(Half)')],
-  [180, 1, true]
+// The combined room + food folio now shows ONE summary line per order ("Food Bill — Order #…"), never dish names
+// (client rule documented in folioCollector.ts); the "(Half)" dish label is shown on the separate food bill (test 35).
+eq('38. Room Folio posts confirmed Half Biryani (₹180 pre-tax, as a "Food Bill — Order #POS-20101" line) and excludes Voided & Held orders',
+  [stayFolioCalc.totalsByKind.food, foodCharges.length, foodCharges[0]?.description],
+  [180, 1, 'Food Bill — Order #POS-20101']
 );
 
 // 39. Finance Engine syncs post-discount net POS revenue, splits Hybrid payments (Cash + UPI), tracks Partial due, & ignores Voided orders

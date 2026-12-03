@@ -108,7 +108,13 @@ async function runAudit() {
       const dbStatus = await httpJson('/api/db/status');
       assert.equal(dbStatus.status, 200);
       assert.equal(dbStatus.data.connected, true);
-      assert.ok(String(dbStatus.data.uri || '').includes('***'), 'MongoDB URI credentials must be redacted');
+      // [v2] only a URI that contains credentials has something to redact (the CI test database has none)
+      const configuredUri = String(process.env.MONGODB_URI || '');
+      const pwd = (configuredUri.match(/^mongodb(?:\+srv)?:\/\/[^:/@]+:([^@]+)@/) || [])[1];
+      if (pwd) {
+        assert.ok(String(dbStatus.data.uri || '').includes('***'), 'MongoDB URI credentials must be redacted');
+        assert.ok(!String(dbStatus.data.uri || '').includes(pwd), 'MongoDB password must never be returned');
+      }
       record('BE-01', 'Health & MongoDB Status (Redacted Credentials)', true, `DB "${dbStatus.data.dbName}" connected, URI redacted`);
     }
 

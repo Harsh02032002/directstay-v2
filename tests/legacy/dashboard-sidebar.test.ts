@@ -31,6 +31,7 @@ test('Left Sidebar matches approved structure including Financial Hub & Point of
     'Booking Engine',
     'Channel Manager',
     'Financial Hub',
+    'HRM Module', // added to the live sidebar after this test was written
     'Point of Sale',
     'Property Setup',
     'Configuration',
@@ -117,7 +118,7 @@ test('Left Sidebar matches approved structure including Financial Hub & Point of
   const administration = DIRECTSTAY_PMS_SIDEBAR_TREE.find((n) => n.label === 'Administration')!;
   assert.deepEqual(
     administration.children?.map((c) => c.label),
-    ['Properties', 'Building & Floor', 'Users', 'User Roles', 'Audit Logs', 'Profile Setup']
+    ['Properties', 'Building & Floor', 'Users', 'Audit Logs', 'Profile Setup']
   );
 
   // Financial Hub is an expandable group with all finance sub-menus; Point of Sale opens the standalone POS in a new browser tab
@@ -187,7 +188,7 @@ test('All 63 leaf sidebar items resolve to valid DirectStay modules and active s
   ]);
 
   const leaves = flattenSidebarLeafNodes();
-  assert.equal(leaves.length, 64);
+  assert.equal(leaves.length, 69); // +6 HRM Module leaves, -1 User Roles (moved into HRM)
   for (const leaf of leaves) {
     assert.ok(leaf.target?.activeTab, `Missing target on ${leaf.label}`);
     assert.equal(

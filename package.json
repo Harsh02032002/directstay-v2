@@ -1,7 +1,7 @@
 {
   "name": "directstay-v2",
   "private": true,
-  "description": "DirectStay PMS v2 \u2014 separated web / api / shared monorepo",
+  "description": "DirectStay PMS v2 — separated web / api / shared monorepo",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -20,10 +20,15 @@
     "verify:migration": "node scripts/migrate-from-v1/verify-identical.mjs",
     "build": "npm run build -w @directstay/web && npm run build -w @directstay/api && npm run build:legacy -w @directstay/api",
     "start": "node apps/api/dist/server.cjs --prod",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "lint": "node scripts/lint.mjs && node scripts/check-cycles.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "playwright": "1.63.0",
-    "tsx": "^4.21.0"
+    "tsx": "^4.21.0",
+    "typescript-eslint": "^8.74.0"
   }
 }
