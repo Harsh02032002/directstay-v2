@@ -410,3 +410,39 @@ Files migrated: **228** · not migrated: **26** · imports rewritten: **697** ·
 | `tsconfig.json` | replaced by v2 workspace equivalents |
 
 Also not migrated: `public/assets/*`, `assets/*`, `dist/*` (build output, untracked).
+
+## Batch 2: `server.ts` split into API modules
+
+Generated from the `moved from legacy/server.ts line N` markers. Line numbers refer to
+`apps/api/src/legacy/server.ts` as committed in Batch 1 (`82cc616`), which is identical to v1 `server.ts` apart from the
+`[v2]` lines.
+
+| New file | Route statements | Original lines |
+|---|---|---|
+| `apps/api/src/modules/ai/ai.routes.ts` | 1 | 15300–15300 |
+| `apps/api/src/modules/audit-logs/auditLogs.routes.ts` | 3 | 5540–5759 |
+| `apps/api/src/modules/auth/auth.routes.ts` | 8 | 7098–8519 |
+| `apps/api/src/modules/billing/billing.routes.ts` | 9 | 6755–7005 |
+| `apps/api/src/modules/bookings/bookings.routes.ts` | 2 | 8967–11977 |
+| `apps/api/src/modules/cron/cron.routes.ts` | 1 | 10864–10864 |
+| `apps/api/src/modules/email/email.routes.ts` | 13 | 9080–9607 |
+| `apps/api/src/modules/finance/finance.routes.ts` | 10 | 10675–11958 |
+| `apps/api/src/modules/grc/grc.routes.ts` | 1 | 3510–3510 |
+| `apps/api/src/modules/guest-services/guestServices.routes.ts` | 3 | 9905–10147 |
+| `apps/api/src/modules/guests/customGuests.routes.ts` | 4 | 5779–5838 |
+| `apps/api/src/modules/hotels/hotels.routes.ts` | 3 | 4021–6136 |
+| `apps/api/src/modules/invoices/invoices.routes.ts` | 4 | 3861–6516 |
+| `apps/api/src/modules/notifications/notifications.routes.ts` | 8 | 8673–9825 |
+| `apps/api/src/modules/ota/ota.routes.ts` | 21 | 12594–15042 |
+| `apps/api/src/modules/payments/payments.routes.ts` | 2 | 6950–6968 |
+| `apps/api/src/modules/pms-modules/pmsModules.routes.ts` | 2 | 12068–12126 |
+| `apps/api/src/modules/pos/pos.routes.ts` | 3 | 7008–7046 |
+| `apps/api/src/modules/public/public.routes.ts` | 7 | 2295–10527 |
+| `apps/api/src/modules/reports/reports.routes.ts` | 7 | 10730–10832 |
+| `apps/api/src/modules/state/state.routes.ts` | 5 | 1757–8738 |
+| `apps/api/src/modules/subscriptions/subscriptions.routes.ts` | 2 | 8061–8227 |
+| `apps/api/src/modules/superadmin/superadmin.routes.ts` | 1 | 8545–8545 |
+| `apps/api/src/modules/system/system.routes.ts` | 1 | 8579–8579 |
+| `apps/api/src/modules/tenant/tenant.routes.ts` | 1 | 8618–8618 |
+| `apps/api/src/legacy/core.ts` | module-level state, DB connection, persistence, migrations | 1–1526 |
+| `apps/api/src/legacy/server.ts` | `startServer()`: middleware, shared helpers, route registration, static / SPA serving | rest |

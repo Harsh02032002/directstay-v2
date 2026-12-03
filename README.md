@@ -1,27 +1,30 @@
 # DirectStay PMS — v2
 
 Separated **frontend** (`apps/web`), **backend** (`apps/api`) and **shared rules** (`packages/shared`).
-Modules are moved here from v1 one at a time — see `docs/MIGRATION.md`; the target design is in `docs/ARCHITECTURE.md`.
+The complete v1 app has been migrated here (see `docs/HANDOVER.md`); modules are now refactored one at a time
+(`docs/MIGRATION_PROGRESS.md`). Target design: `docs/ARCHITECTURE.md`.
 
 ```
 apps/
-  api/   Express API — src/modules/<area>/{routes,service,repository,test}.ts, realtime (SSE), jobs
-  web/   React + Vite — src/app (router, layout), src/data (API client, cache, live sync), src/features/<area>
+  api/   Express API — src/modules/<area>/*.routes.ts (+ service / repository), src/legacy (bootstrap, shared state),
+         src/realtime (SSE), src/jobs
+  web/   React + Vite — src/app (shell), src/data (API client, React Query, live sync), src/features/<area>, src/shared
 packages/
-  shared/  types + business rules used by both sides (ID validation, billing, dates)
+  shared/  types + business rules used by both sides (billing, GST, invoice numbering, payments, dates, print)
+tests/     legacy (v1 regression tests), e2e (UI smoke)
 ```
 
 ## Run locally
 ```bash
-npm install
-cp .env.example .env          # set MONGODB_URI (use a test database, never production)
-npm run dev:api               # http://localhost:4000
-npm run dev:web               # http://localhost:5173 (proxies /api to the API)
+npm ci
+cp .env.example .env          # MONGODB_URI must be a TEST database (e.g. .../hotel_local) — production is refused
+npm run dev                   # whole app on http://localhost:$PORT (API + Vite dev server)
 ```
+Outside production (`DIRECTSTAY_MODE` empty) e-mails are not sent and outbound HTTP (payments, OTA) is blocked.
 
 ## Before every push
 ```bash
-npm run check                 # typecheck + tests + build (CI runs the same)
+npm run check                 # typecheck (no new errors) + tests + build (CI also runs the UI smoke)
 ```
 
 ## Rules
