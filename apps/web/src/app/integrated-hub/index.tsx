@@ -17,6 +17,16 @@ import { HubReportsStaffMiscTabs } from './components/HubReportsStaffMiscTabs';
 import { HubGlobalModals } from './components/HubGlobalModals';
 
 export type { IntegratedAdminPmsHubProps } from './types';
+export {
+  classifyExtraChargeServiceType,
+  findActiveFinalizedInvoiceForBooking,
+  mapAppRoomToAsset,
+  mapAssetToAppRoom,
+  normalizeDocType,
+  mapRecordToAppBooking,
+} from './mappers/roomAndDocMappers';
+export { mapAppBookingToRecord } from './mappers/mapAppBookingToRecord';
+export { mapStandaloneCheckinToRecord } from './mappers/mapStandaloneCheckinToRecord';
 
 export const IntegratedAdminPmsHub: React.FC<IntegratedAdminPmsHubProps> = (props) => {
   const s1 = useHubStateAndDeferredLoad(props);
