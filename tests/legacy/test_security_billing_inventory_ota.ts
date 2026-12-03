@@ -95,7 +95,10 @@ async function runTests() {
   // 2. PRIORITY 2 — BILLING & FINANCE ENGINE DEDUPLICATION VERIFICATION
   // ---------------------------------------------------------------------------
   const posViewCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/pos/PosView.tsx'), 'utf8');
-  const frontDeskCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/front-desk/FrontDeskView.tsx'), 'utf8');
+  const frontDeskCode = [
+  'hooks/useFrontDeskServiceState.ts',
+  'utils/createWaterBottleActions.ts',
+].map((file) => fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/front-desk/front-desk/', file), 'utf8')).join('\n');
   const dashboardCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/dashboard/DashboardView.tsx'), 'utf8');
   const hkCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingView.tsx'), 'utf8');
   const invoiceCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/billing/invoices/hooks/useInvoices.ts'), 'utf8');
