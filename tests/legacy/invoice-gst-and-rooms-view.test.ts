@@ -7,8 +7,21 @@
  * 3. Room Management View action button inclusion and live guest / specs modal in RoomManagementView.
  */
 
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { join, resolve } from 'path';
+
+function readSourceTree(dir: string): string {
+  if (!existsSync(dir)) return '';
+  return readdirSync(dir, { withFileTypes: true })
+    .map((e) =>
+      e.isDirectory()
+        ? readSourceTree(join(dir, e.name))
+        : (e.name.endsWith('.ts') || e.name.endsWith('.tsx')) && !e.name.endsWith('.test.ts')
+          ? readFileSync(join(dir, e.name), 'utf8')
+          : ''
+    )
+    .join('\n');
+}
 
 function assert(condition: boolean, msg: string) {
   if (!condition) {
@@ -68,7 +81,10 @@ assert(invoiceModuleSrc.includes("onOpenInvoiceModal(bookingForModal") || invoic
 
 // 3. Test RoomManagementView.tsx code structure
 const roomViewPath = resolve(process.cwd(), 'apps/web/src/features/rooms/RoomManagementView.tsx');
-const roomViewSrc = readFileSync(roomViewPath, 'utf8');
+const roomViewSrc =
+  readSourceTree(resolve(process.cwd(), 'apps/web/src/features/rooms/room-management-view')) +
+  '\n' +
+  readFileSync(roomViewPath, 'utf8');
 
 assert(roomViewSrc.includes("viewRoomDetails"), "RoomManagementView has viewRoomDetails state");
 assert(roomViewSrc.includes("setViewRoomDetails(room)"), "RoomManagementView sets viewRoomDetails on click");
