@@ -5,6 +5,10 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      # CI never talks to a real database or external service (sandbox mode is the default)
+      MONGODB_URI: ''
+      DIRECTSTAY_MODE: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -12,6 +16,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - name: Type check (fails on new errors only, see scripts/typecheck-baseline.json)
+        run: npm run typecheck
+      - name: Unit tests + migrated v1 regression tests
+        run: npm test
       - run: npm run build
+      - name: UI smoke test (every sidebar screen + public pages, mocked API)
+        run: |
+          npx playwright install --with-deps chromium
+          PORT=3000 node apps/api/dist/server.cjs --prod > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health >/dev/null && break; sleep 1; done
+          npx tsx tests/e2e/ui-smoke.ts http://localhost:3000 ui-smoke.json
+          node tests/e2e/compare-smoke.mjs tests/e2e/ui-smoke-baseline.v1.json ui-smoke.json --ci

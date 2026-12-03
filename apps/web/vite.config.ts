@@ -1,11 +1,33 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import {defineConfig} from 'vite';
 
-// In development the API runs separately (npm run dev:api, port 4000); Vite forwards /api to it.
-// In production the web build is plain static files served by Apache/nginx, which proxies /api to the API.
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: { port: 5173, proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: true } } },
-  build: { outDir: 'dist', sourcemap: true },
+// The Downloads path is a junction to D:. Vite otherwise compares C: and D: and
+// emits index.html with an absolute file name, which Rollup rejects.
+const root = fs.realpathSync(__dirname);
+
+export default defineConfig(() => {
+  return {
+    root,
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': root,
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      proxy: {
+        '/api': {
+          target: 'http://localhost:3000',
+          changeOrigin: true,
+        },
+      },
+    },
+  };
 });

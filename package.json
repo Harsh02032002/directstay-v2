@@ -1,15 +1,29 @@
 {
   "name": "directstay-v2",
   "private": true,
-  "description": "DirectStay PMS v2 — separated web / api / shared monorepo",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=20" },
+  "description": "DirectStay PMS v2 \u2014 separated web / api / shared monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
+    "dev": "npm run dev:legacy -w @directstay/api",
     "dev:api": "npm run dev -w @directstay/api",
     "dev:web": "npm run dev -w @directstay/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "build": "npm run build -w @directstay/api && npm run build -w @directstay/web",
-    "check": "npm run typecheck && npm run test && npm run build"
+    "typecheck": "node scripts/typecheck.mjs",
+    "test": "npm run test --workspaces --if-present && node tests/run-legacy.mjs",
+    "test:legacy": "node tests/run-legacy.mjs",
+    "test:smoke": "npx tsx tests/e2e/ui-smoke.ts",
+    "verify:migration": "node scripts/migrate-from-v1/verify-identical.mjs",
+    "build": "npm run build -w @directstay/web && npm run build -w @directstay/api && npm run build:legacy -w @directstay/api",
+    "start": "node apps/api/dist/server.cjs --prod",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "tsx": "^4.21.0"
   }
 }

@@ -6,3 +6,5 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+tests/legacy-results.json
+test-results/

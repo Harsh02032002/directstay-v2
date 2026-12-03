@@ -1,0 +1,1802 @@
+[
+ {
+  "path": [
+   "(initial /admin)"
+  ],
+  "errors": [],
+  "headings": [
+   "Dashboard",
+   "ROOM STATUS",
+   "HOUSEKEEPING STATUS",
+   "ALERTS & TASKS",
+   "RESERVATIONS SNAPSHOT",
+   "Live Room Status Rack (Click Room for Booking Details or Quick Book)",
+   "TODAY'S ARRIVALS",
+   "TODAY'S DEPARTURES"
+  ],
+  "buttons": 39,
+  "inputs": 2,
+  "tables": 2,
+  "textLength": 1558,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Dashboard"
+  ],
+  "id": "dashboard",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Dashboard",
+   "ROOM STATUS",
+   "HOUSEKEEPING STATUS",
+   "ALERTS & TASKS",
+   "RESERVATIONS SNAPSHOT",
+   "Live Room Status Rack (Click Room for Booking Details or Quick Book)",
+   "TODAY'S ARRIVALS",
+   "TODAY'S DEPARTURES"
+  ],
+  "buttons": 39,
+  "inputs": 2,
+  "tables": 2,
+  "textLength": 1558,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Stay Overview"
+  ],
+  "id": "stay-overview",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Availability",
+   "December 2026 Timeline"
+  ],
+  "buttons": 12,
+  "inputs": 2,
+  "tables": 1,
+  "textLength": 1234,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Housekeeping"
+  ],
+  "id": "housekeeping",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Housekeeping"
+  ],
+  "buttons": 18,
+  "inputs": 6,
+  "tables": 0,
+  "textLength": 952,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Reservation List"
+  ],
+  "id": "fo-reservation-list",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Reservations List"
+  ],
+  "buttons": 11,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 938,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "New Reservation"
+  ],
+  "id": "fo-new-reservation",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Guest Registration & Booking Form",
+   "New Check-In & Reservation",
+   "Stay & rate",
+   "Guest details",
+   "Pricing review, payment & confirmation"
+  ],
+  "buttons": 34,
+  "inputs": 41,
+  "tables": 0,
+  "textLength": 3294,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Inventory Management"
+  ],
+  "id": "fo-rates-inventory",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Inventory & Store Stock Control",
+   "Central Inventory & Procurement Store",
+   "+ Add Dynamic Store SKU",
+   "Issue / Receive Store Inventory",
+   "Live Store SKU & Reorder Thresholds"
+  ],
+  "buttons": 6,
+  "inputs": 11,
+  "tables": 1,
+  "textLength": 975,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Group Bookings"
+  ],
+  "id": "fo-group-bookings",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Group Bookings"
+  ],
+  "buttons": 12,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 982,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Event Bookings"
+  ],
+  "id": "fo-event-bookings",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Event & Banquet Bookings"
+  ],
+  "buttons": 13,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 1019,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Profiles"
+  ],
+  "id": "fo-guest-profiles",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Guest & User List Directory",
+   "No Guest Records Found"
+  ],
+  "buttons": 15,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 1035,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Self Service"
+  ],
+  "id": "fo-guest-self-service",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Shareable Guest Form Link & Room QR Standees",
+   "Guest Self-Service Online & QR Submissions"
+  ],
+  "buttons": 8,
+  "inputs": 1,
+  "tables": 1,
+  "textLength": 1039,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Invoices & Billing"
+  ],
+  "id": "fo-invoices-billing",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "GST Invoice & Folio Billing Center"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 761,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Services"
+  ],
+  "id": "fo-guest-services",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Guest Services & Room Allocation",
+   "Water Bottle & Guest Amenity Dispatch Log"
+  ],
+  "buttons": 9,
+  "inputs": 3,
+  "tables": 2,
+  "textLength": 1176,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Lost & Found"
+  ],
+  "id": "fo-lost-found",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Housekeeping",
+   "Lost & Found Guest Property Register"
+  ],
+  "buttons": 22,
+  "inputs": 4,
+  "tables": 1,
+  "textLength": 1164,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "Room Status"
+  ],
+  "id": "avail-room-status",
+  "clicked": false,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Housekeeping",
+   "Lost & Found Guest Property Register"
+  ],
+  "buttons": 22,
+  "inputs": 4,
+  "tables": 1,
+  "textLength": 1164,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "Occupancy Forecast"
+  ],
+  "id": "avail-occupancy-forecast",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Availability",
+   "December 2026 Timeline"
+  ],
+  "buttons": 12,
+  "inputs": 2,
+  "tables": 1,
+  "textLength": 1234,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "Blocked Rooms"
+  ],
+  "id": "avail-blocked-rooms",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Management Module",
+   "Blocked & Occupied Rooms"
+  ],
+  "buttons": 12,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 886,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "No Show Report"
+  ],
+  "id": "avail-no-show-report",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Audits, Lifecycle MIS & Statutory Compliance Reports",
+   "No-Shows, Cancellations & Authorized Refund Audit Report"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 765,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "Arrival Report"
+  ],
+  "id": "avail-arrival-report",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Audits, Lifecycle MIS & Statutory Compliance Reports",
+   "Expected Arrivals in Period",
+   "Scheduled Departures in Period"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 2,
+  "textLength": 798,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "Due Out Today"
+  ],
+  "id": "avail-due-out-today",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Express Check-Out & Departure Settlement Desk"
+  ],
+  "buttons": 6,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 710,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Availability",
+   "Night Audit Process"
+  ],
+  "id": "avail-night-audit",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Audits, Lifecycle MIS & Statutory Compliance Reports",
+   "Daily Cash Drawer Reconciliation & Flash Ledger",
+   "Room Tariff & Food Price Deviation Report (Fixed vs Charged)",
+   "Night Audit Manager Flash Breakdown by Room Category"
+  ],
+  "buttons": 11,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 1698,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "Checked In Guest"
+  ],
+  "id": "gs-checked-in-guest",
+  "clicked": false,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Audits, Lifecycle MIS & Statutory Compliance Reports",
+   "Daily Cash Drawer Reconciliation & Flash Ledger",
+   "Room Tariff & Food Price Deviation Report (Fixed vs Charged)",
+   "Night Audit Manager Flash Breakdown by Room Category"
+  ],
+  "buttons": 11,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 1698,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "In House Guest"
+  ],
+  "id": "gs-in-house-guest",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "In-House Active Guest Roster",
+   "Checked-Out Guests & Settlement History (0)"
+  ],
+  "buttons": 10,
+  "inputs": 4,
+  "tables": 1,
+  "textLength": 827,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "Settlement Pending"
+  ],
+  "id": "gs-settlement-pending",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Audits, Lifecycle MIS & Statutory Compliance Reports"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 749,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "Opened Folio"
+  ],
+  "id": "gs-opened-folio",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "GST Invoice & Folio Billing Center"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 761,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "Collection Report"
+  ],
+  "id": "gs-collection-report",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Daily Reception Collection & Settlement Sheet",
+   "DIRECTSTAY PROPERTY"
+  ],
+  "buttons": 12,
+  "inputs": 2,
+  "tables": 2,
+  "textLength": 1988,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "Checkout Pending"
+  ],
+  "id": "gs-checkout-pending",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Express Check-Out & Departure Settlement Desk"
+  ],
+  "buttons": 6,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 710,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Front Office",
+   "Guest Status",
+   "Checked Out Rooms"
+  ],
+  "id": "gs-checked-out-rooms",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Audits, Lifecycle MIS & Statutory Compliance Reports",
+   "Completed Daily Checkouts & Final Bill Clearance Register"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 771,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Reports & Graphs"
+  ],
+  "id": "reports-graphs",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Reports & Graphs",
+   "FRONT OFFICE REPORTS",
+   "Arrivals & Departures",
+   "Reservations",
+   "No-Show & Cancellations",
+   "Checked Out Rooms",
+   "Checkout Pending / Due Out",
+   "OCCUPANCY REPORTS"
+  ],
+  "buttons": 39,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 3143,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Booking Engine"
+  ],
+  "id": "booking-engine",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "DirectStay Property",
+   "Live Website Room Categories & Real-Time PMS Inventory"
+  ],
+  "buttons": 3,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 736,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Channel Manager"
+  ],
+  "id": "channel-manager",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "OTA Channel Manager & Real-Time Sync Vault",
+   "Aiosell REST API Connector & Reservation Webhook",
+   "MakeMyTrip",
+   "Goibibo",
+   "Booking.com",
+   "Agoda"
+  ],
+  "buttons": 21,
+  "inputs": 17,
+  "tables": 0,
+  "textLength": 2062,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Finance Overview"
+  ],
+  "id": "fin-overview",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "Date-Wise Hotel Daybook / Hisaab Ledger (0 Entries)",
+   "Live Payment Mode Liquidity & Flow Breakdown",
+   "Recent Collections (0)",
+   "Recent Expenses (0)"
+  ],
+  "buttons": 18,
+  "inputs": 3,
+  "tables": 1,
+  "textLength": 2039,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Income Ledger"
+  ],
+  "id": "fin-income",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Record Other / Miscellaneous Hotel Income",
+   "Hotel Income Ledger (Total: ₹0)"
+  ],
+  "buttons": 12,
+  "inputs": 10,
+  "tables": 1,
+  "textLength": 1478,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Expense Register"
+  ],
+  "id": "fin-expenses",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Record Hotel / Extra Expense",
+   "Operational & Extra Expense Register (Total: ₹0)"
+  ],
+  "buttons": 12,
+  "inputs": 12,
+  "tables": 1,
+  "textLength": 1791,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Petty Cash Drawer"
+  ],
+  "id": "fin-petty-cash",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "Petty Cash Drawer System",
+   "Petty Cash Passbook & Running Balance (0)"
+  ],
+  "buttons": 14,
+  "inputs": 8,
+  "tables": 1,
+  "textLength": 1397,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Cash & Bank A/c"
+  ],
+  "id": "fin-cash-bank",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Add Hotel Bank / Cash Account",
+   "Hotel Accounts & Drawers (4)"
+  ],
+  "buttons": 14,
+  "inputs": 7,
+  "tables": 0,
+  "textLength": 1632,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Vouchers",
+   "Payment Voucher"
+  ],
+  "id": "fin-voucher-payment",
+  "clicked": false,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Add Hotel Bank / Cash Account",
+   "Hotel Accounts & Drawers (4)"
+  ],
+  "buttons": 14,
+  "inputs": 7,
+  "tables": 0,
+  "textLength": 1632,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Vouchers",
+   "Receipt Voucher"
+  ],
+  "id": "fin-voucher-receipt",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Issue Manual Receipt Voucher (RV)",
+   "Receipt Vouchers Register (0)"
+  ],
+  "buttons": 12,
+  "inputs": 8,
+  "tables": 1,
+  "textLength": 1142,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Vendor Payments"
+  ],
+  "id": "fin-vendors",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Record Vendor Bill",
+   "Vendor Bills & Payables Ledger (0)"
+  ],
+  "buttons": 12,
+  "inputs": 11,
+  "tables": 1,
+  "textLength": 1334,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Owner/Director Payments"
+  ],
+  "id": "fin-owner-payments",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Owner Drawing / Capital Entry",
+   "Owner Drawings & Capital Ledger (0)"
+  ],
+  "buttons": 12,
+  "inputs": 8,
+  "tables": 1,
+  "textLength": 1343,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Staff Reimbursements"
+  ],
+  "id": "fin-reimbursements",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "+ Submit Staff Expense Claim",
+   "Staff Reimbursement Registry (0)"
+  ],
+  "buttons": 12,
+  "inputs": 6,
+  "tables": 1,
+  "textLength": 1131,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "Daily Shift Closing"
+  ],
+  "id": "fin-daily-closing",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "Close Shift & Verify Drawer Cash",
+   "Daily Shift Cash Closing & Handover Register (0)"
+  ],
+  "buttons": 12,
+  "inputs": 9,
+  "tables": 1,
+  "textLength": 1287,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Financial Hub",
+   "P&L & 5% GST Summary"
+  ],
+  "id": "fin-pl-gst",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Integrated Hotel Accounting, Cashbook, Vouchers & P&L Engine",
+   "Hotel Profit & Loss Statement",
+   "GST Output vs Input Tax Credit (ITC)"
+  ],
+  "buttons": 11,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 1485,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "HRM Module",
+   "Staff Directory & Onboarding"
+  ],
+  "id": "hrm-staff-directory",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub"
+  ],
+  "buttons": 7,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 609,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "HRM Module",
+   "Staff Roles & RBAC"
+  ],
+  "id": "hrm-staff-roles",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub",
+   "Staff Roles & Granular Permission Matrix",
+   "Role:\nMANAGER"
+  ],
+  "buttons": 89,
+  "inputs": 2,
+  "tables": 1,
+  "textLength": 2340,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "HRM Module",
+   "Staff Attendance & Daily Logs"
+  ],
+  "id": "hrm-attendance",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub",
+   "Staff Attendance & Shift Logs",
+   "QUICK PUNCH SIMULATOR / MANUAL OVERRIDE"
+  ],
+  "buttons": 7,
+  "inputs": 7,
+  "tables": 1,
+  "textLength": 1070,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "HRM Module",
+   "Monthly Payroll & Salaries"
+  ],
+  "id": "hrm-payroll",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub",
+   "Monthly Staff Salary & Payroll"
+  ],
+  "buttons": 9,
+  "inputs": 1,
+  "tables": 1,
+  "textLength": 817,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "HRM Module",
+   "Shift Roster & Timings"
+  ],
+  "id": "hrm-shift-roster",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub",
+   "Weekly Shift Roster & Allocation"
+  ],
+  "buttons": 7,
+  "inputs": 0,
+  "tables": 1,
+  "textLength": 928,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "HRM Module",
+   "Leave Management"
+  ],
+  "id": "hrm-leaves",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub",
+   "Staff Leave Requests & Approvals"
+  ],
+  "buttons": 12,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 942,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Point of Sale"
+  ],
+  "id": "point-of-sale",
+  "clicked": true,
+  "popup": true,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub",
+   "Staff Leave Requests & Approvals"
+  ],
+  "buttons": 12,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 942,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Rooms & Category"
+  ],
+  "id": "ps-rooms-category",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Management Module",
+   "Room Categories & Yield Distribution",
+   "Operational Overview",
+   "Registered Hotel Rooms Registry (0)"
+  ],
+  "buttons": 13,
+  "inputs": 1,
+  "tables": 1,
+  "textLength": 1266,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Room Rate Plan"
+  ],
+  "id": "ps-room-rate-plan",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Management Module",
+   "Room Categories & Type Definitions"
+  ],
+  "buttons": 10,
+  "inputs": 6,
+  "tables": 1,
+  "textLength": 892,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Amenities"
+  ],
+  "id": "ps-amenities",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Management Module",
+   "Master Room Amenities Library"
+  ],
+  "buttons": 10,
+  "inputs": 3,
+  "tables": 0,
+  "textLength": 804,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Packages"
+  ],
+  "id": "ps-packages",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Management Module",
+   "Room Module Specific Settings"
+  ],
+  "buttons": 14,
+  "inputs": 10,
+  "tables": 0,
+  "textLength": 1973,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Services"
+  ],
+  "id": "ps-services",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Guest Services & Room Allocation",
+   "Water Bottle & Guest Amenity Dispatch Log"
+  ],
+  "buttons": 9,
+  "inputs": 3,
+  "tables": 2,
+  "textLength": 1176,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Corporate Client"
+  ],
+  "id": "ps-corporate-client",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Reservations List"
+  ],
+  "buttons": 12,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 960,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Travel Agent"
+  ],
+  "id": "ps-travel-agent",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Travel Agents & OTA Partners",
+   "Agent-Wise Bookings, Commission Earned & Pending Balance",
+   "Commission Payment History"
+  ],
+  "buttons": 1,
+  "inputs": 1,
+  "tables": 2,
+  "textLength": 1091,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Property Setup",
+   "Business Source"
+  ],
+  "id": "ps-business-source",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "OTA Channel Manager & Real-Time Sync Vault",
+   "Aiosell REST API Connector & Reservation Webhook",
+   "MakeMyTrip",
+   "Goibibo",
+   "Booking.com",
+   "Agoda"
+  ],
+  "buttons": 21,
+  "inputs": 17,
+  "tables": 0,
+  "textLength": 2062,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "Tax Setup"
+  ],
+  "id": "cfg-tax-setup",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Tax Setup & GST Compliance",
+   "1. Hotel Tax Identifiers & Jurisdiction",
+   "2. GST Slabs & Single-Bill Calculation",
+   "3. Dynamic GST & Non-GST Invoice Numbering & Document Sequences",
+   "4. Guest Registration Card (GRC) Legal Terms & Conditions"
+  ],
+  "buttons": 11,
+  "inputs": 22,
+  "tables": 0,
+  "textLength": 3192,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "Payment Mode"
+  ],
+  "id": "cfg-payment-mode",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Payment Modes & Gateway Setup"
+  ],
+  "buttons": 11,
+  "inputs": 17,
+  "tables": 0,
+  "textLength": 1708,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "WhatsApp"
+  ],
+  "id": "cfg-whatsapp",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "WhatsApp Guest Messaging & Alerts",
+   "1. WhatsApp Sender & Notification Phone",
+   "2. Automated Guest Message Templates & Triggers"
+  ],
+  "buttons": 11,
+  "inputs": 10,
+  "tables": 0,
+  "textLength": 1870,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "Department Setup"
+  ],
+  "id": "cfg-department-setup",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Hotel Human Resources & Personnel Hub"
+  ],
+  "buttons": 7,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 609,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "Shift Setup"
+  ],
+  "id": "cfg-shift-setup",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Shift Setup & Duty Timings",
+   "Shift Cash Drawer & Handover Security Policies"
+  ],
+  "buttons": 10,
+  "inputs": 13,
+  "tables": 0,
+  "textLength": 1910,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "Coupons"
+  ],
+  "id": "cfg-coupons",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Discount Coupons & Promo Codes",
+   "Configured Promo Codes Registry"
+  ],
+  "buttons": 23,
+  "inputs": 0,
+  "tables": 1,
+  "textLength": 1161,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Configuration",
+   "Master Setup"
+  ],
+  "id": "cfg-master-setup",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Master Property Setup",
+   "1. Property Contact & Identity Details",
+   "2. Operational Timings, Back-Date & Check-In Policies",
+   "Property Floor Configuration (Custom Floors)",
+   "3. Hotel Admin Username & Passcode Key",
+   "Daily Automated Sales Report Email"
+  ],
+  "buttons": 27,
+  "inputs": 23,
+  "tables": 0,
+  "textLength": 2637,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Administration",
+   "Properties"
+  ],
+  "id": "adm-properties",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Properties Portfolio & Hotel Switcher"
+  ],
+  "buttons": 10,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 720,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Administration",
+   "Building & Floor"
+  ],
+  "id": "adm-building-floor",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Rooms Management Module",
+   "Building & Floor Architecture Setup",
+   "Main Hotel Wing",
+   "Executive Annex Tower",
+   "Ground Floor\n0 Rooms Assigned",
+   "1st Floor\n0 Rooms Assigned",
+   "2nd Floor\n0 Rooms Assigned",
+   "3rd Floor\n0 Rooms Assigned"
+  ],
+  "buttons": 19,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 2209,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Administration",
+   "Users"
+  ],
+  "id": "adm-users",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Users Directory",
+   "Users Directory & Stakeholder Accounts"
+  ],
+  "buttons": 4,
+  "inputs": 1,
+  "tables": 1,
+  "textLength": 714,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Administration",
+   "Audit Logs"
+  ],
+  "id": "adm-audit-logs",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "Owner Security & Tamper-Proof Activity Audit Logs"
+  ],
+  "buttons": 4,
+  "inputs": 4,
+  "tables": 1,
+  "textLength": 1439,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "Administration",
+   "Profile Setup"
+  ],
+  "id": "adm-profile-setup",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Master Property Setup",
+   "1. Property Contact & Identity Details",
+   "2. Operational Timings, Back-Date & Check-In Policies",
+   "Property Floor Configuration (Custom Floors)",
+   "3. Hotel Admin Username & Passcode Key",
+   "Daily Automated Sales Report Email"
+  ],
+  "buttons": 27,
+  "inputs": 23,
+  "tables": 0,
+  "textLength": 2637,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Hotel Management Software to Simplify Your Hotel Operations",
+   "Everything You Need to Manage Your Hotel",
+   "Connected Hotel Onboarding → Advance Booking → Check-In → Checkout Demo",
+   "DirectStay PMS – Pricing Plans",
+   "Why Choose DirectStay PMS?",
+   "Hospitality Insights & Hotel Management Blogs"
+  ],
+  "buttons": 85,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 11930,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/features/"
+  ],
+  "errors": [],
+  "title": "Hotel PMS Features for Modern Hotels | DirectStay",
+  "headings": [
+   "Hotel Management Software to Simplify Your Hotel Operations",
+   "Everything You Need to Manage Your Hotel",
+   "Connected Hotel Onboarding → Advance Booking → Check-In → Checkout Demo",
+   "DirectStay PMS – Pricing Plans",
+   "Why Choose DirectStay PMS?",
+   "Hospitality Insights & Hotel Management Blogs"
+  ],
+  "buttons": 85,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 11930,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/pricing/"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software Pricing | DirectStay PMS",
+  "headings": [
+   "Hotel Management Software to Simplify Your Hotel Operations",
+   "Everything You Need to Manage Your Hotel",
+   "Connected Hotel Onboarding → Advance Booking → Check-In → Checkout Demo",
+   "DirectStay PMS – Pricing Plans",
+   "Why Choose DirectStay PMS?",
+   "Hospitality Insights & Hotel Management Blogs"
+  ],
+  "buttons": 85,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 11930,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/free-trial/"
+  ],
+  "errors": [],
+  "title": "Try Hotel Management Software Free for 7 Days | DirectStay",
+  "headings": [
+   "Start Your 7-Day Free Trial of DirectStay PMS",
+   "1. Register Your Property in 2 Minutes",
+   "2. Explore All Hotel PMS Modules Free",
+   "3. Choose a Plan Only When Ready",
+   "DirectStay PMS – Pricing Plans"
+  ],
+  "buttons": 25,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 4315,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/hotel-reservation-software/"
+  ],
+  "errors": [],
+  "title": "Hotel Reservation Management Software | DirectStay",
+  "headings": [
+   "Hotel Reservation Management Software",
+   "Real-Time Room Availability Calendar",
+   "Advance Bookings & Walk-In Check-Ins",
+   "Flexible Occupancy & Extra Guest Rules",
+   "Simplify Hotel Reservations and Room Management"
+  ],
+  "buttons": 20,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 2792,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/hotel-billing-software/"
+  ],
+  "errors": [],
+  "title": "Hotel Billing and Invoice Software | DirectStay PMS",
+  "headings": [
+   "Hotel Billing Software for Hotels",
+   "GST-Compliant Hotel Tax Invoicing",
+   "Unified Guest Stay Folio & POS Sync",
+   "Advance Deposits, Split Settlements & Ledgers",
+   "Streamline Hotel Billing and Invoicing"
+  ],
+  "buttons": 20,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 2835,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/about/"
+  ],
+  "errors": [],
+  "title": "About DirectStay | Hotel Management Software",
+  "headings": [
+   "Hotel Management Software to Simplify Your Hotel Operations",
+   "Everything You Need to Manage Your Hotel",
+   "Connected Hotel Onboarding → Advance Booking → Check-In → Checkout Demo",
+   "DirectStay PMS – Pricing Plans",
+   "Why Choose DirectStay PMS?",
+   "Hospitality Insights & Hotel Management Blogs"
+  ],
+  "buttons": 85,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 11930,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/contact/"
+  ],
+  "errors": [],
+  "title": "Contact DirectStay PMS | Hotel Software Demo and Support",
+  "headings": [
+   "Hotel Management Software to Simplify Your Hotel Operations",
+   "Everything You Need to Manage Your Hotel",
+   "Connected Hotel Onboarding → Advance Booking → Check-In → Checkout Demo",
+   "DirectStay PMS – Pricing Plans",
+   "Why Choose DirectStay PMS?",
+   "Hospitality Insights & Hotel Management Blogs"
+  ],
+  "buttons": 85,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 11930,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/blog/"
+  ],
+  "errors": [],
+  "title": "Hospitality & Hotel Tech Blog | DirectStay Hotel PMS Guides",
+  "headings": [
+   "DirectStay Hospitality & Hotel Management Blog"
+  ],
+  "buttons": 15,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 2779,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/privacy-policy/"
+  ],
+  "errors": [],
+  "title": "Privacy Policy | DirectStay Hotel Management Software (PMS)",
+  "headings": [
+   "Privacy Policy — DirectStay PMS",
+   "Privacy Policy & Guest Data Protection"
+  ],
+  "buttons": 16,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 3830,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/terms-and-conditions/"
+  ],
+  "errors": [],
+  "title": "Terms & Conditions | DirectStay Hotel Management Software (PMS)",
+  "headings": [
+   "Terms & Conditions (SaaS Agreement)",
+   "Terms & Conditions of SaaS Service"
+  ],
+  "buttons": 16,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 3333,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/refund-policy/"
+  ],
+  "errors": [],
+  "title": "Refund & Cancellation Policy | DirectStay PMS",
+  "headings": [
+   "Refund & Subscription Cancellation Policy",
+   "Refund & Cancellation Policy"
+  ],
+  "buttons": 16,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 3328,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/data-security/"
+  ],
+  "errors": [],
+  "title": "Data Security & Multi-Tenant Cloud Isolation | DirectStay PMS",
+  "headings": [
+   "Data Security & Multi-Tenant Cloud Isolation",
+   "Data Security, Multi-Tenant Isolation & RBAC"
+  ],
+  "buttons": 16,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 2850,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/login"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "DirectStay PMS Login"
+  ],
+  "buttons": 5,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 321,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/admin"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Hotel Admin & Staff Login"
+  ],
+  "buttons": 5,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 311,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/superadmin"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Super Admin Login"
+  ],
+  "buttons": 5,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 301,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/hotelowner"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Hotel Owner Login"
+  ],
+  "buttons": 5,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 315,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/pos"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Hotel Admin & Staff Login"
+  ],
+  "buttons": 5,
+  "inputs": 2,
+  "tables": 0,
+  "textLength": 311,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/book/hotel-1"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Loading hotel..."
+  ],
+  "buttons": 7,
+  "inputs": 14,
+  "tables": 0,
+  "textLength": 1207,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/digital-menu/hotel-1"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "DirectStay Property"
+  ],
+  "buttons": 19,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 897,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/prototype"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Hotel Management Software to Simplify Your Hotel Operations",
+   "Everything You Need to Manage Your Hotel",
+   "Connected Hotel Onboarding → Advance Booking → Check-In → Checkout Demo",
+   "DirectStay PMS – Pricing Plans",
+   "Why Choose DirectStay PMS?",
+   "Hospitality Insights & Hotel Management Blogs"
+  ],
+  "buttons": 85,
+  "inputs": 5,
+  "tables": 0,
+  "textLength": 11930,
+  "errorScreen": false
+ },
+ {
+  "path": [
+   "public",
+   "/no-such-page"
+  ],
+  "errors": [],
+  "title": "Hotel Management Software & PMS for Hotels | DirectStay",
+  "headings": [
+   "Page Does Not Exist"
+  ],
+  "buttons": 2,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 172,
+  "errorScreen": false
+ }
+]

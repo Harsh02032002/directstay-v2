@@ -1,0 +1,14 @@
+{
+ "note": "Tests that already fail in v1 (direct_stay_vps @ 0a5a7e8) for reasons unrelated to the migration: stale assertions, hard-coded dates, removed PHP files. A failure NOT listed here fails CI.",
+ "files": [
+  "calendar-booking.test.ts",
+  "dashboard-sidebar.test.ts",
+  "inhouse-checkout-date-filter.test.ts",
+  "pos-billing.test.ts",
+  "reports-catalog.test.ts",
+  "test-hrm-administration-suite.ts",
+  "test_folio_and_templates.ts",
+  "test_reconciliation_and_audit_fixes.ts",
+  "test_security_billing_inventory_ota.ts"
+ ]
+}
