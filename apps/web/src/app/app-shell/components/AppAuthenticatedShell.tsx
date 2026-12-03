@@ -17,8 +17,11 @@ const AppTabContent: React.FC = () => {
   const { activeTab } = useAppShell();
   const primaryTabsA = new Set([
     'hotelOwnerHub',
-    'dashboard',
+    'pos',
+    'inventory',
+    'superAdminHub',
     'frontDesk',
+    'dashboard',
     'todayBookings',
     'rooms',
     'housekeeping',
@@ -28,11 +31,11 @@ const AppTabContent: React.FC = () => {
     'invoice',
     'reports',
     'dailyReport',
-    'policy',
+    'policies',
     'expenses',
-    'cashHandover',
+    'handover',
     'staff',
-    'guestUsers',
+    'userList',
   ]);
   return (
     <AppTabContentPrimary
