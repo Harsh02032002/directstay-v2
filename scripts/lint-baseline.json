@@ -107,9 +107,20 @@
   "prefer-const": 2,
   "react-hooks/exhaustive-deps": 1
  },
- "apps/web/src/features/front-desk/TodayBookingsView.tsx": {
-  "@typescript-eslint/no-unused-vars": 25,
+ "apps/web/src/features/front-desk/today-bookings/hooks/useTodayBookings.ts": {
+  "@typescript-eslint/no-unused-vars": 10
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createBookingEditActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createCheckoutAction.ts": {
   "prefer-const": 1
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createInvoiceActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createRoomUpgradeActions.ts": {
+  "@typescript-eslint/no-unused-vars": 1
  },
  "apps/web/src/features/front-desk/TravelAgentManagerView.tsx": {
   "@typescript-eslint/no-unused-vars": 2
