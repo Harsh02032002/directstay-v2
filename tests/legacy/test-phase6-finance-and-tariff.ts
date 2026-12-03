@@ -8,6 +8,7 @@ import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { readPersistedStateDoc } from '../helpers/testEnv';
 
 dns.setDefaultResultOrder('ipv4first');
@@ -20,6 +21,15 @@ const TEST_HOTEL_ID = `hotel-p6-qa-${NOW_TAG}`;
 const TEST_USER = `qa_p6_admin_${NOW_TAG.toString().slice(-5)}`;
 const TEST_PASS = 'QaPhase6Pass!2026';
 const STAY_ID = `CI-P6-${NOW_TAG}`;
+
+function shiftYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split('-').map((n) => Number(n));
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+const CHECKOUT_DATE = getTodayIst();
+const CHECKIN_DATE = shiftYmd(CHECKOUT_DATE, -1);
 
 function extractDbName(uri: string): string {
   const noParams = uri.split('?')[0];
@@ -164,8 +174,8 @@ async function main() {
         mobile: '9000000006',
         roomNumber: '501',
         roomRate: 8000,
-        checkInDate: '2026-12-02',
-        checkOutDate: '2026-12-03',
+        checkInDate: CHECKIN_DATE,
+        checkOutDate: CHECKOUT_DATE,
         advanceAmount: 0,
       },
       booking: {
@@ -174,8 +184,8 @@ async function main() {
         mobile: '9000000006',
         roomNumber: '501',
         roomType: 'Deluxe',
-        checkInDate: '2026-12-02',
-        checkOutDate: '2026-12-03',
+        checkInDate: CHECKIN_DATE,
+        checkOutDate: CHECKOUT_DATE,
         nights: 1,
         advanceAmount: 0,
       },
@@ -191,10 +201,10 @@ async function main() {
       idempotencyKey: `co-${STAY_ID}`,
       bookingId: STAY_ID,
       checkinId: STAY_ID,
-      checkOutDate: '2026-12-03',
+      checkOutDate: CHECKOUT_DATE,
       gstMode: 'non_gst',
       exemptionReason: 'Non-GST stay',
-      additionalPayments: [{ id: `pay-${STAY_ID}`, amount: 8000, method: 'Cash', date: '2026-12-03' }],
+      additionalPayments: [{ id: `pay-${STAY_ID}`, amount: 8000, method: 'Cash', date: CHECKOUT_DATE }],
     },
   });
   assert.equal(checkout.status, 200, `Checkout failed: ${JSON.stringify(checkout.data)}`);
@@ -210,14 +220,14 @@ async function main() {
       body: {
         hotelId: TEST_HOTEL_ID,
         idempotencyKey: `rev-${STAY_ID}-${i}-${rate}`,
-        checkInDate: '2026-12-02',
-        checkOutDate: '2026-12-03',
+        checkInDate: CHECKIN_DATE,
+        checkOutDate: CHECKOUT_DATE,
         roomRate: rate,
         gstMode: 'non_gst',
         exemptionReason: 'Non-GST stay',
         discount: 0,
         extraCharges: [],
-        payments: [{ id: `pay-${STAY_ID}`, amount: 8000, method: 'Cash', paymentType: 'Settle Balance', dateTime: '2026-12-03' }],
+        payments: [{ id: `pay-${STAY_ID}`, amount: 8000, method: 'Cash', paymentType: 'Settle Balance', dateTime: CHECKOUT_DATE }],
       },
     });
     assert.equal(revised.status, 200, `Revise to ${rate} failed: ${JSON.stringify(revised.data)}`);
@@ -241,7 +251,7 @@ async function main() {
   console.log('  PASS: tariff 8000 -> 8500 -> 8000 -> 8500 persisted as billing 8500 / paid 8000 / due 500');
 
   const hub = await httpJson(
-    `/api/finance/hub-summary?hotelId=${encodeURIComponent(TEST_HOTEL_ID)}&fromDate=2026-12-02&toDate=2026-12-03&date=2026-12-03`,
+    `/api/finance/hub-summary?hotelId=${encodeURIComponent(TEST_HOTEL_ID)}&fromDate=${CHECKIN_DATE}&toDate=${CHECKOUT_DATE}&date=${CHECKOUT_DATE}`,
     { headers: adminHeaders }
   );
   assert.equal(hub.status, 200, `hub-summary failed: ${JSON.stringify(hub.data)}`);
@@ -253,7 +263,7 @@ async function main() {
   console.log('  PASS: GET /api/finance/hub-summary matches the stay');
 
   const summary = await httpJson(
-    `/api/finance/summary?hotelId=${encodeURIComponent(TEST_HOTEL_ID)}&fromDate=2026-12-02&toDate=2026-12-03`,
+    `/api/finance/summary?hotelId=${encodeURIComponent(TEST_HOTEL_ID)}&fromDate=${CHECKIN_DATE}&toDate=${CHECKOUT_DATE}`,
     { headers: adminHeaders }
   );
   assert.equal(summary.status, 200, `summary failed: ${JSON.stringify(summary.data)}`);
@@ -262,7 +272,7 @@ async function main() {
   console.log('  PASS: GET /api/finance/summary matches receivables');
 
   const sheet = await httpJson(
-    `/api/reports/daily-collection?hotelId=${encodeURIComponent(TEST_HOTEL_ID)}&date=2026-12-03`,
+    `/api/reports/daily-collection?hotelId=${encodeURIComponent(TEST_HOTEL_ID)}&date=${CHECKOUT_DATE}`,
     { headers: adminHeaders }
   );
   assert.equal(sheet.status, 200, `daily-collection failed: ${JSON.stringify(sheet.data)}`);
