@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 import {
   getSuperAdminOnboardingAlertEmail,
   getHotelOnboardingEmail,
@@ -138,7 +139,7 @@ async function main() {
   await client.connect();
   const db = client.db(extractDbName(uri));
 
-  const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const stateDoc: any = await readPersistedStateDoc(db);
   const baseData: any = stateDoc?.data || {};
   const saPass = String(baseData.superAdminPass || 'admin123');
   const passHash = crypto.createHash('sha256').update(TEST_PASS).digest('hex');
@@ -592,7 +593,7 @@ async function main() {
     console.log(`  PASS [9]: Split Checkout verified: Room Invoice=${coRes.data.invoice.invoiceNumber} (Non-GST) + Food Invoice=${coRes.data.foodInvoice.invoiceNumber} (GST ₹${foodTaxAmt}), Room 102=Dirty`);
   } finally {
     // Restore clean local hotel_local snapshot (never leave QA hotels behind!)
-    const freshDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const freshDoc: any = await readPersistedStateDoc(db);
     const d: any = freshDoc?.data || {};
     const filterNotTest = (arr: any[]) =>
       Array.isArray(arr)

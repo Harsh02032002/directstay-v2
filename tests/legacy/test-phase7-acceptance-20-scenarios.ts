@@ -8,6 +8,8 @@ import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
+import { storedStorageMode } from '../../apps/api/src/db/storageMode';
 import { calculateBill, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
 import { renderInvoiceHtml } from '@directstay/shared/print/printTemplates';
 
@@ -105,23 +107,25 @@ async function main() {
       for (const c of colNames) {
         await db.collection(c).deleteMany({ $or: [{ hotelId: p7Regex }, { id: p7Regex }] }).catch(() => {});
       }
-      await db.collection('pms_app_state').updateOne(
-        { _id: 'FULL_PMS_BACKUP' as any },
-        {
-          $pull: {
-            'data.hotels': { id: p7Regex },
-            'data.rooms': { hotelId: p7Regex },
-            'data.bookings': { hotelId: p7Regex },
-            'data.checkins': { hotelId: p7Regex },
-            'data.invoices': { hotelId: p7Regex },
-            'data.posItems': { hotelId: p7Regex },
-            'data.posOrders': { hotelId: p7Regex },
-            'data.dailyClosings': { hotelId: p7Regex },
-            'data.staff': { hotelId: p7Regex },
-            'data.auditLogs': { hotelId: p7Regex },
-          } as any,
-        }
-      ).catch(() => {});
+      if ((await storedStorageMode(db)) === 'document') {
+        await db.collection('pms_app_state').updateOne(
+          { _id: 'FULL_PMS_BACKUP' as any },
+          {
+            $pull: {
+              'data.hotels': { id: p7Regex },
+              'data.rooms': { hotelId: p7Regex },
+              'data.bookings': { hotelId: p7Regex },
+              'data.checkins': { hotelId: p7Regex },
+              'data.invoices': { hotelId: p7Regex },
+              'data.posItems': { hotelId: p7Regex },
+              'data.posOrders': { hotelId: p7Regex },
+              'data.dailyClosings': { hotelId: p7Regex },
+              'data.staff': { hotelId: p7Regex },
+              'data.auditLogs': { hotelId: p7Regex },
+            } as any,
+          }
+        ).catch(() => {});
+      }
     } finally {
       await client.close().catch(() => {});
     }
@@ -131,7 +135,7 @@ async function main() {
     // -----------------------------------------------------------------------
     // Setup isolated hotels A & B + Reception staff + POS catalog item
     // -----------------------------------------------------------------------
-    const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const stateDoc: any = await readPersistedStateDoc(db);
     const baseData: any = stateDoc?.data || {};
     const saPass = String(baseData.superAdminPass || 'admin123');
     const passHash = crypto.createHash('sha256').update(PASS).digest('hex');
@@ -512,7 +516,7 @@ async function main() {
     }
 
     // Read MongoDB IMMEDIATELY (zero sleep!) to prove synchronous durable write
-    const freshBackup7: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const freshBackup7: any = await readPersistedStateDoc(db);
     const active702 = activeInvoices(freshBackup7?.data?.invoices || [], HOTEL_A).filter((i: any) => i.bookingId === stay702);
     assert.equal(active702.length, 1, `Expected 1 active invoice in MongoDB for stay702, got ${active702.length}`);
     assert.equal(Number(active702[0].totalAmount), 8500, 'MongoDB must immediately reflect 8500');
@@ -886,7 +890,7 @@ async function main() {
     assert.ok(colLedger.length >= 3, `Expected >=3 payment_ledger docs, got ${colLedger.length}`);
     console.log('  [20/20] PASS: Dedicated MongoDB domain collections (checkins, bookings, invoices, daily_closings, payment_ledger) durably synced');
 
-    const scopedState = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const scopedState = await readPersistedStateDoc(db);
     const scopedCheckin = scopedState?.data?.checkins?.find((record: any) => record.id === stay702 && record.hotelId === HOTEL_A);
     assert.ok(scopedCheckin, 'Scoped edit requires the latest check-in record');
     const scopedBody = {

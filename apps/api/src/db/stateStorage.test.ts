@@ -8,6 +8,11 @@ import { MemoryDb } from '../testing/memoryMongo';
 import { assignOrders, decodeAll, decodeRecord, diffRecords, encodeAll, encodeRecord, storageIds } from './stateCodec';
 import { CollectionStateStore, StateWriteConflictError, readCollectionState } from './collectionStateStore';
 import { STATE_COLLECTIONS, STATE_META_COLLECTION } from './collections';
+import {
+  StateConflictError,
+  commitAuthoritativeStateMutation,
+  registerStatePersister,
+} from './statePersistence';
 import { assertStorageMode, readStorageMarker } from './storageMode';
 import { MIGRATIONS } from '../migrations';
 import {
@@ -314,4 +319,161 @@ test('rollback right after activation leaves FULL_PMS_BACKUP untouched', async (
   const undone = await migrateDown(createContext(db as any, null, { log: quiet }), MIGRATIONS, { to: '001' });
   assert.equal(undone[0].report.exported, null);
   assert.equal(JSON.stringify(db.docs('pms_app_state')[0]), before);
+});
+
+// ---------- multi-process sync & authoritative mutations ----------
+
+test('store.syncIfBehind: reloads when another process advances revision or updatedAt, and skips when current', async () => {
+  const { db, store: storeA, doc: docA } = await migratedStore();
+  const storeB = new CollectionStateStore(db as any, { transactions: false });
+  const docB = (await storeB.load())!;
+
+  // Nothing changed yet: syncIfBehind is a cheap no-op
+  assert.equal(await storeA.syncIfBehind(41, docA.updatedAt), null);
+
+  // Process B writes two revisions (like server-3031 advancing while server-3000 is idle)
+  const b1 = {
+    ...docB.data,
+    _stateRevision: 42,
+    bookings: [{ id: 'BK-PROC-B', hotelId: 'H1', guestName: 'From B' }, ...docB.data.bookings],
+  };
+  await storeB.persist(b1, { updatedAt: '2026-12-03T11:00:00.000Z', guardRevision: 41 });
+  const b2 = { ...b1, _stateRevision: 43 };
+  await storeB.persist(b2, { updatedAt: '2026-12-03T11:01:00.000Z', guardRevision: 42 });
+
+  // Without syncing, Process A's stale base (41) is refused with StateWriteConflictError
+  await assert.rejects(
+    storeA.persist(
+      { ...docA.data, _stateRevision: 42, rooms: docA.data.rooms },
+      { updatedAt: '2026-12-03T11:02:00.000Z', guardRevision: 41, throwOnStale: true, onlyKeys: new Set(['rooms']) }
+    ),
+    StateWriteConflictError
+  );
+
+  // Syncing before write reloads revision 43 (including Process B's booking), so Process A's write succeeds
+  const refreshed = await storeA.syncIfBehind(41, docA.updatedAt);
+  assert.ok(refreshed, 'syncIfBehind must reload when remote revision is newer');
+  assert.equal(refreshed.data._stateRevision, 43);
+  assert.equal(refreshed.data.bookings[0].id, 'BK-PROC-B');
+
+  const aNext = {
+    ...refreshed.data,
+    _stateRevision: 44,
+    bookings: [{ id: 'BK-PROC-A', hotelId: 'H2', guestName: 'From A' }, ...refreshed.data.bookings],
+  };
+  const res = await storeA.persist(aNext, {
+    updatedAt: '2026-12-03T11:03:00.000Z',
+    guardRevision: 43,
+    throwOnStale: true,
+    onlyKeys: new Set(['bookings']),
+  });
+  assert.equal(res.written, true);
+  assert.equal(res.revision, 44);
+
+  // Non-revision-bumping write (same revision, newer updatedAt) is also detected by Process B
+  const aSameRev = {
+    ...aNext,
+    notifications: [{ id: 'NTF-1', hotelId: 'H2', title: 'Ping' }],
+  };
+  await storeA.persist(aSameRev, { updatedAt: '2026-12-03T11:04:00.000Z', guardRevision: 44 });
+  const bRefreshed = await storeB.syncIfBehind(44, '2026-12-03T11:03:00.000Z');
+  assert.ok(bRefreshed, 'syncIfBehind must detect newer updatedAt at the same revision');
+  assert.deepEqual(bRefreshed.data.notifications, [{ id: 'NTF-1', hotelId: 'H2', title: 'Ping' }]);
+  assert.equal(bRefreshed.data.bookings[0].id, 'BK-PROC-A');
+  assert.equal(bRefreshed.data.bookings[1].id, 'BK-PROC-B');
+});
+
+test('collections authoritative mutation: catches up with another process, persists revised invoices to collections (leaving FULL_PMS_BACKUP frozen), and still rejects stale expectedRevision', async () => {
+  const { db, store: storeA, doc: initialDoc } = await migratedStore();
+  const storeB = new CollectionStateStore(db as any, { transactions: false });
+  const docB = (await storeB.load())!;
+
+  // Process B advances DB from 41 -> 42
+  await storeB.persist(
+    { ...docB.data, _stateRevision: 42, hotels: [...docB.data.hotels, { id: 'H3', name: 'Hotel Three' }] },
+    { updatedAt: '2026-12-03T12:00:00.000Z', guardRevision: 41 }
+  );
+
+  // Process A still holds stale rev 41 in RAM, plus a fake wrapped db backed by memDoc
+  let memDoc = initialDoc;
+  const fakeWrappedDb: any = {
+    collection(name: string) {
+      if (name === 'pms_app_state') {
+        return {
+          findOne: async () => ({ _id: 'FULL_PMS_BACKUP', data: { ...memDoc.data }, updatedAt: memDoc.updatedAt }),
+        };
+      }
+      return db.collection(name);
+    },
+  };
+
+  const withSyncLock = async <T>(fn: () => Promise<T>): Promise<T> => {
+    const refreshed = await storeA.syncIfBehind(Number(memDoc.data._stateRevision || 0), memDoc.updatedAt);
+    if (refreshed) memDoc = refreshed;
+    return fn();
+  };
+
+  registerStatePersister(async (data, info) => {
+    try {
+      await storeA.persist(data, {
+        updatedAt: info.nowIso,
+        guardRevision: info.baseRevision,
+        throwOnStale: true,
+        onlyKeys: info.changedKeys,
+      });
+    } catch (err) {
+      if (err instanceof StateWriteConflictError) {
+        throw new StateConflictError('Conflict', err.storedRevision);
+      }
+      throw err;
+    }
+  });
+
+  try {
+    // 1. Authoritative invoice write on Process A succeeds (no 409) after syncing to rev 42 -> 43
+    const out = await commitAuthoritativeStateMutation({
+      db: fakeWrappedDb,
+      rawDb: db as any,
+      withLock: withSyncLock,
+      changedKeys: new Set(['invoices']),
+      syncMemState: (data, updatedAt) => {
+        memDoc = { _id: 'FULL_PMS_BACKUP', data: { ...data }, updatedAt };
+      },
+      syncDomains: async () => undefined,
+      mutate: async (stateData) => {
+        stateData.invoices = [
+          { id: 'INV-REV-2', hotelId: 'H3', invoiceNumber: 'H3B-0002', totalAmount: 8500, isSuperseded: false },
+          { id: 'INV-REV-1', hotelId: 'H3', invoiceNumber: 'H3B-0001', totalAmount: 8000, isSuperseded: true },
+        ];
+        return { result: 'ok' };
+      },
+    });
+    assert.equal(out.revision, 43);
+
+    // Persisted in collections (readCollectionState), while FULL_PMS_BACKUP stays frozen at rev 41
+    const live = (await readCollectionState(db as any))!.doc.data;
+    assert.equal(live._stateRevision, 43);
+    assert.equal(live.hotels.some((h: AnyRec) => h.id === 'H3'), true);
+    const activeInvs = live.invoices.filter((i: AnyRec) => i.hotelId === 'H3' && !i.isSuperseded);
+    assert.equal(activeInvs.length, 1);
+    assert.equal(activeInvs[0].totalAmount, 8500);
+    assert.equal(db.docs('pms_app_state')[0].data._stateRevision, 41, 'FULL_PMS_BACKUP stays frozen in collections mode');
+
+    // 2. Explicit stale expectedRevision is still rejected with 409 StateConflictError
+    await assert.rejects(
+      commitAuthoritativeStateMutation({
+        db: fakeWrappedDb,
+        rawDb: db as any,
+        withLock: withSyncLock,
+        expectedRevision: 41,
+        changedKeys: new Set(['invoices']),
+        syncMemState: () => undefined,
+        syncDomains: async () => undefined,
+        mutate: async () => ({ result: 'should-not-run' }),
+      }),
+      (err: any) => err instanceof StateConflictError && err.status === 409
+    );
+  } finally {
+    registerStatePersister(null);
+  }
 });

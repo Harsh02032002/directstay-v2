@@ -8,6 +8,7 @@ import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 
 dns.setDefaultResultOrder('ipv4first');
 dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
@@ -81,7 +82,7 @@ async function main() {
   const client = new MongoClient(uri);
   await client.connect();
   const db = client.db(dbName);
-  const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const stateDoc: any = await readPersistedStateDoc(db);
   const baseData: any = stateDoc?.data || {};
   const saPass = String(baseData.superAdminPass || 'admin123');
   const passHash = crypto.createHash('sha256').update(TEST_PASS).digest('hex');
@@ -230,7 +231,7 @@ async function main() {
   assert.equal(paid, 8000, `Payment received must stay 8000, got ${paid}`);
   assert.equal(pending, 500, `Pending balance must be 500, got ${pending}`);
 
-  const fresh: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const fresh: any = await readPersistedStateDoc(db);
   const dbActive = activeInvoices(fresh?.data?.invoices || [], TEST_HOTEL_ID);
   assert.equal(dbActive.length, 1, `Expected 1 active invoice, got ${dbActive.length}`);
   assert.equal(Number(dbActive[0].totalAmount), 8500);
@@ -308,7 +309,7 @@ async function main() {
   assert.equal(audit.data.closing.closingType, 'night_audit');
   console.log('  PASS: POST /api/reports/night-audit persisted');
 
-  const afterRestartRead: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const afterRestartRead: any = await readPersistedStateDoc(db);
   const still = activeInvoices(afterRestartRead?.data?.invoices || [], TEST_HOTEL_ID);
   assert.equal(Number(still[0].totalAmount), 8500);
   assert.equal(Number(still[0].pendingAmount ?? still[0].balanceDue), 500);

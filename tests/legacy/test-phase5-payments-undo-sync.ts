@@ -10,6 +10,7 @@ import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 
 dns.setDefaultResultOrder('ipv4first');
 dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
@@ -75,7 +76,7 @@ async function main() {
   await client.connect();
   const db = client.db(extractDbName(uri));
 
-  const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const stateDoc: any = await readPersistedStateDoc(db);
   const baseData: any = stateDoc?.data || {};
   const saPass = String(baseData.superAdminPass || 'admin123');
   const passHash = crypto.createHash('sha256').update(TEST_PASS).digest('hex');
@@ -548,7 +549,7 @@ async function main() {
     assert.equal(tamperInv.status, 409, `Finalized invoice tamper on /api/pms/modules/invoices must return 409, got ${tamperInv.status}`);
     console.log('  PASS [6]: Optimistic concurrency (409 on stale revision) & finalized invoice immutability verified');
   } finally {
-    const freshDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const freshDoc: any = await readPersistedStateDoc(db);
     const d: any = freshDoc?.data || {};
     const keepOther = (arr: any[]) =>
       Array.isArray(arr) ? arr.filter((x) => !createdTestHotels.includes(String(x?.hotelId || x?.id || ''))) : arr;

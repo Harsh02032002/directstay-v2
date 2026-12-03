@@ -5,14 +5,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, fixtureSkipReason, login, sha256, superAdminToken, withTestDb } from '../helpers/testEnv';
+import { api, fixtureSkipReason, login, readPersistedStateDoc, sha256, superAdminToken, withTestDb } from '../helpers/testEnv';
 
 const skip = fixtureSkipReason();
 const PASS = 'SecTest!2026';
 const OTHER_HOTEL = 'hotel-ci-admin'; // seeded by tests/fixtures/seed-test-db.mjs
 
 test('a "hotel-1" session cannot switch itself to another hotel', { skip: skip || false }, async (t) => {
-  const base = await withTestDb(async (db) => ((await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any })) as any)?.data || {});
+  const base = await withTestDb(async (db) => (await readPersistedStateDoc(db))?.data || {});
   const hotels: any[] = Array.isArray(base.hotels) ? base.hotels : [];
   if (!hotels.some((h) => h?.id === OTHER_HOTEL)) return t.skip(`seed hotel ${OTHER_HOTEL} missing`);
   const sa = await superAdminToken();
@@ -59,7 +59,7 @@ test('a "hotel-1" session cannot switch itself to another hotel', { skip: skip |
 
 test('a staff account without a hotel cannot sign in when several hotels exist', { skip: skip || false }, async (t) => {
   const stored = await withTestDb(async (db) => {
-    const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const doc: any = await readPersistedStateDoc(db);
     return (doc?.data?.staff || []).some((s: any) => s?.id === 'STF-SEC-NOHOTEL' && !s.hotelId);
   });
   if (!stored) return t.skip('the sync did not store a staff record without a hotel, so there is nothing to test');

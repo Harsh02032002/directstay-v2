@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { MongoClient } from 'mongodb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 import { renderInvoiceHtml } from '@directstay/shared/print/printTemplates';
 import { buildInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { calculateBill, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
@@ -176,7 +177,7 @@ async function main() {
   await client.connect();
   const db = client.db(extractDbName(uri));
 
-  const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const stateDoc: any = await readPersistedStateDoc(db);
   const baseData: any = stateDoc?.data || {};
   const saPass = String(baseData.superAdminPass || 'admin123');
   const passHash = crypto.createHash('sha256').update(TEST_PASS).digest('hex');
@@ -346,7 +347,7 @@ async function main() {
     assert.equal(rev1.data.invoice.revisedFromInvoiceNumber, 'QP4B-0020');
 
     // Simulate hard refresh: read MongoDB directly (pms_app_state + domain invoices + invoice_registry)
-    const postRevDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const postRevDoc: any = await readPersistedStateDoc(db);
     const hInvs: any[] = (postRevDoc?.data?.invoices || []).filter((i: any) => i?.hotelId === TEST_HOTEL_ID);
     const activeHInvs = hInvs.filter((i: any) => !i.isSuperseded && i.invoiceStatus !== 'Superseded' && i.invoiceStatus !== 'Cancelled');
     assert.equal(activeHInvs.length, 1, `Must have ONLY 1 active invoice after revision, got ${activeHInvs.length}`);
@@ -508,7 +509,7 @@ async function main() {
     assert.equal(syncedBkg2?.totalPayable, 3620, 'Linked booking totalPayable must synchronize to split sum (3200 + 420)');
     console.log('  PASS [4]: Zero-value scope 400 guard, EditInvoiceModal Combined->Split (-F + independent GST + booking sync), & immutable date verified');
   } finally {
-    const freshDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const freshDoc: any = await readPersistedStateDoc(db);
     const d: any = freshDoc?.data || {};
     const keepOther = (arr: any[]) =>
       Array.isArray(arr) ? arr.filter((x) => !createdTestHotels.includes(String(x?.hotelId || x?.id || ''))) : arr;
