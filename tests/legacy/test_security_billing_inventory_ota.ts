@@ -34,7 +34,7 @@ async function runTests() {
   const readApiSources = (dir: string): string =>
     fs
       .readdirSync(dir, { withFileTypes: true })
-      .map((e) => (e.isDirectory() ? readApiSources(path.join(dir, e.name)) : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? fs.readFileSync(path.join(dir, e.name), 'utf8') : ''))
+      .map((e) => (e.isDirectory() ? readApiSources(path.join(dir, e.name)) : (e.name.endsWith('.ts') || e.name.endsWith('.tsx')) && !e.name.endsWith('.test.ts') ? fs.readFileSync(path.join(dir, e.name), 'utf8') : ''))
       .join('\n');
   const serverCode = readApiSources(path.resolve(process.cwd(), 'apps/api/src'));
   // The PHP backend (public/api/index.php, old shared-hosting deployment) was removed from v1; only the Node API
@@ -366,7 +366,7 @@ async function runTests() {
   // ---------------------------------------------------------------------------
   // 4. PRIORITY 4 — OTA SIMULATION / SANDBOX MODE & HOTEL SCOPING
   // ---------------------------------------------------------------------------
-  const otaCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/ota/OtaManagerView.tsx'), 'utf8');
+  const otaCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/ota/ota-manager-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/ota/OtaManagerView.tsx'), 'utf8');
 
   check('4.1 OtaManagerView clearly labels Simulation / Sandbox Mode, uses "Simulated (Sandbox)" status, keeps unconfigured providers Disconnected, and scopes state by selectedHotelId', () => {
     assert(otaCode.includes('OTA Simulation / Sandbox Environment'), 'OtaManagerView missing Simulation / Sandbox disclosure banner');
