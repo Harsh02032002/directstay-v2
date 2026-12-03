@@ -93,7 +93,15 @@ function serviceToChargeKind(serviceType?: string, desc?: string): BillChargeKin
   return 'service';
 }
 
-export default function CheckoutClearanceModal({
+// The modal returns early when there is no booking. Hooks must not run after an early return (React requires the
+// same hooks on every render), so the early return lives in this wrapper and the hooks in the body below. Before
+// this split, a booking that disappeared while the modal was open (e.g. via live sync) crashed the screen.
+export default function CheckoutClearanceModal(props: CheckoutClearanceModalProps) {
+  if (!props.booking) return null;
+  return <CheckoutClearanceModalBody {...props} />;
+}
+
+function CheckoutClearanceModalBody({
   booking,
   hotelId,
   paymentModes,
@@ -112,8 +120,6 @@ export default function CheckoutClearanceModal({
   onCompleteFinalCheckout,
   onRegisterLostFound,
 }: CheckoutClearanceModalProps) {
-  if (!booking) return null;
-
   // Hotel's own Configuration → Payment Mode (enabled + custom tenders, live UPI QR / Bank card)
   const hotelPayModes = useHotelPaymentModes(hotelId, paymentModes);
   const hotelPayCfg = buildPaymentOptions(hotelPayModes, 'checkout');
