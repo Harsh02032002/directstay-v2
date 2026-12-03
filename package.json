@@ -1,0 +1,15 @@
+{
+  "name": "directstay-v2",
+  "private": true,
+  "description": "DirectStay PMS v2 — separated web / api / shared monorepo",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev:api": "npm run dev -w @directstay/api",
+    "dev:web": "npm run dev -w @directstay/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build -w @directstay/api && npm run build -w @directstay/web",
+    "check": "npm run typecheck && npm run test && npm run build"
+  }
+}
