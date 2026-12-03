@@ -1,0 +1,76 @@
+/**
+ * Shared helpers for tests that need a running API and a TEST database. They refuse to run against anything that
+ * does not look like a throw-away test database, so they can never touch production data.
+ */
+import crypto from 'node:crypto';
+import { MongoClient, type Db } from 'mongodb';
+
+export const API_BASE = process.env.TEST_API_BASE_URL || 'http://127.0.0.1:3000';
+const TEST_DB_RE = /(test|local|sandbox|staging|dev|qa|e2e|ci)/i;
+
+export function testDbName(uri = process.env.TEST_MONGODB_URI || ''): string {
+  const m = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]*)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+/** Why the DB-backed tests cannot run here, or '' when they can. */
+export function skipReason(): string {
+  const uri = process.env.TEST_MONGODB_URI || '';
+  if (!uri) return 'TEST_MONGODB_URI is not set (runs in CI job db-tests)';
+  if (!TEST_DB_RE.test(testDbName(uri))) return `refusing non-test database "${testDbName(uri)}"`;
+  return '';
+}
+
+/** Fixture-creating tests only run on a CI database (name contains "ci") unless explicitly allowed. */
+export function fixtureSkipReason(): string {
+  const base = skipReason();
+  if (base) return base;
+  if (/ci/i.test(testDbName()) || process.env.ALLOW_TEST_FIXTURES === '1') return '';
+  return 'creates fixture hotels: only on a CI database or with ALLOW_TEST_FIXTURES=1';
+}
+
+export async function withTestDb<T>(fn: (db: Db) => Promise<T>): Promise<T> {
+  const client = new MongoClient(process.env.TEST_MONGODB_URI || '', { serverSelectionTimeoutMS: 10_000 });
+  await client.connect();
+  try {
+    return await fn(client.db(testDbName()));
+  } finally {
+    await client.close();
+  }
+}
+
+export const sha256 = (v: string) => crypto.createHash('sha256').update(v).digest('hex');
+
+export async function api(
+  path: string,
+  opts: { method?: string; token?: string; headers?: Record<string, string>; body?: unknown } = {}
+): Promise<{ status: number; data: any; headers: Headers }> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: opts.method || 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(opts.token ? { 'x-session-token': opts.token, Authorization: `Bearer ${opts.token}` } : {}),
+      ...(opts.headers || {}),
+    },
+    ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+  });
+  const text = await res.text();
+  let data: any = text;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    /* not JSON */
+  }
+  return { status: res.status, data, headers: res.headers };
+}
+
+export async function login(username: string, password: string, extra: Record<string, unknown> = {}) {
+  const r = await api('/api/auth/login', { method: 'POST', body: { username, password, recordAuditLog: false, ...extra } });
+  return { ...r, token: String(r.data?.token || r.data?.sessionToken || '') };
+}
+
+export async function superAdminToken(): Promise<string> {
+  const r = await login('superadmin', process.env.TEST_SUPERADMIN_PASSWORD || 'admin123', { role: 'SuperAdmin' });
+  if (r.status !== 200 || !r.token) throw new Error(`SuperAdmin login failed (${r.status}): ${JSON.stringify(r.data)}`);
+  return r.token;
+}

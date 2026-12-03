@@ -386,21 +386,9 @@ async function startServer() {
           isSuperAdmin: true,
         };
       }
-      const explicitReqHotelId = String(
-        req.headers["x-hotel-id"] ||
-          req.body?.hotelId ||
-          req.query?.hotelId ||
-          ""
-      ).trim();
-      if (
-        (!sess.hotelId || sess.hotelId === "hotel-1") &&
-        explicitReqHotelId &&
-        explicitReqHotelId !== "hotel-1" &&
-        explicitReqHotelId !== "SUPERADMIN"
-      ) {
-        sess.hotelId = explicitReqHotelId;
-        persistSessionFromMongoSafe(token, sess);
-      }
+      // [v2] SECURITY: v1 re-bound a session whose hotelId was empty or "hotel-1" to whatever hotel the browser
+      // sent in x-hotel-id / body / query (and saved it), so such a session could open ANY hotel's data. A session's
+      // hotel now comes only from login; a session without one is not authorised for any hotel.
       return {
         authenticated: true,
         fromSession: true,
@@ -437,10 +425,6 @@ async function startServer() {
     const cleanCaller = String(caller.hotelId || "").trim();
     if (!cleanTarget || !cleanCaller) return false;
     return cleanCaller === cleanTarget;
-  }
-
-  function persistSessionFromMongoSafe(token: string, sess: any) {
-    persistSessionToMongo(token, sess).catch(() => {});
   }
 
   function parseAuditTimestampMs(dt?: string): number {

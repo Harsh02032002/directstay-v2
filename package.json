@@ -21,7 +21,8 @@
     "build": "npm run build -w @directstay/web && npm run build -w @directstay/api && npm run build:legacy -w @directstay/api",
     "start": "node apps/api/dist/server.cjs --prod",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "lint": "node scripts/lint.mjs && node scripts/check-cycles.mjs"
+    "lint": "node scripts/lint.mjs && node scripts/check-cycles.mjs",
+    "test:integration": "tsx --test tests/security/*.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

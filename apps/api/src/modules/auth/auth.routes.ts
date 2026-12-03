@@ -212,8 +212,17 @@ export function registerAuthRoutes(app: Express, legacyCtx: LegacyRouteContext, 
               (checkPass(s.password) || checkPass(s.plainPassword))
           );
           if (staffMember) {
+            // [v2] SECURITY: a staff record without a hotel used to sign in as "hotel-1"; it is refused instead
+            // (unless the system has exactly one hotel, which is then unambiguous).
+            const staffHotelId = String(staffMember.hotelId || "").trim() || (hotelsList.length === 1 ? String(hotelsList[0]?.id || "") : "");
+            if (!staffHotelId) {
+              return res.status(403).json({
+                success: false,
+                error: "This staff account is not linked to a hotel. Ask your hotel admin to assign it.",
+              });
+            }
             matchedStaff = staffMember;
-            resolvedHotelId = staffMember.hotelId || "hotel-1";
+            resolvedHotelId = staffHotelId;
             matchedHotel = hotelsList.find((h: any) => h && h.id === resolvedHotelId) || null;
             resolvedRawRole = staffMember.role || "Staff";
             resolvedRole =
@@ -298,7 +307,10 @@ export function registerAuthRoutes(app: Express, legacyCtx: LegacyRouteContext, 
           ? requestedNormRole === "SuperAdmin"
             ? "SUPERADMIN"
             : String(hotelId || existingCaller.hotelId || hotelsList[0]?.id || "hotel-1")
-          : String(existingCaller.hotelId || hotelsList[0]?.id || "hotel-1");
+          : String(existingCaller.hotelId || ""); // [v2] SECURITY: never fall back to another hotel (was hotelsList[0] / "hotel-1")
+        if (!resolvedHotelId) {
+          return res.status(403).json({ success: false, error: "Forbidden: session has no hotel. Please sign in again." });
+        }
         matchedHotel = hotelsList.find((h: any) => h && h.id === resolvedHotelId) || null;
       }
     } catch (err: any) {
@@ -331,11 +343,13 @@ export function registerAuthRoutes(app: Express, legacyCtx: LegacyRouteContext, 
       expiresAt,
     };
     activeSessions.set(token, sessionObj);
-    // Persist session to MongoDB asynchronously so login never blocks on an Atlas RTT
-    // while activeSessions in RAM serves immediate post-login requests in <1ms.
-    void persistSessionToMongo(token, sessionObj).catch((err: any) => {
+    // [v2] Wait (at most 1.5 s) for the session to be stored in MongoDB before answering, so it survives a restart
+    // and is visible to other server processes and the /api/v2 modules right away. v1 did not wait at all; if
+    // MongoDB is slow the login still answers after 1.5 s and the write finishes in the background.
+    const sessionPersist = persistSessionToMongo(token, sessionObj).catch((err: any) => {
       console.warn("⚠️ Background session persist warning:", err?.message || err);
     });
+    await Promise.race([sessionPersist, new Promise((resolve) => setTimeout(resolve, 1500))]);
 
     if (recordAuditLog !== false) {
       // Fire-and-forget: writing the audit log rewrites the whole state document, which is slow on
