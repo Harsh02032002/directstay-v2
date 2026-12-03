@@ -85,7 +85,7 @@
  "apps/web/src/features/front-desk/checkout-clearance/hooks/useCheckoutClearance.ts": {
   "react-hooks/exhaustive-deps": 3
  },
- "apps/web/src/features/front-desk/EditCheckoutModal.tsx": {
+ "apps/web/src/features/front-desk/edit-checkout/hooks/useEditCheckout.ts": {
   "@typescript-eslint/no-unused-vars": 1,
   "react-hooks/exhaustive-deps": 1
  },
