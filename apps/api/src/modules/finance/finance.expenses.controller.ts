@@ -404,7 +404,7 @@ export function createFinanceExpensesController(legacyCtx: LegacyRouteContext) {
     }
 
     const targetId = String(req.params.id || "").trim();
-    const { amount, paymentMethod, paymentSource, referenceNo, notes, requestId } = req.body || {};
+    const { amount, paymentMethod, paymentSource, referenceNo, notes: _notes, requestId } = req.body || {};
 
     const dedupeKey = requestId ? `EXPPAY:${auth.effectiveHotelId}:${String(requestId).trim()}` : "";
     if (dedupeKey && processedFinanceIdempotencyKeys.has(dedupeKey)) {
