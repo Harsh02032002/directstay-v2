@@ -12,7 +12,7 @@ export const ServerAuditLogsPanel: React.FC<{ appAuditLogs: AuditLog[]; currentR
   appAuditLogs,
   currentRole,
 }) => {
-  const { logs } = useServerAuditLogs(appAuditLogs);
+  const { logs, loading } = useServerAuditLogs(appAuditLogs);
   const entries: AuditLogEntry[] = useMemo(
     () =>
       logs.map((a) => ({
@@ -27,5 +27,5 @@ export const ServerAuditLogsPanel: React.FC<{ appAuditLogs: AuditLog[]; currentR
       })) as AuditLogEntry[],
     [logs, currentRole]
   );
-  return <AuditLogsModule logs={entries} />;
+  return <AuditLogsModule logs={entries} loading={loading} />;
 };
