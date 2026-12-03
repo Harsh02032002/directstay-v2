@@ -29,7 +29,10 @@ console.log('Running DirectStay Check-In, GRC, Housekeeping Date Filter & Guest 
 // 1. Calendar Booking View -> Unified Check-In Form
 // =========================================================================
 console.log('--- 1. Calendar Booking View -> Unified Check-In ---');
-const calendarSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/CalendarBookingView.tsx'), 'utf8');
+const calendarSrc = [
+  'utils/createCalendarNavigation.ts',
+  'forms/CreateCalendarBooking.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/calendar-booking/', file), 'utf8')).join('\n');
 
 assert(calendarSrc.includes('redirectToCheckIn'), 'CalendarBookingView defines redirectToCheckIn helper');
 assert(calendarSrc.includes('sessionStorage.setItem(\n          \'pms_preselect_room\'') || calendarSrc.includes('pms_preselect_room'), 'CalendarBookingView saves pms_preselect_room for CheckInFormView');

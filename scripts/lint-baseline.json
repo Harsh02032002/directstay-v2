@@ -73,9 +73,12 @@
   "@typescript-eslint/no-unused-vars": 19,
   "react-hooks/exhaustive-deps": 8
  },
- "apps/web/src/features/front-desk/CalendarBookingView.tsx": {
-  "@typescript-eslint/no-unused-vars": 15,
+ "apps/web/src/features/front-desk/calendar-booking/hooks/useCalendarBooking.ts": {
+  "@typescript-eslint/no-unused-vars": 7,
   "react-hooks/exhaustive-deps": 4
+ },
+ "apps/web/src/features/front-desk/calendar-booking/utils/createCalendarNavigation.ts": {
+  "@typescript-eslint/no-unused-vars": 1
  },
  "apps/web/src/features/front-desk/CheckInFormView.tsx": {
   "@typescript-eslint/no-unused-vars": 43,
