@@ -97,7 +97,7 @@ async function runTests() {
   const posViewCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/pos/pos-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/pos/PosView.tsx'), 'utf8');
   const frontDeskCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/front-desk/FrontDeskView.tsx'), 'utf8');
   const dashboardCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/dashboard/dashboard-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/dashboard/DashboardView.tsx'), 'utf8');
-  const hkCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingView.tsx'), 'utf8');
+  const hkCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/housekeeping-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingView.tsx'), 'utf8');
   const invoiceCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/billing/InvoiceView.tsx'), 'utf8');
 
   check('2.1 POS Room Charge links to active stay extraCharges with idempotent EC-POS-{order.id} and sourceType="pos_order"', () => {
