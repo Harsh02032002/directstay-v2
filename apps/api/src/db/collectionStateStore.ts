@@ -170,6 +170,22 @@ export class CollectionStateStore {
   }
 
   /**
+   * Checks the tiny `pms_state_meta` head document and reloads the store when another process stored a newer
+   * revision (or newer updatedAt at the same revision), or when the local record index was invalidated after an
+   * error. Returns the reloaded StateDocument, or null when the caller's state is already current.
+   */
+  async syncIfBehind(localRevision: number, localUpdatedAt = ''): Promise<StateDocument | null> {
+    const head = await this.head();
+    if (!head) return null;
+    const isBehind =
+      !this.indexed ||
+      head.revision > localRevision ||
+      (head.revision === localRevision && Boolean(head.updatedAt) && head.updatedAt > localUpdatedAt);
+    if (!isBehind) return null;
+    return this.load();
+  }
+
+  /**
    * Writes `data` as the new state. `guardRevision`: the write is refused when the stored revision is newer than
    * this (another write already moved on). Background flushes pass the snapshot revision and get `skipped`;
    * authoritative writes pass their base revision and get a StateWriteConflictError from the database check.

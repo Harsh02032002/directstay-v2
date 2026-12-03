@@ -3,6 +3,7 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MongoClient } from 'mongodb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -51,7 +52,7 @@ async function main() {
   await client.connect();
   const db = client.db(extractDbName(uri));
 
-  const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const doc: any = await readPersistedStateDoc(db);
   const saPass = doc?.data?.superAdminPass || 'admin123';
 
   const saLogin = await httpJson('/api/auth/login', {
