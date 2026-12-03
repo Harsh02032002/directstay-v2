@@ -17,7 +17,10 @@ const AppContent: React.FC = () => {
 };
 
 export default function App() {
-  const s1 = useAppBootAndState();
+  // Hooks run in order; a few handlers call functions created by a later hook. They read them from this
+  // live object at call time (it is filled at the end of every render), exactly like the original single component.
+  const liveRef = React.useRef<any>({});
+  const s1 = { ...useAppBootAndState(), __live: liveRef.current };
   const s2 = useAppSyncAndRouting(s1);
   const m2 = { ...s1, ...s2 };
   const s3 = useAppEffectsAndPos(m2);
@@ -30,6 +33,7 @@ export default function App() {
   const m6 = { ...m5, ...s6 };
   const s7 = useAppSecondaryHandlers(m6);
   const ctx = { ...m6, ...s7 };
+  Object.assign(liveRef.current, ctx);
 
   return (
     <AppShellProvider value={ctx}>

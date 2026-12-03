@@ -50,8 +50,10 @@ export function useAppCoreDataHandlers(ctx: any): any {
     laundryOrders,
     cleaningLogs,
     hotelSettings,
-    handleAddAuditLogDirectly,
   } = ctx;
+  // Values produced by later hooks: read them at call time from the live context (see index.tsx).
+  const live = ctx.__live;
+  const handleAddAuditLogDirectly = (...args: any[]) => live.handleAddAuditLogDirectly(...args);
 
   // Sync state helpers
   const handleUpdateRooms = (updated: Room[]) => {

@@ -61,8 +61,10 @@ export function useAppTenantStateAndHotels(ctx: any): any {
     rawLeaveRequests,
     currentRole,
     emitNotification,
-    handleAddAuditLogDirectly,
   } = ctx;
+  // Values produced by later hooks: read them at call time from the live context (see index.tsx).
+  const live = ctx.__live;
+  const handleAddAuditLogDirectly = (...args: any[]) => live.handleAddAuditLogDirectly(...args);
 
   // Compute active tenant's strictly isolated state (fallback to first hotel if SuperAdmin switched role without picking hotel)
   const effectiveTenantHotelId = selectedHotelId || hotels[0]?.id || '';

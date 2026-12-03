@@ -72,9 +72,10 @@ export function useAppEffectsAndPos(ctx: any): any {
     hasSyncedInitialLocationRef,
     applyAllPmsData,
     syncStateFromLocation,
-    effectiveTenantHotelId,
-    handleAddAuditLogDirectly,
   } = ctx;
+  // Values produced by later hooks: read them at call time from the live context (see index.tsx).
+  const live = ctx.__live;
+  const handleAddAuditLogDirectly = (...args: any[]) => live.handleAddAuditLogDirectly(...args);
 
   useEffect(() => {
     const data = getPmsData();
@@ -465,7 +466,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdateInventoryProducts = (updatedProds: InventoryProduct[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherProds = rawInventoryProducts.filter(p => (p.hotelId || 'hotel-1') !== targetHotel);
     const newRaw = [...otherProds, ...updatedProds.map(p => ({ ...p, hotelId: p.hotelId || targetHotel }))];
     setRawInventoryProducts(newRaw);
@@ -473,7 +474,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdateInventoryCategories = (updatedCats: InventoryCategory[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherCats = rawInventoryCategories.filter(c => (c.hotelId || 'hotel-1') !== targetHotel);
     const newRaw = [...otherCats, ...updatedCats.map(c => ({ ...c, hotelId: c.hotelId || targetHotel }))];
     setRawInventoryCategories(newRaw);
@@ -481,7 +482,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdateInventorySuppliers = (updatedSups: InventorySupplier[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherSups = rawInventorySuppliers.filter(s => (s.hotelId || 'hotel-1') !== targetHotel);
     const newRaw = [...otherSups, ...updatedSups.map(s => ({ ...s, hotelId: s.hotelId || targetHotel }))];
     setRawInventorySuppliers(newRaw);
@@ -489,7 +490,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdateInventoryPurchases = (updatedPurs: InventoryPurchase[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherPurs = rawInventoryPurchases.filter(p => (p.hotelId || 'hotel-1') !== targetHotel);
     const newRaw = [...otherPurs, ...updatedPurs.map(p => ({ ...p, hotelId: p.hotelId || targetHotel }))];
     setRawInventoryPurchases(newRaw);
@@ -497,7 +498,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdateInventoryMovements = (updatedMovs: InventoryStockMovement[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherMovs = rawInventoryStockMovements.filter(m => (m.hotelId || 'hotel-1') !== targetHotel);
     const newRaw = [...otherMovs, ...updatedMovs.map(m => ({ ...m, hotelId: m.hotelId || targetHotel }))];
     setRawInventoryStockMovements(newRaw);
@@ -505,7 +506,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdatePosItems = (updatedItems: PosItem[]) => {
-    const targetHotelId = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotelId = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherItems = rawPosItems.filter(i => (i.hotelId || 'hotel-1') !== targetHotelId);
     const newRaw = [...otherItems, ...updatedItems.map(i => ({ ...i, hotelId: i.hotelId || targetHotelId }))];
     setRawPosItems(newRaw);
@@ -513,7 +514,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   const handleUpdatePosOrders = (updatedOrders: PosOrder[]) => {
-    const targetHotelId = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotelId = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const otherOrders = rawPosOrders.filter(o => (o.hotelId || 'hotel-1') !== targetHotelId);
     const newRaw = [...otherOrders, ...updatedOrders.map(o => ({ ...o, hotelId: o.hotelId || targetHotelId }))];
 

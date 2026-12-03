@@ -58,13 +58,14 @@ export function useAppSessionAndOnboarding(ctx: any): any {
     emitNotification,
     applyAllPmsData,
     syncStateFromLocation,
-    effectiveTenantHotelId,
-    handleAddAuditLogDirectly,
   } = ctx;
+  // Values produced by later hooks: read them at call time from the live context (see index.tsx).
+  const live = ctx.__live;
+  const handleAddAuditLogDirectly = (...args: any[]) => live.handleAddAuditLogDirectly(...args);
 
 
   const handleUpdatePettyCash = (updated: PettyCashTransaction[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const other = rawPettyCash.filter(p => (p.hotelId || 'hotel-1') !== targetHotel);
     const merged = [...other, ...updated.map(p => ({ ...p, hotelId: p.hotelId || targetHotel }))];
     setRawPettyCash(merged);
@@ -72,7 +73,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleUpdateCashBankAccounts = (updated: CashBankAccount[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const other = rawCashBankAccounts.filter(a => (a.hotelId || 'hotel-1') !== targetHotel);
     const merged = [...other, ...updated.map(a => ({ ...a, hotelId: a.hotelId || targetHotel }))];
     setRawCashBankAccounts(merged);
@@ -80,7 +81,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleUpdateVouchers = (updated: FinanceVoucher[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const other = rawFinanceVouchers.filter(v => (v.hotelId || 'hotel-1') !== targetHotel);
     const merged = [...other, ...updated.map(v => ({ ...v, hotelId: v.hotelId || targetHotel }))];
     setRawFinanceVouchers(merged);
@@ -88,7 +89,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleUpdateVendors = (updated: Vendor[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const other = rawVendors.filter(v => (v.hotelId || 'hotel-1') !== targetHotel);
     const merged = [...other, ...updated.map(v => ({ ...v, hotelId: v.hotelId || targetHotel }))];
     setRawVendors(merged);
@@ -96,7 +97,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleUpdateOwnerPayments = (updated: OwnerDirectorPayment[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const prevIds = new Set(rawOwnerPayments.map(o => o.id));
     const newEntry = updated.find(o => !prevIds.has(o.id));
     if (newEntry) {
@@ -120,7 +121,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleUpdateReimbursements = (updated: StaffReimbursement[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const other = rawReimbursements.filter(r => (r.hotelId || 'hotel-1') !== targetHotel);
     const merged = [...other, ...updated.map(r => ({ ...r, hotelId: r.hotelId || targetHotel }))];
     setRawReimbursements(merged);
@@ -128,7 +129,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleUpdateDailyClosings = (updated: DailyClosingRecord[]) => {
-    const targetHotel = effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
+    const targetHotel = live.effectiveTenantHotelId || selectedHotelId || hotels[0]?.id || 'hotel-1';
     const other = rawDailyClosings.filter(d => (d.hotelId || 'hotel-1') !== targetHotel);
     const merged = [...other, ...updated.map(d => ({ ...d, hotelId: d.hotelId || targetHotel }))];
     setRawDailyClosings(merged);
