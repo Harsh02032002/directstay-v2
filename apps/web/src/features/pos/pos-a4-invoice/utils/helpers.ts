@@ -1,5 +1,5 @@
 import type { BookingRecord, PosMenuItem, PosOrderRecord } from '@directstay/shared/types/hub';
-import { cleanOrderItemBaseName } from '@directstay/shared/billing/posBilling';
+import { cleanOrderItemBaseName, computePosDisplayTaxBreakdown } from '@directstay/shared/billing/posBilling';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 
 export interface PosA4HotelInfo {
@@ -146,39 +146,5 @@ export function resolveItemCategory(
 }
 
 export function computeDisplayTaxBreakdown(order: PosOrderRecord, fallbackGstRate = 5) {
-  const isNoGst = Boolean(order.isWithoutGst || Number(order.taxAmount || 0) <= 0);
-  const effectiveGstRate = isNoGst
-    ? 0
-    : Number(order.gstRate !== undefined ? order.gstRate : fallbackGstRate) || 0;
-  const halfGstPct = r2(effectiveGstRate / 2);
-  const taxTotal = isNoGst ? 0 : r2(Number(order.taxAmount) || 0);
-  const cgst = isNoGst ? 0 : r2(taxTotal / 2);
-  const sgst = isNoGst ? 0 : r2(taxTotal - cgst);
-  const subtotal = r2(Number(order.subtotal) || 0);
-  const discount = r2(Number(order.discount) || 0);
-  const packaging = r2(Number(order.packagingCharge) || 0);
-  const grandTotal = r2(Number(order.grandTotal) || 0);
-  const taxableAmount = isNoGst
-    ? grandTotal
-    : r2(Math.max(0, grandTotal - taxTotal));
-  const advanceApplied = r2(Number(order.advanceDepositApplied) || 0);
-  const amountPaid = r2(Number(order.amountPaid) || 0);
-  const balanceDue = r2(Number(order.balanceDue) || 0);
-
-  return {
-    isNoGst,
-    effectiveGstRate,
-    halfGstPct,
-    taxTotal,
-    cgst,
-    sgst,
-    subtotal,
-    discount,
-    packaging,
-    taxableAmount,
-    grandTotal,
-    advanceApplied,
-    amountPaid,
-    balanceDue,
-  };
+  return computePosDisplayTaxBreakdown(order, fallbackGstRate);
 }

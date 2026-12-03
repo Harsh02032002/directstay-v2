@@ -1,9 +1,10 @@
 // Audit logs live in the server's `audit_logs` collection (not in the state document). This hook loads them from
-// GET /api/audit-logs when an audit screen opens and merges them with whatever logs are already in client state,
-// so nothing disappears: if the request fails or the role may not read the API, the state logs are shown as before.
-import { useEffect, useMemo, useState } from 'react';
+// GET /api/audit-logs via TanStack React Query when an audit screen opens and merges them with whatever logs are
+// already in client state, so nothing disappears: if the request fails or the role may not read the API, the state
+// logs are shown as before.
+import { useMemo } from 'react';
 import type { AuditLog } from '@directstay/shared/types/pms';
-import { getCallerSessionHeaders } from '../../data/supabaseClient';
+import { usePaginatedAuditLogsQuery } from '../../data/readOnlyQueries';
 
 const toMs = (log: any): number => {
   const t = Date.parse(String(log?.dateTime || log?.persistedAt || ''));
@@ -23,38 +24,43 @@ export function mergeAuditLogLists(primary: AuditLog[], secondary: AuditLog[]): 
 
 export function useServerAuditLogs(
   fallbackLogs: AuditLog[],
-  opts: { enabled?: boolean; hotelId?: string; limit?: number } = {}
-): { logs: AuditLog[]; loading: boolean; fromServer: boolean } {
+  opts: { enabled?: boolean; hotelId?: string; page?: number; limit?: number } = {}
+): {
+  logs: AuditLog[];
+  loading: boolean;
+  fromServer: boolean;
+  total: number;
+  page: number;
+  totalPages: number;
+  refetch: () => void;
+} {
   const enabled = opts.enabled !== false;
-  const [serverLogs, setServerLogs] = useState<AuditLog[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const page = opts.page ?? 1;
+  const limit = opts.limit ?? 500;
 
-  useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
-    const headers = getCallerSessionHeaders();
-    if (!headers['x-session-token']) return;
-    let cancelled = false;
-    const qs = new URLSearchParams({ limit: String(opts.limit || 500) });
-    if (opts.hotelId) qs.set('hotelId', opts.hotelId);
-    setLoading(true);
-    fetch(`/api/audit-logs?${qs.toString()}`, { cache: 'no-store', headers: { ...headers } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled) return;
-        if (json?.success && Array.isArray(json.logs)) setServerLogs(json.logs as AuditLog[]);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, opts.hotelId, opts.limit]);
+  const query = usePaginatedAuditLogsQuery({
+    enabled,
+    hotelId: opts.hotelId,
+    page,
+    limit,
+  });
+
+  const serverLogs = query.data?.logs ?? null;
 
   const logs = useMemo(
     () => (serverLogs ? mergeAuditLogLists(serverLogs, fallbackLogs || []) : fallbackLogs || []),
     [serverLogs, fallbackLogs]
   );
-  return { logs, loading, fromServer: Boolean(serverLogs) };
+
+  return {
+    logs,
+    loading: query.isFetching,
+    fromServer: Boolean(serverLogs),
+    total: query.data?.total ?? logs.length,
+    page: query.data?.page ?? page,
+    totalPages: query.data?.totalPages ?? 1,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
 }

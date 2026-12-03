@@ -319,3 +319,45 @@ export function collectCanonicalStayPayments(params: {
 
   return out;
 }
+
+/**
+ * Returns 'Split Payment' when positive payment entries span multiple distinct methods,
+ * the single method when all share one method, or 'Cash' when none have positive amounts.
+ */
+export function resolveDominantPaymentMethod(
+  payments: Array<{ method?: string; amount?: number }>
+): string {
+  const valid = (payments || []).filter((p) => Number(p.amount) > 0);
+  if (valid.length === 0) return 'Cash';
+  const distinct = new Set(valid.map((p) => p.method));
+  if (distinct.size > 1) return 'Split Payment';
+  return valid[0].method || 'Cash';
+}
+
+/**
+ * Determines the primary payment method based on the largest cumulative amount paid across payment entries.
+ */
+export function resolvePrimaryPaymentMethodByAmount(
+  payments: Array<{ paymentMethod?: string; method?: string; amount?: number }>,
+  fallbackMethod = 'Cash'
+): { paidAmount: number; primaryMethod: string } {
+  if (!Array.isArray(payments) || payments.length === 0) {
+    return { paidAmount: 0, primaryMethod: fallbackMethod };
+  }
+  const paidAmount = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const methodSums = payments.reduce((acc, p) => {
+    const method = p.paymentMethod || p.method || 'Cash';
+    acc[method] = (acc[method] || 0) + Number(p.amount || 0);
+    return acc;
+  }, {} as Record<string, number>);
+
+  let maxVal = -1;
+  let primaryMethod = fallbackMethod;
+  Object.entries(methodSums).forEach(([method, val]) => {
+    if (val > maxVal) {
+      maxVal = val;
+      primaryMethod = method;
+    }
+  });
+  return { paidAmount, primaryMethod };
+}

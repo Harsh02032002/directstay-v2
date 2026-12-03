@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { HybridSplitRow, createInitialHybridRows } from '../../../billing/HybridSplitPaymentBox';
 import { PosItem, PosOrder, GuestCheckIn, PosTable, PosCategory, PosCoupon } from '@directstay/shared/types/pms';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { computeSettledPosOrderTotals } from '@directstay/shared/billing/posBilling';
 import { useHotelTaxSettings } from '../../../../shared/lib/taxSettings';
 import { getTodayIst, addDaysIst } from '@directstay/shared/dates/reportingDates';
 import { DEFAULT_POS_TABLES, DEFAULT_POS_CATEGORIES, DEFAULT_POS_COUPONS } from '../../legacy-pos-view/posTypesAndData';
@@ -346,24 +347,8 @@ export function usePosViewState({
 
   const cartGrandTotal = r2(Math.max(0, cartSubtotal - totalDiscountAmount) + cartTax);
 
-  const computeSettledOrderTotals = (order: PosOrder, discountVal: number) => {
-    const sub = r2(Number(order.subtotal || 0));
-    const clampedDisc = r2(Math.min(sub, Math.max(0, Number(discountVal || 0))));
-    const factor = sub > 0 ? Math.max(0, sub - clampedDisc) / sub : 0;
-    const tax = order.isWithoutGst
-      ? 0
-      : Array.isArray(order.items) && order.items.length > 0
-      ? r2(
-          order.items.reduce((sum, oi) => {
-            const rate = oi.taxRate ?? foodGstRate;
-            const lineBase = Number(oi.total || 0) * factor;
-            return sum + (lineBase * rate) / 100;
-          }, 0)
-        )
-      : r2(Number(order.taxAmount || 0) * factor);
-    const grandTotal = r2(Math.max(0, sub - clampedDisc) + tax);
-    return { subtotal: sub, discount: clampedDisc, taxAmount: tax, grandTotal };
-  };
+  const computeSettledOrderTotals = (order: PosOrder, discountVal: number) =>
+    computeSettledPosOrderTotals(order, discountVal, foodGstRate);
 
   // Show Toast Notice
   const showNotice = (msg: string) => {

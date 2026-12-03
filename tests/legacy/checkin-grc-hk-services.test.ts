@@ -9,8 +9,21 @@
  * 5. Guest Services is present in the Front Office sidebar and points to frontDesk services.
  */
 
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { join, resolve } from 'path';
+
+function readSourceTree(dir: string): string {
+  if (!existsSync(dir)) return '';
+  return readdirSync(dir, { withFileTypes: true })
+    .map((e) =>
+      e.isDirectory()
+        ? readSourceTree(join(dir, e.name))
+        : (e.name.endsWith('.ts') || e.name.endsWith('.tsx')) && !e.name.endsWith('.test.ts')
+          ? readFileSync(join(dir, e.name), 'utf8')
+          : ''
+    )
+    .join('\n');
+}
 import { toGrcPrintData } from '@directstay/shared/billing/stayBilling';
 import { renderGrcHtml } from '@directstay/shared/print/printTemplates';
 import { DIRECTSTAY_PMS_SIDEBAR_TREE } from '../../apps/web/src/app/sidebarNavigation';
@@ -104,7 +117,10 @@ assert(checkinViewSrc.includes('Room Charge'), 'CheckInFormView on-screen GRC Se
 // 3. Housekeeping Date Filter (Default: Today in Asia/Kolkata)
 // =========================================================================
 console.log('\n--- 3. Housekeeping Date Filter Bar ---');
-const hkSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingModule.tsx'), 'utf8');
+const hkSrc =
+  readSourceTree(resolve(process.cwd(), 'apps/web/src/features/housekeeping/housekeeping-module')) +
+  '\n' +
+  readFileSync(resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingModule.tsx'), 'utf8');
 
 assert(hkSrc.includes("datePreset"), 'HousekeepingModule defines datePreset state');
 assert(hkSrc.includes("useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'HousekeepingModule datePreset defaults to today');

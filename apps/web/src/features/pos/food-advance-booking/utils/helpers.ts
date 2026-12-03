@@ -1,4 +1,5 @@
 import { FoodAdvanceBooking, FoodAdvancePaymentEntry } from '@directstay/shared/types/pms';
+import { resolveDominantPaymentMethod as sharedResolveDominantPaymentMethod } from '@directstay/shared/billing/canonicalPayments';
 
 export interface FoodAdvanceBookingPanelProps {
   bookings: FoodAdvanceBooking[];
@@ -39,11 +40,7 @@ export const getIstTodayStr = (): string => {
 export const PAYMENT_MODES: SplitRowDraft['method'][] = ['Cash', 'UPI', 'Card', 'Bank', 'Voucher'];
 
 export function resolveDominantPaymentMethod(payments: FoodAdvancePaymentEntry[]): string {
-  const valid = payments.filter((p) => Number(p.amount) > 0);
-  if (valid.length === 0) return 'Cash';
-  const distinct = new Set(valid.map((p) => p.method));
-  if (distinct.size > 1) return 'Split Payment';
-  return valid[0].method;
+  return sharedResolveDominantPaymentMethod(payments);
 }
 
 export function buildFoodAdvanceReceiptHtml(
