@@ -53,7 +53,10 @@ assert(fdMod.includes("applyFdDatePreset('today')"), 'FrontDeskModule Date Filte
 
 // 3. CheckInFormView.tsx
 console.log('\n--- 3. CheckInFormView Folios Date Filter ---');
-const ciView = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/CheckInFormView.tsx'), 'utf8');
+const ciView = [
+  'hooks/useGuestRegistrationState.ts',
+  'tabs/Folios.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/check-in/', file), 'utf8')).join('\n');
 
 assert(ciView.includes('folioDatePreset'), 'CheckInFormView defines folioDatePreset');
 assert(ciView.includes("folioDatePreset, setFolioDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'folioDatePreset defaults to today');

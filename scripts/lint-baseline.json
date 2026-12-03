@@ -85,10 +85,30 @@
  "apps/web/src/features/front-desk/calendar-booking/utils/createCalendarNavigation.ts": {
   "@typescript-eslint/no-unused-vars": 1
  },
- "apps/web/src/features/front-desk/CheckInFormView.tsx": {
-  "@typescript-eslint/no-unused-vars": 43,
-  "react-hooks/exhaustive-deps": 18,
-  "no-constant-binary-expression": 4
+ "apps/web/src/features/front-desk/check-in/forms/CheckInTravelAgent.tsx": {
+  "no-constant-binary-expression": 2
+ },
+ "apps/web/src/features/front-desk/check-in/forms/LegacyRoomType.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/check-in/hooks/useCheckInForm.ts": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/check-in/hooks/useCheckInFormActions.ts": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/check-in/hooks/useGuestRegistrationState.ts": {
+  "@typescript-eslint/no-unused-vars": 30,
+  "react-hooks/exhaustive-deps": 16
+ },
+ "apps/web/src/features/front-desk/check-in/modals/RegistrationConfiguration.tsx": {
+  "no-constant-binary-expression": 2
+ },
+ "apps/web/src/features/front-desk/check-in/utils/createExistingCheckInActions.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/check-in/utils/createRegistrationPrintActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2
  },
  "apps/web/src/features/front-desk/checkout-clearance/hooks/useCheckoutClearance.ts": {
   "react-hooks/exhaustive-deps": 3
