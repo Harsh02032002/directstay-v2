@@ -30,6 +30,13 @@ for (const f of files) {
     const paths = m[3].startsWith('[') ? [...m[3].matchAll(/["'`]([^"'`]+)["'`]/g)].map((x) => x[1]) : [m[3].slice(1, -1)];
     for (const p of paths) routes.push({ method: m[2].toUpperCase(), path: (m[1] === 'router' ? '(v2) ' : '') + p, file: path.relative(root, f) });
   }
+  // v2 modules declare routes with defineRoute(router, MOUNT_CONST, { method: 'get', path: '/x', ... })
+  const mounts = Object.fromEntries([...src.matchAll(/export const (\w+_MOUNT) = '([^']+)'/g)].map((x) => [x[1], x[2]]));
+  for (const d of src.matchAll(/defineRoute\(\s*\w+\s*,\s*(\w+)\s*,\s*\{\s*method:\s*'(\w+)',\s*path:\s*'([^']*)'/g)) {
+    const mount = mounts[d[1]];
+    if (!mount) continue;
+    routes.push({ method: d[2].toUpperCase(), path: mount + (d[3] === '/' ? '' : d[3]), file: path.relative(root, f) });
+  }
 }
 routes.sort((a, b) => (a.path + a.method).localeCompare(b.path + b.method));
 if (process.argv.includes('--update')) {

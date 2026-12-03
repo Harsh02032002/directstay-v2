@@ -8,6 +8,13 @@ import nodemailer from "nodemailer";
 import { Db } from "mongodb";
 import { WEB_ROOT, REPO_ROOT } from "./webRoot";
 import { createV2Router } from "./v2Bridge";
+import { installPlatform } from "../platform/install";
+import { installProcessHandlers, onShutdown } from "../platform/lifecycle";
+import { currentContext } from "../platform/requestContext";
+import { errorHandler } from "../middleware/error.middleware";
+import type { SessionStore } from "../middleware/auth.middleware";
+import { pingDb, mongoPoolStats } from "../db/mongo";
+import { env as platformEnv } from "../config/env";
 import { getTrialExpiryWarningEmail, getSubscriptionExpiredEmail } from "../modules/email/email.service";
 import { sha256 } from "@directstay/shared/lib/crypto";
 import { InvoiceNumberSeries, InvoiceNumberingSettings, formatDynamicInvoiceNumber, resolveDynamicFinancialYear, getMaxSequenceForSeries } from "@directstay/shared/billing/invoiceNumbering";
@@ -19,7 +26,7 @@ import { executeAuthoritativeCheckoutRevise, executeAuthoritativeInvoiceReissue,
 import { executeAuthoritativeUndoCheckout } from "../modules/payments/payments.service";
 import { executeAuthoritativeDailyClosing } from "../modules/finance/finance.service";
 import { runScheduledDailySalesEmailTick, saveHotelDailySalesSchedule } from "../jobs/dailySalesEmail.job";
-import { IS_LOCAL_READONLY_SANDBOX, PasswordResetOtpRecord, SseClient, TENANT_SCOPED_STATE_KEYS, ensureExistingColNames, generateServerAuditId, getMongoDatabase, isGenericActorLabel, memStateDoc, migrateAuditLogsOutOfState, migrateCustomGuestsOutOfState, migrateMediaOutOfState, mongoClient, mongoDb, normalizeAuditTimestampIso, pendingStateAuditLogs, rawMongoDb, requeueAuditLogsIntoState, sanitizeAuditText, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "./core";
+import { IS_LOCAL_READONLY_SANDBOX, PasswordResetOtpRecord, atlasFlushPending, atlasFlushRunning, waitForPendingStateFlush, SseClient, TENANT_SCOPED_STATE_KEYS, ensureExistingColNames, generateServerAuditId, getMongoDatabase, isGenericActorLabel, memStateDoc, migrateAuditLogsOutOfState, migrateCustomGuestsOutOfState, migrateMediaOutOfState, mongoClient, mongoDb, normalizeAuditTimestampIso, pendingStateAuditLogs, rawMongoDb, requeueAuditLogsIntoState, sanitizeAuditText, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "./core";
 import { registerStateRoutes } from "../modules/state/state.routes";
 import { registerPublicRoutes } from "../modules/public/public.routes";
 import { registerGrcRoutes } from "../modules/grc/grc.routes";
@@ -51,6 +58,11 @@ async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
+  // [v2] Platform layer (apps/api/src/platform/install.ts), installed before everything else: request ids,
+  // structured access log + latency metrics, security headers / CORS allowlist, rate limits, request timeouts,
+  // gzip for JSON, /api/health/live + /api/health/ready + /api/ready.
+  const platform = installPlatform(app, { pingDb: () => pingDb(rawMongoDb) });
+
   // A reverse proxy that forwards /api onto an app that already mounts /api
   // produces /api/api/... . Collapse that before routing so the real handlers match.
   app.use((req, _res, next) => {
@@ -74,32 +86,11 @@ async function startServer() {
     next();
   });
 
-  // Standard Security, CORS & Request Correlation Headers
+  // [v2] Request id, security headers, CORS and OPTIONS are handled by the platform layer above (same headers as
+  // v1, plus an origin allowlist when CORS_ORIGINS is set). Kept here: the v1 cookie and the hot-path trace.
   app.use((req, res, next) => {
-    const incomingReqId = String(req.headers["x-request-id"] || "").trim();
-    const requestId =
-      incomingReqId || `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    (req as any).requestId = requestId;
-    res.setHeader("X-Request-Id", requestId);
+    const requestId = String((req as any).requestId || "");
     res.setHeader("Set-Cookie", "pms_backend_active=1; Path=/; SameSite=Lax");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-Frame-Options", "SAMEORIGIN");
-    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("X-XSS-Protection", "1; mode=block");
-    const allowedOrigin = process.env.ALLOWED_ORIGIN || req.headers.origin || "*";
-    res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
-    res.setHeader(
-      "Access-Control-Allow-Methods",
-      "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-    );
-    res.setHeader(
-      "Access-Control-Allow-Headers",
-      "Content-Type, Authorization, x-request-id, x-idempotency-key, x-session-token, x-user-role, x-hotel-id, x-user-name, x-target-hotel-id, x-pms-role, x-pms-hotel-id, x-pms-user"
-    );
-    res.setHeader("Access-Control-Expose-Headers", "X-Request-Id");
-    if (req.method === "OPTIONS") {
-      return res.sendStatus(204);
-    }
     const isTrackedHotPath =
       req.method === "POST" &&
       (req.path === "/api/auth/login" ||
@@ -122,9 +113,37 @@ async function startServer() {
   });
 
   app.use(express.json({ limit: "25mb" }));
+  // [v2] Refuse MongoDB operators in query strings, and in login / public / v2 bodies.
+  platform.afterBodyParser();
 
-  // [v2] New modular API (routes -> service -> repository), sharing this server's DB connection and sessions.
-  app.use("/api/v2", createV2Router(() => rawMongoDb));
+  // [v2] New modular API (routes -> service -> repository), sharing this server's DB connection and its session
+  // registry (logout and expiry apply to /api/v2 immediately).
+  const v2Sessions: SessionStore = {
+    async find(token) {
+      if (!activeSessions.has(token)) await hydrateSessionFromMongo(token);
+      const sess = activeSessions.get(token);
+      if (!sess) return null;
+      return {
+        username: sess.username,
+        role: normalizeRole(sess.role),
+        hotelId: sess.hotelId,
+        isSuperAdmin: Boolean(sess.isSuperAdmin),
+        expiresAt: sess.expiresAt,
+      };
+    },
+  };
+  const v2 = createV2Router({
+    getDb: () => rawMongoDb,
+    sessions: v2Sessions,
+    metricsExtra: () => ({
+      mongoPool: mongoPoolStats(),
+      rateLimit: platform.rateLimitStats(),
+      activeSessions: activeSessions.size,
+      notificationStreams: sseClients.size,
+      statePersistence: { flushPending: atlasFlushPending, flushRunning: atlasFlushRunning },
+    }),
+  });
+  app.use("/api/v2", v2.router);
 
   // Content-addressed media: large inline base64 images are served as /api/media/<sha1> and stored durably in the
   // media_blobs collection (src/server/mediaStore.ts). Responses use URLs; incoming URLs of blobs that are not
@@ -983,6 +1002,13 @@ async function startServer() {
     const token = extractSessionToken(req);
     if (token && !activeSessions.has(token)) {
       await hydrateSessionFromMongo(token);
+    }
+    // [v2] Name the hotel / role on every log line and metric of this request.
+    const logCtx = currentContext();
+    if (logCtx && token) {
+      const who = resolveCallerIdentity(req);
+      logCtx.hotelId = who.hotelId || undefined;
+      logCtx.userRole = who.role || undefined;
     }
     const start = Date.now();
     res.on("finish", () => {
@@ -3464,6 +3490,10 @@ async function startServer() {
   setTimeout(() => void runScheduledDailySalesReports(), 20_000);
   setInterval(() => void runScheduledDailySalesReports(), 60 * 1000);
 
+  // [v2] Errors (thrown, async, invalid JSON, too-large bodies) answer JSON in the caller's format instead of the
+  // Express HTML page with a stack trace.
+  app.use(errorHandler);
+
   const httpServer = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
@@ -3471,6 +3501,27 @@ async function startServer() {
   httpServer.keepAliveTimeout = 65_000;
   httpServer.headersTimeout = 66_000;
   httpServer.requestTimeout = 120_000;
+
+  // [v2] Graceful shutdown (PM2 reload / restart / deploy): stop taking requests, let running ones finish, end the
+  // live streams, WAIT for state that was acknowledged but not yet written to MongoDB, then close the connection.
+  // v1 was killed after PM2's default 1.6 s, which could drop the last background state write.
+  onShutdown({
+    name: "end-live-streams",
+    phase: "beforeDrain",
+    run: () => {
+      for (const client of sseClients.values()) {
+        try {
+          client.res.write("retry: 3000\n\n");
+          client.res.end();
+        } catch {}
+      }
+      sseClients.clear();
+      v2.events.closeAll();
+    },
+  });
+  onShutdown({ name: "flush-pending-state", run: () => waitForPendingStateFlush(15_000), timeoutMs: 16_000 });
+  onShutdown({ name: "close-mongodb", run: () => mongoClient?.close() });
+  installProcessHandlers(() => httpServer, platformEnv().shutdownDrainMs);
 }
 
 startServer();

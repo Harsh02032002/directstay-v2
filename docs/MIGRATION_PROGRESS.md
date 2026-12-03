@@ -8,15 +8,22 @@ module, tab, button, popup or print format can be lost in the move. Section 3 li
 
 ## 1. Batches
 
+Order follows the restructuring spec (§23): safety → contracts → data layer → shared UI → modules → migration →
+performance → security → integration. Every batch: tests, verify, commit, docs.
+
 | Batch | Scope | Status | Commit | Notes |
 |---|---|---|---|---|
-| 1 | Core infrastructure: shared types, billing / validation / dates / print in `packages/shared`, DB connection, auth (v1 sessions), app shell + routing (`App.tsx`), layout, sidebar, API client, data layer, React Query provider, sandbox, CI | ✅ | `82cc616` | All 216 v1 files moved, 0 unresolved imports, 212 byte-identical |
-| 1 (all modules) | Every feature screen moved into `apps/web/src/features/<area>` | 🟡 | `82cc616` | UI identical to v1 (92-screen smoke) |
-| 2 | API: 122 routes moved out of `server.ts` into 25 modules (`apps/api/src/modules/<area>/<area>.routes.ts`); state/persistence in `legacy/core.ts` | ✅ | `444479d` | Route-by-route verification, see REGRESSION_TEST_RESULTS.md §3 |
-| 2a | Stability fix: async route errors no longer crash the server | ✅ | `ac3c690` | v1 production still has the crash |
-| 3 | Per-module refactor (service → repository, React Query hooks, one file per tab / dialog) | ⏳ | — | Order: Front Desk → POS → Billing & Payments → Finance & Reports → other operations → panels |
-| 4 | DB: per-collection storage instead of `FULL_PMS_BACKUP` (snapshot → copy → verify) | ⏳ | — | Needs a test copy of the database (MANUAL_TESTING_GUIDE.md §1) |
-| 5 | Final verification on a test DB + cut-over plan | ⏳ | — | Never deploy to production without the owner |
+| 1 | Lift-and-shift: every v1 file into `apps/web`, `apps/api`, `packages/shared`; sandbox; CI | ✅ | `82cc616` | 216 files, 0 unresolved imports, 212 byte-identical; UI identical (92-screen smoke) |
+| 2 | API: 122 routes out of `server.ts` into 25 modules; state / persistence in `legacy/core.ts` | ✅ | `444479d` | Route-by-route verification (REGRESSION_TEST_RESULTS.md §3) |
+| 2a | Async route errors no longer crash the server | ✅ | `ac3c690` | v1 production still has the crash |
+| 3 | **Safety net**: the 9 failing v1 tests fixed (stale expectations), DB + server tests in CI against a throw-away MongoDB (37/37), security tests, ESLint + import-cycle gates | ✅ | `fb1743c` … `9c35f5e` | Real bugs found and fixed: checkout popup hook crash, cross-hotel session re-binding, staff-without-hotel login, non-durable login session |
+| 4 | **API platform**: shared contracts (`success` envelope, pagination meta, list query schema), zod validation, central errors, request ids + structured logs + metrics, slow API / query detection, MongoDB pool + timeouts + monitoring, rate limits, timeouts, security headers + CORS allowlist, NoSQL-injection guard, gzip, idempotency middleware, OpenAPI + generated API docs, health / readiness, graceful shutdown, PM2 config | ✅ | this batch | Reference module `/api/v2/guests` (paged, search, sort, idempotent create). Installed into the running server, so v1 routes get it too |
+| 5 | **Data layer**: per-collection storage instead of `FULL_PMS_BACKUP`; indexes; migrations 001–008 with runner / validator / verify / rollback (test DB only, never at startup); tenant repositories; hotel-scoped state store behind `STATE_STORAGE` | ⏳ next | — | CI runs both storage modes |
+| 6 | v2 list endpoints (paged / search / sort) for every list module; finance summary aggregations | ⏳ | — | |
+| 7 | Frontend data layer (`apiClient`, `queryClient`, `queryKeys`, `liveSync`, hooks), shared UI kit, route-level code splitting with chunk-error retry, module error boundaries | ⏳ | — | |
+| 8+ | Module refactors: Front Desk → POS → Billing & Payments → Finance & Reports → remaining → owner / superadmin panels → public site | ⏳ | — | One file per tab / dialog; services + repositories; React Query |
+| 12 | DB migration rehearsal on a copy of production data | ⏳ | — | Owner's go-ahead needed |
+| 13–15 | Performance baseline + load tests, security hardening (S-1), full integration / E2E | ⏳ | — | No capacity claims without measurements |
 
 ## 2. Per module
 
@@ -33,7 +40,7 @@ tests covering it (see REGRESSION_TEST_RESULTS.md). Parity = smoke / identical-c
 | In-House Guests / Today's Arrivals & Departures | 🟡 | `components/TodayBookingsView.tsx`, FrontDeskView tabs | `features/front-desk/TodayBookingsView.tsx` | `state` | `inhouse-checkout-date-filter` (fails in v1 too), smoke | ✅ | |
 | Stay Overview (calendar) | 🟡 | `components/CalendarBookingView.tsx` | `features/front-desk/CalendarBookingView.tsx` | `state` | `calendar-booking` (hard-coded past date, fails in v1 too), smoke | ✅ | |
 | Checkout / Undo Checkout | 🟡 | `pms-integrated/components/CheckoutClearanceModal.tsx`, `EditCheckoutModal.tsx`, `utils/undoCheckoutLifecycle.ts` | `features/front-desk/*`, `packages/shared/src/billing/undoCheckoutLifecycle.ts` | `billing` (`checkout/finalize`, `revise`, `undo`) | `test-phase5-payments-undo-sync` (DB) | ✅ | |
-| Guest Profiles | 🟡 | `components/GuestUserListView.tsx`, `utils/customGuestsApi.ts`, `guestIdProfile.ts`, `guestCascadeDelete.ts` | `features/guests/*` | `guests/customGuests.routes.ts` (4) + `/api/v2/guests` | api guests tests (5), smoke | ✅ | First routes → service → repository module (`/api/v2/guests`) |
+| Guest Profiles | 🟡 | `components/GuestUserListView.tsx`, `utils/customGuestsApi.ts`, `guestIdProfile.ts`, `guestCascadeDelete.ts` | `features/guests/*` | `guests/customGuests.routes.ts` (4) + `/api/v2/guests` (5: paged list, detail, create, update, delete) | api guests tests (11), integration (idempotency in MongoDB), smoke | ✅ | Reference v2 module: schema → routes (defineRoute + OpenAPI) → service → repository. The screen still uses the v1 routes until Batch 8 |
 | Room Management (rooms, categories, rate plans, amenities, building & floor, blocked rooms) | 🟡 | `components/RoomManagementView.tsx`, `rooms/BuildingFloorView.tsx` | `features/rooms/*` | `pms-modules`, `state` | `invoice-gst-and-rooms-view`, smoke | ✅ | `RoomManagementModule` is the unused duplicate |
 | POS (terminal, room service, tables, KDS, history, menu, reports, digital menu, QR standee) | 🟡 | `pms-integrated/modules/PosModule.tsx`, `StandalonePosLayout.tsx`, `AddRoomOrderModal.tsx`, `components/DigitalMenuView.tsx`, `utils/posA4Invoice.ts`, `posConfigHelpers.ts` | `features/pos/*` | `pos/pos.routes.ts` (3) | `pos-billing` (37/38, #38 fails in v1 too), `pos-separate-interface`, `qr-standee-self-service`, smoke `/pos`, `/digital-menu` | ✅ | PosModule 9.4k lines: split per sub-tab next. Legacy `PosView` + `components/pos/*` kept in `features/pos/legacy-pos-view` (unused in v1 too) |
 | Menu Management / KOT / Room Service / Food Billing | 🟡 | inside PosModule, `utils/posBilling.ts` | `features/pos/PosModule.tsx`, `packages/shared/src/billing/posBilling.ts` | `pos`, `billing` | `pos-billing` | ✅ | |

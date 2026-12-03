@@ -1,9 +1,11 @@
 import express from 'express';
-import { requireAuth, type SessionStore } from './middleware/auth';
-import { errorHandler, notFound } from './middleware/errors';
-import { requestLog } from './middleware/requestLog';
+import { requireAuth, type SessionStore } from './middleware/auth.middleware';
+import { hotelScope } from './middleware/hotelScope.middleware';
+import { errorHandler, notFound } from './middleware/error.middleware';
+import { idempotent, memoryIdempotencyStore, type IdempotencyStore } from './middleware/idempotency.middleware';
+import { installPlatform } from './platform/install';
 import { EventHub } from './realtime/events';
-import { healthRouter } from './modules/health/health.routes';
+import { buildOpenApiDocument } from './openapi/registry';
 import { guestsRouter } from './modules/guests/guests.routes';
 import { createGuestsService } from './modules/guests/guests.service';
 import type { GuestsRepository } from './modules/guests/guests.repository';
@@ -13,33 +15,29 @@ export interface AppDeps {
   sessions: SessionStore;
   guests: GuestsRepository;
   events?: EventHub;
+  idempotency?: IdempotencyStore;
   pingDb?: () => Promise<boolean>;
-  corsOrigins?: string[];
 }
 
-/** Builds the Express app. Adding a feature = adding one module folder and one `app.use` line here. */
+/**
+ * The standalone v2 API (src/index.ts): the same platform layer and modules as /api/v2 inside the legacy server.
+ * Adding a feature = adding one module folder and one `app.use` line here and in legacy/v2Bridge.ts.
+ */
 export function createApp(deps: AppDeps) {
   const app = express();
   const events = deps.events || new EventHub();
-  app.disable('x-powered-by');
+  const platform = installPlatform(app, { pingDb: deps.pingDb || (async () => true) });
   app.use(express.json({ limit: '8mb' }));
-  app.use(requestLog);
-  app.use((req, res, next) => {
-    const origin = String(req.headers.origin || '');
-    if (origin && deps.corsOrigins?.includes(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-session-token, x-hotel-id');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-    }
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
-    next();
-  });
+  platform.afterBodyParser();
 
-  app.use('/api/health', healthRouter(deps.pingDb || (async () => true)));
-
-  const auth = requireAuth(deps.sessions);
-  app.get('/api/events', auth, events.handler);
-  app.use('/api/v2/guests', auth, guestsRouter(createGuestsService(deps.guests, events)));
+  const scoped = [requireAuth(deps.sessions), hotelScope()];
+  app.get('/api/v2/openapi.json', (_req, res) => res.json(buildOpenApiDocument({ version: '2.0.0' })));
+  app.get('/api/v2/events', ...scoped, events.handler);
+  app.use(
+    '/api/v2/guests',
+    ...scoped,
+    guestsRouter(createGuestsService(deps.guests, events), { idempotency: idempotent(deps.idempotency || memoryIdempotencyStore(), { scope: 'guests.create' }) })
+  );
 
   app.use('/api', notFound);
   app.use(errorHandler);

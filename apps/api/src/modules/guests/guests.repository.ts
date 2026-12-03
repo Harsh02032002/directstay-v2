@@ -1,5 +1,14 @@
 import type { Collection, Db } from 'mongodb';
 import type { Guest } from '@directstay/shared';
+import { searchFilter } from '../../utils/search';
+
+export interface GuestPageQuery {
+  skip: number;
+  limit: number;
+  q: string | null;
+  sort: Record<string, 1 | -1>;
+}
+export type GuestSummary = Omit<Guest, 'idProofFileData' | 'idProofBackFileData'> & { hasIdProof?: boolean };
 
 /**
  * Data access for guest profiles. Same `custom_guests` documents v1 uses ({ _id: "<hotelId>::<guestId>", ... },
@@ -7,6 +16,8 @@ import type { Guest } from '@directstay/shared';
  */
 export interface GuestsRepository {
   list(hotelId: string): Promise<Guest[]>;
+  /** One page of guests, without the ID photos, plus the total matching count. */
+  page(hotelId: string, q: GuestPageQuery): Promise<{ rows: GuestSummary[]; total: number }>;
   get(hotelId: string, id: string): Promise<Guest | null>;
   findByMobileKey(hotelId: string, mobile10: string): Promise<Guest | null>;
   save(guest: Guest): Promise<Guest>;
@@ -16,15 +27,51 @@ export interface GuestsRepository {
 const docId = (hotelId: string, id: string) => `${hotelId}::${id}`;
 
 function toGuest(doc: any): Guest {
-  const { _id, deletedAt, ...rest } = doc;
+  const { _id, deletedAt: _deletedAt, ...rest } = doc;
   return rest as Guest;
 }
+
+function toSummary(doc: any): GuestSummary {
+  const { _id, deletedAt: _deletedAt, idProofFileData, idProofBackFileData, ...rest } = doc;
+  return { ...rest, hasIdProof: Boolean(idProofFileData || idProofBackFileData || doc.hasIdProof) } as GuestSummary;
+}
+
+/** Name / company "starts with", or mobile digits anywhere (people type the last digits of a number). */
+function guestSearch(q: string | null): Record<string, unknown> {
+  if (!q) return {};
+  const digits = q.replace(/\D/g, '');
+  if (digits.length >= 3 && digits.length === q.replace(/[\s+()-]/g, '').length) return { mobile: { $regex: digits } };
+  return searchFilter(q, ['name', 'companyName', 'email']);
+}
+
+const LIST_PROJECTION = { idProofFileData: 0, idProofBackFileData: 0 } as const;
 
 export function mongoGuestsRepository(db: Db): GuestsRepository {
   const col: Collection<any> = db.collection('custom_guests');
   void col.createIndex({ hotelId: 1 }, { name: 'hotelId' }).catch(() => {});
+  void col.createIndex({ hotelId: 1, name: 1, _id: 1 }, { name: 'hotel_name' }).catch(() => {});
+  void col.createIndex({ hotelId: 1, updatedAt: -1, _id: -1 }, { name: 'hotel_updated' }).catch(() => {});
   const live = (hotelId: string) => ({ hotelId, deletedAt: { $exists: false } });
   return {
+    async page(hotelId, q) {
+      const filter = { ...live(hotelId), ...guestSearch(q.q) };
+      const hasPhoto = (f: string) => ({ $gt: [{ $ifNull: ['$' + f, ''] }, ''] });
+      const [rows, total] = await Promise.all([
+        col
+          .aggregate([
+            { $match: filter },
+            { $sort: q.sort },
+            { $skip: q.skip },
+            { $limit: q.limit },
+            // the photos never leave the database for a list, only the fact that they exist
+            { $addFields: { hasIdProof: { $or: [hasPhoto('idProofFileData'), hasPhoto('idProofBackFileData')] } } },
+            { $project: LIST_PROJECTION },
+          ])
+          .toArray(),
+        col.countDocuments(filter),
+      ]);
+      return { rows: rows.map(toSummary), total };
+    },
     async list(hotelId) {
       return (await col.find(live(hotelId)).sort({ name: 1 }).toArray()).map(toGuest);
     },
@@ -54,6 +101,21 @@ export function memoryGuestsRepository(seed: Guest[] = []): GuestsRepository & {
   const rows = new Map<string, Guest & { deletedAt?: string }>(seed.map((g) => [docId(g.hotelId, g.id), { ...g }]));
   return {
     all: () => [...rows.values()],
+    async page(hotelId, q) {
+      const needle = q.q ? q.q.toLowerCase() : null;
+      const digits = q.q ? q.q.replace(/\D/g, '') : '';
+      let list = [...rows.values()].filter((g) => g.hotelId === hotelId && !g.deletedAt);
+      if (needle) {
+        list = list.filter((g) =>
+          digits.length >= 3 && digits.length === q.q!.replace(/[\s+()-]/g, '').length
+            ? String(g.mobile || '').replace(/\D/g, '').includes(digits)
+            : [g.name, g.companyName, g.email].some((v) => String(v || '').toLowerCase().startsWith(needle))
+        );
+      }
+      const [[field, dir]] = Object.entries(q.sort);
+      list.sort((a: any, b: any) => (String(a[field] ?? '').localeCompare(String(b[field] ?? '')) || a.id.localeCompare(b.id)) * dir);
+      return { rows: list.slice(q.skip, q.skip + q.limit).map((g) => toSummary(g)), total: list.length };
+    },
     async list(hotelId) {
       return [...rows.values()].filter((g) => g.hotelId === hotelId && !g.deletedAt).sort((a, b) => a.name.localeCompare(b.name));
     },

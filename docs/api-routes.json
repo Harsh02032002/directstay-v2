@@ -1,9 +1,19 @@
 {
- "count": 135,
+ "count": 143,
  "routes": [
   {
    "method": "GET",
    "path": "(v2) /events",
+   "file": "apps/api/src/legacy/v2Bridge.ts"
+  },
+  {
+   "method": "GET",
+   "path": "(v2) /openapi.json",
+   "file": "apps/api/src/legacy/v2Bridge.ts"
+  },
+  {
+   "method": "GET",
+   "path": "(v2) /system/metrics",
    "file": "apps/api/src/legacy/v2Bridge.ts"
   },
   {
@@ -250,11 +260,6 @@
    "method": "POST",
    "path": "/api/email/trial-warning",
    "file": "apps/api/src/modules/email/email.routes.ts"
-  },
-  {
-   "method": "GET",
-   "path": "/api/events",
-   "file": "apps/api/src/app.ts"
   },
   {
    "method": "POST",
@@ -640,6 +645,41 @@
    "method": "GET",
    "path": "/api/tenant/:hotelId/records",
    "file": "apps/api/src/modules/tenant/tenant.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/events",
+   "file": "apps/api/src/app.ts"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/v2/guests/:id",
+   "file": "apps/api/src/modules/guests/guests.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/guests/:id",
+   "file": "apps/api/src/modules/guests/guests.routes.ts"
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v2/guests/:id",
+   "file": "apps/api/src/modules/guests/guests.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/guests",
+   "file": "apps/api/src/modules/guests/guests.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/guests",
+   "file": "apps/api/src/modules/guests/guests.routes.ts"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/openapi.json",
+   "file": "apps/api/src/app.ts"
   },
   {
    "method": "GET",

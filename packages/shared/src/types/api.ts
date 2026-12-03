@@ -3,24 +3,15 @@
  * (v1 bug: one endpoint returned `booking`, the client read `bookings`, and the screen stayed stale).
  */
 export interface WriteResult<T = unknown> {
-  ok: true;
+  success: true;
   /** The record created / updated by this call. */
   data: T;
   /** Every collection this call changed → the changed records (or deleted ids). */
   changes: Partial<Record<CollectionName, { upserted?: unknown[]; deletedIds?: string[] }>>;
 }
 
-export interface ApiError {
-  ok: false;
-  error: { code: string; message: string; details?: unknown };
-}
-
-export interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  skip: number;
-}
+/** Failure answer of every /api/v2 endpoint (alias kept for older imports). */
+export type ApiError = import('../api/contracts').ApiFailure;
 
 export type CollectionName =
   | 'hotels'

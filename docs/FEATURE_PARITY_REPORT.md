@@ -55,12 +55,32 @@ restore scripts (`scripts/backup-state.ts`, `scripts/restore-state.ts`), and the
 | **Sandbox mode** outside production (`legacy/sandbox.ts`) | Requirement: never touch the production DB or send real e-mails / payments / OTA calls while testing | Without `DIRECTSTAY_MODE=production`: non-test database names are refused, outbound HTTP (except localhost) is blocked, e-mails are only logged |
 | **Async route errors return HTTP 500** (`legacy/asyncErrors.ts`) | In v1, `POST /api/ai/analysis` with an empty body (no login needed) crashes the whole server | That request fails alone; the server stays up |
 | Build output stays in `apps/web/dist` | v1 also copied the build into the project root for the old shared-hosting setup (`SYNC_ROOT_COPY=1` restores it) | None (the server serves `dist/`) |
-| `GET/POST /api/v2/guests`, `/api/v2/events` | First routes → service → repository module | New endpoints only |
+| `/api/v2/guests` (list is paged: 25 per page, `?q=` search, ID photos only on `GET /api/v2/guests/:id`), `/api/v2/events`, `/api/v2/openapi.json`, `/api/v2/system/metrics` | First routes → service → repository module; platform endpoints | New endpoints only; no screen used the old unpaged list |
+| **A session can no longer switch itself to another hotel** (`legacy/server.ts` `resolveCallerIdentity`) | v1 re-bound a session whose hotel was empty or `hotel-1` to whatever hotel the browser sent (`x-hotel-id`, body, query) and saved it: such a session could open any hotel's data | A user only ever sees the hotel they signed in to. A staff login not linked to a hotel (and with more than one hotel in the system) is refused with a clear message instead of landing in `hotel-1` |
+| **Login waits (max 1.5 s) until the session is stored** (`auth.routes.ts`) | v1 answered before writing the session to `pms_sessions`; a PM2 restart right after login lost it | Login can take up to 1.5 s longer when MongoDB is slow; sessions survive restarts |
+| **Rate limits** (`middleware/rateLimit.middleware.ts`) | Brute-force and abuse protection | 429 + `Retry-After` after 30 **failed** sign-ins / 15 min from one IP (successful logins never count), 1200 calls / min per session, 300 public calls / min per IP. Normal use is far below these |
+| **Request timeouts** (`middleware/timeout.middleware.ts`) | No screen may spin forever | A read that takes over 30 s, or a write / report / state sync over 120 s, answers 503 `request_timeout` ("check whether it was saved before trying again" for writes) |
+| **Errors are JSON** (`middleware/error.middleware.ts`) | v1 answered invalid JSON / too-large bodies / thrown errors with Express's HTML page (with a stack trace outside production) | `{ success:false, error:"…", code, requestId }` on v1 routes (screens read `error` as text, as before) |
+| **MongoDB operators refused** (`middleware/security.middleware.ts`) | NoSQL injection (`{"username":{"$gt":""}}`, `?id[$ne]=x`) | 400 `invalid_input`; `$` inside normal text values is unaffected |
+| **CORS allowlist when `CORS_ORIGINS` is set** | v1 reflected any origin | Unset: v1 behaviour. Set: other sites cannot call the logged-in API from a browser; `/api/public/*` stays open for hotel websites |
+| **Graceful shutdown** (`platform/lifecycle.ts`, `ecosystem.config.cjs`) | v1 was killed by PM2 after 1.6 s, possibly in the middle of the background state write that the browser had already been told was saved | On restart the server stops taking requests, lets running ones finish (20 s), ends live streams (browsers reconnect after 3 s), waits up to 15 s for pending state writes, then exits |
+| **Unhandled promise rejections are logged, not fatal** | Node 22 would stop the whole server for one forgotten `.catch` | Logged with the request id; uncaught exceptions still restart the process (gracefully) |
+| **New response headers** | Tracing and hardening | `X-Request-Id` on every answer (also in logs), `Permissions-Policy` (camera allowed for ID photos), `Strict-Transport-Security` over HTTPS, gzip for JSON above 1 KB |
+| Standalone v2 API (`src/index.ts`): `GET /api/events` → `GET /api/v2/events` | Same path as inside the main server | Not used by production or by any screen |
 
-## Pre-existing v1 test failures (not caused by the migration)
+## Pre-existing v1 test failures — resolved in Batch 3
 
-The same 9 tests fail in v1 at `0a5a7e8` with the same messages: `calendar-booking` (hard-coded date 2026-11-25 is
-now in the past), `dashboard-sidebar`, `inhouse-checkout-date-filter`, `pos-billing` #38, `reports-catalog`,
-`test-hrm-administration-suite`, `test_folio_and_templates`, `test_reconciliation_and_audit_fixes` (A4 height),
-`test_security_billing_inventory_ota` (reads the removed PHP API). Listed in `tests/legacy-known-failures.json`; any
-other failure fails CI.
+The 9 tests that already failed in v1 at `0a5a7e8` were investigated one by one (REGRESSION_TEST_RESULTS.md §4).
+All 9 were stale expectations (the app had changed, the tests had not); none was a code bug. Each test was updated to
+the current, intended behaviour with a comment explaining why. `tests/legacy-known-failures.json` is now empty, so any
+failure fails CI.
+
+## Findings for the owner (behaviour kept as in v1, not changed without a decision)
+
+| # | Where | Finding | Risk | Suggested decision |
+|---|---|---|---|---|
+| F-1 | `packages/shared/src/billing/invoiceNumbering.ts` (allocator) vs Settings screen | A hotel that only has the old numbering fields (`invoicePrefix`, `nextInvoiceSequence`) gets numbers from the new default series (`GST-0001`), not from its old prefix. The Settings screen shows the old prefix, so screen and printed invoice can disagree. Pinned by `test_folio_and_templates.ts` | Wrong invoice series for hotels that never saved the new numbering settings | Migrate the old fields into `invoiceNumbering` once (Batch 5 migration 004) after confirming with the owner which series continues |
+| F-2 | Tax invoice A4 template (`packages/shared/src/print/*`, ledger-box layout) | No authorised-signatory line; the layout ends with "Invoice Amount In Words" and a thank-you footer. It was already missing before the redesign | A GST tax invoice normally carries a signature / "Authorised Signatory" | Add a signatory block if the owner wants it (print-format change, needs sign-off) |
+| F-3 | `packages/shared/src/billing/dailyCollectionEngine.ts` (payment fallback, ~line 550) | `Number(c?.advanceAmount \|\| 0) ?? Number(b?.advanceAmount \|\| 0)`: `Number(...)` is never null, so the booking's advance is never used as a fallback when the check-in has none | Daily Collection Report can show 0 paid for a stay whose advance was recorded only on the booking | Confirm the intended rule, then fix with a regression test (Batch 8, finance) |
+| S-1 | `checkPass` (auth) | Passwords are stored as unsalted SHA-256, and a client may send the hash itself ("pass-the-hash") | A leaked database lets anyone log in without cracking anything | Move to salted scrypt / argon2 with re-hash on next login (security batch); needs a migration plan for existing users |
+| S-2 | v1 production (`direct_stay_vps`) | Still has the session re-binding hole (above), the `/api/ai/analysis` crash, CORS reflecting any origin, and the `/api/db/sync` acknowledgement before the durable write | Cross-hotel data access; server crash by an unauthenticated request; possible loss of the last write on restart | Fixed in v2 (except the sync acknowledgement, which Batch 5 replaces). v1 is not modified by this project: port the fixes to v1 only on the owner's instruction |

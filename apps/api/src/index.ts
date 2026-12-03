@@ -1,30 +1,32 @@
 import { loadEnv } from './config/env';
-import { connectMongo, closeMongo } from './db/mongo';
+import { connectMongo, closeMongo, pingDb } from './db/mongo';
 import { createApp } from './app';
-import { mongoSessionStore } from './middleware/auth';
+import { mongoSessionStore } from './middleware/auth.middleware';
+import { mongoIdempotencyStore } from './middleware/idempotency.middleware';
 import { mongoGuestsRepository } from './modules/guests/guests.repository';
+import { installProcessHandlers, onShutdown } from './platform/lifecycle';
+import { logger } from './utils/logger';
 
+/** Standalone v2 API process (the production server is still legacy/main.ts, which mounts the same v2 modules). */
 async function main() {
   const env = loadEnv();
-  const db = await connectMongo(env.mongodbUri);
+  const db = await connectMongo(env.mongodbUri, env.mongo, env.slowQueryMs);
   const app = createApp({
     // Same session collection as v1: a user logged in to v1 is logged in here too
     sessions: mongoSessionStore((token) => db.collection('pms_sessions').findOne({ _id: token as any })),
     guests: mongoGuestsRepository(db),
-    pingDb: async () => (await db.command({ ping: 1 })).ok === 1,
-    corsOrigins: env.corsOrigins,
+    idempotency: mongoIdempotencyStore(() => db),
+    pingDb: () => pingDb(db),
   });
-  const server = app.listen(env.port, () => console.log(`DirectStay API v2 listening on :${env.port} (${env.nodeEnv})`));
+  const server = app.listen(env.port, () => logger.info('server.listening', { port: env.port, nodeEnv: env.nodeEnv }));
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;
-  const shutdown = () => {
-    server.close(() => void closeMongo().finally(() => process.exit(0)));
-  };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  server.requestTimeout = 120_000;
+  onShutdown({ name: 'close-mongo', run: () => closeMongo() });
+  installProcessHandlers(() => server, env.shutdownDrainMs);
 }
 
 main().catch((err) => {
-  console.error(err?.message || err);
+  logger.error('server.start_failed', { err });
   process.exit(1);
 });

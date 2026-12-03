@@ -107,5 +107,5 @@ from v1, note the screen, the steps and a screenshot.
 
 ## 4. Things known to be different from v1
 
-See FEATURE_PARITY_REPORT.md → "Known differences". In short: sandbox mode, and a crashing request now returns an
-error instead of stopping the server.
+See FEATURE_PARITY_REPORT.md → "Known differences". In short: sandbox mode, a crashing request returns an error instead
+of stopping the server, rate limits (429) and timeouts (503) at abuse level, and a session only ever sees its own hotel.

@@ -10,6 +10,8 @@ import zlib from "zlib";
 import nodemailer from "nodemailer";
 import { GoogleGenAI } from "@google/genai";
 import { MongoClient, Db } from "mongodb";
+import { mongoClientOptions, attachMongoMonitoring } from "../db/mongo";
+import { env as platformEnv } from "../config/env";
 import dotenv from "dotenv";
 import { WEB_ROOT, REPO_ROOT } from "./webRoot";
 import { createV2Router } from "./v2Bridge";
@@ -253,6 +255,15 @@ export function scheduleAtlasStateFlush(rawCol: any) {
     }
     atlasFlushRunning = false;
   });
+}
+
+// [v2] Graceful shutdown waits here for state that was acknowledged to the browser but is still being written.
+export async function waitForPendingStateFlush(timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while ((atlasFlushPending || atlasFlushRunning || activeStateWrites > 0) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return !atlasFlushPending && !atlasFlushRunning;
 }
 
 // Lets authoritative writes (check-in, payments…) wait for an in-flight background full-document flush and then
@@ -764,7 +775,22 @@ export function extractDbName(uri: string): string {
   return "hotel";
 }
 
+// [v2] Concurrent first callers share one connect instead of each opening (and leaking) a client.
+let mongoConnecting: Promise<Db> | null = null;
+
 export async function getMongoDatabase(customUri?: string): Promise<Db> {
+  if (!customUri && !mongoDb && mongoConnecting) return mongoConnecting;
+  const p = connectMongoDatabase(customUri);
+  if (!customUri) {
+    mongoConnecting = p;
+    p.finally(() => {
+      if (mongoConnecting === p) mongoConnecting = null;
+    }).catch(() => {});
+  }
+  return p;
+}
+
+async function connectMongoDatabase(customUri?: string): Promise<Db> {
   const targetUri = (customUri || activeMongoUri).trim();
   if (!targetUri) {
     throw new Error("MongoDB Atlas URI is not configured.");
@@ -786,11 +812,9 @@ export async function getMongoDatabase(customUri?: string): Promise<Db> {
   }
 
   try {
-    const client = new MongoClient(targetUri, {
-      serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 8000,
-      compressors: ["zlib"],
-    });
+    // [v2] Bounded pool, timeouts, retryable reads/writes, slow-query + pool monitoring (db/mongo.ts).
+    const client = new MongoClient(targetUri, mongoClientOptions(platformEnv().mongo));
+    attachMongoMonitoring(client, { slowQueryMs: platformEnv().slowQueryMs });
     await client.connect();
     const dbName = extractDbName(targetUri);
     rawMongoDb = client.db(dbName);
@@ -802,11 +826,8 @@ export async function getMongoDatabase(customUri?: string): Promise<Db> {
     return db;
   } catch (err: any) {
     if (DIRECT_REPLICA_MONGODB_URI && targetUri.startsWith("mongodb+srv://")) {
-      const fallbackClient = new MongoClient(DIRECT_REPLICA_MONGODB_URI, {
-        serverSelectionTimeoutMS: 8000,
-        connectTimeoutMS: 8000,
-        compressors: ["zlib"],
-      });
+      const fallbackClient = new MongoClient(DIRECT_REPLICA_MONGODB_URI, mongoClientOptions(platformEnv().mongo));
+      attachMongoMonitoring(fallbackClient, { slowQueryMs: platformEnv().slowQueryMs });
       await fallbackClient.connect();
       const dbName = extractDbName(DIRECT_REPLICA_MONGODB_URI);
       rawMongoDb = fallbackClient.db(dbName);
