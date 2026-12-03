@@ -42,7 +42,10 @@ console.log('Running DirectStay Check-In, GRC, Housekeeping Date Filter & Guest 
 // 1. Calendar Booking View -> Unified Check-In Form
 // =========================================================================
 console.log('--- 1. Calendar Booking View -> Unified Check-In ---');
-const calendarSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/CalendarBookingView.tsx'), 'utf8');
+const calendarSrc = [
+  'utils/createCalendarNavigation.ts',
+  'forms/CreateCalendarBooking.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/calendar-booking/', file), 'utf8')).join('\n');
 
 assert(calendarSrc.includes('redirectToCheckIn'), 'CalendarBookingView defines redirectToCheckIn helper');
 assert(calendarSrc.includes('sessionStorage.setItem(\n          \'pms_preselect_room\'') || calendarSrc.includes('pms_preselect_room'), 'CalendarBookingView saves pms_preselect_room for CheckInFormView');
@@ -108,7 +111,10 @@ assert(grcDataMinimal.bookingNo === 'DS-8811', `GRC minimal bookingNo is DS-8811
 assert(grcDataMinimal.guestIdNumber === '5566-7788-9900', `GRC minimal guestIdNumber is 5566-7788-9900, got ${grcDataMinimal.guestIdNumber}`);
 
 // Verify CheckInFormView on-screen GRC preview modal
-const checkinViewSrc = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/CheckInFormView.tsx'), 'utf8');
+const checkinViewDirectory = resolve(process.cwd(), 'apps/web/src/features/front-desk/check-in/');
+const checkinViewSrc = readdirSync(checkinViewDirectory, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('.ts') || file.endsWith('.tsx'))
+  .map((file) => readFileSync(resolve(checkinViewDirectory, file), 'utf8')).join('\n');
 assert(checkinViewSrc.includes('Registration / Booking No.'), 'CheckInFormView on-screen GRC shows Registration / Booking No.');
 assert(checkinViewSrc.includes('livePrintDoc.aadhaarNumber'), 'CheckInFormView on-screen GRC falls back to aadhaarNumber for ID Document Number');
 assert(checkinViewSrc.includes('Room Charge'), 'CheckInFormView on-screen GRC Section 3 contains Room Charge');

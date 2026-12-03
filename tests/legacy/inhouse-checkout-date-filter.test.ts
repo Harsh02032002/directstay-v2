@@ -13,7 +13,12 @@ console.log('Testing Date Filter for In-House Guest, Checkout Pending, Express C
 
 // 1. FrontDeskView.tsx
 console.log('--- 1. FrontDeskView In-House & Check-Out Date Filters ---');
-const fdView = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/FrontDeskView.tsx'), 'utf8');
+const fdView = [
+  'hooks/useFrontDesk.ts',
+  'utils/selectFrontDeskGuests.ts',
+  'components/InHouseGuestList.tsx',
+  'tabs/Departures.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/front-desk/', file), 'utf8')).join('\n');
 
 assert(fdView.includes('inHouseDatePreset'), 'FrontDeskView defines inHouseDatePreset');
 assert(fdView.includes("inHouseDatePreset, setInHouseDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'inHouseDatePreset defaults to today');
@@ -36,7 +41,10 @@ assert(fdView.includes('filteredCheckoutGuests.map'), 'Express Check-Out table r
 
 // 2. FrontDeskModule.tsx
 console.log('\n--- 2. FrontDeskModule Date Filter Defaults & Weekly Preset ---');
-const fdMod = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/FrontDeskModule.tsx'), 'utf8');
+const fdMod = [
+  'hooks/useFrontDeskModule.ts',
+  'components/BookingDateFilters.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/front-desk-module/', file), 'utf8')).join('\n');
 
 assert(fdMod.includes("fdDatePreset, setFdDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'FrontDeskModule fdDatePreset defaults to today');
 assert(fdMod.includes('fdFromDate, setFdFromDate] = useState<string>(todayIsoStr)'), 'FrontDeskModule fdFromDate defaults to todayIsoStr');
@@ -45,7 +53,10 @@ assert(fdMod.includes("applyFdDatePreset('today')"), 'FrontDeskModule Date Filte
 
 // 3. CheckInFormView.tsx
 console.log('\n--- 3. CheckInFormView Folios Date Filter ---');
-const ciView = readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/CheckInFormView.tsx'), 'utf8');
+const ciView = [
+  'hooks/useGuestRegistrationState.ts',
+  'tabs/Folios.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/front-desk/check-in/', file), 'utf8')).join('\n');
 
 assert(ciView.includes('folioDatePreset'), 'CheckInFormView defines folioDatePreset');
 assert(ciView.includes("folioDatePreset, setFolioDatePreset] = useState<'today' | 'yesterday' | 'this_week' | 'this_month' | 'all' | 'custom'>('today')"), 'folioDatePreset defaults to today');
