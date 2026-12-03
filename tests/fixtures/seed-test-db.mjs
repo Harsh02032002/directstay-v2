@@ -56,6 +56,13 @@ try {
               foodGstRate: 5,
             },
           ],
+          // Historical invoices in the old "INV/<n>/<FY>" format: test-invoice-numbering checks they are never
+          // renumbered or removed by the new numbering engine.
+          invoices: [
+            { id: 'inv-ci-hist-1', hotelId: 'hotel-ci-admin', invoiceNumber: 'INV/1/2026-27', bookingId: 'bk-ci-hist-1', guestName: 'Historic Guest 1', totalAmount: 1120, status: 'Paid', date: '2026-04-05' },
+            { id: 'inv-ci-hist-2', hotelId: 'hotel-ci-admin', invoiceNumber: 'INV/2/2026-27', bookingId: 'bk-ci-hist-2', guestName: 'Historic Guest 2', totalAmount: 2240, status: 'Paid', date: '2026-04-06' },
+            { id: 'inv-ci-hist-2f', hotelId: 'hotel-ci-admin', invoiceNumber: 'INV/2/2026-27-F', bookingId: 'bk-ci-hist-2', guestName: 'Historic Guest 2', totalAmount: 315, status: 'Paid', date: '2026-04-06', billType: 'food_only' },
+          ],
           rooms: [
             { id: 'room-ci-101', hotelId: 'hotel-ci-admin', roomNumber: '101', roomType: 'Deluxe', category: 'Deluxe', price: 3000, status: 'Available', floor: '1' },
             { id: 'room-ci-102', hotelId: 'hotel-ci-admin', roomNumber: '102', roomType: 'Deluxe', category: 'Deluxe', price: 3000, status: 'Available', floor: '1' },
