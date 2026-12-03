@@ -27,38 +27,9 @@ import NotificationBellAndDrawer, {
 } from '../features/notifications/NotificationBellAndDrawer';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER, buildDirectStayWhatsappUrl } from '../shared/ui/WhatsAppSupportWidget';
 
-import LoginView, { type LoginPortalMode } from '../features/auth/LoginView';
-import FrontWebsite from '../features/public-site/FrontWebsite';
-import FrontWebsitePrototype from '../features/public-site/FrontWebsitePrototype';
-import HotelPublicBookingPage from '../features/public-booking/HotelPublicBookingPage';
-import DigitalMenuView from '../features/pos/DigitalMenuView';
+import type { LoginPortalMode } from '../features/auth/LoginView';
 
-import DashboardView from '../features/dashboard/DashboardView';
-import TodayBookingsView from '../features/front-desk/TodayBookingsView';
-import RoomManagementView from '../features/rooms/RoomManagementView';
-import CalendarBookingView from '../features/front-desk/CalendarBookingView';
-import ReservationView from '../features/front-desk/ReservationView';
-import CheckInFormView from '../features/front-desk/CheckInFormView';
-import InvoiceView from '../features/billing/InvoiceView';
-import ReportsView from '../features/reports/ReportsView';
-import DailyReportView from '../features/reports/DailyReportView';
-import PolicyManager from '../features/settings/PolicyManager';
-import ExpenseView from '../features/finance/ExpenseView';
-import CashHandoverView from '../features/finance/CashHandoverView';
-import StaffManagementView from '../features/staff/StaffManagementView';
-import GuestUserListView from '../features/guests/GuestUserListView';
-import AuditLogsView from '../features/audit-logs/AuditLogsView';
-import OtaManagerView from '../features/ota/OtaManagerView';
-import SuperAdminHub from '../features/superadmin/SuperAdminHub';
-import HotelOwnerView, { type HotelOwnerSubTab } from '../features/owner/HotelOwnerView';
-import ProfileSettingsView from '../features/settings/ProfileSettingsView';
-import InventoryView from '../features/inventory/InventoryView';
-import PosView from '../features/pos/PosView';
-import FinanceView from '../features/finance/FinanceView';
-import FrontDeskView from '../features/front-desk/FrontDeskView';
-import { HousekeepingView } from '../features/housekeeping/HousekeepingView';
-import IntegratedAdminPmsHub from './IntegratedAdminPmsHub';
-import { StandalonePosLayout } from '../features/pos/StandalonePosLayout';
+import type { HotelOwnerSubTab } from '../features/owner/HotelOwnerView';
 import {
   mapPosPathToSubTab,
   mapPosSubTabToPath,
@@ -88,6 +59,41 @@ import {
 } from '../data/billingApi';
 import { startLiveStateSync } from '../data/liveStateSync';
 import { fetchCustomGuests, deleteCustomGuestApi } from '../features/guests/customGuestsApi';
+import { lazyScreen, lazyNamed } from '../shared/lib/lazyScreen';
+
+// [v2] Screens are downloaded when first shown (code splitting); see shared/lib/lazyScreen.tsx.
+const IntegratedAdminPmsHub = lazyScreen(() => import('./IntegratedAdminPmsHub'), { fullPage: true });
+const LoginView = lazyScreen(() => import('../features/auth/LoginView'), { fullPage: true });
+const FrontWebsite = lazyScreen(() => import('../features/public-site/FrontWebsite'), { fullPage: true });
+const FrontWebsitePrototype = lazyScreen(() => import('../features/public-site/FrontWebsitePrototype'), { fullPage: true });
+const HotelPublicBookingPage = lazyScreen(() => import('../features/public-booking/HotelPublicBookingPage'), { fullPage: true });
+const DigitalMenuView = lazyScreen(() => import('../features/pos/DigitalMenuView'), { fullPage: true });
+const DashboardView = lazyScreen(() => import('../features/dashboard/DashboardView'));
+const TodayBookingsView = lazyScreen(() => import('../features/front-desk/TodayBookingsView'));
+const RoomManagementView = lazyScreen(() => import('../features/rooms/RoomManagementView'));
+const CalendarBookingView = lazyScreen(() => import('../features/front-desk/CalendarBookingView'));
+const ReservationView = lazyScreen(() => import('../features/front-desk/ReservationView'));
+const CheckInFormView = lazyScreen(() => import('../features/front-desk/CheckInFormView'));
+const InvoiceView = lazyScreen(() => import('../features/billing/InvoiceView'));
+const ReportsView = lazyScreen(() => import('../features/reports/ReportsView'));
+const DailyReportView = lazyScreen(() => import('../features/reports/DailyReportView'));
+const PolicyManager = lazyScreen(() => import('../features/settings/PolicyManager'));
+const ExpenseView = lazyScreen(() => import('../features/finance/ExpenseView'));
+const CashHandoverView = lazyScreen(() => import('../features/finance/CashHandoverView'));
+const StaffManagementView = lazyScreen(() => import('../features/staff/StaffManagementView'));
+const GuestUserListView = lazyScreen(() => import('../features/guests/GuestUserListView'));
+const AuditLogsView = lazyScreen(() => import('../features/audit-logs/AuditLogsView'));
+const OtaManagerView = lazyScreen(() => import('../features/ota/OtaManagerView'));
+const SuperAdminHub = lazyScreen(() => import('../features/superadmin/SuperAdminHub'), { fullPage: true });
+const HotelOwnerView = lazyScreen(() => import('../features/owner/HotelOwnerView'));
+const ProfileSettingsView = lazyScreen(() => import('../features/settings/ProfileSettingsView'));
+const InventoryView = lazyScreen(() => import('../features/inventory/InventoryView'));
+const PosView = lazyScreen(() => import('../features/pos/PosView'));
+const FinanceView = lazyScreen(() => import('../features/finance/FinanceView'));
+const FrontDeskView = lazyScreen(() => import('../features/front-desk/FrontDeskView'));
+const HousekeepingView = lazyNamed(() => import('../features/housekeeping/HousekeepingView'), 'HousekeepingView');
+const StandalonePosLayout = lazyNamed(() => import('../features/pos/StandalonePosLayout'), 'StandalonePosLayout', { fullPage: true });
+
 
 
 type SuperAdminSubTabType = 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages';

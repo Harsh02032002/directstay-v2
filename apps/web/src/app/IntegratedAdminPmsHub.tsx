@@ -12,22 +12,6 @@ import AddRoomOrderModal from '../features/pos/AddRoomOrderModal';
 import CheckoutClearanceModal from '../features/front-desk/CheckoutClearanceModal';
 import EditInvoiceModal from '../features/billing/EditInvoiceModal';
 
-import { DashboardModule, normalizeCategory } from '../features/dashboard/DashboardModule';
-import { FrontDeskModule } from '../features/front-desk/FrontDeskModule';
-import { InvoiceModule } from '../features/billing/InvoiceModule';
-import { RoomManagementModule } from '../features/rooms/RoomManagementModule';
-import { HousekeepingModule, RoomHousekeepingPatch } from '../features/housekeeping/HousekeepingModule';
-import { PosModule } from '../features/pos/PosModule';
-import { InventoryModule } from '../features/inventory/InventoryModule';
-import InventoryView from '../features/inventory/InventoryView';
-import { OtaManagerModule } from '../features/ota/OtaManagerModule';
-import { FinanceModule } from '../features/finance/FinanceModule';
-import { ReportsModule } from '../features/reports/ReportsModule';
-import { StaffModule } from '../features/staff/StaffModule';
-import { AuditLogsModule } from '../features/audit-logs/AuditLogsModule';
-import { ServerAuditLogsPanel } from '../features/audit-logs/ServerAuditLogsPanel';
-import { PublicBookingModule } from '../features/public-booking/PublicBookingModule';
-import CalendarBookingView from '../features/front-desk/CalendarBookingView';
 import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { triggerBookingEmail, isValidEmailAddress } from '../features/notifications/bookingEmailService';
 import {
@@ -38,7 +22,6 @@ import {
   sendSalaryPayslipEmail,
   sendNightAuditSummaryEmail,
 } from '../features/notifications/pmsEmailDispatcher';
-import RoomManagementView from '../features/rooms/RoomManagementView';
 import {
   useRbacMatrix,
   getRoleModulePermission,
@@ -166,6 +149,29 @@ import type {
   PosTableRecord,
   RolePermission,
 } from '@directstay/shared/types/pms';
+import type { RoomHousekeepingPatch } from '../features/housekeeping/HousekeepingModule';
+import { normalizeCategory } from '../shared/lib/roomCategory';
+import { lazyScreen, lazyNamed, preloadScreens } from '../shared/lib/lazyScreen';
+
+// [v2] Modules are downloaded when their tab is first opened (code splitting); see shared/lib/lazyScreen.tsx.
+const DashboardModule = lazyNamed(() => import('../features/dashboard/DashboardModule'), 'DashboardModule');
+const FrontDeskModule = lazyNamed(() => import('../features/front-desk/FrontDeskModule'), 'FrontDeskModule');
+const InvoiceModule = lazyNamed(() => import('../features/billing/InvoiceModule'), 'InvoiceModule');
+const RoomManagementModule = lazyNamed(() => import('../features/rooms/RoomManagementModule'), 'RoomManagementModule');
+const PosModule = lazyNamed(() => import('../features/pos/PosModule'), 'PosModule');
+const InventoryModule = lazyNamed(() => import('../features/inventory/InventoryModule'), 'InventoryModule');
+const OtaManagerModule = lazyNamed(() => import('../features/ota/OtaManagerModule'), 'OtaManagerModule');
+const FinanceModule = lazyNamed(() => import('../features/finance/FinanceModule'), 'FinanceModule');
+const ReportsModule = lazyNamed(() => import('../features/reports/ReportsModule'), 'ReportsModule');
+const StaffModule = lazyNamed(() => import('../features/staff/StaffModule'), 'StaffModule');
+const AuditLogsModule = lazyNamed(() => import('../features/audit-logs/AuditLogsModule'), 'AuditLogsModule');
+const ServerAuditLogsPanel = lazyNamed(() => import('../features/audit-logs/ServerAuditLogsPanel'), 'ServerAuditLogsPanel');
+const PublicBookingModule = lazyNamed(() => import('../features/public-booking/PublicBookingModule'), 'PublicBookingModule');
+const HousekeepingModule = lazyNamed(() => import('../features/housekeeping/HousekeepingModule'), 'HousekeepingModule');
+const InventoryView = lazyScreen(() => import('../features/inventory/InventoryView'));
+const CalendarBookingView = lazyScreen(() => import('../features/front-desk/CalendarBookingView'));
+const RoomManagementView = lazyScreen(() => import('../features/rooms/RoomManagementView'));
+
 
 interface IntegratedAdminPmsHubProps {
   activeTab: string;
@@ -1309,6 +1315,11 @@ export const IntegratedAdminPmsHub: React.FC<IntegratedAdminPmsHubProps> = ({
   );
 
   // Wipe any legacy dummy localStorage keys on mount
+  // [v2] Once the admin panel is open, download the other modules in the background (instant tab switches).
+  useEffect(() => {
+    preloadScreens();
+  }, []);
+
   useEffect(() => {
     try {
       Object.keys(localStorage).forEach((k) => {
