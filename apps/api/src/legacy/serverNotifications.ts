@@ -1,6 +1,7 @@
 import type express from "express";
 import type { Db } from "mongodb";
-import { getStateRevision } from "../db/statePersistence";
+import { awaitPendingStateFlush, getStateRevision } from "../db/statePersistence";
+import { mysqlPoolFromDb, queryAllNotificationsSql } from "../db/mysql/mysqlReadRepositories";
 import { startStateChangeWatcher } from "../realtime/liveStateEvents";
 import {
   SseClient,
@@ -133,21 +134,23 @@ export function createServerNotifications(deps: {
       }
     }
 
-    // 2. Async mirror to `notifications` collection if available
-    ensureExistingColNames(db)
-      .then((names) => {
-        if (!names.has("notifications")) return;
-        const col = db.collection("notifications");
-        const ops = accepted.map((n) => ({
-          replaceOne: {
-            filter: { _id: n.id as any },
-            replacement: { ...n, _id: n.id as any, updatedAt: new Date().toISOString() },
-            upsert: true,
-          },
-        }));
-        return col.bulkWrite(ops, { ordered: false });
-      })
-      .catch(() => {});
+    // 2. Async mirror to `notifications` collection if available (skipped in MySQL mode where pms_notifications is authoritative)
+    if (stateStorageMode() !== "mysql") {
+      ensureExistingColNames(db)
+        .then((names) => {
+          if (!names.has("notifications")) return;
+          const col = db.collection("notifications");
+          const ops = accepted.map((n) => ({
+            replaceOne: {
+              filter: { _id: n.id as any },
+              replacement: { ...n, _id: n.id as any, updatedAt: new Date().toISOString() },
+              upsert: true,
+            },
+          }));
+          return col.bulkWrite(ops, { ordered: false });
+        })
+        .catch(() => {});
+    }
 
     // 3. Broadcast each persisted notification ONLY to authorized SSE recipients
     for (const notif of accepted) {
@@ -188,6 +191,14 @@ export function createServerNotifications(deps: {
   async function loadAllNotificationsFromDb(db: Db): Promise<any[]> {
     const memNotes = memStateDoc?.data?.notifications;
     if (Array.isArray(memNotes)) return memNotes;
+
+    if (stateStorageMode() === "mysql") {
+      const pool = mysqlPoolFromDb(db);
+      if (pool) {
+        await awaitPendingStateFlush();
+        return queryAllNotificationsSql(pool);
+      }
+    }
 
     const stateDoc = rawMongoDb && stateStorageMode() === "document"
       ? await rawMongoDb
@@ -259,14 +270,16 @@ export function createServerNotifications(deps: {
           );
         }
 
-        ensureExistingColNames(db)
-          .then((names) => {
-            if (!names.has("notifications")) return;
-            return db
-              .collection("notifications")
-              .updateMany({ _id: { $in: targetIds as any } }, { $set: { isRead: true } });
-          })
-          .catch(() => {});
+        if (stateStorageMode() !== "mysql") {
+          ensureExistingColNames(db)
+            .then((names) => {
+              if (!names.has("notifications")) return;
+              return db
+                .collection("notifications")
+                .updateMany({ _id: { $in: targetIds as any } }, { $set: { isRead: true } });
+            })
+            .catch(() => {});
+        }
 
         broadcastSseEventToAuthorized(
           "notifications_read_all",
@@ -345,14 +358,16 @@ export function createServerNotifications(deps: {
         );
       }
 
-      ensureExistingColNames(db)
-        .then((names) => {
-          if (!names.has("notifications")) return;
-          return db
-            .collection("notifications")
-            .updateOne({ _id: notifId as any }, { $set: { isRead: true } });
-        })
-        .catch(() => {});
+      if (stateStorageMode() !== "mysql") {
+        ensureExistingColNames(db)
+          .then((names) => {
+            if (!names.has("notifications")) return;
+            return db
+              .collection("notifications")
+              .updateOne({ _id: notifId as any }, { $set: { isRead: true } });
+          })
+          .catch(() => {});
+      }
 
       const updatedNotif = sanitizeNotificationForClient({ ...target, isRead: true });
       broadcastSseEventToAuthorized(

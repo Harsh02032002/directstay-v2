@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { evaluateAndBuildInvoice, normalizeInvoiceConditions, deduplicateInvoicesByBooking } from "@directstay/shared/billing/invoiceConditions";
 import { InvoiceNumberSeries, normalizeInvoiceNumberingSettings, classifyExistingInvoiceSeries, resolveLegalInvoiceSeries } from "@directstay/shared/billing/invoiceNumbering";
 import { getStateRevision } from "../../db/statePersistence";
-import { getMongoDatabase, memStateDoc, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
+import { getMongoDatabase, memStateDoc, setMemStateDoc, stateStorageMode, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
 export function registerInvoicesRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
@@ -63,7 +63,7 @@ export function registerInvoicesRoutes(app: Express, legacyCtx: LegacyRouteConte
       const invoicesArr: any[] = Array.isArray(stateData.invoices) ? stateData.invoices : [];
       const hotelObj =
         hotelsArr.find((h: any) => h && h.id === hotelId) ||
-        (await db.collection("hotels").findOne({ id: hotelId }));
+        (stateStorageMode() !== "mysql" ? await db.collection("hotels").findOne({ id: hotelId }) : null);
 
       // Idempotency / Reprint protection: if invoiceId already has a finalized official number, return it unchanged
       if (invoiceId) {

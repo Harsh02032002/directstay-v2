@@ -14,7 +14,10 @@ import { MemoryDb } from '../../testing/memoryMongo';
 import { migrateMongoToMySql } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
 import { checkMySqlRelations } from './checkRelations';
+import { syncAllDomainCollections, syncCollectionDocs, syncTouchedCollectionDocs } from '../../legacy/core';
 import {
+  countSuperAdminOverviewSql,
+  queryAllNotificationsSql,
   queryAuditLogsSql,
   queryBookingsPageSql,
   queryExpensesRangeSql,
@@ -22,6 +25,7 @@ import {
   queryInvoicesSql,
   queryModuleCollectionSql,
   queryPaymentLedgerSql,
+  queryTenantRecordsSql,
 } from './mysqlReadRepositories';
 import { queryAuditLogs } from '../../modules/audit-logs/auditLogs.repository';
 import { mongoGuestsRepository } from '../../modules/guests/guests.repository';
@@ -397,6 +401,18 @@ describe('MySQL storage', { skip: skip || false }, () => {
       dailyClosings: [
         { id: 'DC-1', hotelId: 'hotel-ci-admin', date: '2026-04-05', openingCash: 1000, closingCashActual: 1800, closingCashSystem: 1800, status: 'Balanced' },
       ],
+      staff: [
+        { id: 'STF-1', hotelId: 'hotel-ci-admin', name: 'Ramesh', username: 'ramesh', password: 'secret-password', role: 'Reception' },
+        { id: 'STF-B1', hotelId: 'hotel-b', name: 'Other Staff', username: 'other', password: 'secret-password-b', role: 'Admin' },
+      ],
+      packages: [
+        { id: 'PKG-1', name: 'Monthly' },
+        { id: 'PKG-2', name: 'Yearly' },
+      ],
+      notifications: [
+        { id: 'NTF-2', hotelId: 'hotel-b', title: 'B Alert', message: 'Check room', createdAt: '2026-04-06 11:00', recipientRole: 'Admin', isRead: false },
+        { id: 'NTF-1', hotelId: 'hotel-ci-admin', title: 'A Alert', message: 'Check in', createdAt: '2026-04-06 10:00', recipientRole: 'Admin', isRead: false },
+      ],
       handovers: [], ownerPayments: [], reimbursements: [], pettyCash: [], cashBankAccounts: [],
       vouchers: [], vendors: [], vendorBills: [], miscIncome: [], inventoryPurchases: [],
       inventorySuppliers: [], posAdvanceBookings: [], laundryOrders: [], waterBottles: [],
@@ -526,6 +542,102 @@ describe('MySQL storage', { skip: skip || false }, () => {
     const colSql = await buildAuthoritativeDailyCollectionReport(docs as any, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06' });
     const colMem = await buildAuthoritativeDailyCollectionReport(legacyDb, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06' });
     assert.deepEqual(colSql, colMem);
+
+    // 5. Remaining mirror-replacement SQL readers parity (tenant records, superadmin overview, notifications)
+    for (const [key, colName] of [
+      ['rooms', 'rooms'],
+      ['bookings', 'bookings'],
+      ['invoices', 'invoices'],
+      ['expenses', 'expenses'],
+      ['staff', 'staff'],
+      ['hotels', 'hotels'],
+      ['packages', 'packages'],
+      ['notifications', 'notifications'],
+    ] as const) {
+      const arr: any[] = seed[key] || [];
+      if (arr.length > 0) {
+        await docs.collection(colName).insertMany(arr.map((it) => ({ ...it, _id: it.id })));
+      }
+    }
+    const stripMirrorMeta = (arr: any[]) => arr.map(({ _id: _mId, ...rest }) => rest);
+    const [mRooms, mBookings, mInvoices, mExpenses, mStaff] = await Promise.all([
+      docs.collection('rooms').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('bookings').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('invoices').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('expenses').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('staff').find({ hotelId: 'hotel-ci-admin' }, { projection: { password: 0 } }).toArray(),
+    ]);
+    const tenantSql = await queryTenantRecordsSql(pool, 'hotel-ci-admin');
+    assert.deepEqual(tenantSql, {
+      rooms: stripMirrorMeta(mRooms),
+      bookings: stripMirrorMeta(mBookings),
+      invoices: stripMirrorMeta(mInvoices),
+      expenses: stripMirrorMeta(mExpenses),
+      staff: stripMirrorMeta(mStaff),
+    });
+    assert.equal((tenantSql.staff[0] as any).password, undefined);
+
+    const overviewSql = await countSuperAdminOverviewSql(pool);
+    const [mHotelsCount, mPackagesCount] = await Promise.all([
+      docs.collection('hotels').countDocuments(),
+      docs.collection('packages').countDocuments(),
+    ]);
+    assert.deepEqual(overviewSql, { hotelsCount: mHotelsCount, packagesCount: mPackagesCount });
+
+    const notifsSql = await queryAllNotificationsSql(pool);
+    const mNotifs = await docs.collection('notifications').find({}).sort({ createdAt: -1 }).limit(500).toArray();
+    assert.deepEqual(notifsSql, stripMirrorMeta(mNotifs));
+
+    docs.close();
+  });
+
+  test('MySQL mode skips mirror writes (keeping audit_logs), while non-MySQL modes still sync mirrors', async () => {
+    await dropAll(pool);
+    await ensureStateSchema(pool);
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    const sampleState = {
+      hotels: [{ id: 'h1', name: 'H1', username: 'admin1', password: 'pw1', status: 'Approved' }],
+      rooms: [{ id: 'r1', hotelId: 'h1', roomNumber: '101' }],
+      bookings: [{ id: 'b1', hotelId: 'h1', guestName: 'Guest 1' }],
+      checkins: [{ id: 'c1', hotelId: 'h1', bookingId: 'b1' }],
+      invoices: [{ id: 'i1', hotelId: 'h1', bookingId: 'b1' }],
+      expenses: [{ id: 'e1', hotelId: 'h1', amount: 100 }],
+      notifications: [{ id: 'n1', hotelId: 'h1', title: 'Hi', message: 'World' }],
+      dailyClosings: [{ id: 'dc1', hotelId: 'h1', date: '2026-04-06' }],
+      auditLogs: [{ id: 'AUD-1', hotelId: 'h1', action: 'Login', performedBy: 'admin1' }],
+    };
+
+    await syncAllDomainCollections(docs as any, sampleState);
+    await syncCollectionDocs(docs as any, 'bookings', sampleState.bookings);
+    await syncCollectionDocs(docs as any, 'audit_logs', sampleState.auditLogs);
+    await syncTouchedCollectionDocs(docs as any, 'invoices', sampleState.invoices, []);
+    await syncTouchedCollectionDocs(docs as any, 'audit_logs', [{ id: 'AUD-2', hotelId: 'h1', action: 'Check-In', performedBy: 'admin1' }], []);
+
+    const [tables] = await pool.query(`SHOW TABLES LIKE 'doc_%'`);
+    const docTableNames = new Set((tables as Array<Record<string, string>>).map((r) => Object.values(r)[0]));
+    assert.ok(docTableNames.has('doc_audit_logs'), 'audit_logs (sole historical copy) must keep being written in MySQL mode');
+    for (const forbidden of [
+      'doc_bookings',
+      'doc_rooms',
+      'doc_checkins',
+      'doc_invoices',
+      'doc_expenses',
+      'doc_hotels',
+      'doc_notifications',
+      'doc_user',
+      'doc_daily_closings',
+    ]) {
+      assert.equal(docTableNames.has(forbidden), false, `mirror table ${forbidden} must not be created/written in MySQL mode`);
+    }
+    assert.equal(await docs.collection('audit_logs').countDocuments({}), 2);
+
+    // Non-MySQL modes (MemoryDb stands in for document/collections) remain unchanged.
+    const mem = new MemoryDb();
+    await syncAllDomainCollections(mem as any, sampleState);
+    assert.equal(await mem.collection('bookings').countDocuments({}), 1);
+    assert.equal(await mem.collection('hotels').countDocuments({}), 1);
+    assert.equal(await mem.collection('user').countDocuments({}), 2);
+    assert.equal(await mem.collection('audit_logs').countDocuments({}), 1);
 
     docs.close();
   });

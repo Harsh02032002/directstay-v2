@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
-import { openTestDb } from '../helpers/testDb';
+import { openTestDb, findOneAuthoritativeEntity } from '../helpers/testDb';
 import { readPersistedStateDoc } from '../helpers/testEnv';
 
 try {
@@ -473,9 +473,9 @@ async function runAudit() {
       assert.equal(paged.data.pagination.total, 1);
       assert.equal(paged.data.bookings[0].id, 'QA-BKG-901');
 
-      // Verify MongoDB persistence directly in domain collections
-      const dbRoom = await db.collection('rooms').findOne({ id: 'QA-RM-901', hotelId: QA_HOTEL_ID });
-      const dbBooking = await db.collection('bookings').findOne({ id: 'QA-BKG-901', hotelId: QA_HOTEL_ID });
+      // Verify persistence directly in authoritative domain tables/collections
+      const dbRoom = await findOneAuthoritativeEntity(db, 'rooms', { id: 'QA-RM-901', hotelId: QA_HOTEL_ID });
+      const dbBooking = await findOneAuthoritativeEntity(db, 'bookings', { id: 'QA-BKG-901', hotelId: QA_HOTEL_ID });
       assert.ok(dbRoom, 'Room QA-RM-901 persisted in MongoDB rooms collection');
       assert.equal(dbRoom.assignedStaff, 'Ramesh HK');
       assert.ok(dbBooking, 'Booking QA-BKG-901 persisted in MongoDB bookings collection');

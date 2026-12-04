@@ -2,7 +2,7 @@
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
 import type { Express } from "express";
 import { normalizeInvoiceNumberingSettings, validateInvoiceNumberingSettings, formatDynamicInvoiceNumber, resolveDynamicFinancialYear, getMaxSequenceForSeries } from "@directstay/shared/billing/invoiceNumbering";
-import { getMongoDatabase, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
+import { getMongoDatabase, stateStorageMode, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
 export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
@@ -31,7 +31,7 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
       const invoicesArr: any[] = Array.isArray(stateData.invoices) ? stateData.invoices : [];
       const hotelObj =
         hotelsArr.find((h: any) => h && h.id === hotelId) ||
-        (await db.collection("hotels").findOne({ id: hotelId }));
+        (stateStorageMode() !== "mysql" ? await db.collection("hotels").findOne({ id: hotelId }) : null);
       const settings = normalizeInvoiceNumberingSettings(hotelObj);
       const now = new Date();
       const fy = resolveDynamicFinancialYear(now, settings.financialYearStartMonth, settings.financialYearLabel);
@@ -132,7 +132,11 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
         const invoicesArr: any[] = Array.isArray(stateData.invoices) ? stateData.invoices : [];
         const hotelIdx = hotelsArr.findIndex((h: any) => h && h.id === hotelId);
         const existingHotel =
-          hotelIdx >= 0 ? hotelsArr[hotelIdx] : await db.collection("hotels").findOne({ id: hotelId });
+          hotelIdx >= 0
+            ? hotelsArr[hotelIdx]
+            : stateStorageMode() !== "mysql"
+            ? await db.collection("hotels").findOne({ id: hotelId })
+            : null;
 
         const nextSettings = normalizeInvoiceNumberingSettings(existingHotel, req.body || {});
         const now = new Date();
@@ -239,17 +243,19 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
           );
         }
 
-        await db.collection("hotels").updateOne(
-          { id: hotelId },
-          {
-            $set: {
-              invoiceNumberingSettings: nextSettings,
-              invoicePrefix: nextSettings.gstPrefix,
-              nextInvoiceSequence: nextSettings.gstStartingNumber,
-              updatedAt: nowIso,
-            },
-          }
-        );
+        if (stateStorageMode() !== "mysql") {
+          await db.collection("hotels").updateOne(
+            { id: hotelId },
+            {
+              $set: {
+                invoiceNumberingSettings: nextSettings,
+                invoicePrefix: nextSettings.gstPrefix,
+                nextInvoiceSequence: nextSettings.gstStartingNumber,
+                updatedAt: nowIso,
+              },
+            }
+          );
+        }
 
         return {
           status: 200,

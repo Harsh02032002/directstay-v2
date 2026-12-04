@@ -22,7 +22,7 @@ import {
   releaseIdempotencyKey,
   stampEntityVersion,
 } from '../../db/statePersistence';
-import { loadHotelFinanceDataSql, mysqlPoolFromDb } from '../../db/mysql/mysqlReadRepositories';
+import { findDailyClosingsDocTableSql, loadHotelFinanceDataSql, mysqlPoolFromDb } from '../../db/mysql/mysqlReadRepositories';
 import type { OpHttpResult, ServerCallerCtx, StayOperationDeps } from '../stays/stays.service';
 import type { BookingRecord, InvoiceRecord } from '@directstay/shared/types/hub';
 
@@ -755,7 +755,10 @@ export async function executeAuthoritativeDailyClosing(
     return claim.cachedResponse as OpHttpResult;
   }
   try {
-    const colClosings = await deps.db.collection('daily_closings').find({ hotelId }).toArray().catch(() => []);
+    const pool = mysqlPoolFromDb(deps.db);
+    const colClosings = pool
+      ? await findDailyClosingsDocTableSql(pool, hotelId)
+      : await deps.db.collection('daily_closings').find({ hotelId }).toArray().catch(() => []);
     const committed = await commitAuthoritativeStateMutation<OpHttpResult>({
       db: deps.db,
       rawDb: deps.rawDb,
@@ -848,11 +851,13 @@ export async function executeAuthoritativeDailyClosing(
         );
         const nextAllClosings = [closingRecord, ...existingAllClosings.filter((c) => c && c.id !== closingRecord.id)];
         stateData.dailyClosings = nextAllClosings;
-        await deps.db.collection('daily_closings').updateOne(
-          { id: closingRecord.id, hotelId },
-          { $set: closingRecord },
-          { upsert: true }
-        );
+        if (!pool) {
+          await deps.db.collection('daily_closings').updateOne(
+            { id: closingRecord.id, hotelId },
+            { $set: closingRecord },
+            { upsert: true }
+          );
+        }
         const auditEntry = {
           id: deps.generateAuditId(mode === 'night_audit' ? 'AUD-NA' : 'AUD-DC'),
           hotelId,

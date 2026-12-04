@@ -551,6 +551,80 @@ async function loadTableForHotel(pool: Pool, stateKey: string, hotelId: string):
     .filter((x) => x && !x.isDemoData);
 }
 
+export async function findDailyClosingsDocTableSql(pool: Pool, hotelId: string): Promise<AnyRec[]> {
+  try {
+    const [rows] = await pool.query(`SELECT doc FROM doc_daily_closings WHERE hotel_id = ?`, [hotelId]);
+    return (rows as AnyRec[]).map((r) => {
+      const d = fromDocJson<AnyRec>(r.doc);
+      delete d._id;
+      return d;
+    });
+  } catch (err) {
+    if (isNoTableError(err)) return [];
+    throw err;
+  }
+}
+
+async function loadExactTableForHotel(pool: Pool, stateKey: string, hotelId: string): Promise<AnyRec[]> {
+  const def = collectionDefForKey(stateKey);
+  if (!def) return [];
+  const [rows] = await pool.query(
+    `SELECT data FROM ${q(def.collection)} WHERE hotel_id = ? ORDER BY sort_order, pk`,
+    [hotelId]
+  );
+  return (rows as AnyRec[]).map((r) => fromDocJson<AnyRec>(r.data));
+}
+
+/** Direct SQL query for `GET /api/tenant/:hotelId/records` without touching mirror collections. */
+export async function queryTenantRecordsSql(
+  pool: Pool,
+  hotelId: string
+): Promise<{
+  rooms: AnyRec[];
+  bookings: AnyRec[];
+  invoices: AnyRec[];
+  expenses: AnyRec[];
+  staff: AnyRec[];
+}> {
+  const [rooms, bookings, invoices, expenses, rawStaff] = await Promise.all([
+    loadExactTableForHotel(pool, 'rooms', hotelId),
+    loadExactTableForHotel(pool, 'bookings', hotelId),
+    loadExactTableForHotel(pool, 'invoices', hotelId),
+    loadExactTableForHotel(pool, 'expenses', hotelId),
+    loadExactTableForHotel(pool, 'staff', hotelId),
+  ]);
+  const staff = rawStaff.map((s) => {
+    if (!s || typeof s !== 'object' || !('password' in s)) return s;
+    const { password: _pw, ...safe } = s;
+    return safe;
+  });
+  return { rooms, bookings, invoices, expenses, staff };
+}
+
+/** Counts valid records (non-empty `id`) in `pms_hotels` and `pms_packages` for `/api/superadmin/overview`. */
+export async function countSuperAdminOverviewSql(pool: Pool): Promise<{
+  hotelsCount: number;
+  packagesCount: number;
+}> {
+  const countValid = async (table: string): Promise<number> => {
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS n FROM ${q(table)} WHERE ${jsonText('data', 'id')} NOT IN ('', '0', 'false')`
+    );
+    return Number((rows as AnyRec[])[0]?.n || 0);
+  };
+  const [hotelsCount, packagesCount] = await Promise.all([
+    countValid('pms_hotels'),
+    countValid('pms_packages'),
+  ]);
+  return { hotelsCount, packagesCount };
+}
+
+/** Direct SQL read of `pms_notifications` (newest-first, up to 500) replacing `doc_notifications` fallback. */
+export async function queryAllNotificationsSql(pool: Pool): Promise<AnyRec[]> {
+  const [rows] = await pool.query(`SELECT data FROM pms_notifications ORDER BY sort_order, pk LIMIT 500`);
+  return (rows as AnyRec[]).map((r) => fromDocJson<AnyRec>(r.data));
+}
+
 /**
  * Loads ONLY the requested hotel's operational tables + revision from MySQL for Finance Hub
  * and Daily Collection reports (O(1 hotel) SQL reads instead of loading all hotels' 55 tables).
@@ -587,20 +661,6 @@ export async function loadHotelFinanceDataSql(
     waterBottles: AnyRec[];
   };
 }> {
-  const loadColClosings = async (): Promise<AnyRec[]> => {
-    try {
-      const [rows] = await pool.query(`SELECT doc FROM doc_daily_closings WHERE hotel_id = ?`, [hotelId]);
-      return (rows as AnyRec[]).map((r) => {
-        const d = fromDocJson<AnyRec>(r.doc);
-        delete d._id;
-        return d;
-      });
-    } catch (err) {
-      if (isNoTableError(err)) return [];
-      throw err;
-    }
-  };
-
   const [
     metaRes,
     hotelsRowsRes,
@@ -634,7 +694,7 @@ export async function loadHotelFinanceDataSql(
       hotelId,
     ]),
     loadTableForHotel(pool, 'dailyClosings', hotelId),
-    loadColClosings(),
+    findDailyClosingsDocTableSql(pool, hotelId),
     loadTableForHotel(pool, 'rooms', hotelId),
     loadTableForHotel(pool, 'bookings', hotelId),
     loadTableForHotel(pool, 'checkins', hotelId),

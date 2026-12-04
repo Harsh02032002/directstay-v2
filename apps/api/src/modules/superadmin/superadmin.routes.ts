@@ -1,6 +1,8 @@
 // HTTP routes of the "superadmin" area, moved verbatim from apps/api/src/legacy/server.ts by
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
 import type { Express } from "express";
+import { awaitPendingStateFlush } from "../../db/statePersistence";
+import { countSuperAdminOverviewSql, mysqlPoolFromDb } from "../../db/mysql/mysqlReadRepositories";
 import { getMongoDatabase } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
@@ -25,10 +27,16 @@ export function registerSuperadminRoutes(app: Express, legacyCtx: LegacyRouteCon
     }
     try {
       const db = await getMongoDatabase();
-      const [hotelsCount, packagesCount] = await Promise.all([
-        db.collection("hotels").countDocuments(),
-        db.collection("packages").countDocuments(),
-      ]);
+      const pool = mysqlPoolFromDb(db);
+      const { hotelsCount, packagesCount } = pool
+        ? (await awaitPendingStateFlush(), await countSuperAdminOverviewSql(pool))
+        : await (async () => {
+            const [h, p] = await Promise.all([
+              db.collection("hotels").countDocuments(),
+              db.collection("packages").countDocuments(),
+            ]);
+            return { hotelsCount: h, packagesCount: p };
+          })();
       return res.json({
         success: true,
         role: caller.role,

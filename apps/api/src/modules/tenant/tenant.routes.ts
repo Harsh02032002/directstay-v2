@@ -1,6 +1,8 @@
 // HTTP routes of the "tenant" area, moved verbatim from apps/api/src/legacy/server.ts by
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
 import type { Express } from "express";
+import { awaitPendingStateFlush } from "../../db/statePersistence";
+import { mysqlPoolFromDb, queryTenantRecordsSql } from "../../db/mysql/mysqlReadRepositories";
 import { getMongoDatabase } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
@@ -30,16 +32,22 @@ export function registerTenantRoutes(app: Express, legacyCtx: LegacyRouteContext
 
     try {
       const db = await getMongoDatabase();
-      const [rooms, bookings, invoices, expenses, staff] = await Promise.all([
-        db.collection("rooms").find({ hotelId: requestedHotelId }).toArray(),
-        db.collection("bookings").find({ hotelId: requestedHotelId }).toArray(),
-        db.collection("invoices").find({ hotelId: requestedHotelId }).toArray(),
-        db.collection("expenses").find({ hotelId: requestedHotelId }).toArray(),
-        db
-          .collection("staff")
-          .find({ hotelId: requestedHotelId }, { projection: { password: 0 } })
-          .toArray(),
-      ]);
+      const pool = mysqlPoolFromDb(db);
+      const { rooms, bookings, invoices, expenses, staff } = pool
+        ? (await awaitPendingStateFlush(), await queryTenantRecordsSql(pool, requestedHotelId))
+        : await (async () => {
+            const [r, b, inv, exp, stf] = await Promise.all([
+              db.collection("rooms").find({ hotelId: requestedHotelId }).toArray(),
+              db.collection("bookings").find({ hotelId: requestedHotelId }).toArray(),
+              db.collection("invoices").find({ hotelId: requestedHotelId }).toArray(),
+              db.collection("expenses").find({ hotelId: requestedHotelId }).toArray(),
+              db
+                .collection("staff")
+                .find({ hotelId: requestedHotelId }, { projection: { password: 0 } })
+                .toArray(),
+            ]);
+            return { rooms: r, bookings: b, invoices: inv, expenses: exp, staff: stf };
+          })();
 
       return res.json({
         success: true,

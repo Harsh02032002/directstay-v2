@@ -11,8 +11,10 @@
 import { MongoClient, type Db } from 'mongodb';
 import { createMySqlPool, mysqlDatabaseName } from '../../apps/api/src/db/mysql/pool';
 import { MySqlDocDb } from '../../apps/api/src/db/mysql/docCollection';
+import { fromDocJson } from '../../apps/api/src/db/mysql/ejson';
 import { MySqlStateStore, readMySqlState } from '../../apps/api/src/db/mysql/mysqlStateStore';
 import { applyUpdate, matchesFilter } from '../../apps/api/src/db/mysql/mongoQuery';
+import { collectionDefForKey } from '../../apps/api/src/db/collections';
 
 const TEST_DB = /(test|local|sandbox|staging|dev|qa|e2e|ci)/i;
 
@@ -92,4 +94,47 @@ export async function openTestDb(mongoUri: string, dbName: string): Promise<Test
   const client = new MongoClient(mongoUri, { serverSelectionTimeoutMS: 10_000 });
   await client.connect();
   return { db: client.db(dbName), close: () => client.close() };
+}
+
+/**
+ * Queries authoritative entity records: reads the SQL `pms_<entity>` table directly in MySQL mode
+ * (instead of deleted mirror tables) and the domain collection in MongoDB mode.
+ */
+export async function readAuthoritativeEntities(
+  db: Db,
+  entityKey: string,
+  filter: Record<string, any> = {},
+  mongoCollectionName?: string
+): Promise<any[]> {
+  if (testStorage() === 'mysql') {
+    const def = collectionDefForKey(entityKey);
+    if (!def) throw new Error(`Unknown entity key for authoritative MySQL lookup: ${entityKey}`);
+    const pool = (db as any).pool;
+    if (!pool || typeof pool.query !== 'function') {
+      throw new Error('Expected MySqlDocDb pool on test db in MySQL mode');
+    }
+    const hotelFilter = typeof filter.hotelId === 'string' ? filter.hotelId : null;
+    const [rows] = hotelFilter
+      ? await pool.query(`SELECT data FROM \`${def.collection}\` WHERE hotel_id = ? ORDER BY sort_order, pk`, [hotelFilter])
+      : await pool.query(`SELECT data FROM \`${def.collection}\` ORDER BY sort_order, pk`);
+    const docs = (rows as Array<{ data: string }>).map((r) => fromDocJson<Record<string, any>>(r.data));
+    // Strip mirror-only `_id` filter keys when callers query by record id in MongoDB mirror style.
+    const cleanFilter: Record<string, any> = {};
+    for (const [k, v] of Object.entries(filter || {})) {
+      if (k === '_id' && !('id' in filter)) cleanFilter.id = v;
+      else cleanFilter[k] = v;
+    }
+    return Object.keys(cleanFilter).length > 0 ? docs.filter((d) => matchesFilter(d, cleanFilter)) : docs;
+  }
+  return db.collection(mongoCollectionName || entityKey).find(filter).toArray();
+}
+
+export async function findOneAuthoritativeEntity(
+  db: Db,
+  entityKey: string,
+  filter: Record<string, any> = {},
+  mongoCollectionName?: string
+): Promise<any | null> {
+  const rows = await readAuthoritativeEntities(db, entityKey, filter, mongoCollectionName);
+  return rows[0] || null;
 }
