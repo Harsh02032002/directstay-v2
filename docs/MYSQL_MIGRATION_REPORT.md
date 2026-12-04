@@ -1,6 +1,6 @@
 # MySQL migration — testing report
 
-Date: 2026-12-04 · Branch: `feature/mysql-migration` (includes `main` up to `d12176e`) · Not deployed.
+Date: 2026-12-04 · Branch: `feature/mysql-migration` (includes `main` up to `d12176e`) · CI green · Not deployed.
 
 ## 1. Summary
 
@@ -22,9 +22,23 @@ servers sharing one database.
 | Typecheck / lint / import cycles / API docs | no new errors, no new problems, no new cycles, docs up to date |
 | Build (`npm run build`) | OK |
 
-Local runs used MySQL 8.0.46 (the only server available in the sandbox). CI job **`db-tests (mysql)`** runs the same
-checks on **MySQL 8.4 LTS** and, in addition, copies a seeded **real MongoDB 7** database with `npm run migrate:mysql`,
-re-verifies it, and checks that a second copy into the same database is refused.
+Local runs used MySQL 8.0.46 (the only server available in the sandbox), also with a password account on
+`caching_sha2_password`. **GitHub CI is green on all 4 jobs** (run 47347252783, commit `1dbd2b0`): `check`,
+`db-tests (document)`, `db-tests (collections)` and the new **`db-tests (mysql)`** on **MySQL 8.4 LTS**, which:
+
+| CI step (MySQL 8.4, real MongoDB 7 source) | Result |
+| --- | --- |
+| `npm run migrate:mysql` from the seeded MongoDB test database | ✅ copied and verified — 5 state keys, 7 records, 1 side collection, **0 problems** |
+| `npm run migrate:mysql -- verify` (read-only re-check) | ok, 0 problems |
+| Second copy into the same database | refused ("already holds migrated data") |
+| Server on an empty MySQL database | refused at startup |
+| Legacy DB suites, two servers on MySQL | 37 / 37 PASS |
+| Security + integration tests | 8 / 8 PASS |
+| MySQL storage tests | 5 / 5 PASS |
+| Graceful shutdown | OK |
+
+The CI source database is the small test seed. A copy of production-size data has not been run yet (staging
+rehearsal, `docs/MYSQL_MIGRATION.md` §3).
 
 ## 2. Database produced (CI test data after all suites)
 
@@ -58,6 +72,9 @@ Tested with an in-memory MongoDB source in `mysqlStorage.test.ts` and with a rea
    (dates relative to today) and merged.
 5. Startup / status messages said "MongoDB Atlas" in MySQL mode. Fixed.
 6. Test DB name parsing did not understand `mysql://` URLs. Fixed.
+7. **MySQL 8.4 login** (`caching_sha2_password`) failed over a plain connection (first CI run): mysql2 does not fetch
+   the server key unless the URL allows it. Fixed: documented `?ssl=…` (TLS, remote database) or
+   `?allowPublicKeyRetrieval=true` (same machine) in `MYSQL_URL`; the server and the migration command print the fix.
 
 ## 5. Not done yet — Phase 2 (honest list)
 
