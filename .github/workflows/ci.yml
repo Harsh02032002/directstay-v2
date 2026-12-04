@@ -128,8 +128,9 @@ jobs:
       DIRECTSTAY_MODE: ''
       TEST_STORAGE: mysql
       TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_test
-      # Throw-away CI containers only (no real credentials).
-      MYSQL_TEST_URL: mysql://root:ci-only@127.0.0.1:3306/directstay_ci_mysql_test
+      # Throw-away CI containers only (no real credentials). MySQL 8.4 logins (caching_sha2_password) need TLS or the
+      # server key; the container is local, so the key may be fetched (docs/MYSQL_MIGRATION.md §2).
+      MYSQL_TEST_URL: mysql://root:ci-only@127.0.0.1:3306/directstay_ci_mysql_test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -143,7 +144,7 @@ jobs:
           docker run -d --name mongo -p 27017:27017 mongo:7
           docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=ci-only mysql:8.4
           for i in $(seq 1 60); do docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break; sleep 1; done
-          for i in $(seq 1 120); do node -e "require('mysql2/promise').createConnection('mysql://root:ci-only@127.0.0.1:3306').then(c=>c.end()).catch(()=>process.exit(1))" && break; sleep 1; done
+          for i in $(seq 1 120); do node -e "require('mysql2/promise').createConnection('mysql://root:ci-only@127.0.0.1:3306/mysql?allowPublicKeyRetrieval=true').then(c=>c.end()).catch(()=>process.exit(1))" && break; sleep 1; done
           docker exec mysql mysql -uroot -pci-only -e "CREATE DATABASE directstay_ci_mysql_test; CREATE DATABASE directstay_unit_test; CREATE DATABASE directstay_empty_test;"
       - name: Seed the MongoDB test database
         run: node tests/fixtures/seed-test-db.mjs
@@ -155,7 +156,7 @@ jobs:
           grep -q "already holds migrated data" second-run.log
       - name: An empty, unmigrated MySQL database is refused at startup
         run: |
-          STATE_STORAGE=mysql MYSQL_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_empty_test" PORT=3098 timeout 60 node apps/api/dist/server.cjs --prod > server-3098.log 2>&1 && code=0 || code=$?
+          STATE_STORAGE=mysql MYSQL_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_empty_test?allowPublicKeyRetrieval=true" PORT=3098 timeout 60 node apps/api/dist/server.cjs --prod > server-3098.log 2>&1 && code=0 || code=$?
           tail -n 5 server-3098.log
           test "$code" = "1"
           grep -q "The MySQL database is empty" server-3098.log
@@ -176,7 +177,7 @@ jobs:
       - name: Security and integration tests (API + MySQL test database)
         run: npm run test:integration
       - name: MySQL storage tests (adapter, transactions, state tables, Mongo → MySQL migration)
-        run: MYSQL_TEST_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_unit_test" npm run test:mysql
+        run: MYSQL_TEST_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_unit_test?allowPublicKeyRetrieval=true" npm run test:mysql
       - name: Graceful shutdown (SIGTERM → drain → pending writes → exit 0)
         run: |
           PID=$(lsof -ti tcp:3031 -sTCP:LISTEN || true)

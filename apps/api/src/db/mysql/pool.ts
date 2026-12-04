@@ -33,6 +33,21 @@ export function maskMySqlUrl(url: string): string {
   }
 }
 
+/**
+ * MySQL 8.4 accounts use caching_sha2_password. Without TLS the first login needs the server's RSA key, which mysql2
+ * does not fetch unless the URL allows it. Adds the fix to that error message (docs/MYSQL_MIGRATION.md §2).
+ */
+export function explainMySqlConnectError(err: any): Error {
+  const message = String(err?.message || err);
+  if (!/caching_sha2_password|allowPublicKeyRetrieval/i.test(message)) return err instanceof Error ? err : new Error(message);
+  const out: any = new Error(
+    `${message}\nFix: add ?ssl={"rejectUnauthorized":true} to MYSQL_URL (TLS; for a database on another machine), or ` +
+      `?allowPublicKeyRetrieval=true when MySQL runs on the same machine / private network. See docs/MYSQL_MIGRATION.md.`
+  );
+  out.code = err?.code;
+  return out;
+}
+
 export function createMySqlPool(url: string, opts: MySqlPoolOptions = {}): Pool {
   if (!/^mysql:\/\//i.test(url)) throw new Error('MYSQL_URL must start with mysql://');
   if (!mysqlDatabaseName(url)) throw new Error('MYSQL_URL must name a database (mysql://user:pass@host:3306/<database>)');

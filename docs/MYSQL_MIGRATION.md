@@ -58,6 +58,13 @@ MYSQL_ALLOW_EMPTY=false     # optional, new installations only
 
 MySQL server: 8.4 LTS, InnoDB, `utf8mb4`. Create an empty database and a user with rights on that database only.
 
+MySQL 8.4 logins use `caching_sha2_password`. Add one option to `MYSQL_URL` (without it the first login fails with
+"needs the server's RSA public key"):
+
+- database on **another machine**: TLS — `…/directstay?ssl={"rejectUnauthorized":true}` (URL-encode the JSON; for a
+  managed database add its CA, see the mysql2 `ssl` option);
+- database on the **same machine / private network**: `…/directstay?allowPublicKeyRetrieval=true`.
+
 ## 3. Cutover runbook (staging first, then production only with approval)
 
 1. **Staging rehearsal** on a copy of the production data (never on production itself):

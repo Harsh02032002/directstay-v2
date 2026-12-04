@@ -72,7 +72,7 @@ import {
 } from "../db/statePersistence";
 import { CollectionStateStore, StateWriteConflictError } from "../db/collectionStateStore";
 import { assertStorageMode } from "../db/storageMode";
-import { createMySqlPool, maskMySqlUrl, mysqlDatabaseName, type Pool as MySqlPool } from "../db/mysql/pool";
+import { createMySqlPool, maskMySqlUrl, mysqlDatabaseName, type Pool as MySqlPool, explainMySqlConnectError } from "../db/mysql/pool";
 import { MySqlDocDb } from "../db/mysql/docCollection";
 import { MySqlStateStore, readMySqlStorageMarker, writeMySqlStorageMarker } from "../db/mysql/mysqlStateStore";
 import {
@@ -222,7 +222,9 @@ async function connectMySqlDatabase(): Promise<Db> {
   if (!cfg.url) throw new Error("MYSQL_URL is not configured (STATE_STORAGE=mysql).");
   const pool = createMySqlPool(cfg.url, { connectionLimit: cfg.poolSize });
   try {
-    await pool.query("SELECT 1");
+    await pool.query("SELECT 1").catch((err) => {
+      throw explainMySqlConnectError(err);
+    });
     const store = new MySqlStateStore(pool);
     await store.ensureSchema();
     const marker = await readMySqlStorageMarker(pool);

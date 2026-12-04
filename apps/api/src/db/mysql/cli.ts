@@ -12,7 +12,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import { MongoClient } from 'mongodb';
-import { createMySqlPool, maskMySqlUrl, mysqlDatabaseName } from './pool';
+import { createMySqlPool, explainMySqlConnectError, maskMySqlUrl, mysqlDatabaseName } from './pool';
 import { MySqlDocDb } from './docCollection';
 import { migrateMongoToMySql, verifyCollection, verifyState } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
@@ -43,6 +43,9 @@ async function main(): Promise<number> {
   const pool = createMySqlPool(mysqlUrl, { connectionLimit: 4 });
   await client.connect();
   try {
+    await pool.query('SELECT 1').catch((err) => {
+      throw explainMySqlConnectError(err);
+    });
     const source = client.db(mongoDbName(mongoUri));
     console.log(`MongoDB ${mongoDbName(mongoUri)} → MySQL ${maskMySqlUrl(mysqlUrl)}`);
     if (command === 'verify') {

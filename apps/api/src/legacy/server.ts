@@ -293,7 +293,7 @@ async function startServer() {
         void shutdown(listeningServer, { reason: "storage_mode_mismatch", exitCode: 1, drainMs: 1000 });
         return;
       }
-      console.warn("⚠️ Initial MongoDB Atlas connection warning:", err.message);
+      console.warn(`⚠️ Initial ${platformEnv().stateStorage === "mysql" ? "MySQL" : "MongoDB Atlas"} connection warning:`, err.message);
     });
 
   // API health checks
