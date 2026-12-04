@@ -14,6 +14,22 @@ import { MemoryDb } from '../../testing/memoryMongo';
 import { migrateMongoToMySql } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
 import { checkMySqlRelations } from './checkRelations';
+import {
+  queryAuditLogsSql,
+  queryBookingsPageSql,
+  queryExpensesRangeSql,
+  queryGuestsPageSql,
+  queryInvoicesSql,
+  queryModuleCollectionSql,
+  queryPaymentLedgerSql,
+} from './mysqlReadRepositories';
+import { queryAuditLogs } from '../../modules/audit-logs/auditLogs.repository';
+import { mongoGuestsRepository } from '../../modules/guests/guests.repository';
+import { listCustomGuests } from '../../modules/guests/customGuests.repository';
+import {
+  buildAuthoritativeDailyCollectionReport,
+  buildAuthoritativeHubSummary,
+} from '../../modules/finance/finance.service';
 
 const url = process.env.MYSQL_TEST_URL || '';
 const skip = !url ? 'MYSQL_TEST_URL is not set' : !/test/i.test(mysqlDatabaseName(url)) ? 'MYSQL_TEST_URL must name a test database' : '';
@@ -338,6 +354,179 @@ describe('MySQL storage', { skip: skip || false }, () => {
     assert.equal(rep.relations.checkinToBooking.samples[0].childId, 'CHK-ORPHAN');
     assert.equal(rep.totalOrphans, 4);
     assert.ok(rep.fkPolicy.some((f) => f.relation.includes('tenants') && f.enforcedInSql));
+    docs.close();
+  });
+
+  test('SQL read paths with pagination (bookings, audit-logs, guests, invoices, payments, modules, finance) match in-memory parity', async () => {
+    await dropAll(pool);
+    await ensureStateSchema(pool);
+    const seed: Record<string, any> = {
+      _stateRevision: 42,
+      hotels: [
+        { id: 'hotel-ci-admin', name: 'CI Test Hotel', status: 'Approved', isGstEnabled: true, defaultGstRate: 12, foodGstRate: 5 },
+        { id: 'hotel-b', name: 'Second Hotel', status: 'Approved', isGstEnabled: true, defaultGstRate: 12 },
+      ],
+      rooms: [
+        { id: 'r101', hotelId: 'hotel-ci-admin', roomNumber: '101', roomType: 'Deluxe', price: 3000, status: 'Occupied' },
+        { id: 'r102', hotelId: 'hotel-ci-admin', roomNumber: '102', roomType: 'Deluxe', price: 3000, status: 'Available' },
+        { id: 'rb1', hotelId: 'hotel-b', roomNumber: '201', roomType: 'Suite', price: 5000, status: 'Available' },
+      ],
+      bookings: [
+        { id: 'BK-1', bookingNo: 'BK1001', hotelId: 'hotel-ci-admin', customerName: 'Asha Sharma', mobile: '9876500001', roomNumber: '101', roomNumbers: ['101'], checkInDate: '2026-04-05', checkOutDate: '2026-04-07', status: 'Confirmed', isCheckedIn: true, isCheckedOut: false, totalAmount: 6000, advanceAmount: 2000, payments: [{ id: 'P1', amount: 2000, method: 'Cash', date: '2026-04-05' }] },
+        { id: 'BK-2', bookingNo: 'BK1002', hotelId: 'hotel-ci-admin', customerName: 'Vikram Mehta', mobile: '9876500002', roomNumber: '102', roomNumbers: ['102'], checkInDate: '2026-04-08', checkOutDate: '2026-04-10', status: 'Confirmed', isCheckedIn: false, isCheckedOut: false, totalAmount: 3000, advanceAmount: 500 },
+        { id: 'BK-3', bookingNo: 'BK1003', hotelId: 'hotel-ci-admin', customerName: 'Neha Nair', mobile: '9876500003', roomNumber: '101', roomNumbers: ['101', '102'], checkInDate: '2026-04-01', checkOutDate: '2026-04-06', status: 'Checked Out', isCheckedIn: true, isCheckedOut: true, totalAmount: 4500, advanceAmount: 4500 },
+        { id: 'BK-B1', bookingNo: 'BKB99', hotelId: 'hotel-b', customerName: 'Other Hotel Guest', mobile: '9999988888', roomNumber: '201', checkInDate: '2026-04-05', checkOutDate: '2026-04-06', status: 'Confirmed', isCheckedIn: false },
+      ],
+      checkins: [
+        { id: 'BK-1', bookingId: 'BK-1', hotelId: 'hotel-ci-admin', guestName: 'Asha Sharma', mobile: '9876500001', roomNumber: '101', roomRate: 3000, totalAmount: 6000, advanceAmount: 2000, cashAmountPaid: 2000, onlineAmountPaid: 0, pendingAmount: 4000, checkInDate: '2026-04-05', checkOutDate: '2026-04-07', isCheckedOut: false, status: 'CheckedIn', payments: [{ id: 'P1', amount: 2000, method: 'Cash', date: '2026-04-05' }] },
+        { id: 'BK-3', bookingId: 'BK-3', hotelId: 'hotel-ci-admin', guestName: 'Neha Nair', mobile: '9876500003', roomNumber: '101', roomRate: 2000, totalAmount: 4500, advanceAmount: 4500, cashAmountPaid: 0, onlineAmountPaid: 4500, pendingAmount: 0, checkInDate: '2026-04-01', checkOutDate: '2026-04-06', checkedOutDateTime: '2026-04-06T11:00:00.000Z', isCheckedOut: true, status: 'CheckedOut', payments: [{ id: 'P3', amount: 4500, method: 'UPI', date: '2026-04-06' }] },
+      ],
+      invoices: [
+        { id: 'INV-1', invoiceNumber: 'INV/26-27/001', bookingId: 'BK-3', hotelId: 'hotel-ci-admin', guestName: 'Neha Nair', roomNumber: '101', checkInDate: '2026-04-01', checkOutDate: '2026-04-06', dateCreated: '2026-04-06', invoiceStatus: 'Finalized', paymentStatus: 'Paid', finalAmount: 4500, totalAmount: 4500, gst: 482.14, roomCharges: 4017.86 },
+        { id: 'INV-2', invoiceNumber: 'INV/26-27/002', bookingId: 'BK-1', hotelId: 'hotel-ci-admin', guestName: 'Asha Sharma', roomNumber: '101', checkInDate: '2026-04-05', checkOutDate: '2026-04-07', dateCreated: '2026-04-07', invoiceStatus: 'Draft', paymentStatus: 'Unpaid', finalAmount: 6000, totalAmount: 6000, gst: 642.86, roomCharges: 5357.14 },
+        { id: 'INV-B1', invoiceNumber: 'B/001', bookingId: 'BK-B1', hotelId: 'hotel-b', guestName: 'Other Hotel Guest', dateCreated: '2026-04-05', invoiceStatus: 'Finalized', finalAmount: 5000 },
+      ],
+      expenses: [
+        { id: 'EXP-1', hotelId: 'hotel-ci-admin', category: 'Maintenance', description: 'AC Gas', date: '2026-04-05', amount: 1200, paymentMethod: 'Cash', paymentStatus: 'Paid', approvalStatus: 'Approved' },
+        { id: 'EXP-2', hotelId: 'hotel-ci-admin', category: 'Kitchen', description: 'Vegetables', date: '2026-04-06', amount: 800, paymentMethod: 'UPI', paymentStatus: 'Paid', approvalStatus: 'Approved' },
+        { id: 'EXP-B1', hotelId: 'hotel-b', category: 'Supplies', description: 'Soap', date: '2026-04-05', amount: 500, paymentMethod: 'Cash' },
+      ],
+      posOrders: [
+        { id: 'POS-1', orderNumber: 'POS-01', hotelId: 'hotel-ci-admin', orderType: 'Dine In', date: '2026-04-06', grandTotal: 550, subtotal: 523.81, taxAmount: 26.19, status: 'Completed', paymentStatus: 'Paid', paymentMethod: 'Cash' },
+      ],
+      dailyClosings: [
+        { id: 'DC-1', hotelId: 'hotel-ci-admin', date: '2026-04-05', openingCash: 1000, closingCashActual: 1800, closingCashSystem: 1800, status: 'Balanced' },
+      ],
+      handovers: [], ownerPayments: [], reimbursements: [], pettyCash: [], cashBankAccounts: [],
+      vouchers: [], vendors: [], vendorBills: [], miscIncome: [], inventoryPurchases: [],
+      inventorySuppliers: [], posAdvanceBookings: [], laundryOrders: [], waterBottles: [],
+    };
+    const store = new MySqlStateStore(pool);
+    await store.load();
+    await store.persist(seed, { updatedAt: '2026-04-06T12:00:00.000Z', guardRevision: 0 });
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    // Non-SQL proxy over the exact same data (exercises legacy FULL_PMS_BACKUP / collection paths)
+    const legacyDb: any = new Proxy(docs as any, {
+      get(target, prop) {
+        if (prop === 'isMySqlDocDb') return false;
+        if (prop === 'collection') {
+          return (name: string) =>
+            name === 'pms_app_state'
+              ? {
+                  findOne: async () => ({
+                    _id: 'FULL_PMS_BACKUP',
+                    data: structuredClone(seed),
+                    updatedAt: '2026-04-06T12:00:00.000Z',
+                  }),
+                }
+              : target.collection(name);
+        }
+        const v = target[prop];
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+
+    const auditDocs = [
+      { _id: 'A1', id: 'A1', hotelId: 'hotel-ci-admin', action: 'Check-In Created', details: 'Room 101 Asha', performedBy: 'harsh (Admin)', actorRole: 'Admin', actorUsername: 'harsh', dateTime: '2026-04-05T10:00:00.000Z' },
+      { _id: 'A2', id: 'A2', hotelId: 'hotel-ci-admin', action: 'Payment Recorded', details: 'Cash ₹2000', performedBy: 'ravi (Reception)', actorRole: 'Admin', actorUsername: 'ravi', dateTime: '2026-04-05T15:30:00.000Z' },
+      { _id: 'A3', id: 'A3', hotelId: 'hotel-ci-admin', action: 'Invoice Finalized', details: 'INV/26-27/001 Neha', performedBy: 'harsh (Admin)', actorRole: 'Admin', actorUsername: 'harsh', dateTime: '2026-04-06T11:05:00.000Z' },
+      { _id: 'AB', id: 'AB', hotelId: 'hotel-b', action: 'Login', details: 'Other hotel', performedBy: 'other', actorRole: 'Admin', actorUsername: 'other', dateTime: '2026-04-06T12:00:00.000Z' },
+    ];
+    await docs.collection('audit_logs').insertMany(structuredClone(auditDocs));
+
+    const guestDocs = [
+      { _id: 'hotel-ci-admin::G1', id: 'G1', hotelId: 'hotel-ci-admin', name: 'Asha Sharma', mobile: '9876500001', companyName: 'Acme Corp', email: 'asha@acme.com', idProofFileData: 'data:image/png;base64,AAAA', createdAt: '2026-04-05', updatedAt: '2026-04-05T10:00:00Z' },
+      { _id: 'hotel-ci-admin::G2', id: 'G2', hotelId: 'hotel-ci-admin', name: 'Vikram Mehta', mobile: '9876500002', email: 'vikram@test.com', createdAt: '2026-04-06', updatedAt: '2026-04-06T10:00:00Z' },
+      { _id: 'hotel-ci-admin::G3', id: 'G3', hotelId: 'hotel-ci-admin', name: 'Deleted Guest', mobile: '9876500099', deletedAt: '2026-04-06T12:00:00Z', updatedAt: '2026-04-06T12:00:00Z' },
+      { _id: 'hotel-b::GB', id: 'GB', hotelId: 'hotel-b', name: 'Asha Hotel B', mobile: '9876500001', createdAt: '2026-04-05', updatedAt: '2026-04-05T10:00:00Z' },
+    ];
+    await docs.collection('custom_guests').insertMany(structuredClone(guestDocs));
+
+    const payDocs = [
+      { _id: 'hotel-ci-admin::P1', hotelId: 'hotel-ci-admin', paymentId: 'P1', stayKey: 'BK-1', bookingId: 'BK-1', checkinId: 'BK-1', entryType: 'advance', direction: 'in', amount: 2000, signedAmount: 2000, modeBucket: 'cash', date: '2026-04-05' },
+      { _id: 'hotel-ci-admin::P3', hotelId: 'hotel-ci-admin', paymentId: 'P3', stayKey: 'BK-3', bookingId: 'BK-3', checkinId: 'BK-3', invoiceId: 'INV-1', entryType: 'settlement', direction: 'in', amount: 4500, signedAmount: 4500, modeBucket: 'upi', date: '2026-04-06' },
+      { _id: 'hotel-b::PB', hotelId: 'hotel-b', paymentId: 'PB', stayKey: 'BK-B1', bookingId: 'BK-B1', entryType: 'advance', direction: 'in', amount: 1000, signedAmount: 1000, modeBucket: 'cash', date: '2026-04-05' },
+    ];
+    await docs.collection('payment_ledger').insertMany(structuredClone(payDocs));
+
+    // 1. Bookings pagination & tab/search counts
+    const selectedDate = '2026-04-06';
+    for (const [tab, search, page, limit] of [
+      ['all', '', 1, 2],
+      ['upcoming', '', 1, 10],
+      ['inhouse', '', 1, 10],
+      ['checkout', '', 1, 10],
+      ['all', '102', 1, 10],
+      ['all', 'nair', 1, 10],
+    ] as const) {
+      const sqlOut = await queryBookingsPageSql(pool, { hotelId: 'hotel-ci-admin', page, limit, tab, search, selectedDate });
+      const rawHotel = (seed.bookings as any[]).filter((b) => !b.hotelId || b.hotelId === 'hotel-ci-admin');
+      let memFiltered = rawHotel;
+      if (tab === 'upcoming') memFiltered = memFiltered.filter((b) => !b.isCheckedIn && b.status === 'Confirmed');
+      if (tab === 'inhouse') memFiltered = memFiltered.filter((b) => b.isCheckedIn && !b.isCheckedOut);
+      if (tab === 'checkout') memFiltered = memFiltered.filter((b) => b.isCheckedOut || b.checkOutDate === selectedDate);
+      if (search) {
+        const s = search.toLowerCase();
+        memFiltered = memFiltered.filter(
+          (b) =>
+            String(b.customerName || '').toLowerCase().includes(s) ||
+            String(b.bookingNo || '').toLowerCase().includes(s) ||
+            String(b.mobile || '').includes(s) ||
+            String(b.roomNumber || '').includes(s) ||
+            (Array.isArray(b.roomNumbers) && b.roomNumbers.some((rn: any) => String(rn).toLowerCase().includes(s)))
+        );
+      }
+      assert.equal(sqlOut.total, memFiltered.length);
+      assert.deepEqual(sqlOut.items, memFiltered.slice((page - 1) * limit, page * limit));
+      assert.deepEqual(sqlOut.counts, { today: 3, upcoming: 1, checkin: 1, checkout: 1, all: 3 });
+    }
+
+    // 2. Audit logs SQL filtering parity (action, performedBy, from/to, before, search)
+    for (const q of [
+      { hotelId: 'hotel-ci-admin', limit: 10, skip: 0 },
+      { hotelId: 'hotel-ci-admin', action: 'payment', limit: 10, skip: 0 },
+      { hotelId: 'hotel-ci-admin', performedBy: 'harsh', limit: 10, skip: 0 },
+      { hotelId: 'hotel-ci-admin', from: '2026-04-05', to: '2026-04-05', limit: 10, skip: 0 },
+      { hotelId: 'hotel-ci-admin', before: '2026-04-06T00:00:00.000Z', limit: 1, skip: 0 },
+      { hotelId: 'hotel-ci-admin', search: 'Neha', limit: 10, skip: 0 },
+    ]) {
+      const sqlOut = await queryAuditLogsSql(pool, q);
+      const memOut = await queryAuditLogs(legacyDb, q);
+      assert.equal(sqlOut.total, memOut.total);
+      assert.deepEqual(sqlOut.logs, memOut.logs);
+    }
+
+    // 3. Guests pagination & list parity
+    const sqlRepo = mongoGuestsRepository(docs as any);
+    const memRepo = mongoGuestsRepository(legacyDb);
+    for (const q of [
+      { skip: 0, limit: 1, q: null, sort: { name: 1 as const, _id: 1 as const } },
+      { skip: 0, limit: 10, q: '00001', sort: { name: 1 as const, _id: 1 as const } },
+      { skip: 0, limit: 10, q: 'acme', sort: { name: 1 as const, _id: 1 as const } },
+    ]) {
+      const a = await sqlRepo.page('hotel-ci-admin', q);
+      const b = await memRepo.page('hotel-ci-admin', q);
+      assert.equal(a.total, b.total);
+      assert.deepEqual(a.rows, b.rows);
+      for (const row of a.rows) assert.equal((row as any).idProofFileData, undefined);
+    }
+    assert.equal((await queryGuestsPageSql(pool, 'hotel-ci-admin', { skip: 0, limit: 10, q: 'asha', sort: { name: 1 } })).rows[0].hasIdProof, true);
+    assert.deepEqual(await listCustomGuests(docs as any, 'hotel-ci-admin'), await listCustomGuests(legacyDb, 'hotel-ci-admin'));
+
+    // 4. Invoices, payments, expenses, module collections & finance hub / daily collection report parity
+    assert.equal((await queryInvoicesSql(pool, 'hotel-ci-admin', { fromDate: '2026-04-06', toDate: '2026-04-06', page: 1, limit: 10 })).items[0].id, 'INV-1');
+    assert.equal((await queryPaymentLedgerSql(pool, 'hotel-ci-admin', { fromDate: '2026-04-06', toDate: '2026-04-06', page: 1, limit: 10 })).items[0].paymentId, 'P3');
+    assert.equal((await queryExpensesRangeSql(pool, 'hotel-ci-admin', { fromDate: '2026-04-05', toDate: '2026-04-05' }))[0].id, 'EXP-1');
+    assert.equal((await queryModuleCollectionSql(pool, 'invoices', 'hotel-ci-admin', { page: 1, limit: 1 }))?.items[0].id, 'INV-1');
+
+    const hubSql = await buildAuthoritativeHubSummary(docs as any, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06', date: '2026-04-06' });
+    const hubMem = await buildAuthoritativeHubSummary(legacyDb, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06', date: '2026-04-06' });
+    assert.deepEqual(hubSql, hubMem);
+
+    const colSql = await buildAuthoritativeDailyCollectionReport(docs as any, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06' });
+    const colMem = await buildAuthoritativeDailyCollectionReport(legacyDb, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06' });
+    assert.deepEqual(colSql, colMem);
+
     docs.close();
   });
 });

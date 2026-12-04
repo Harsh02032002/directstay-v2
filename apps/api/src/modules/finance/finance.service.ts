@@ -15,12 +15,14 @@ import {
 import { collectCanonicalStayPayments, normalizePaymentDateYmd } from '@directstay/shared/billing/canonicalPayments';
 import { resolveHotelRecord } from '../billing/billing.service';
 import {
+  awaitPendingStateFlush,
   claimIdempotencyKey,
   completeIdempotencyKey,
   commitAuthoritativeStateMutation,
   releaseIdempotencyKey,
   stampEntityVersion,
 } from '../../db/statePersistence';
+import { loadHotelFinanceDataSql, mysqlPoolFromDb } from '../../db/mysql/mysqlReadRepositories';
 import type { OpHttpResult, ServerCallerCtx, StayOperationDeps } from '../stays/stays.service';
 import type { BookingRecord, InvoiceRecord } from '@directstay/shared/types/hub';
 
@@ -473,6 +475,37 @@ function dayFinancialsFor(
   };
 }
 
+async function loadAuthoritativeHotelFinanceInputs(db: Db, hotelId: string): Promise<{
+  stateRevision: number;
+  hotel: AnyRec | null;
+  slice: ReturnType<typeof loadHotelSlice>;
+  dailyClosings: AnyRec[];
+}> {
+  const pool = mysqlPoolFromDb(db);
+  if (pool) {
+    await awaitPendingStateFlush();
+    const sqlData = await loadHotelFinanceDataSql(pool, hotelId);
+    return {
+      stateRevision: sqlData.stateRevision,
+      hotel: sqlData.hotel,
+      slice: sqlData.slice,
+      dailyClosings: mergeDailyClosings(sqlData.dailyClosingsFromState, sqlData.colClosings, hotelId),
+    };
+  }
+  const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const stateData: AnyRec = doc?.data || {};
+  const stateRevision = Number(stateData._stateRevision || 0);
+  const hotel = resolveHotelRecord(stateData, hotelId);
+  const colClosings = await db.collection('daily_closings').find({ hotelId }).toArray().catch(() => []);
+  const slice = loadHotelSlice(stateData, hotelId);
+  return {
+    stateRevision,
+    hotel,
+    slice,
+    dailyClosings: mergeDailyClosings(stateData.dailyClosings || [], colClosings as AnyRec[], hotelId),
+  };
+}
+
 export async function buildAuthoritativeHubSummary(
   db: Db,
   params: {
@@ -485,9 +518,6 @@ export async function buildAuthoritativeHubSummary(
   }
 ) {
   const { hotelId } = params;
-  const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
-  const stateData: AnyRec = doc?.data || {};
-  const stateRevision = Number(stateData._stateRevision || 0);
   const cacheKey = [
     hotelId,
     params.lite ? 'day' : 'full',
@@ -496,15 +526,10 @@ export async function buildAuthoritativeHubSummary(
     params.toDate || '',
     params.includePreviousDay ? 'prev' : '',
   ].join('|');
+
+  const { stateRevision, hotel, slice, dailyClosings } = await loadAuthoritativeHotelFinanceInputs(db, hotelId);
   const cached = hubSummaryCache.get(cacheKey);
   if (cached && cached.revision === stateRevision) return cached.payload;
-
-  const hotel = resolveHotelRecord(stateData, hotelId);
-  const [colClosings] = await Promise.all([
-    db.collection('daily_closings').find({ hotelId }).toArray().catch(() => []),
-  ]);
-  const slice = loadHotelSlice(stateData, hotelId);
-  const dailyClosings = mergeDailyClosings(stateData.dailyClosings || [], colClosings as AnyRec[], hotelId);
 
   const todayIst = params.date ? normYmd(params.date) || getTodayIst() : getTodayIst();
   const fromDate = params.fromDate ? normYmd(params.fromDate) : undefined;
@@ -656,12 +681,7 @@ export async function buildAuthoritativeDailyCollectionReport(
   const fromDate = rawFrom <= rawTo ? rawFrom : rawTo;
   const toDate = rawFrom <= rawTo ? rawTo : rawFrom;
   const selectedDate = toDate;
-  const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
-  const stateData: AnyRec = doc?.data || {};
-  const hotel = resolveHotelRecord(stateData, hotelId);
-  const colClosings = await db.collection('daily_closings').find({ hotelId }).toArray().catch(() => []);
-  const slice = loadHotelSlice(stateData, hotelId);
-  const dailyClosings = mergeDailyClosings(stateData.dailyClosings || [], colClosings as AnyRec[], hotelId);
+  const { stateRevision, hotel, slice, dailyClosings } = await loadAuthoritativeHotelFinanceInputs(db, hotelId);
   const sheet = computeDailyCollectionSheet({
     selectedDate,
     fromDate,
@@ -697,7 +717,7 @@ export async function buildAuthoritativeDailyCollectionReport(
   const savedClosing = dailyClosings.find((dc) => normYmd(dc?.date) === selectedDate) || null;
   return {
     hotelId,
-    stateRevision: Number(stateData._stateRevision || 0),
+    stateRevision,
     selectedDate,
     fromDate,
     toDate,

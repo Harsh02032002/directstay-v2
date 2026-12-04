@@ -117,6 +117,7 @@ interface FindOptions {
 
 /** Shared state of one database: the pool, table registry and TTL cleanup. */
 export class MySqlDocDb {
+  readonly isMySqlDocDb = true;
   readonly databaseName: string;
   private readonly cols = new Map<string, MySqlDocCollection>();
   private readonly tableReady = new Map<string, Promise<void>>();
