@@ -118,3 +118,76 @@ jobs:
           tail -n 120 server-3000.log || true
           tail -n 120 server-3031.log || true
           cat tests/legacy-results.json || true
+
+  # MySQL 8.4 storage (STATE_STORAGE=mysql): the seeded MongoDB test database is copied to MySQL with the migration
+  # command, verified record by record, and then every DB suite runs against two servers on MySQL.
+  db-tests-mysql:
+    runs-on: ubuntu-latest
+    name: db-tests (mysql)
+    env:
+      DIRECTSTAY_MODE: ''
+      TEST_STORAGE: mysql
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_test
+      # Throw-away CI containers only (no real credentials).
+      MYSQL_TEST_URL: mysql://root:ci-only@127.0.0.1:3306/directstay_ci_mysql_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start an isolated MongoDB 7 (migration source) and MySQL 8.4 LTS (target)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7
+          docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=ci-only mysql:8.4
+          for i in $(seq 1 60); do docker exec mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break; sleep 1; done
+          for i in $(seq 1 120); do node -e "require('mysql2/promise').createConnection('mysql://root:ci-only@127.0.0.1:3306').then(c=>c.end()).catch(()=>process.exit(1))" && break; sleep 1; done
+          docker exec mysql mysql -uroot -pci-only -e "CREATE DATABASE directstay_ci_mysql_test; CREATE DATABASE directstay_unit_test; CREATE DATABASE directstay_empty_test;"
+      - name: Seed the MongoDB test database
+        run: node tests/fixtures/seed-test-db.mjs
+      - name: Copy MongoDB → MySQL (verified), re-verify, and refuse a second copy into the same database
+        run: |
+          npm run migrate:mysql -- --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL" --report mysql-migration-report.json
+          npm run migrate:mysql -- verify --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL"
+          if npm run migrate:mysql -- --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL" > second-run.log 2>&1; then echo "second migration must be refused"; exit 1; fi
+          grep -q "already holds migrated data" second-run.log
+      - name: An empty, unmigrated MySQL database is refused at startup
+        run: |
+          STATE_STORAGE=mysql MYSQL_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_empty_test" PORT=3098 timeout 60 node apps/api/dist/server.cjs --prod > server-3098.log 2>&1 && code=0 || code=$?
+          tail -n 5 server-3098.log
+          test "$code" = "1"
+          grep -q "The MySQL database is empty" server-3098.log
+      - name: Start the v2 server on 3000 and 3031 (both on the MySQL test database)
+        env:
+          STATE_STORAGE: mysql
+          RATE_LIMIT_AUTH_PER_15MIN: '5000'
+          RATE_LIMIT_API_PER_MIN: '100000'
+          RATE_LIMIT_PUBLIC_PER_MIN: '100000'
+          LOG_LEVEL: info
+        run: |
+          MYSQL_URL="$MYSQL_TEST_URL" MONGODB_URI="" PORT=3000 node apps/api/dist/server.cjs --prod > server-3000.log 2>&1 &
+          MYSQL_URL="$MYSQL_TEST_URL" MONGODB_URI="" PORT=3031 node apps/api/dist/server.cjs --prod > server-3031.log 2>&1 &
+          for p in 3000 3031; do for i in $(seq 1 60); do curl -sf http://127.0.0.1:$p/api/ready >/dev/null && break; sleep 1; done; done
+          curl -sf http://127.0.0.1:3000/api/ready
+      - name: v1 regression tests that need a database or a running API (on MySQL)
+        run: node tests/run-legacy.mjs --db --server
+      - name: Security and integration tests (API + MySQL test database)
+        run: npm run test:integration
+      - name: MySQL storage tests (adapter, transactions, state tables, Mongo → MySQL migration)
+        run: MYSQL_TEST_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_unit_test" npm run test:mysql
+      - name: Graceful shutdown (SIGTERM → drain → pending writes → exit 0)
+        run: |
+          PID=$(lsof -ti tcp:3031 -sTCP:LISTEN || true)
+          kill -TERM $PID
+          for i in $(seq 1 30); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          if kill -0 $PID 2>/dev/null; then echo "server did not exit after SIGTERM"; exit 1; fi
+          grep -q "process.shutdown_complete" server-3031.log
+      - name: Server logs and migration report
+        if: always()
+        run: |
+          tail -n 120 server-3000.log || true
+          tail -n 120 server-3031.log || true
+          cat mysql-migration-report.json || true
+          cat tests/legacy-results.json || true

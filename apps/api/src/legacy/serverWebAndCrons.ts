@@ -11,6 +11,7 @@ import {
   migrateAuditLogsOutOfState,
   migrateCustomGuestsOutOfState,
   migrateMediaOutOfState,
+  stateStorageMode,
 } from "./core";
 
 export async function registerServerWebAndCrons(
@@ -323,7 +324,7 @@ export async function registerServerWebAndCrons(
   // Pre-warm MongoDB Atlas connection & in-memory state cache at boot so first login/load is 0ms DB wait
   getMongoDatabase()
     .then((db) => db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any }))
-    .then(() => console.log("Pre-warmed in-memory PMS state cache from MongoDB Atlas."))
+    .then(() => console.log(`Pre-warmed in-memory PMS state cache from ${stateStorageMode() === "mysql" ? "MySQL" : "MongoDB Atlas"}.`))
     .then(() => migrateAuditLogsOutOfState())
     .then(() => migrateMediaOutOfState())
     .then(() => migrateCustomGuestsOutOfState())
