@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { MongoClient } from 'mongodb';
+import { openTestDb } from '../helpers/testDb';
 
 dns.setDefaultResultOrder('ipv4first');
 dns.setServers(['8.8.8.8', '1.1.1.1', '8.8.4.4']);
@@ -78,9 +78,8 @@ async function main() {
   }
   console.log('  PASS: unauthenticated finance routes return 401');
 
-  const client = new MongoClient(uri);
-  await client.connect();
-  const db = client.db(dbName);
+  const client = await openTestDb(uri, dbName);
+  const db = client.db;
   const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
   const baseData: any = stateDoc?.data || {};
   const saPass = String(baseData.superAdminPass || 'admin123');

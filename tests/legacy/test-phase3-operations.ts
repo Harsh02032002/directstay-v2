@@ -7,7 +7,7 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { MongoClient } from 'mongodb';
+import { openTestDb } from '../helpers/testDb';
 import {
   getSuperAdminOnboardingAlertEmail,
   getHotelOnboardingEmail,
@@ -134,9 +134,8 @@ async function main() {
   // =========================================================================
   const uri = process.env.MONGODB_URI || '';
   assert.ok(uri && extractDbName(uri) !== 'hotel', `Safety abort: DB must NOT be production "hotel", got ${extractDbName(uri)}`);
-  const client = new MongoClient(uri);
-  await client.connect();
-  const db = client.db(extractDbName(uri));
+  const client = await openTestDb(uri, extractDbName(uri));
+  const db = client.db;
 
   const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
   const baseData: any = stateDoc?.data || {};

@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { MongoClient } from 'mongodb';
+import { openTestDb } from '../helpers/testDb';
 import { calculateBill, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
 import { renderInvoiceHtml } from '@directstay/shared/print/printTemplates';
 
@@ -76,9 +76,8 @@ async function main() {
   assert.ok(/(test|local|sandbox|staging|dev|qa|e2e)/i.test(dbName), `ABORT: must run on a test database, got "${dbName}"`);
   await waitHealth();
 
-  const client = new MongoClient(uri);
-  await client.connect();
-  const db = client.db(dbName);
+  const client = await openTestDb(uri, dbName);
+  const db = client.db;
 
   // Clean up test hotel data at the end (best effort)
   const cleanup = async () => {

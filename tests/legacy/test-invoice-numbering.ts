@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import dotenv from 'dotenv';
-import { MongoClient } from 'mongodb';
+import { openTestDb } from '../helpers/testDb';
 import {
   DEFAULT_INVOICE_NUMBERING_SETTINGS,
   InvoiceNumberingSettings,
@@ -565,9 +565,8 @@ async function runTests() {
     throw new Error('SAFETY BLOCK: Refusing to run test against production DB "hotel"!');
   }
 
-  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
-  await client.connect();
-  const db = client.db(dbName);
+  const client = await openTestDb(uri, dbName);
+  const db = client.db;
   const testHotelId = `TEST-INVNUM-${Date.now()}`;
   let superToken = '';
   let harshToken = '';

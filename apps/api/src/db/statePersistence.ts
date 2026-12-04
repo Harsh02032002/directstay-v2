@@ -331,6 +331,16 @@ export function registerStatePersister(fn: StatePersister | null): void {
   statePersister = fn;
 }
 
+/**
+ * Runs inside the write lock before an authoritative mutation reads the state. The per-entity storages (collections,
+ * MySQL) use it to reload the state first when another server process stored a newer revision, so the mutation is
+ * based on the latest data instead of being refused with a conflict.
+ */
+let beforeMutationHook: (() => Promise<void>) | null = null;
+export function registerBeforeMutationHook(fn: (() => Promise<void>) | null): void {
+  beforeMutationHook = fn;
+}
+
 export function registerPendingStateFlushWaiter(fn: (() => Promise<boolean>) | null): void {
   pendingStateFlushWaiter = fn;
 }
@@ -520,6 +530,7 @@ export async function commitAuthoritativeStateMutation<TResult>(
 ): Promise<{ result: TResult; revision: number; updatedAt: string; persistedData: Record<string, any> }> {
   return opts.withLock(async () => {
     const rawDb = opts.rawDb || null;
+    if (beforeMutationHook && !opts.isSandbox) await beforeMutationHook();
     const stateDoc: any = await opts.db
       .collection('pms_app_state')
       .findOne({ _id: 'FULL_PMS_BACKUP' as any });

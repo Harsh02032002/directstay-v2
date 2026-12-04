@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MongoClient } from 'mongodb';
+import { openTestDb } from '../helpers/testDb';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -71,9 +71,8 @@ async function runAudit() {
 
   const uri = resolveMongoUri();
   const dbName = extractDbName(uri);
-  const client = new MongoClient(uri);
-  await client.connect();
-  const db = client.db(dbName);
+  const client = await openTestDb(uri, dbName);
+  const db = client.db;
 
   // Snapshot production record counts BEFORE any QA test runs
   const beforeDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });

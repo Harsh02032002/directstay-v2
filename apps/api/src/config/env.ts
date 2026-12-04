@@ -65,7 +65,15 @@ const EnvSchema = z.object({
    * apps/api/src/migrations. The server refuses to start when this does not match the database (see
    * docs/DATABASE_MIGRATION.md), so a migrated database is never written in the old format by mistake.
    */
-  STATE_STORAGE: z.enum(['document', 'collections']).optional().default('document'),
+  STATE_STORAGE: z.enum(['document', 'collections', 'mysql']).optional().default('document'),
+  /**
+   * STATE_STORAGE=mysql: MySQL 8.4 (InnoDB) database, mysql://user:password@host:3306/<database>. MongoDB is then not
+   * used at all. The database must have been filled by `npm run migrate:mysql` (or MYSQL_ALLOW_EMPTY=true for a new,
+   * empty installation): the server refuses to start on an empty MySQL database so no hotel ever sees an empty PMS.
+   */
+  MYSQL_URL: z.string().optional().default(''),
+  MYSQL_POOL_SIZE: int(10, 1, 200),
+  MYSQL_ALLOW_EMPTY: bool(false),
 });
 
 export type Env = {
@@ -86,7 +94,8 @@ export type Env = {
   serveWeb: boolean;
   rateLimit: { enabled: boolean; apiPerMin: number; authPer15Min: number; publicPerMin: number };
   metricsEnabled: boolean;
-  stateStorage: 'document' | 'collections';
+  stateStorage: 'document' | 'collections' | 'mysql';
+  mysql: { url: string; poolSize: number; allowEmpty: boolean };
 };
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env, opts: { requireMongo?: boolean } = {}): Env {
@@ -97,7 +106,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env, opts: { require
   }
   const e = parsed.data;
   const mongodbUri = e.MONGODB_URI.trim();
-  if ((opts.requireMongo ?? true) && !/^mongodb(\+srv)?:\/\//.test(mongodbUri)) {
+  const mysqlUrl = e.MYSQL_URL.trim();
+  if (e.STATE_STORAGE === 'mysql') {
+    if ((opts.requireMongo ?? true) && !/^mysql:\/\/[^/]+\/[^/?]+/.test(mysqlUrl)) {
+      throw new Error('Invalid configuration:\n - MYSQL_URL must look like mysql://user:password@host:3306/<database> when STATE_STORAGE=mysql');
+    }
+  } else if ((opts.requireMongo ?? true) && !/^mongodb(\+srv)?:\/\//.test(mongodbUri)) {
     throw new Error('Invalid configuration:\n - MONGODB_URI must start with mongodb:// or mongodb+srv://');
   }
   const isProductionMode = e.DIRECTSTAY_MODE === 'production';
@@ -131,6 +145,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env, opts: { require
     },
     metricsEnabled: e.METRICS_ENABLED,
     stateStorage: e.STATE_STORAGE,
+    mysql: { url: mysqlUrl, poolSize: e.MYSQL_POOL_SIZE, allowEmpty: e.MYSQL_ALLOW_EMPTY },
   };
 }
 

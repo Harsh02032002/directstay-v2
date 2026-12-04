@@ -3,20 +3,24 @@
  * does not look like a throw-away test database, so they can never touch production data.
  */
 import crypto from 'node:crypto';
-import { MongoClient, type Db } from 'mongodb';
+import type { Db } from 'mongodb';
+import { openTestDb, testStorage } from './testDb';
 
 export const API_BASE = process.env.TEST_API_BASE_URL || 'http://127.0.0.1:3000';
 const TEST_DB_RE = /(test|local|sandbox|staging|dev|qa|e2e|ci)/i;
 
-export function testDbName(uri = process.env.TEST_MONGODB_URI || ''): string {
-  const m = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]*)/);
+export function testDbName(uri?: string): string {
+  const u = uri ?? (testStorage() === 'mysql' ? process.env.MYSQL_TEST_URL || '' : process.env.TEST_MONGODB_URI || '');
+  const my = u.match(/^mysql:\/\/[^/]+\/([^?]+)/);
+  if (my) return decodeURIComponent(my[1]);
+  const m = u.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]*)/);
   return m ? decodeURIComponent(m[1]) : '';
 }
 
 /** Why the DB-backed tests cannot run here, or '' when they can. */
 export function skipReason(): string {
-  const uri = process.env.TEST_MONGODB_URI || '';
-  if (!uri) return 'TEST_MONGODB_URI is not set (runs in CI job db-tests)';
+  const uri = testStorage() === 'mysql' ? process.env.MYSQL_TEST_URL || '' : process.env.TEST_MONGODB_URI || '';
+  if (!uri) return testStorage() === 'mysql' ? 'MYSQL_TEST_URL is not set' : 'TEST_MONGODB_URI is not set (runs in CI job db-tests)';
   if (!TEST_DB_RE.test(testDbName(uri))) return `refusing non-test database "${testDbName(uri)}"`;
   return '';
 }
@@ -30,12 +34,11 @@ export function fixtureSkipReason(): string {
 }
 
 export async function withTestDb<T>(fn: (db: Db) => Promise<T>): Promise<T> {
-  const client = new MongoClient(process.env.TEST_MONGODB_URI || '', { serverSelectionTimeoutMS: 10_000 });
-  await client.connect();
+  const handle = await openTestDb(process.env.TEST_MONGODB_URI || '', testDbName());
   try {
-    return await fn(client.db(testDbName()));
+    return await fn(handle.db);
   } finally {
-    await client.close();
+    await handle.close();
   }
 }
 

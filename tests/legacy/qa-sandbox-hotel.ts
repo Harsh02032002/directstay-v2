@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MongoClient } from 'mongodb';
+import { openTestDb } from '../helpers/testDb';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -47,9 +47,8 @@ async function httpJson(endpoint: string, options: { method?: string; headers?: 
 async function main() {
   const mode = process.argv[2] || 'setup';
   const uri = resolveMongoUri();
-  const client = new MongoClient(uri);
-  await client.connect();
-  const db = client.db(extractDbName(uri));
+  const client = await openTestDb(uri, extractDbName(uri));
+  const db = client.db;
 
   const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
   const saPass = doc?.data?.superAdminPass || 'admin123';

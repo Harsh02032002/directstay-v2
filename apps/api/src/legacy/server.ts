@@ -26,7 +26,7 @@ import { executeAuthoritativeCheckoutRevise, executeAuthoritativeInvoiceReissue,
 import { executeAuthoritativeUndoCheckout } from "../modules/payments/payments.service";
 import { executeAuthoritativeDailyClosing } from "../modules/finance/finance.service";
 import { runScheduledDailySalesEmailTick, saveHotelDailySalesSchedule } from "../jobs/dailySalesEmail.job";
-import { IS_LOCAL_READONLY_SANDBOX, collectionStore, stateStorageMode, PasswordResetOtpRecord, atlasFlushPending, atlasFlushRunning, waitForPendingStateFlush, SseClient, TENANT_SCOPED_STATE_KEYS, ensureExistingColNames, generateServerAuditId, getMongoDatabase, isGenericActorLabel, memStateDoc, migrateAuditLogsOutOfState, migrateCustomGuestsOutOfState, migrateMediaOutOfState, mongoClient, mongoDb, normalizeAuditTimestampIso, pendingStateAuditLogs, rawMongoDb, requeueAuditLogsIntoState, sanitizeAuditText, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "./core";
+import { IS_LOCAL_READONLY_SANDBOX, closeMySql, collectionStore, stateStorageMode, PasswordResetOtpRecord, atlasFlushPending, atlasFlushRunning, waitForPendingStateFlush, SseClient, TENANT_SCOPED_STATE_KEYS, ensureExistingColNames, generateServerAuditId, getMongoDatabase, isGenericActorLabel, memStateDoc, migrateAuditLogsOutOfState, migrateCustomGuestsOutOfState, migrateMediaOutOfState, mongoClient, mongoDb, normalizeAuditTimestampIso, pendingStateAuditLogs, rawMongoDb, requeueAuditLogsIntoState, sanitizeAuditText, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "./core";
 import { registerStateRoutes } from "../modules/state/state.routes";
 import { registerPublicRoutes } from "../modules/public/public.routes";
 import { registerGrcRoutes } from "../modules/grc/grc.routes";
@@ -250,7 +250,11 @@ async function startServer() {
   // Initial background connection attempt to MongoDB Atlas + restore active sessions + warm state cache
   getMongoDatabase()
     .then(async (db) => {
-      console.log(`✅ Connected to MongoDB Atlas database: "${db.databaseName}" (state storage: ${stateStorageMode()})`);
+      console.log(
+        stateStorageMode() === "mysql"
+          ? `✅ Connected to MySQL database: "${db.databaseName}" (state storage: mysql)`
+          : `✅ Connected to MongoDB Atlas database: "${db.databaseName}" (state storage: ${stateStorageMode()})`
+      );
       // Warm FULL_PMS_BACKUP into memory immediately so login & dashboard loads take <5ms.
       // [v2] Not in collection storage: the state is loaded on first use, never at startup.
       if (stateStorageMode() === "document") db.collection("pms_app_state")
@@ -3536,6 +3540,7 @@ async function startServer() {
   });
   onShutdown({ name: "flush-pending-state", run: () => waitForPendingStateFlush(15_000), timeoutMs: 16_000 });
   onShutdown({ name: "close-mongodb", run: () => mongoClient?.close() });
+  onShutdown({ name: "close-mysql", run: () => closeMySql() });
   installProcessHandlers(() => httpServer, platformEnv().shutdownDrainMs);
 }
 

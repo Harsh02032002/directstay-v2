@@ -8,7 +8,7 @@ import { validateBookingOrCheckinRecord } from "@directstay/shared/validation/id
 import { InvoiceNumberSeries, normalizeInvoiceNumberingSettings, resolveDynamicFinancialYear, classifyExistingInvoiceSeries } from "@directstay/shared/billing/invoiceNumbering";
 import { getStateRevision } from "../../db/statePersistence";
 import { queryAuditLogs } from "../audit-logs/auditLogs.repository";
-import { TENANT_SCOPED_STATE_KEYS, activeMongoUri, cachedExistingColNames, extractDbName, getMongoDatabase, maskMongoUri, memStateDoc, memStateLoadPromise, mongoClient, mongoDb, preserveGatewaySecretsFromPrev, sanitizeHotelForResponse, sanitizeOtaChannelForResponse, sanitizeStaffForResponse, sanitizeSystemWebsiteForResponse, scheduleDomainCollectionSync, setActiveMongoUri, setCachedExistingColNames, setMemStateDoc, setMemStateLoadPromise, setMongoClient, setMongoDb, withStateWriteLock, wrapDbWithStateCache } from "../../legacy/core";
+import { TENANT_SCOPED_STATE_KEYS, stateStorageMode, activeMongoUri, cachedExistingColNames, extractDbName, getMongoDatabase, maskMongoUri, memStateDoc, memStateLoadPromise, mongoClient, mongoDb, preserveGatewaySecretsFromPrev, sanitizeHotelForResponse, sanitizeOtaChannelForResponse, sanitizeStaffForResponse, sanitizeSystemWebsiteForResponse, scheduleDomainCollectionSync, setActiveMongoUri, setCachedExistingColNames, setMemStateDoc, setMemStateLoadPromise, setMongoClient, setMongoDb, withStateWriteLock, wrapDbWithStateCache } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
 export function registerStateRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
@@ -27,7 +27,10 @@ export function registerStateRoutes(app: Express, legacyCtx: LegacyRouteContext,
         uri: maskMongoUri(activeMongoUri),
         dbName: db.databaseName,
         collections: collections.map((c) => c.name),
-        message: `Connected to MongoDB Atlas (${db.databaseName}) successfully!`,
+        message:
+          stateStorageMode() === "mysql"
+            ? `Connected to MySQL (${db.databaseName}) successfully!`
+            : `Connected to MongoDB Atlas (${db.databaseName}) successfully!`,
       });
     } catch (err: any) {
       res.json({
@@ -44,6 +47,13 @@ export function registerStateRoutes(app: Express, legacyCtx: LegacyRouteContext,
   // Test & optionally update MongoDB Atlas connection URI
   app.post("/api/db/test", async (req, res) => {
     const { uri, save } = req.body || {};
+    // [v2] With MySQL storage the server does not use MongoDB: a MongoDB URI can be tested but never activated.
+    if (save && stateStorageMode() === "mysql") {
+      return res.status(409).json({
+        success: false,
+        message: "This server stores its data in MySQL (STATE_STORAGE=mysql); the MongoDB connection cannot be switched here.",
+      });
+    }
     if (save) {
       const caller = resolveCallerIdentity(req);
       if (!caller.authenticated || caller.role !== "SuperAdmin") {

@@ -57,7 +57,14 @@ for (const f of files) {
       results.push({ file: f, kind, status: 'SKIPPED', note: 'needs --db and TEST_MONGODB_URI' });
       continue;
     }
-    const uri = process.env.TEST_MONGODB_URI || '';
+    // TEST_STORAGE=mysql: the tests read the MySQL test database (MYSQL_TEST_URL) through tests/helpers/testDb.ts; the
+    // MongoDB URI they receive is only used for their "not production" name checks and is never connected to.
+    const mysqlName = (String(process.env.MYSQL_TEST_URL || '').match(/^mysql:\/\/[^/]+\/([^?]+)/) || [])[1] || '';
+    if (process.env.TEST_STORAGE === 'mysql' && !TEST_DB.test(mysqlName)) {
+      results.push({ file: f, kind, status: 'SKIPPED', note: `MYSQL_TEST_URL missing or not a test database (${mysqlName || 'none'})` });
+      continue;
+    }
+    const uri = process.env.TEST_STORAGE === 'mysql' ? process.env.TEST_MONGODB_URI || `mongodb://127.0.0.1:27017/${mysqlName}` : process.env.TEST_MONGODB_URI || '';
     const name = dbName(uri);
     if (!uri || !TEST_DB.test(name)) {
       results.push({ file: f, kind, status: 'SKIPPED', note: `TEST_MONGODB_URI missing or not a test database (${name || 'none'})` });

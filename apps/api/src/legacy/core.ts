@@ -68,10 +68,14 @@ import {
   registerAuditLogSink,
   registerStateValueTransform,
   registerStatePersister,
+  registerBeforeMutationHook,
   isReplicaSetTransactionsSupported,
 } from "../db/statePersistence";
 import { CollectionStateStore, StateWriteConflictError } from "../db/collectionStateStore";
 import { assertStorageMode } from "../db/storageMode";
+import { createMySqlPool, maskMySqlUrl, mysqlDatabaseName, type Pool as MySqlPool } from "../db/mysql/pool";
+import { MySqlDocDb } from "../db/mysql/docCollection";
+import { MySqlStateStore, readMySqlStorageMarker, writeMySqlStorageMarker } from "../db/mysql/mysqlStateStore";
 import {
   appendAuditLogDocs,
   ensureAuditLogIndexes,
@@ -166,24 +170,47 @@ export let activeStateWrites = 0;
 // [v2] Collection storage (STATE_STORAGE=collections): the state lives in one collection per entity instead of the
 // FULL_PMS_BACKUP document. Null in document mode. Everything below reads and writes the state through
 // loadStateDocument / persistStateDocument, so the routes do not know which storage is in use.
-export let collectionStore: CollectionStateStore | null = null;
+export let collectionStore: CollectionStateStore | MySqlStateStore | null = null;
+// [v2] STATE_STORAGE=mysql: MySQL 8.4 / InnoDB through a connection pool. `rawMongoDb` is then the MySQL table adapter
+// (db/mysql/docCollection.ts) and the state lives in MySQL tables (db/mysql/mysqlStateStore.ts); MongoDB is not used.
+export let mysqlPool: MySqlPool | null = null;
+export let mysqlDocDb: MySqlDocDb | null = null;
 
-export function stateStorageMode(): "document" | "collections" {
+export function stateStorageMode(): "document" | "collections" | "mysql" {
+  if (mysqlPool) return "mysql";
   return collectionStore ? "collections" : "document";
 }
 
-async function initStateStorage(raw: Db, client: MongoClient): Promise<void> {
-  const requested = IS_LOCAL_READONLY_SANDBOX ? "document" : platformEnv().stateStorage;
-  // Throws StorageModeMismatchError when the database is in the other format: no state is read or written then.
-  await assertStorageMode(raw, requested);
-  collectionStore = null;
-  registerStatePersister(null);
-  if (requested !== "collections") return;
-  const store = new CollectionStateStore(raw, {
-    client,
-    transactions: await isReplicaSetTransactionsSupported(client),
+/**
+ * Before a write: when another server process stored a newer revision, reload the state from the store so the write
+ * is based on the latest data (one small meta read per write; the full reload only happens after a foreign write).
+ */
+let storeFreshnessCheck: Promise<void> | null = null;
+async function reloadStateIfStoreIsNewer(): Promise<void> {
+  // Concurrent callers share one check (one indexed meta-row read).
+  if (storeFreshnessCheck) return storeFreshnessCheck;
+  storeFreshnessCheck = doReloadStateIfStoreIsNewer().finally(() => {
+    storeFreshnessCheck = null;
   });
-  collectionStore = store;
+  return storeFreshnessCheck;
+}
+async function doReloadStateIfStoreIsNewer(): Promise<void> {
+  const store = collectionStore;
+  if (!store || !memStateDoc) return;
+  // Let a running background flush finish first (not other writes: this one is already counted as active).
+  const deadline = Date.now() + 3000;
+  while ((atlasFlushPending || atlasFlushRunning) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 15));
+  const head = await store.head();
+  if (!head || !memStateDoc || head.revision <= getStateRevision(memStateDoc.data)) return;
+  const full: any = await store.load();
+  if (full?.data && getStateRevision(full.data) > getStateRevision(memStateDoc.data)) {
+    memStateDoc = { _id: "FULL_PMS_BACKUP", data: full.data, updatedAt: full.updatedAt };
+    console.log(`🔄 Reloaded state revision ${getStateRevision(full.data)} written by another server process before this write.`);
+  }
+}
+
+function registerStorePersister(store: CollectionStateStore | MySqlStateStore): void {
+  registerBeforeMutationHook(reloadStateIfStoreIsNewer);
   registerStatePersister(async (data, info) => {
     try {
       // Only the keys the mutation declared (as the v1 targeted update did); anything else waits for the next flush.
@@ -200,6 +227,78 @@ async function initStateStorage(raw: Db, client: MongoClient): Promise<void> {
       throw err;
     }
   });
+}
+
+export class MySqlNotReadyError extends Error {
+  readonly code = "storage_mode_mismatch";
+  constructor(message: string) {
+    super(message);
+    this.name = "MySqlNotReadyError";
+  }
+}
+
+/** Opens the MySQL pool, creates missing tables and checks the database was migrated (never at runtime switching). */
+async function connectMySqlDatabase(): Promise<Db> {
+  if (mongoDb && mysqlPool) return mongoDb;
+  const cfg = platformEnv().mysql;
+  if (!cfg.url) throw new Error("MYSQL_URL is not configured (STATE_STORAGE=mysql).");
+  const pool = createMySqlPool(cfg.url, { connectionLimit: cfg.poolSize });
+  try {
+    await pool.query("SELECT 1");
+    const store = new MySqlStateStore(pool);
+    await store.ensureSchema();
+    const marker = await readMySqlStorageMarker(pool);
+    if (!marker) {
+      const head = await store.head();
+      if (head) {
+        throw new MySqlNotReadyError(
+          "The MySQL database holds PMS data but no migration marker: the migration did not finish. Run `npm run migrate:mysql` again."
+        );
+      }
+      if (!cfg.allowEmpty) {
+        throw new MySqlNotReadyError(
+          "The MySQL database is empty. Copy the data with `npm run migrate:mysql` first (or set MYSQL_ALLOW_EMPTY=true for a brand-new installation)."
+        );
+      }
+      await writeMySqlStorageMarker(pool, { createdEmpty: true, at: new Date().toISOString() });
+    }
+    const docDb = new MySqlDocDb(pool, mysqlDatabaseName(cfg.url));
+    collectionStore = store;
+    registerStorePersister(store);
+    mysqlPool = pool;
+    mysqlDocDb = docDb;
+    rawMongoDb = docDb as unknown as Db;
+    mongoClient = null;
+    mongoDb = wrapDbWithStateCache(rawMongoDb);
+    activeMongoUri = maskMySqlUrl(cfg.url);
+    return mongoDb;
+  } catch (err) {
+    await pool.end().catch(() => {});
+    throw err;
+  }
+}
+
+export async function closeMySql(): Promise<void> {
+  mysqlDocDb?.close();
+  const p = mysqlPool;
+  mysqlPool = null;
+  if (p) await p.end().catch(() => {});
+}
+
+async function initStateStorage(raw: Db, client: MongoClient): Promise<void> {
+  const requested = (IS_LOCAL_READONLY_SANDBOX ? "document" : platformEnv().stateStorage) as "document" | "collections";
+  // Throws StorageModeMismatchError when the database is in the other format: no state is read or written then.
+  await assertStorageMode(raw, requested);
+  collectionStore = null;
+  registerStatePersister(null);
+  registerBeforeMutationHook(null);
+  if (requested !== "collections") return;
+  const store = new CollectionStateStore(raw, {
+    client,
+    transactions: await isReplicaSetTransactionsSupported(client),
+  });
+  collectionStore = store;
+  registerStorePersister(store);
 }
 
 function loadStateDocument(rawCol: any): Promise<any> {
@@ -784,6 +883,9 @@ export function wrapDbWithStateCache(rawDb: Db): Db {
                 if (colProp === "findOne") {
                   return async (filter?: any, findOpts?: any) => {
                     if (!filter || !filter._id || filter._id === "FULL_PMS_BACKUP") {
+                      // Per-entity storages (collections, MySQL): read-modify-write paths (e.g. /api/db/sync) must start
+                      // from the latest stored revision, or their write is refused as stale and lost.
+                      if (collectionStore && memStateDoc && !IS_LOCAL_READONLY_SANDBOX) await reloadStateIfStoreIsNewer();
                       return ensureMemStateLoaded(colTarget);
                     }
                     return (colTarget as any).findOne(filter, findOpts);
@@ -869,6 +971,10 @@ export async function getMongoDatabase(customUri?: string): Promise<Db> {
 }
 
 async function connectMongoDatabase(customUri?: string): Promise<Db> {
+  if (platformEnv().stateStorage === "mysql" && !IS_LOCAL_READONLY_SANDBOX) {
+    if (customUri) throw new Error("Switching the database at runtime is not available with MySQL storage.");
+    return connectMySqlDatabase();
+  }
   const targetUri = (customUri || activeMongoUri).trim();
   if (!targetUri) {
     throw new Error("MongoDB Atlas URI is not configured.");
