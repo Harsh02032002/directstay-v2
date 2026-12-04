@@ -3,6 +3,7 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openTestDb } from '../helpers/testDb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -50,7 +51,7 @@ async function main() {
   const client = await openTestDb(uri, extractDbName(uri));
   const db = client.db;
 
-  const doc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const doc: any = await readPersistedStateDoc(db);
   const saPass = doc?.data?.superAdminPass || 'admin123';
 
   const saLogin = await httpJson('/api/auth/login', {

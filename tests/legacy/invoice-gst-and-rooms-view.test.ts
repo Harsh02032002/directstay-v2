@@ -7,8 +7,21 @@
  * 3. Room Management View action button inclusion and live guest / specs modal in RoomManagementView.
  */
 
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { join, resolve } from 'path';
+
+function readSourceTree(dir: string): string {
+  if (!existsSync(dir)) return '';
+  return readdirSync(dir, { withFileTypes: true })
+    .map((e) =>
+      e.isDirectory()
+        ? readSourceTree(join(dir, e.name))
+        : (e.name.endsWith('.ts') || e.name.endsWith('.tsx')) && !e.name.endsWith('.test.ts')
+          ? readFileSync(join(dir, e.name), 'utf8')
+          : ''
+    )
+    .join('\n');
+}
 
 function assert(condition: boolean, msg: string) {
   if (!condition) {
@@ -56,8 +69,11 @@ assert(gstFiltered.every(inv => isGstInvoice(inv)), 'GST filter contains only GS
 assert(nonGstFiltered.every(inv => !isGstInvoice(inv)), 'Non-GST filter contains only Without-GST invoices');
 
 // 2. Test InvoiceModule.tsx code structure
-const invoiceModulePath = resolve(process.cwd(), 'apps/web/src/features/billing/InvoiceModule.tsx');
-const invoiceModuleSrc = readFileSync(invoiceModulePath, 'utf8');
+const invoiceModuleSrc = [
+  'hooks/useInvoiceCenter.ts',
+  'components/InvoiceTable.tsx',
+  'components/InvoiceRowActions.tsx',
+].map((file) => readFileSync(resolve(process.cwd(), 'apps/web/src/features/billing/invoice-center/', file), 'utf8')).join('\n');
 
 assert(invoiceModuleSrc.includes("gstFilter"), "InvoiceModule defines gstFilter state");
 assert(invoiceModuleSrc.includes("All Bills"), "InvoiceModule includes 'All Bills' pill button");
@@ -68,7 +84,10 @@ assert(invoiceModuleSrc.includes("onOpenInvoiceModal(bookingForModal") || invoic
 
 // 3. Test RoomManagementView.tsx code structure
 const roomViewPath = resolve(process.cwd(), 'apps/web/src/features/rooms/RoomManagementView.tsx');
-const roomViewSrc = readFileSync(roomViewPath, 'utf8');
+const roomViewSrc =
+  readSourceTree(resolve(process.cwd(), 'apps/web/src/features/rooms/room-management-view')) +
+  '\n' +
+  readFileSync(roomViewPath, 'utf8');
 
 assert(roomViewSrc.includes("viewRoomDetails"), "RoomManagementView has viewRoomDetails state");
 assert(roomViewSrc.includes("setViewRoomDetails(room)"), "RoomManagementView sets viewRoomDetails on click");

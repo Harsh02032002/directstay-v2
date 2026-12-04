@@ -153,6 +153,21 @@ export class MySqlStateStore {
     return this.serialized(() => this.loadUnlocked());
   }
 
+  /**
+   * Reads the meta row and reloads when another process stored a newer revision (or a newer updatedAt at the same
+   * revision), or after a failed write. Returns the reloaded state, or null when the caller is current
+   * (same contract as CollectionStateStore.syncIfBehind).
+   */
+  async syncIfBehind(localRevision: number, localUpdatedAt = ''): Promise<StateDocument | null> {
+    const head = await this.head();
+    if (!head) return null;
+    const isBehind =
+      !this.indexed ||
+      head.revision > localRevision ||
+      (head.revision === localRevision && Boolean(head.updatedAt) && head.updatedAt > localUpdatedAt);
+    return isBehind ? this.load() : null;
+  }
+
   persist(
     data: AnyRec,
     opts: { updatedAt: string; guardRevision: number; throwOnStale?: boolean; onlyKeys?: Set<string> }

@@ -43,18 +43,23 @@
   "@typescript-eslint/no-unused-vars": 19,
   "react-hooks/exhaustive-deps": 2
  },
- "apps/web/src/features/billing/InvoiceModule.tsx": {
-  "@typescript-eslint/no-unused-vars": 5,
+ "apps/web/src/features/billing/invoice-center/hooks/useInvoiceCenter.ts": {
   "react-hooks/exhaustive-deps": 3
  },
  "apps/web/src/features/billing/InvoicePreviewModal.tsx": {
   "@typescript-eslint/no-unused-vars": 3,
   "react-hooks/exhaustive-deps": 2
  },
- "apps/web/src/features/billing/InvoiceView.tsx": {
-  "@typescript-eslint/no-unused-vars": 13,
+ "apps/web/src/features/billing/invoices/components/InvoicePrintLayout.tsx": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/billing/invoices/hooks/useInvoiceCheckout.ts": {
+  "prefer-const": 1
+ },
+ "apps/web/src/features/billing/invoices/hooks/useInvoices.ts": {
+  "@typescript-eslint/no-unused-vars": 1,
   "react-hooks/exhaustive-deps": 3,
-  "prefer-const": 2
+  "prefer-const": 1
  },
  "apps/web/src/features/dashboard/DashboardModule.tsx": {
   "@typescript-eslint/no-unused-vars": 7
@@ -73,41 +78,96 @@
   "@typescript-eslint/no-unused-vars": 19,
   "react-hooks/exhaustive-deps": 8
  },
- "apps/web/src/features/front-desk/CalendarBookingView.tsx": {
-  "@typescript-eslint/no-unused-vars": 15,
+ "apps/web/src/features/front-desk/calendar-booking/hooks/useCalendarBooking.ts": {
+  "@typescript-eslint/no-unused-vars": 7,
   "react-hooks/exhaustive-deps": 4
  },
- "apps/web/src/features/front-desk/CheckInFormView.tsx": {
-  "@typescript-eslint/no-unused-vars": 43,
-  "react-hooks/exhaustive-deps": 18,
-  "no-constant-binary-expression": 4
+ "apps/web/src/features/front-desk/calendar-booking/utils/createCalendarNavigation.ts": {
+  "@typescript-eslint/no-unused-vars": 1
  },
- "apps/web/src/features/front-desk/CheckoutClearanceModal.tsx": {
+ "apps/web/src/features/front-desk/check-in/forms/CheckInTravelAgent.tsx": {
+  "no-constant-binary-expression": 2
+ },
+ "apps/web/src/features/front-desk/check-in/forms/LegacyRoomType.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/check-in/hooks/useCheckInForm.ts": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/check-in/hooks/useCheckInFormActions.ts": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/check-in/hooks/useGuestRegistrationState.ts": {
+  "@typescript-eslint/no-unused-vars": 30,
+  "react-hooks/exhaustive-deps": 16
+ },
+ "apps/web/src/features/front-desk/check-in/modals/RegistrationConfiguration.tsx": {
+  "no-constant-binary-expression": 2
+ },
+ "apps/web/src/features/front-desk/check-in/utils/createExistingCheckInActions.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/check-in/utils/createRegistrationPrintActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/front-desk/checkout-clearance/hooks/useCheckoutClearance.ts": {
   "react-hooks/exhaustive-deps": 3
  },
- "apps/web/src/features/front-desk/EditCheckoutModal.tsx": {
+ "apps/web/src/features/front-desk/edit-checkout/hooks/useEditCheckout.ts": {
   "@typescript-eslint/no-unused-vars": 1,
   "react-hooks/exhaustive-deps": 1
  },
- "apps/web/src/features/front-desk/FrontDeskModule.tsx": {
-  "@typescript-eslint/no-unused-vars": 9,
+ "apps/web/src/features/front-desk/front-desk-module/hooks/useFrontDeskModule.ts": {
+  "@typescript-eslint/no-unused-vars": 1,
   "react-hooks/exhaustive-deps": 2
  },
- "apps/web/src/features/front-desk/FrontDeskView.tsx": {
-  "@typescript-eslint/no-unused-vars": 20,
-  "react-hooks/exhaustive-deps": 2
+ "apps/web/src/features/front-desk/front-desk/hooks/useFrontDesk.ts": {
+  "@typescript-eslint/no-unused-vars": 5,
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/front-desk/hooks/useFrontDeskServiceState.ts": {
+  "react-hooks/exhaustive-deps": 1
+ },
+ "apps/web/src/features/front-desk/front-desk/tabs/Departures.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/front-desk/utils/createWaterBottleActions.ts": {
+  "@typescript-eslint/no-unused-vars": 1
  },
  "apps/web/src/features/front-desk/QuickAddBookingModal.tsx": {
   "react-hooks/exhaustive-deps": 1
  },
- "apps/web/src/features/front-desk/ReservationView.tsx": {
-  "@typescript-eslint/no-unused-vars": 11,
-  "prefer-const": 2,
+ "apps/web/src/features/front-desk/reservations/hooks/useReservationLifecycle.ts": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/reservations/hooks/useReservationPresentation.tsx": {
+  "@typescript-eslint/no-unused-vars": 1
+ },
+ "apps/web/src/features/front-desk/reservations/hooks/useReservations.ts": {
+  "@typescript-eslint/no-unused-vars": 3,
   "react-hooks/exhaustive-deps": 1
  },
- "apps/web/src/features/front-desk/TodayBookingsView.tsx": {
-  "@typescript-eslint/no-unused-vars": 25,
+ "apps/web/src/features/front-desk/reservations/utils/createReservationFormActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2,
   "prefer-const": 1
+ },
+ "apps/web/src/features/front-desk/reservations/utils/reservationDates.ts": {
+  "prefer-const": 1
+ },
+ "apps/web/src/features/front-desk/today-bookings/hooks/useTodayBookings.ts": {
+  "@typescript-eslint/no-unused-vars": 10
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createBookingEditActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createCheckoutAction.ts": {
+  "prefer-const": 1
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createInvoiceActions.ts": {
+  "@typescript-eslint/no-unused-vars": 2
+ },
+ "apps/web/src/features/front-desk/today-bookings/utils/createRoomUpgradeActions.ts": {
+  "@typescript-eslint/no-unused-vars": 1
  },
  "apps/web/src/features/front-desk/TravelAgentManagerView.tsx": {
   "@typescript-eslint/no-unused-vars": 2

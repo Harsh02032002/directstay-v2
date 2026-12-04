@@ -4,6 +4,7 @@ import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openTestDb } from '../helpers/testDb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -75,7 +76,7 @@ async function runAudit() {
   const db = client.db;
 
   // Snapshot production record counts BEFORE any QA test runs
-  const beforeDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+  const beforeDoc: any = await readPersistedStateDoc(db);
   const beforeData = beforeDoc?.data || {};
   const prodHotelIds = (beforeData.hotels || [])
     .map((h: any) => h?.id)
@@ -531,7 +532,7 @@ async function runAudit() {
       await db.collection('pms_sessions').deleteOne({ _id: superAdminToken as any }).catch(() => {});
     }
 
-    const afterDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const afterDoc: any = await readPersistedStateDoc(db);
     if (afterDoc?.data) {
       const afterCounts = {
         hotels: countNonQa(afterDoc.data.hotels),

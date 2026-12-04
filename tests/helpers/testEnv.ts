@@ -4,6 +4,8 @@
  */
 import crypto from 'node:crypto';
 import type { Db } from 'mongodb';
+import { readCollectionState } from '../../apps/api/src/db/collectionStateStore';
+import { storedStorageMode } from '../../apps/api/src/db/storageMode';
 import { openTestDb, testStorage } from './testDb';
 
 export const API_BASE = process.env.TEST_API_BASE_URL || 'http://127.0.0.1:3000';
@@ -40,6 +42,24 @@ export async function withTestDb<T>(fn: (db: Db) => Promise<T>): Promise<T> {
   } finally {
     await handle.close();
   }
+}
+
+/**
+ * Reads the persisted PMS state directly from the database using whichever storage mode it is in:
+ * `pms_app_state` (`FULL_PMS_BACKUP`) in document mode, the per-entity collections in collections mode, or the
+ * MySQL state tables with TEST_STORAGE=mysql.
+ * Does not hit the API or any in-memory cache, so assertions verify real MongoDB durability in both modes.
+ */
+export async function readPersistedStateDoc(
+  db: Db
+): Promise<{ _id: string; data: Record<string, any>; updatedAt: string } | null> {
+  // MySQL: the handle from openTestDb reads the state from the MySQL state tables (tests/helpers/testDb.ts).
+  if (testStorage() === 'mysql') return (await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any })) as any;
+  if ((await storedStorageMode(db)) === 'collections') {
+    const stored = await readCollectionState(db);
+    return stored ? stored.doc : null;
+  }
+  return (await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any })) as any;
 }
 
 export const sha256 = (v: string) => crypto.createHash('sha256').update(v).digest('hex');

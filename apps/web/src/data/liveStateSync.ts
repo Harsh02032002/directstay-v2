@@ -14,6 +14,7 @@
 
 import { fetchAllFromSupabase, getCallerSessionHeaders, hasPendingSync } from './supabaseClient';
 import { getAuthoritativePatchSeq, getClientKnownStateRevision } from './billingApi';
+import { queryClient } from './queryClient';
 
 export interface LiveStateSyncOptions {
   /** Apply freshly fetched server state (same as after login). */
@@ -70,6 +71,9 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
         return;
       }
       opts.onRemoteState(data);
+      void queryClient.invalidateQueries({ queryKey: ['auditLogs'] });
+      void queryClient.invalidateQueries({ queryKey: ['guests'] });
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
     } catch {
       scheduleRefetch(BUSY_RETRY_MS * 2);
     } finally {

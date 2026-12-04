@@ -34,7 +34,7 @@ async function runTests() {
   const readApiSources = (dir: string): string =>
     fs
       .readdirSync(dir, { withFileTypes: true })
-      .map((e) => (e.isDirectory() ? readApiSources(path.join(dir, e.name)) : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? fs.readFileSync(path.join(dir, e.name), 'utf8') : ''))
+      .map((e) => (e.isDirectory() ? readApiSources(path.join(dir, e.name)) : (e.name.endsWith('.ts') || e.name.endsWith('.tsx')) && !e.name.endsWith('.test.ts') ? fs.readFileSync(path.join(dir, e.name), 'utf8') : ''))
       .join('\n');
   const serverCode = readApiSources(path.resolve(process.cwd(), 'apps/api/src'));
   // The PHP backend (public/api/index.php, old shared-hosting deployment) was removed from v1; only the Node API
@@ -94,11 +94,14 @@ async function runTests() {
   // ---------------------------------------------------------------------------
   // 2. PRIORITY 2 — BILLING & FINANCE ENGINE DEDUPLICATION VERIFICATION
   // ---------------------------------------------------------------------------
-  const posViewCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/pos/PosView.tsx'), 'utf8');
-  const frontDeskCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/front-desk/FrontDeskView.tsx'), 'utf8');
-  const dashboardCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/dashboard/DashboardView.tsx'), 'utf8');
-  const hkCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingView.tsx'), 'utf8');
-  const invoiceCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/billing/InvoiceView.tsx'), 'utf8');
+  const posViewCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/pos/pos-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/pos/PosView.tsx'), 'utf8');
+  const frontDeskCode = [
+    'hooks/useFrontDeskServiceState.ts',
+    'utils/createWaterBottleActions.ts',
+  ].map((file) => fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/front-desk/front-desk/', file), 'utf8')).join('\n');
+  const dashboardCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/dashboard/dashboard-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/dashboard/DashboardView.tsx'), 'utf8');
+  const hkCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/housekeeping-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/housekeeping/HousekeepingView.tsx'), 'utf8');
+  const invoiceCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/billing/invoices/hooks/useInvoices.ts'), 'utf8');
 
   check('2.1 POS Room Charge links to active stay extraCharges with idempotent EC-POS-{order.id} and sourceType="pos_order"', () => {
     assert(posViewCode.includes('`EC-POS-${newOrderId}`') && posViewCode.includes('syncPosOrderToGuestFolio'), 'PosView missing EC-POS-${newOrderId} / syncPosOrderToGuestFolio');
@@ -366,7 +369,7 @@ async function runTests() {
   // ---------------------------------------------------------------------------
   // 4. PRIORITY 4 — OTA SIMULATION / SANDBOX MODE & HOTEL SCOPING
   // ---------------------------------------------------------------------------
-  const otaCode = fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/ota/OtaManagerView.tsx'), 'utf8');
+  const otaCode = readApiSources(path.resolve(process.cwd(), 'apps/web/src/features/ota/ota-manager-view')) + '\n' + fs.readFileSync(path.resolve(process.cwd(), 'apps/web/src/features/ota/OtaManagerView.tsx'), 'utf8');
 
   check('4.1 OtaManagerView clearly labels Simulation / Sandbox Mode, uses "Simulated (Sandbox)" status, keeps unconfigured providers Disconnected, and scopes state by selectedHotelId', () => {
     assert(otaCode.includes('OTA Simulation / Sandbox Environment'), 'OtaManagerView missing Simulation / Sandbox disclosure banner');

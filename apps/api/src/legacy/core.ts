@@ -68,7 +68,6 @@ import {
   registerAuditLogSink,
   registerStateValueTransform,
   registerStatePersister,
-  registerBeforeMutationHook,
   isReplicaSetTransactionsSupported,
 } from "../db/statePersistence";
 import { CollectionStateStore, StateWriteConflictError } from "../db/collectionStateStore";
@@ -181,37 +180,14 @@ export function stateStorageMode(): "document" | "collections" | "mysql" {
   return collectionStore ? "collections" : "document";
 }
 
-/**
- * Before a write: when another server process stored a newer revision, reload the state from the store so the write
- * is based on the latest data (one small meta read per write; the full reload only happens after a foreign write).
- */
-let storeFreshnessCheck: Promise<void> | null = null;
-async function reloadStateIfStoreIsNewer(): Promise<void> {
-  // Concurrent callers share one check (one indexed meta-row read).
-  if (storeFreshnessCheck) return storeFreshnessCheck;
-  storeFreshnessCheck = doReloadStateIfStoreIsNewer().finally(() => {
-    storeFreshnessCheck = null;
-  });
-  return storeFreshnessCheck;
-}
-async function doReloadStateIfStoreIsNewer(): Promise<void> {
-  const store = collectionStore;
-  if (!store || !memStateDoc) return;
-  // Let a running background flush finish first (not other writes: this one is already counted as active).
-  const deadline = Date.now() + 3000;
-  while ((atlasFlushPending || atlasFlushRunning) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 15));
-  const head = await store.head();
-  if (!head || !memStateDoc || head.revision <= getStateRevision(memStateDoc.data)) return;
-  const full: any = await store.load();
-  if (full?.data && getStateRevision(full.data) > getStateRevision(memStateDoc.data)) {
-    memStateDoc = { _id: "FULL_PMS_BACKUP", data: full.data, updatedAt: full.updatedAt };
-    console.log(`🔄 Reloaded state revision ${getStateRevision(full.data)} written by another server process before this write.`);
-  }
-}
-
+/** Authoritative writes of the per-entity storages (collections, MySQL) go through the store (see withStateWriteLock). */
 function registerStorePersister(store: CollectionStateStore | MySqlStateStore): void {
-  registerBeforeMutationHook(reloadStateIfStoreIsNewer);
   registerStatePersister(async (data, info) => {
+    // Wait for any in-flight background flush (e.g. a non-locked notification update) before persisting
+    // so the targeted write never races an active flush on this process.
+    if (atlasFlushPending || atlasFlushRunning) {
+      await waitForLocalAtlasFlush(8000);
+    }
     try {
       // Only the keys the mutation declared (as the v1 targeted update did); anything else waits for the next flush.
       await store.persist(data, {
@@ -222,6 +198,8 @@ function registerStorePersister(store: CollectionStateStore | MySqlStateStore): 
       });
     } catch (err) {
       if (err instanceof StateWriteConflictError) {
+        // Allow the next read or write to immediately notice the newer remote revision.
+        memStateLastRemoteCheckMs = 0;
         throw new StateConflictError("The data was changed by another process. Please refresh and try again.", err.storedRevision);
       }
       throw err;
@@ -291,7 +269,6 @@ async function initStateStorage(raw: Db, client: MongoClient): Promise<void> {
   await assertStorageMode(raw, requested);
   collectionStore = null;
   registerStatePersister(null);
-  registerBeforeMutationHook(null);
   if (requested !== "collections") return;
   const store = new CollectionStateStore(raw, {
     client,
@@ -431,11 +408,47 @@ export function scheduleAtlasStateFlush(rawCol: any) {
           if (converted && converted !== memStateDoc.data) memStateDoc = { ...memStateDoc, data: converted };
         }
       } catch (err: any) {
+        if (err instanceof StateWriteConflictError) {
+          memStateLastRemoteCheckMs = 0;
+        }
         console.warn("⚠️ Background Atlas pms_app_state flush warning:", err?.message || err);
       }
     }
     atlasFlushRunning = false;
   });
+}
+
+async function waitForLocalAtlasFlush(timeoutMs = 8000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while ((atlasFlushPending || atlasFlushRunning) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return !atlasFlushPending && !atlasFlushRunning;
+}
+
+/**
+ * In collection storage mode, ensures this process's in-memory state and CollectionStateStore are caught up
+ * before any state-mutating request runs:
+ *  1. Waits for any queued background flush on this process (e.g. /api/db/sync followed immediately by a
+ *     targeted authoritative write) so queued keys reach MongoDB before the revision advances.
+ *  2. Checks `pms_state_meta` (one small document) and reloads if another process stored a newer revision
+ *     (preventing stale-base 409 conflicts when multiple server instances share one database).
+ */
+async function syncCollectionMemStateBeforeWrite(): Promise<void> {
+  if (!collectionStore || IS_LOCAL_READONLY_SANDBOX) return;
+  if (atlasFlushPending || atlasFlushRunning) {
+    await waitForLocalAtlasFlush(8000);
+  }
+  const refreshed = memStateDoc
+    ? await collectionStore.syncIfBehind(getStateRevision(memStateDoc.data), String(memStateDoc.updatedAt || ""))
+    : await collectionStore.load();
+  if (refreshed?.data) {
+    memStateDoc = {
+      _id: "FULL_PMS_BACKUP",
+      data: refreshed.data,
+      updatedAt: refreshed.updatedAt || new Date().toISOString(),
+    };
+  }
 }
 
 // [v2] Graceful shutdown waits here for state that was acknowledged to the browser but is still being written.
@@ -449,13 +462,7 @@ export async function waitForPendingStateFlush(timeoutMs: number): Promise<boole
 
 // Lets authoritative writes (check-in, payments…) wait for an in-flight background full-document flush and then
 // send their tiny delta, instead of failing the revision check and re-uploading whole arrays to Atlas.
-registerPendingStateFlushWaiter(async () => {
-  const deadline = Date.now() + 8000;
-  while ((atlasFlushPending || atlasFlushRunning) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  return !atlasFlushPending && !atlasFlushRunning;
-});
+registerPendingStateFlushWaiter(() => waitForLocalAtlasFlush(8000));
 
 // Audit logs are kept in the append-only `audit_logs` collection, not in FULL_PMS_BACKUP (see auditLogStore.ts).
 // If writing them there fails, they are parked in RAM state and the background flush retries (never dropped).
@@ -883,9 +890,6 @@ export function wrapDbWithStateCache(rawDb: Db): Db {
                 if (colProp === "findOne") {
                   return async (filter?: any, findOpts?: any) => {
                     if (!filter || !filter._id || filter._id === "FULL_PMS_BACKUP") {
-                      // Per-entity storages (collections, MySQL): read-modify-write paths (e.g. /api/db/sync) must start
-                      // from the latest stored revision, or their write is refused as stale and lost.
-                      if (collectionStore && memStateDoc && !IS_LOCAL_READONLY_SANDBOX) await reloadStateIfStoreIsNewer();
                       return ensureMemStateLoaded(colTarget);
                     }
                     return (colTarget as any).findOne(filter, findOpts);
@@ -1054,6 +1058,7 @@ export function withStateWriteLock<T>(fn: () => Promise<T>): Promise<T> {
   activeStateWrites += 1;
   const run = async () => {
     try {
+      await syncCollectionMemStateBeforeWrite();
       return await fn();
     } finally {
       activeStateWrites = Math.max(0, activeStateWrites - 1);

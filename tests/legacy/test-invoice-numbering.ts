@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import dotenv from 'dotenv';
 import { openTestDb } from '../helpers/testDb';
+import { readPersistedStateDoc } from '../helpers/testEnv';
 import {
   DEFAULT_INVOICE_NUMBERING_SETTINGS,
   InvoiceNumberingSettings,
@@ -758,7 +759,7 @@ async function runTests() {
     assert.equal(lowerStartRes.status, 400, 'Server MUST reject starting number <= highest issued sequence (10)');
 
     // 7B. Confirm existing hotel_local historical invoices remain 100% intact and untouched
-    const stateDoc: any = await db.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
+    const stateDoc: any = await readPersistedStateDoc(db);
     const liveInvs: any[] = stateDoc?.data?.invoices || [];
     assert.ok(liveInvs.some((i) => i.invoiceNumber === 'INV/1/2026-27'), 'Historical INV/1/2026-27 MUST remain intact');
     assert.ok(liveInvs.some((i) => i.invoiceNumber === 'INV/2/2026-27'), 'Historical INV/2/2026-27 MUST remain intact');
