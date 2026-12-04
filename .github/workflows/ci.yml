@@ -46,6 +46,8 @@ jobs:
     env:
       DIRECTSTAY_MODE: ''
       STATE_STORAGE: ${{ matrix.storage }}
+      # Every save also runs the full state diff and fails on any difference / record changed in place.
+      STATE_DIFF_VERIFY: '1'
       TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_test?replicaSet=rs0&directConnection=true
     steps:
       - uses: actions/checkout@v4
@@ -126,6 +128,7 @@ jobs:
     name: db-tests (mysql)
     env:
       DIRECTSTAY_MODE: ''
+      STATE_DIFF_VERIFY: '1'
       TEST_STORAGE: mysql
       TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_test
       # Throw-away CI containers only (no real credentials). MySQL 8.4 logins (caching_sha2_password) need TLS or the

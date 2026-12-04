@@ -25,7 +25,7 @@ import {
   STORAGE_FIELDS,
   collectionDefForKey,
 } from './collections';
-import { decodeAll, diffRecords, recordJson, storageKindFor, type StorageKind, type StoredRecord } from './stateCodec';
+import { decodeAll, diffRecords, recordJson, storageKindFor, type RecordsSnapshot, type StorageKind, type StoredRecord } from './stateCodec';
 
 type AnyRec = Record<string, any>;
 /** Documents whose _id is a string (state keys, record ids). */
@@ -60,7 +60,7 @@ export class StateWriteConflictError extends Error {
 }
 
 type KeyState =
-  | { kind: 'records'; collection: string; stored: Map<string, StoredRecord> }
+  | { kind: 'records'; collection: string; stored: Map<string, StoredRecord>; snapshot?: RecordsSnapshot }
   | { kind: 'kv'; json: string };
 
 interface PlannedWrite {
@@ -124,8 +124,8 @@ export async function readCollectionState(
     if (kind === 'records') {
       const collection = collectionForKey(key);
       const docs = await db.collection<StrIdDoc>(collection).find({}).sort({ [ORDER]: 1 }).toArray();
-      const { items, stored } = decodeAll(docs);
-      return { key, value: items as unknown, state: { kind: 'records', collection, stored } as KeyState };
+      const { items, stored, snapshot } = decodeAll(docs);
+      return { key, value: items as unknown, state: { kind: 'records', collection, stored, snapshot } as KeyState };
     }
     const value = kvByKey.get(key);
     return { key, value, state: { kind: 'kv', json: recordJson(value) } as KeyState };
@@ -266,7 +266,7 @@ export class CollectionStateStore {
         const collection = collectionForKey(key);
         if (prev?.kind === 'kv') kvOps.push({ deleteOne: { filter: { _id: key } } });
         const stored = prev?.kind === 'records' ? prev.stored : new Map<string, StoredRecord>();
-        const diff = diffRecords(key, stored, value as AnyRec[]);
+        const diff = diffRecords(key, stored, value as AnyRec[], prev?.kind === 'records' ? prev.snapshot : undefined);
         const ops: AnyRec[] = [
           ...diff.upserts.map((doc) => ({ replaceOne: { filter: { _id: doc._id }, replacement: doc, upsert: true } })),
           ...diff.moves.map((m) => ({ updateOne: { filter: { _id: m._id }, update: { $set: { [ORDER]: m.order } } } })),
@@ -274,7 +274,7 @@ export class CollectionStateStore {
         ];
         if (ops.length) writes.push({ collection, ops });
         documents += ops.length;
-        nextKeys.set(key, { kind: 'records', collection, stored: diff.next });
+        nextKeys.set(key, { kind: 'records', collection, stored: diff.next, snapshot: diff.snapshot });
       } else {
         if (prev?.kind === 'records') clears.push(prev.collection);
         const json = recordJson(value);

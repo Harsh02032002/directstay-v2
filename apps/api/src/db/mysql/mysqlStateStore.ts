@@ -17,13 +17,15 @@ import type { Pool, PoolConnection } from './pool';
 import { q, retryOnDeadlock, withTransaction } from './pool';
 import { fromDocJson, toDocJson } from './ejson';
 import { DOCUMENT_ONLY_KEYS, STATE_META_ID, STORAGE_FIELDS, collectionDefForKey } from '../collections';
-import { decodeRecord, diffRecords, recordJson, storageKindFor, type StorageKind, type StoredRecord } from '../stateCodec';
+import { decodeRecord, diffRecords, recordJson, storageKindFor, type RecordsSnapshot, type StorageKind, type StoredRecord } from '../stateCodec';
 import { StateWriteConflictError, type PersistResult, type StateDocument } from '../collectionStateStore';
 import { MYSQL_STATE_KV, MYSQL_STATE_META, TENANTS_TABLE, ensureStateSchema } from './schema';
 
 type AnyRec = Record<string, any>;
 
-type KeyState = { kind: 'records'; table: string; stored: Map<string, StoredRecord> } | { kind: 'kv'; json: string };
+type KeyState =
+  | { kind: 'records'; table: string; stored: Map<string, StoredRecord>; snapshot?: RecordsSnapshot }
+  | { kind: 'kv'; json: string };
 /** 'meta' marks where `_stateRevision` sat in the v1 document, so a load returns the keys in the same order. */
 type StoredKind = StorageKind | 'meta';
 const REVISION_KEY = '_stateRevision';
@@ -81,13 +83,15 @@ export async function readMySqlState(
         const table = tableForKey(key);
         const [rows] = await pool.query(`SELECT \`pk\`, \`sort_order\`, \`data\` FROM ${q(table)} ORDER BY \`sort_order\`, \`pk\``);
         const items: AnyRec[] = [];
+        const ids: string[] = [];
         const stored = new Map<string, StoredRecord>();
         for (const r of rows as AnyRec[]) {
           const item = fromDocJson<AnyRec>(r.data);
           items.push(item);
-          stored.set(String(r.pk), { order: Number(r.sort_order), json: recordJson(item) });
+          ids.push(String(r.pk));
+          stored.set(String(r.pk), { order: Number(r.sort_order), json: recordJson(item), ref: item });
         }
-        keys.set(key, { kind: 'records', table, stored });
+        keys.set(key, { kind: 'records', table, stored, snapshot: { items: items.slice(), ids } });
         data[key] = items;
       } else {
         const value = kvByKey.get(key);
@@ -255,7 +259,7 @@ export class MySqlStateStore {
         const table = tableForKey(key);
         if (prev?.kind === 'kv') kvDeletes.push(key);
         const stored = prev?.kind === 'records' ? prev.stored : new Map<string, StoredRecord>();
-        const diff = diffRecords(key, stored, value as AnyRec[]);
+        const diff = diffRecords(key, stored, value as AnyRec[], prev?.kind === 'records' ? prev.snapshot : undefined);
         const tw: TableWrite = {
           table,
           upserts: diff.upserts.map((doc) => {
@@ -280,7 +284,7 @@ export class MySqlStateStore {
         const n = tw.upserts.length + tw.moves.length + tw.deletes.length;
         if (n) writes.push(tw);
         documents += n;
-        nextKeys.set(key, { kind: 'records', table, stored: diff.next });
+        nextKeys.set(key, { kind: 'records', table, stored: diff.next, snapshot: diff.snapshot });
       } else {
         if (prev?.kind === 'records') clears.push(prev.table);
         const json = recordJson(value);

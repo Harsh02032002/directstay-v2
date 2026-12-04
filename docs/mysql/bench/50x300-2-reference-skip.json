@@ -1,0 +1,78 @@
+{
+  "config": {
+    "hotels": 50,
+    "history": 300,
+    "concurrent": 20
+  },
+  "records": {
+    "hotels": 51,
+    "rooms": 2002,
+    "bookings": 15000,
+    "checkins": 15000,
+    "invoices": 15004
+  },
+  "stateMB": 18.9,
+  "seedStoreMs": 5056,
+  "startupToReadyMs": 447,
+  "firstStateLoadMs": 7,
+  "login": {
+    "n": 50,
+    "p50": 3.8,
+    "p95": 8.3,
+    "max": 740.3
+  },
+  "reads": {
+    "GET /api/db/state (app load)": {
+      "status": 200,
+      "n": 20,
+      "p50": 11.9,
+      "p95": 18.2,
+      "max": 18.2,
+      "responseKB": 370
+    },
+    "GET /api/bookings": {
+      "status": 200,
+      "n": 20,
+      "p50": 3.3,
+      "p95": 7.3,
+      "max": 7.3,
+      "responseKB": 10
+    },
+    "GET /api/finance/hub-summary": {
+      "status": 200,
+      "n": 20,
+      "p50": 79,
+      "p95": 119.4,
+      "max": 119.4,
+      "responseKB": 348
+    },
+    "GET /api/v2/guests (paged)": {
+      "status": 200,
+      "n": 20,
+      "p50": 2.3,
+      "p95": 7.9,
+      "max": 7.9,
+      "responseKB": 0
+    }
+  },
+  "checkinSequentialOneHotel": {
+    "n": 20,
+    "p50": 119.2,
+    "p95": 381.9,
+    "max": 381.9
+  },
+  "checkinConcurrentDifferentHotels": {
+    "requests": 20,
+    "failed": 0,
+    "failedSample": [],
+    "wallMs": 2500,
+    "perRequest": {
+      "n": 20,
+      "p50": 1425,
+      "p95": 2496.4,
+      "max": 2496.4
+    },
+    "throughputPerSec": 8,
+    "sequentialEquivalentMs": 2384
+  }
+}
