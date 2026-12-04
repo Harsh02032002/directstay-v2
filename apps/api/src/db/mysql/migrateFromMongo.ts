@@ -18,7 +18,7 @@ import { q } from './pool';
 import { toDocJson } from './ejson';
 import { DOC_REGISTRY_TABLE, MySqlDocDb, idKey, tableForCollection } from './docCollection';
 import { MySqlStateStore, readMySqlState, readMySqlStorageMarker, writeMySqlStorageMarker } from './mysqlStateStore';
-import { ensureStateSchema } from './schema';
+import { prepareStateSchemaForImport } from './schema';
 import { STATE_COLLECTIONS, STATE_KV_COLLECTION, STATE_META_COLLECTION, DOCUMENT_ONLY_KEYS } from '../collections';
 import { readCollectionState } from '../collectionStateStore';
 import { hotelSummary, isPlainRecord } from '../stateCodec';
@@ -91,6 +91,7 @@ async function assertEmptyTarget(pool: Pool): Promise<void> {
   }
 }
 
+const DEFERRED_SCHEMA_MIN_RECORDS = 4000;
 const INSERT_ROWS = 300;
 const INSERT_BYTES = 4 * 1024 * 1024;
 
@@ -209,6 +210,25 @@ export async function verifyCollection(source: Db, target: MySqlDocDb, name: str
   return problems;
 }
 
+/** First state write shared by the migration and its seeded benchmark. */
+export async function writeInitialMySqlState(
+  pool: Pool,
+  data: AnyRec,
+  opts: { updatedAt: string; guardRevision: number }
+): Promise<void> {
+  await assertEmptyTarget(pool);
+  const largeKeys = new Set(STATE_COLLECTIONS
+    .filter(({ key }) => Array.isArray(data[key]) && data[key].length >= DEFERRED_SCHEMA_MIN_RECORDS)
+    .map(({ key }) => key));
+  const finishSchema = await prepareStateSchemaForImport(pool, largeKeys);
+  try {
+    const store = new MySqlStateStore(pool);
+    await store.persist(data, { ...opts, throwOnStale: true });
+  } finally {
+    await finishSchema();
+  }
+}
+
 export async function migrateMongoToMySql(
   source: Db,
   pool: Pool,
@@ -223,14 +243,13 @@ export async function migrateMongoToMySql(
   const unsupported = findUnsupported(state.data);
   if (unsupported) throw new Error(`The state contains a value MySQL storage cannot keep exactly: ${unsupported}`);
 
-  await ensureStateSchema(pool);
-  await assertEmptyTarget(pool);
   log(`State: ${Object.keys(state.data).length} keys, revision ${state.revision} (${state.format} format)`);
 
-  // 1. State, one transaction
-  const store = new MySqlStateStore(pool);
-  await store.load();
-  await store.persist(state.data, { updatedAt: state.updatedAt || new Date().toISOString(), guardRevision: state.revision, throwOnStale: true });
+  // 1. State, one transaction, followed by any deferred schema work.
+  await writeInitialMySqlState(pool, state.data, {
+    updatedAt: state.updatedAt || new Date().toISOString(),
+    guardRevision: state.revision,
+  });
   const perKey: Record<string, number> = {};
   let records = 0;
   for (const [k, v] of Object.entries(state.data)) {

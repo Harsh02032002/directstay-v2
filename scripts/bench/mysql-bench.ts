@@ -15,7 +15,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createMySqlPool, mysqlDatabaseName } from '../../apps/api/src/db/mysql/pool';
-import { MySqlStateStore, writeMySqlStorageMarker } from '../../apps/api/src/db/mysql/mysqlStateStore';
+import { writeMySqlStorageMarker } from '../../apps/api/src/db/mysql/mysqlStateStore';
+import { writeInitialMySqlState } from '../../apps/api/src/db/mysql/migrateFromMongo';
 import { seedState } from '../../tests/fixtures/seedState.mjs';
 
 const arg = (name: string, def?: string) => {
@@ -162,13 +163,10 @@ function checkinBody(hid: string, id: string, room: string, today: string, tomor
 async function main() {
   guard();
   const pool = createMySqlPool(URL_, { connectionLimit: 4 });
-  const store = new MySqlStateStore(pool);
-  await store.ensureSchema();
-  if (await store.head()) throw new Error('The benchmark database is not empty: drop and recreate it first.');
   const data = generate();
   const stateBytes = JSON.stringify(data).length;
   let t = performance.now();
-  await store.persist(data, { updatedAt: new Date().toISOString(), guardRevision: 1, throwOnStale: true });
+  await writeInitialMySqlState(pool, data, { updatedAt: new Date().toISOString(), guardRevision: 1 });
   await writeMySqlStorageMarker(pool, { benchmark: true, at: new Date().toISOString() });
   const loadMs = performance.now() - t;
   await pool.end();

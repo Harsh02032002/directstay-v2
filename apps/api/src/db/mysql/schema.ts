@@ -293,30 +293,38 @@ export const PMS_TABLE_TYPED_EXTENSIONS: Record<string, TypedTableExt> = {
   },
 };
 
-export function entityTableDdl(def: StateCollectionDef): string {
-  const t = def.collection;
+function entityTableDefinitions(def: StateCollectionDef) {
   const fields = lookupFields(def);
   const ext = PMS_TABLE_TYPED_EXTENSIONS[def.key];
   const extCols = ext ? ext.columns.map((c) => `  ${typedColumnSqlDef('data', c)},`) : [];
   const extIndexes = ext ? ext.indexes.map((i) => `  ${typedIndexSqlDef(i)},`) : [];
   const generated = fields.map((f) => `  ${q(lookupColumn(f))} VARCHAR(191) GENERATED ALWAYS AS ${jsonText('data', f, 191)} STORED,`);
   const indexes = fields.map((f) => `  KEY ${q(`hotel_${lookupColumn(f)}`.slice(0, 64))} (\`hotel_id\`, ${q(lookupColumn(f))}),`);
-  return [
-    `CREATE TABLE IF NOT EXISTS ${q(t)} (`,
-    '  `pk` VARCHAR(512) NOT NULL,',
-    '  `hotel_id` VARCHAR(191) NULL,',
-    `  \`record_id\` VARCHAR(255) GENERATED ALWAYS AS ${jsonText('data', 'id', 255)} STORED,`,
-    '  `sort_order` DOUBLE NOT NULL,',
-    '  `data` LONGTEXT NOT NULL,',
-    ...generated,
-    ...extCols,
-    '  `updated_at` TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),',
-    '  PRIMARY KEY (`pk`),',
-    '  KEY `hotel_order` (`hotel_id`, `sort_order`),',
+  const recordId = `  \`record_id\` VARCHAR(255) GENERATED ALWAYS AS ${jsonText('data', 'id', 255)} STORED,`;
+  const secondaryIndexes = [
     '  KEY `hotel_record` (`hotel_id`, `record_id`),',
     '  KEY `sort_order` (`sort_order`),',
     ...indexes,
     ...extIndexes,
+  ];
+  return { recordId, generated: [...generated, ...extCols], secondaryIndexes };
+}
+
+export function entityTableDdl(def: StateCollectionDef, deferGenerated = false): string {
+  const t = def.collection;
+  const { recordId, generated, secondaryIndexes } = entityTableDefinitions(def);
+  return [
+    `CREATE TABLE IF NOT EXISTS ${q(t)} (`,
+    '  `pk` VARCHAR(512) NOT NULL,',
+    '  `hotel_id` VARCHAR(191) NULL,',
+    ...(deferGenerated ? [] : [recordId]),
+    '  `sort_order` DOUBLE NOT NULL,',
+    '  `data` LONGTEXT NOT NULL,',
+    ...(deferGenerated ? [] : generated),
+    '  `updated_at` TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),',
+    '  PRIMARY KEY (`pk`),',
+    '  KEY `hotel_order` (`hotel_id`, `sort_order`),',
+    ...(deferGenerated ? [] : secondaryIndexes),
     `  CONSTRAINT ${q(`fk_${t}_tenant`.slice(0, 64))} FOREIGN KEY (\`hotel_id\`) REFERENCES ${q(TENANTS_TABLE)} (\`hotel_id\`) ON UPDATE CASCADE ON DELETE RESTRICT`,
     `) ${TABLE_OPTIONS}`,
   ].join('\n');
@@ -356,7 +364,7 @@ export function baseTablesDdl(): string[] {
 
 /** Full DDL (docs/mysql/schema.sql is generated from this). */
 export function stateSchemaDdl(): string[] {
-  return [...baseTablesDdl(), ...STATE_COLLECTIONS.map(entityTableDdl)];
+  return [...baseTablesDdl(), ...STATE_COLLECTIONS.map((def) => entityTableDdl(def))];
 }
 
 let ensured: WeakSet<Pool> = new WeakSet();
@@ -375,6 +383,49 @@ export async function ensureStateSchema(pool: Pool): Promise<void> {
   }
   await upgradeTypedTablesInPlace(pool, upgrades);
   ensured.add(pool);
+}
+
+/**
+ * Uses the normal schema for existing databases and small copies. A brand-new
+ * database can defer generated columns and their indexes on large entities.
+ * Keep the primary key and tenant FK active throughout. The pending row blocks
+ * a retry on a target interrupted before its full schema was restored.
+ */
+export async function prepareStateSchemaForImport(pool: Pool, largeKeys: ReadonlySet<string>): Promise<() => Promise<void>> {
+  const [tables] = await pool.query('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() LIMIT 1');
+  const deferred = (tables as unknown[]).length ? new Set<string>() : largeKeys;
+  const pending = 'schema-import-pending';
+  // A unique row also prevents cooperating import commands from staging or
+  // writing the same target concurrently.
+  for (const ddl of baseTablesDdl()) await pool.query(ddl);
+  await pool.query('INSERT INTO ' + q(MYSQL_STATE_META) + ' (id) VALUES (?)', [pending]);
+  const [otherMeta] = await pool.query('SELECT 1 FROM ' + q(MYSQL_STATE_META) + ' WHERE id <> ? LIMIT 1', [pending]);
+  if ((otherMeta as unknown[]).length) {
+    await pool.query('DELETE FROM ' + q(MYSQL_STATE_META) + ' WHERE id = ?', [pending]);
+    throw new Error('Another import has written state to this target. Use a new, empty database.');
+  }
+  if (deferred.size) {
+    for (const def of STATE_COLLECTIONS) await pool.query(entityTableDdl(def, deferred.has(def.key)));
+  } else {
+    await ensureStateSchema(pool);
+  }
+
+  return async () => {
+    for (const def of STATE_COLLECTIONS) {
+      if (!deferred.has(def.key)) continue;
+      const { recordId, generated, secondaryIndexes } = entityTableDefinitions(def);
+      const addColumn = (line: string, after: string) => 'ADD COLUMN ' + line.trim().slice(0, -1) + ' AFTER ' + after;
+      const columns = [addColumn(recordId, q('hotel_id'))];
+      let previous = q('data');
+      for (const line of generated) {
+        columns.push(addColumn(line, previous));
+        previous = line.trim().split(' ', 1)[0];
+      }
+      const indexes = secondaryIndexes.map((line) => 'ADD ' + line.trim().slice(0, -1));
+      await pool.query('ALTER TABLE ' + q(def.collection) + ' ' + [...columns, ...indexes].join(', '));
+    }
+    await pool.query('DELETE FROM ' + q(MYSQL_STATE_META) + ' WHERE id = ?', [pending]);
+  };
 }
 
 export function resetSchemaCache() {
