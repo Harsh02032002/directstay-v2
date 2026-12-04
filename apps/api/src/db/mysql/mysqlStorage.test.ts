@@ -13,6 +13,7 @@ import { STATE_COLLECTIONS } from '../collections';
 import { MemoryDb } from '../../testing/memoryMongo';
 import { migrateMongoToMySql } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
+import { checkMySqlRelations } from './checkRelations';
 
 const url = process.env.MYSQL_TEST_URL || '';
 const skip = !url ? 'MYSQL_TEST_URL is not set' : !/test/i.test(mysqlDatabaseName(url)) ? 'MYSQL_TEST_URL must name a test database' : '';
@@ -289,6 +290,54 @@ describe('MySQL storage', { skip: skip || false }, () => {
     assert.ok(names.has('idx_hotel_invoice_date'));
     assert.ok(names.has('idx_hotel_payment_date'));
     assert.ok(names.has('idx_hotel_log_datetime'));
+    docs.close();
+  });
+
+  test('check-relations: reports orphan counts for invoice, payment, pos_order, and checkin accurately', async () => {
+    await dropAll(pool);
+    await ensureStateSchema(pool);
+    const store = new MySqlStateStore(pool);
+    await store.load();
+    await store.persist(
+      {
+        _stateRevision: 1,
+        hotels: [{ id: 'h1', name: 'Hotel One', status: 'Approved' }],
+        bookings: [{ id: 'BK-VALID', hotelId: 'h1', status: 'Confirmed', checkInDate: '2026-04-05' }],
+        checkins: [
+          { id: 'CHK-VALID', bookingId: 'BK-VALID', hotelId: 'h1', checkInDate: '2026-04-05' },
+          { id: 'CHK-WALKIN', hotelId: 'h1', checkInDate: '2026-04-05' },
+          { id: 'CHK-ORPHAN', bookingId: 'BK-MISSING-C', hotelId: 'h1', checkInDate: '2026-04-05' },
+        ],
+        invoices: [
+          { id: 'INV-VALID', bookingId: 'BK-VALID', hotelId: 'h1', invoiceDate: '2026-04-05', finalAmount: 1000 },
+          { id: 'INV-WALKIN', checkInId: 'CHK-WALKIN', hotelId: 'h1', invoiceDate: '2026-04-05', finalAmount: 500 },
+          { id: 'INV-ORPHAN', bookingId: 'BK-MISSING-I', hotelId: 'h1', invoiceDate: '2026-04-05', finalAmount: 750 },
+        ],
+        posOrders: [
+          { id: 'POS-DINEIN', hotelId: 'h1', orderType: 'Dine In', grandTotal: 200 },
+          { id: 'POS-VALID', hotelId: 'h1', checkInId: 'CHK-WALKIN', grandTotal: 300 },
+          { id: 'POS-ORPHAN', hotelId: 'h1', bookingId: 'BK-MISSING-P', grandTotal: 400 },
+        ],
+      },
+      { updatedAt: new Date().toISOString(), guardRevision: 0 }
+    );
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    await docs.collection('payment_ledger').insertMany([
+      { _id: 'h1|PAY-VALID', hotelId: 'h1', paymentId: 'PAY-VALID', bookingId: 'BK-VALID', amount: 500, date: '2026-04-05' },
+      { _id: 'h1|PAY-ORPHAN', hotelId: 'h1', paymentId: 'PAY-ORPHAN', bookingId: 'BK-MISSING-L', amount: 250, date: '2026-04-05' },
+    ]);
+
+    const rep = await checkMySqlRelations(pool);
+    assert.equal(rep.relations.invoiceToBookingOrCheckin.orphanCount, 1);
+    assert.equal(rep.relations.invoiceToBookingOrCheckin.samples[0].childId, 'INV-ORPHAN');
+    assert.equal(rep.relations.paymentToBooking.orphanCount, 1);
+    assert.equal(rep.relations.paymentToBooking.samples[0].childId, 'PAY-ORPHAN');
+    assert.equal(rep.relations.posOrderToBooking.orphanCount, 1);
+    assert.equal(rep.relations.posOrderToBooking.samples[0].childId, 'POS-ORPHAN');
+    assert.equal(rep.relations.checkinToBooking.orphanCount, 1);
+    assert.equal(rep.relations.checkinToBooking.samples[0].childId, 'CHK-ORPHAN');
+    assert.equal(rep.totalOrphans, 4);
+    assert.ok(rep.fkPolicy.some((f) => f.relation.includes('tenants') && f.enforcedInSql));
     docs.close();
   });
 });

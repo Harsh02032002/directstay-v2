@@ -152,6 +152,7 @@ jobs:
         run: |
           npm run migrate:mysql -- --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL" --report mysql-migration-report.json
           npm run migrate:mysql -- verify --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL"
+          npm run migrate:mysql -- check-relations --mysql "$MYSQL_TEST_URL" --report mysql-relations-report.json
           if npm run migrate:mysql -- --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL" > second-run.log 2>&1; then echo "second migration must be refused"; exit 1; fi
           grep -q "already holds migrated data" second-run.log
       - name: An empty, unmigrated MySQL database is refused at startup
