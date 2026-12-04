@@ -39,6 +39,9 @@ export function seedState() {
       { id: 'room-ci-101', hotelId: 'hotel-ci-admin', roomNumber: '101', roomType: 'Deluxe', category: 'Deluxe', price: 3000, status: 'Available', floor: '1' },
       { id: 'room-ci-102', hotelId: 'hotel-ci-admin', roomNumber: '102', roomType: 'Deluxe', category: 'Deluxe', price: 3000, status: 'Available', floor: '1' },
     ],
+    ...(process.env.TEST_MYSQL_PARITY === '1' ? {
+      posItems: [{ id: 'parity-menu-item', hotelId: 'hotel-ci-admin', name: 'Test tea', price: 50, category: 'Beverages', isAvailable: true }],
+    } : {}),
     _stateRevision: 1,
   };
 }

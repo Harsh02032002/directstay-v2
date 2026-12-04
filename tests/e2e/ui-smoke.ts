@@ -5,7 +5,8 @@
  *   npx tsx tests/e2e/ui-smoke.ts http://localhost:3999 out.json
  *
  * Run against the v1 build and the v2 build and compare the two JSON files (tests/e2e/compare-smoke.mjs).
- * The API is fully mocked in the browser: nothing reaches a database or an external service.
+ * The default mode mocks API calls. With SMOKE_LIVE_API=1, pass a loopback API origin
+ * connected to a disposable seeded database. The smoke signs in with the test admin.
  */
 import fs from 'node:fs';
 import { chromium } from 'playwright';
@@ -13,6 +14,7 @@ import { DIRECTSTAY_PMS_SIDEBAR_TREE, type SidebarMenuNode } from '../../apps/we
 
 const base = process.argv[2] || 'http://localhost:3999';
 const out = process.argv[3] || 'ui-smoke.json';
+const live = process.env.SMOKE_LIVE_API === '1';
 const role = process.env.SMOKE_ROLE || 'Admin';
 
 const leaves: { path: string[]; node: SidebarMenuNode }[] = [];
@@ -39,16 +41,33 @@ function mockApi(url: URL): { status: number; body: any; type?: string } {
 async function main() {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript((r) => {
+  const username = live ? process.env.TEST_HOTEL_ADMIN_USER || 'Harsh' : 'smoke';
+  const hotel = live ? 'hotel-ci-admin' : 'hotel-1';
+  let token = 'smoke-token';
+  if (live) {
+    const origin = new URL(base);
+    if (origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || origin.href !== origin.origin + '/') {
+      throw new Error('Live smoke requires a loopback HTTP origin');
+    }
+    const login = await ctx.request.post(base + '/api/auth/login', {
+      data: { username, hotelId: hotel, role, password: process.env.TEST_HOTEL_ADMIN_PASSWORD || '123456', recordAuditLog: false },
+      maxRedirects: 0,
+    });
+    if (!login.ok()) throw new Error('Smoke login failed: ' + login.status());
+    const data = await login.json();
+    token = data.sessionToken || data.token;
+    if (!token) throw new Error('Smoke login did not issue a session');
+  }
+  await ctx.addInitScript(({ r, token, hotel, username }) => {
     for (const s of [localStorage, sessionStorage]) {
       s.setItem('pms_authenticated', 'true');
-      s.setItem('pms_session_token', 'smoke-token');
+      s.setItem('pms_session_token', token);
       s.setItem('pms_role', r);
-      s.setItem('pms_hotel_id', 'hotel-1');
-      s.setItem('pms_user', 'smoke');
+      s.setItem('pms_hotel_id', hotel);
+      s.setItem('pms_user', username);
     }
-  }, role);
-  await ctx.route('**/api/**', async (route) => {
+  }, { r: role, token, hotel, username });
+  if (!live) await ctx.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith('/api/version')) return route.continue();
     const m = mockApi(url);
@@ -61,7 +80,7 @@ async function main() {
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e?.message || e).slice(0, 300)));
-  await page.goto(`${base}/admin`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}/admin`, { waitUntil: live ? 'domcontentloaded' : 'networkidle' });
   await page.waitForTimeout(1500);
 
   const results: any[] = [];
@@ -105,7 +124,7 @@ async function main() {
   }
   // Public pages and the other portals, without a session
   const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await anon.route('**/api/**', async (route) => {
+  if (!live) await anon.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith('/api/version')) return route.continue();
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: null }) });
@@ -120,7 +139,7 @@ async function main() {
     const p = await anon.newPage();
     const errs: string[] = [];
     p.on('pageerror', (e) => errs.push(String(e?.message || e).slice(0, 300)));
-    await p.goto(base + r, { waitUntil: 'networkidle' }).catch((e) => errs.push(String(e)));
+    await p.goto(base + r.replace(/hotel-1$/, hotel), { waitUntil: live ? 'domcontentloaded' : 'networkidle' }).catch((e) => errs.push(String(e)));
     await p.waitForTimeout(800);
     const fp = await p.evaluate(() => {
       const text = (document.body.innerText || '').replace(/\s+/g, ' ').trim();
@@ -142,6 +161,7 @@ async function main() {
   const bad = results.filter((r) => r.errors.length || r.errorScreen);
   console.log(`${results.length} screens, ${results.filter((r) => r.clicked === false).length} not clickable, ${bad.length} with errors`);
   await browser.close();
+  if (live && bad.length) process.exitCode = 1;
 }
 main().catch((e) => {
   console.error(e);

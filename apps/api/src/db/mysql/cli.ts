@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import { MongoClient } from 'mongodb';
 import { createMySqlPool, explainMySqlConnectError, maskMySqlUrl, mysqlDatabaseName } from './pool';
 import { MySqlDocDb } from './docCollection';
-import { migrateMongoToMySql, verifyCollection, verifyState } from './migrateFromMongo';
+import { migrateMongoToMySql, readSourceState, skippedCollection, verifyCollection, verifyState } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
 import { checkMySqlRelations } from './checkRelations';
 import { assertMigrationTarget, MigrationError } from '../../migrations/migrationRunner';
@@ -68,12 +68,13 @@ async function main(): Promise<number> {
     console.log(`MongoDB ${mongoDbName(mongoUri)} → MySQL ${maskMySqlUrl(mysqlUrl)}`);
     if (command === 'verify') {
       const marker = await readMySqlStorageMarker(pool);
-      const problems: any[] = [];
-      const doc: any = await source.collection('pms_app_state').findOne({ _id: 'FULL_PMS_BACKUP' as any });
-      if (doc?.data) problems.push(...(await verifyState(pool, doc.data)));
+      const state = await readSourceState(source);
+      if (!marker || !state) throw new MigrationError('Verification requires a migrated target and source PMS state.');
+      const problems = await verifyState(pool, state.data);
       const target = new MySqlDocDb(pool, mysqlDatabaseName(mysqlUrl));
-      for (const name of await target.listCollectionNames()) {
-        if (name === 'pms_app_state') continue;
+      const sourceNames = (await source.listCollections({}, { nameOnly: true }).toArray()).map(({ name }) => name);
+      const names = new Set([...sourceNames.filter((name) => !skippedCollection(name)), ...(await target.listCollectionNames())]);
+      for (const name of names) {
         problems.push(...(await verifyCollection(source, target, name)));
       }
       target.close();
