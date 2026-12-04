@@ -15,6 +15,8 @@ import { migrateMongoToMySql } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
 import { checkMySqlRelations } from './checkRelations';
 import {
+  countSuperAdminOverviewSql,
+  queryAllNotificationsSql,
   queryAuditLogsSql,
   queryBookingsPageSql,
   queryExpensesRangeSql,
@@ -22,6 +24,7 @@ import {
   queryInvoicesSql,
   queryModuleCollectionSql,
   queryPaymentLedgerSql,
+  queryTenantRecordsSql,
 } from './mysqlReadRepositories';
 import { queryAuditLogs } from '../../modules/audit-logs/auditLogs.repository';
 import { mongoGuestsRepository } from '../../modules/guests/guests.repository';
@@ -397,6 +400,18 @@ describe('MySQL storage', { skip: skip || false }, () => {
       dailyClosings: [
         { id: 'DC-1', hotelId: 'hotel-ci-admin', date: '2026-04-05', openingCash: 1000, closingCashActual: 1800, closingCashSystem: 1800, status: 'Balanced' },
       ],
+      staff: [
+        { id: 'STF-1', hotelId: 'hotel-ci-admin', name: 'Ramesh', username: 'ramesh', password: 'secret-password', role: 'Reception' },
+        { id: 'STF-B1', hotelId: 'hotel-b', name: 'Other Staff', username: 'other', password: 'secret-password-b', role: 'Admin' },
+      ],
+      packages: [
+        { id: 'PKG-1', name: 'Monthly' },
+        { id: 'PKG-2', name: 'Yearly' },
+      ],
+      notifications: [
+        { id: 'NTF-2', hotelId: 'hotel-b', title: 'B Alert', message: 'Check room', createdAt: '2026-04-06 11:00', recipientRole: 'Admin', isRead: false },
+        { id: 'NTF-1', hotelId: 'hotel-ci-admin', title: 'A Alert', message: 'Check in', createdAt: '2026-04-06 10:00', recipientRole: 'Admin', isRead: false },
+      ],
       handovers: [], ownerPayments: [], reimbursements: [], pettyCash: [], cashBankAccounts: [],
       vouchers: [], vendors: [], vendorBills: [], miscIncome: [], inventoryPurchases: [],
       inventorySuppliers: [], posAdvanceBookings: [], laundryOrders: [], waterBottles: [],
@@ -526,6 +541,51 @@ describe('MySQL storage', { skip: skip || false }, () => {
     const colSql = await buildAuthoritativeDailyCollectionReport(docs as any, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06' });
     const colMem = await buildAuthoritativeDailyCollectionReport(legacyDb, { hotelId: 'hotel-ci-admin', fromDate: '2026-04-05', toDate: '2026-04-06' });
     assert.deepEqual(colSql, colMem);
+
+    // 5. Remaining mirror-replacement SQL readers parity (tenant records, superadmin overview, notifications)
+    for (const [key, colName] of [
+      ['rooms', 'rooms'],
+      ['bookings', 'bookings'],
+      ['invoices', 'invoices'],
+      ['expenses', 'expenses'],
+      ['staff', 'staff'],
+      ['hotels', 'hotels'],
+      ['packages', 'packages'],
+      ['notifications', 'notifications'],
+    ] as const) {
+      const arr: any[] = seed[key] || [];
+      if (arr.length > 0) {
+        await docs.collection(colName).insertMany(arr.map((it) => ({ ...it, _id: it.id })));
+      }
+    }
+    const stripMirrorMeta = (arr: any[]) => arr.map(({ _id: _mId, ...rest }) => rest);
+    const [mRooms, mBookings, mInvoices, mExpenses, mStaff] = await Promise.all([
+      docs.collection('rooms').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('bookings').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('invoices').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('expenses').find({ hotelId: 'hotel-ci-admin' }).toArray(),
+      docs.collection('staff').find({ hotelId: 'hotel-ci-admin' }, { projection: { password: 0 } }).toArray(),
+    ]);
+    const tenantSql = await queryTenantRecordsSql(pool, 'hotel-ci-admin');
+    assert.deepEqual(tenantSql, {
+      rooms: stripMirrorMeta(mRooms),
+      bookings: stripMirrorMeta(mBookings),
+      invoices: stripMirrorMeta(mInvoices),
+      expenses: stripMirrorMeta(mExpenses),
+      staff: stripMirrorMeta(mStaff),
+    });
+    assert.equal((tenantSql.staff[0] as any).password, undefined);
+
+    const overviewSql = await countSuperAdminOverviewSql(pool);
+    const [mHotelsCount, mPackagesCount] = await Promise.all([
+      docs.collection('hotels').countDocuments(),
+      docs.collection('packages').countDocuments(),
+    ]);
+    assert.deepEqual(overviewSql, { hotelsCount: mHotelsCount, packagesCount: mPackagesCount });
+
+    const notifsSql = await queryAllNotificationsSql(pool);
+    const mNotifs = await docs.collection('notifications').find({}).sort({ createdAt: -1 }).limit(500).toArray();
+    assert.deepEqual(notifsSql, stripMirrorMeta(mNotifs));
 
     docs.close();
   });

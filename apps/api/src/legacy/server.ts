@@ -254,11 +254,13 @@ async function startServer() {
           }
         })
         .catch(() => {});
-      try {
-        await db
-          .collection("invoices")
-          .createIndex({ hotelId: 1, bookingId: 1 }, { background: true, name: "idx_hotel_booking_invoice" });
-      } catch {}
+      if (stateStorageMode() !== "mysql") {
+        try {
+          await db
+            .collection("invoices")
+            .createIndex({ hotelId: 1, bookingId: 1 }, { background: true, name: "idx_hotel_booking_invoice" });
+        } catch {}
+      }
       try {
         const now = Date.now();
         const storedSessions = await db

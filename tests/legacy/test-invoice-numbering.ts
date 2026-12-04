@@ -574,14 +574,26 @@ async function runTests() {
 
   try {
     const nowIso = new Date().toISOString();
-    await db.collection('hotels').insertOne({
+    const syntheticHotel = {
       id: testHotelId,
       name: 'Test Concurrency Hotel',
       gstNumber: '04AABCT9999K1Z5',
       isGstEnabled: true,
       invoiceNumberingSettings: DEFAULT_INVOICE_NUMBERING_SETTINGS,
       createdAt: nowIso,
-    });
+    };
+    if (process.env.TEST_STORAGE === 'mysql') {
+      const beforeDoc: any = await readPersistedStateDoc(db);
+      const prevData = beforeDoc?.data || {};
+      const nextHotels = [...(Array.isArray(prevData.hotels) ? prevData.hotels.filter((h: any) => h?.id !== testHotelId) : []), syntheticHotel];
+      await db.collection('pms_app_state').replaceOne(
+        { _id: 'FULL_PMS_BACKUP' as any },
+        { _id: 'FULL_PMS_BACKUP' as any, data: { ...prevData, hotels: nextHotels }, updatedAt: nowIso },
+        { upsert: true }
+      );
+    } else {
+      await db.collection('hotels').insertOne(syntheticHotel);
+    }
 
     const baseUrl = 'http://localhost:3031';
 
@@ -773,7 +785,21 @@ async function runTests() {
     if (tokensToClean.length > 0) {
       await db.collection('pms_sessions').deleteMany({ token: { $in: tokensToClean } });
     }
-    await db.collection('hotels').deleteMany({ id: testHotelId });
+    if (process.env.TEST_STORAGE === 'mysql') {
+      const cleanupDoc: any = await readPersistedStateDoc(db);
+      if (cleanupDoc?.data && Array.isArray(cleanupDoc.data.hotels)) {
+        const remaining = cleanupDoc.data.hotels.filter((h: any) => h?.id !== testHotelId);
+        if (remaining.length !== cleanupDoc.data.hotels.length) {
+          await db.collection('pms_app_state').replaceOne(
+            { _id: 'FULL_PMS_BACKUP' as any },
+            { _id: 'FULL_PMS_BACKUP' as any, data: { ...cleanupDoc.data, hotels: remaining }, updatedAt: new Date().toISOString() },
+            { upsert: true }
+          );
+        }
+      }
+    } else {
+      await db.collection('hotels').deleteMany({ id: testHotelId });
+    }
     await db.collection('invoice_counters').deleteMany({ hotelId: testHotelId });
     await db.collection('invoice_registry').deleteMany({ hotelId: testHotelId });
     await db.collection('audit_logs').deleteMany({ hotelId: testHotelId });
