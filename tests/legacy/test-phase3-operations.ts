@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import dns from 'node:dns';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { openTestDb } from '../helpers/testDb';
@@ -101,7 +102,7 @@ async function main() {
   }
 
   // Write sample gallery preview in artifacts scratch for visual inspection if needed
-  const previewDir = 'C:/Users/HP/.gemini/antigravity/brain/5a18b0d2-1f6b-4d82-8c83-4f5554dc9b3b/scratch';
+  const previewDir = path.join(os.tmpdir(), 'directstay-email-preview');
   fs.mkdirSync(previewDir, { recursive: true });
   const galleryHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Calm Email Previews</title></head><body style="background:#EEF2F6;margin:0;padding:24px;font-family:sans-serif;"><h2 style="text-align:center;color:#1E293B;">DirectStay PMS — Calm Light Hospitality Email Templates</h2><div style="display:grid;gap:28px;max-width:680px;margin:0 auto;">${[renderedEmails[2].html, renderedEmails[5].html, renderedEmails[6].html, renderedEmails[7].html, renderedEmails[13].html].map((h) => `<div style="border-radius:18px;overflow:hidden;border:1px solid #CBD5E1;">${h}</div>`).join('')}</div></body></html>`;
   fs.writeFileSync(path.join(previewDir, 'calm_email_preview.html'), galleryHtml, 'utf8');
