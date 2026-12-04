@@ -84,10 +84,11 @@ async function startServer() {
     next();
   });
 
-  // Redirect direct VPS IP:3005 browser navigation to canonical HTTPS domain
+  // Redirect direct VPS IP:3005 browser navigation to canonical HTTPS domain (production port 3005 only)
   app.use((req, res, next) => {
+    const isProdDirectStay = String(process.env.DIRECTSTAY_MODE || "").toLowerCase() === "production";
     const rawHost = String(req.headers.host || "").split(":")[0].trim();
-    if (rawHost === "169.58.108.201" && !req.path.startsWith("/api/")) {
+    if (isProdDirectStay && PORT === 3005 && rawHost === "169.58.108.201" && !req.path.startsWith("/api/")) {
       return res.redirect(301, `https://directstay.online${req.originalUrl || "/"}`);
     }
     next();
