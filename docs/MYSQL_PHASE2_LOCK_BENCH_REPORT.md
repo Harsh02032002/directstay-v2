@@ -121,3 +121,22 @@ npx tsx scripts/bench/mysql-bench.ts --mysql "mysql://root@127.0.0.1:3306/direct
 The script refuses database names that do not contain `bench` or `test`, generates the hotels/rooms/history, starts
 its own server on that database and stops it afterwards. Raw results: `docs/mysql/bench/50x300-*.json`
 (1 = before, 2 = reference skip only, 3 = reference skip + aligned diff).
+
+## 8. Combined with steps 1–3 (`feature/mysql-phase2`)
+
+`antigravity/mysql-phase2` (`8e0493d`, its CI green) merged into this branch without conflicts (no shared code on
+the write path). On the merged code, locally, verify mode on: legacy 37/37, integration 8/8, MySQL storage tests
+8/8 (3 new from steps 1–3), unit 12/12 + 60/60, typecheck/lint clean, `check-relations` runs, 0 verify errors.
+
+Benchmark, same data (`docs/mysql/bench/50x300-4-combined-steps-1-6.json`):
+
+| Measure | Phase 1 | Steps 1–6 |
+| --- | --- | --- |
+| Check-in p50 / p95 | 261.6 / 558.7 ms | **97.1** / 391.3 ms |
+| 20 hotels at once — total / throughput | 4,506 ms / 4.4 per s | **1,807 ms / 11.1 per s** (0 failed) |
+| Booking list p50 (now SQL with pagination) | 3.1 ms | 10 ms |
+| Finance hub p50 | 109 ms | 91 ms |
+| Writing 45,000 records into an empty database | 5.9 s | 32.5 s |
+
+The last row is the one-time copy (migration / seed): the typed generated columns and their indexes are computed
+for every row. Plan a longer maintenance window for the production copy and measure it in the staging rehearsal.
