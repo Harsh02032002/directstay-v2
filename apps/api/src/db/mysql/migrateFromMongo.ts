@@ -36,7 +36,7 @@ export interface MigrationReport {
 }
 
 /** Collections that are not copied as tables: the state itself (copied into the state tables) and system ones. */
-function skippedCollection(name: string): boolean {
+export function skippedCollection(name: string): boolean {
   if (name.startsWith('system.')) return true;
   if (name === STATE_META_COLLECTION || name === STATE_KV_COLLECTION || name === 'migration_history') return true;
   return STATE_COLLECTIONS.some((d) => d.collection === name);
@@ -64,7 +64,7 @@ function findUnsupported(value: unknown, path = ''): string | null {
   return null;
 }
 
-async function readSourceState(source: Db): Promise<{ data: AnyRec; updatedAt: string; revision: number; format: 'document' | 'collections' } | null> {
+export async function readSourceState(source: Db): Promise<{ data: AnyRec; updatedAt: string; revision: number; format: 'document' | 'collections' } | null> {
   const meta = await source.collection(STATE_META_COLLECTION).findOne({ _id: 'storage' as any }).catch(() => null);
   if (meta && (meta as AnyRec).mode === 'collections') {
     const st = await readCollectionState(source);
@@ -186,10 +186,17 @@ export async function verifyState(pool: Pool, sourceData: AnyRec): Promise<AnyRe
 export async function verifyCollection(source: Db, target: MySqlDocDb, name: string): Promise<AnyRec[]> {
   const problems: AnyRec[] = [];
   const table = tableForCollection(name);
+  const filter = name === 'pms_app_state' ? { _id: { $ne: 'FULL_PMS_BACKUP' } as any } : {};
+  const docs: AnyRec[] = await source.collection(name).find(filter).toArray();
+  if (name === 'pms_app_state' && !docs.length) {
+    const [tables] = await target.pool.query(
+      'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [table]
+    );
+    if (!(tables as AnyRec[]).length) return problems;
+  }
   const [rows] = await target.pool.query(`SELECT \`id_key\`, \`doc\` FROM ${q(table)}`);
   const byKey = new Map<string, string>((rows as AnyRec[]).map((r) => [String(r.id_key), String(r.doc)]));
   let seen = 0;
-  const docs: AnyRec[] = await source.collection(name).find({}).toArray();
   for (const doc of docs) {
     seen++;
     const key = idKey(doc._id);
@@ -261,7 +268,6 @@ export async function migrateMongoToMySql(
   log('Verifying ...');
   problems.push(...(await verifyState(pool, state.data)));
   for (const name of names) {
-    if (name === 'pms_app_state') continue;
     problems.push(...(await verifyCollection(source, target, name)));
   }
 

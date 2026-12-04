@@ -212,6 +212,8 @@ describe('MySQL storage', { skip: skip || false }, () => {
 
   test('migration: MongoDB → empty MySQL, verified record by record, marker only after verification', async () => {
     await dropAll(pool);
+    await ensureStateSchema(pool);
+    const [[freshBookings]] = (await pool.query('SHOW CREATE TABLE pms_bookings')) as any;
     const mongo = new MemoryDb('directstay_unit_test');
     const data: any = {
       superAdminPass: 'hash',
@@ -221,12 +223,14 @@ describe('MySQL storage', { skip: skip || false }, () => {
         { id: 'BK-1', hotelId: 'hotel-a', guestName: 'One', nested: { at: '2026-04-01' } },
         { id: 'BK-1', hotelId: 'hotel-a', guestName: 'Duplicate id kept' },
         { guestName: 'No id' },
+        ...Array.from({ length: 4000 }, (_, i) => ({ id: 'BK-BULK-' + i, hotelId: 'hotel-a', guestName: 'Bulk fixture' })),
       ],
       invoices: [{ id: 'INV-1', hotelId: 'hotel-a', invoiceNumber: 'INV/1/2026-27', totalAmount: 1120 }],
       settingsByHotel: { 'hotel-a': { theme: 'dark' } },
       _stateRevision: 7,
     };
     await mongo.collection('pms_app_state').insertOne({ _id: 'FULL_PMS_BACKUP', data, updatedAt: '2026-05-01T10:00:00.000Z' });
+    await mongo.collection('pms_app_state').insertOne({ _id: 'snapshot-1', data: { hotels: data.hotels } });
     await mongo.collection('invoice_counters').insertOne({ _id: 'hotel-a|INV|2026-27', hotelId: 'hotel-a', seq: 41 });
     await mongo.collection('audit_logs').insertOne({ _id: 'AUD-1', hotelId: 'hotel-a', action: 'Login', createdAt: new Date('2026-05-01T10:00:00Z') });
     await mongo.collection('audit_logs').createIndexes([{ name: 'hotelId_dateTime', key: { hotelId: 1, dateTime: -1 } }]);
@@ -234,13 +238,17 @@ describe('MySQL storage', { skip: skip || false }, () => {
 
     const report = await migrateMongoToMySql(mongo as any, pool, { sourceName: 'directstay_unit_test' });
     assert.equal(report.ok, true, JSON.stringify(report.problems));
-    assert.equal(report.state.records, 6);
+    assert.equal(report.state.records, 4006);
+    assert.equal(report.collections.pms_app_state.documents, 1);
+    const [[loadedBookings]] = (await pool.query('SHOW CREATE TABLE pms_bookings')) as any;
+    assert.deepEqual(loadedBookings, freshBookings);
     assert.deepEqual(Object.keys(report.collections).sort(), ['audit_logs', 'bookings', 'invoice_counters', 'pms_app_state']);
     assert.equal((await readMySqlStorageMarker(pool))?.mode, 'mysql');
 
     const state = (await readMySqlState(pool))!;
     assert.equal(JSON.stringify(state.doc.data), JSON.stringify(data), 'the state is identical, including duplicates and records without id');
     const docs = new MySqlDocDb(pool, 'directstay_unit_test');
+    assert.deepEqual(await docs.collection('pms_app_state').findOne({ _id: 'snapshot-1' }), { _id: 'snapshot-1', data: { hotels: data.hotels } });
     assert.equal((await docs.collection('invoice_counters').findOne({ _id: 'hotel-a|INV|2026-27' })).seq, 41);
     const log = await docs.collection('audit_logs').findOne({ hotelId: 'hotel-a' });
     assert.ok(log.createdAt instanceof Date);

@@ -4,7 +4,7 @@
  *   mysql -e "CREATE DATABASE directstay_bench_test"
  *   npm run build:legacy -w @directstay/api
  *   npx tsx scripts/bench/mysql-bench.ts --mysql "mysql://root@127.0.0.1:3306/directstay_bench_test" \
- *       [--hotels 50] [--history 300] [--concurrent 20] [--port 3010] [--out bench.json] [--server-log server.log]
+ *       [--seed-only] [--hotels 50] [--history 300] [--concurrent 20] [--port 3010] [--out bench.json] [--server-log server.log]
  *
  * Fills an EMPTY local MySQL database with generated hotels (rooms, past bookings, check-ins, invoices), starts one API
  * server on it and measures p50/p95 of the main endpoints, sequential check-ins in one hotel, and the same number of
@@ -175,8 +175,13 @@ async function main() {
   const records = { hotels: data.hotels.length, rooms: data.rooms.length, bookings: data.bookings.length, checkins: data.checkins.length, invoices: data.invoices.length };
   console.log(`Generated ${JSON.stringify(records)} (${(stateBytes / 1e6).toFixed(1)} MB JSON), stored in ${Math.round(loadMs)} ms`);
 
-  const server = startServer();
   const result: any = { config: { hotels: HOTELS, history: HISTORY, concurrent: CONCURRENT }, records, stateMB: +(stateBytes / 1e6).toFixed(1), seedStoreMs: Math.round(loadMs) };
+  if (process.argv.includes('--seed-only')) {
+    if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+    return;
+  }
+
+  const server = startServer();
   try {
     result.startupToReadyMs = await waitReady(120_000);
     // Warm the in-memory state (first read loads it from MySQL)

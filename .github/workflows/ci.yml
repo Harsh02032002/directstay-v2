@@ -158,6 +158,25 @@ jobs:
           npm run migrate:mysql -- check-relations --mysql "$MYSQL_TEST_URL" --report mysql-relations-report.json
           if npm run migrate:mysql -- --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_TEST_URL" > second-run.log 2>&1; then echo "second migration must be refused"; exit 1; fi
           grep -q "already holds migrated data" second-run.log
+      - name: Compare web and mobile API contracts on fresh document and MySQL databases
+        env:
+          TEST_MYSQL_PARITY: '1'
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/directstay_ci_parity_test
+          MYSQL_PARITY_URL: mysql://root:ci-only@127.0.0.1:3306/directstay_ci_parity_test?allowPublicKeyRetrieval=true
+        run: |
+          docker exec mysql mysql -uroot -pci-only -e "CREATE DATABASE directstay_ci_parity_test"
+          node tests/fixtures/seed-test-db.mjs
+          npm run migrate:mysql -- --mongo "$TEST_MONGODB_URI" --mysql "$MYSQL_PARITY_URL"
+          STATE_STORAGE=document MONGODB_URI="$TEST_MONGODB_URI" PORT=3090 node apps/api/dist/server.cjs --prod > parity-document.log 2>&1 &
+          document_pid=$!
+          STATE_STORAGE=mysql MONGODB_URI="" MYSQL_URL="$MYSQL_PARITY_URL" PORT=3091 node apps/api/dist/server.cjs --prod > parity-mysql.log 2>&1 &
+          mysql_pid=$!
+          trap 'kill "$document_pid" "$mysql_pid" 2>/dev/null || true' EXIT
+          for p in 3090 3091; do
+            for i in $(seq 1 60); do curl -sf "http://127.0.0.1:$p/api/ready" >/dev/null && break; sleep 1; done
+            curl -sf "http://127.0.0.1:$p/api/ready"
+          done
+          npx tsx tests/mysql-api-parity.ts http://127.0.0.1:3090 http://127.0.0.1:3091
       - name: An empty, unmigrated MySQL database is refused at startup
         run: |
           STATE_STORAGE=mysql MYSQL_URL="mysql://root:ci-only@127.0.0.1:3306/directstay_empty_test?allowPublicKeyRetrieval=true" PORT=3098 timeout 60 node apps/api/dist/server.cjs --prod > server-3098.log 2>&1 && code=0 || code=$?
@@ -194,5 +213,6 @@ jobs:
         run: |
           tail -n 120 server-3000.log || true
           tail -n 120 server-3031.log || true
+          tail -n 80 parity-document.log parity-mysql.log || true
           cat mysql-migration-report.json || true
           cat tests/legacy-results.json || true
