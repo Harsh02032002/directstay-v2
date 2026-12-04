@@ -2,7 +2,8 @@
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
 import type { Express } from "express";
 import { validateBookingOrCheckinRecord } from "@directstay/shared/validation/idValidation";
-import { getStateRevision } from "../../db/statePersistence";
+import { getStateRevision, awaitPendingStateFlush } from "../../db/statePersistence";
+import { mysqlPoolFromDb, queryModuleCollectionSql } from "../../db/mysql/mysqlReadRepositories";
 import { getMongoDatabase, memStateDoc, sanitizeOtaChannelForResponse, setMemStateDoc, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
@@ -28,6 +29,45 @@ export function registerPmsModulesRoutes(app: Express, legacyCtx: LegacyRouteCon
     }
     try {
       const db = await getMongoDatabase();
+      const pageParam = req.query.page ? parseInt(String(req.query.page), 10) : null;
+      const limitParam = req.query.limit ? parseInt(String(req.query.limit), 10) : null;
+      const pool = mysqlPoolFromDb(db);
+      if (pool) {
+        await awaitPendingStateFlush();
+        const sqlOut = await queryModuleCollectionSql(
+          pool,
+          colKey,
+          targetHotelId,
+          pageParam && limitParam ? { page: pageParam, limit: limitParam } : {}
+        );
+        if (sqlOut) {
+          const items =
+            colKey === "otaChannels"
+              ? sqlOut.items.map(sanitizeOtaChannelForResponse)
+              : sqlOut.items;
+          if (pageParam && limitParam) {
+            const page = Math.max(1, pageParam);
+            const limit = Math.min(100, Math.max(1, limitParam));
+            const total = sqlOut.total;
+            const totalPages = Math.max(1, Math.ceil(total / limit));
+            return res.json({
+              success: true,
+              collection: colKey,
+              hotelId: targetHotelId,
+              items,
+              pagination: {
+                page,
+                limit,
+                total,
+                totalPages,
+                hasPrevPage: page > 1,
+                hasNextPage: page < totalPages,
+              },
+            });
+          }
+          return res.json({ success: true, collection: colKey, hotelId: targetHotelId, items });
+        }
+      }
       const doc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
       const rawArr: any[] = Array.isArray(doc?.data?.[colKey]) ? doc.data[colKey] : [];
       const filtered = rawArr.filter((item) => item && (!item.hotelId || item.hotelId === targetHotelId));
@@ -35,9 +75,6 @@ export function registerPmsModulesRoutes(app: Express, legacyCtx: LegacyRouteCon
         colKey === "otaChannels"
           ? filtered.map(sanitizeOtaChannelForResponse)
           : filtered;
-
-      const pageParam = req.query.page ? parseInt(String(req.query.page), 10) : null;
-      const limitParam = req.query.limit ? parseInt(String(req.query.limit), 10) : null;
 
       if (pageParam && limitParam) {
         const page = Math.max(1, pageParam);

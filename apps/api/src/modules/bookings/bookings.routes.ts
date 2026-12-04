@@ -2,6 +2,8 @@
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
 import type { Express } from "express";
 import { getGuestBookingConfirmationEmail } from "../email/email.service";
+import { awaitPendingStateFlush } from "../../db/statePersistence";
+import { mysqlPoolFromDb, queryBookingsPageSql } from "../../db/mysql/mysqlReadRepositories";
 import { getMongoDatabase } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
@@ -147,6 +149,34 @@ export function registerBookingsRoutes(app: Express, legacyCtx: LegacyRouteConte
 
     try {
       const db = await getMongoDatabase();
+      const pool = mysqlPoolFromDb(db);
+      if (pool) {
+        await awaitPendingStateFlush();
+        const sqlRes = await queryBookingsPageSql(pool, {
+          hotelId: targetHotelId,
+          page,
+          limit,
+          tab,
+          search,
+          selectedDate,
+        });
+        const total = sqlRes.total;
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        return res.json({
+          success: true,
+          data: sqlRes.items,
+          bookings: sqlRes.items,
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages,
+            hasPrevPage: page > 1,
+            hasNextPage: page < totalPages,
+            counts: sqlRes.counts,
+          },
+        });
+      }
       const doc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
       const rawBookings: any[] = Array.isArray(doc?.data?.bookings) ? doc.data.bookings : [];
       const hotelBookings = rawBookings.filter((b) => b && (!b.hotelId || b.hotelId === targetHotelId));

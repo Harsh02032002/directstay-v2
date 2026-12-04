@@ -1,6 +1,7 @@
 import type { Collection, Db } from 'mongodb';
 import type { Guest } from '@directstay/shared';
 import { searchFilter } from '../../utils/search';
+import { mysqlPoolFromDb, queryGuestsPageSql } from '../../db/mysql/mysqlReadRepositories';
 
 export interface GuestPageQuery {
   skip: number;
@@ -52,8 +53,12 @@ export function mongoGuestsRepository(db: Db): GuestsRepository {
   void col.createIndex({ hotelId: 1, name: 1, _id: 1 }, { name: 'hotel_name' }).catch(() => {});
   void col.createIndex({ hotelId: 1, updatedAt: -1, _id: -1 }, { name: 'hotel_updated' }).catch(() => {});
   const live = (hotelId: string) => ({ hotelId, deletedAt: { $exists: false } });
+  const pool = mysqlPoolFromDb(db);
   return {
     async page(hotelId, q) {
+      if (pool) {
+        return (await queryGuestsPageSql(pool, hotelId, q)) as { rows: GuestSummary[]; total: number };
+      }
       const filter = { ...live(hotelId), ...guestSearch(q.q) };
       const hasPhoto = (f: string) => ({ $gt: [{ $ifNull: ['$' + f, ''] }, ''] });
       const [rows, total] = await Promise.all([

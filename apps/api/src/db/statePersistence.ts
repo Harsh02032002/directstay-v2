@@ -335,6 +335,10 @@ export function registerPendingStateFlushWaiter(fn: (() => Promise<boolean>) | n
   pendingStateFlushWaiter = fn;
 }
 
+export async function awaitPendingStateFlush(): Promise<boolean> {
+  return pendingStateFlushWaiter ? pendingStateFlushWaiter() : true;
+}
+
 /**
  * Builds an atomic, tiny (~2–8 KB) MongoDB delta update against `pms_app_state` (`FULL_PMS_BACKUP`)
  * instead of uploading full 4–6 MB multi-hotel arrays on every Check-In, Payment, or Checkout.

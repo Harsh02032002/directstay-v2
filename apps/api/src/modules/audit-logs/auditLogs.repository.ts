@@ -6,6 +6,7 @@
  * uploads). Writes here are idempotent (`$setOnInsert` keyed by the log id) and never modify or delete history.
  */
 import type { Db } from 'mongodb';
+import { mysqlPoolFromDb, queryAuditLogsSql } from '../../db/mysql/mysqlReadRepositories';
 
 type AnyRec = Record<string, any>;
 
@@ -99,6 +100,10 @@ export async function queryAuditLogs(
   db: Db,
   q: AuditLogQuery
 ): Promise<{ logs: AnyRec[]; total: number }> {
+  const pool = mysqlPoolFromDb(db);
+  if (pool) {
+    return queryAuditLogsSql(pool, q);
+  }
   const filter = buildAuditLogFilter(q);
   const limit = Math.max(1, Math.min(500, Number(q.limit) || 100));
   const skip = Math.max(0, Number(q.skip) || 0);

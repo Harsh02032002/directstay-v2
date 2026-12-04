@@ -16,6 +16,7 @@ import { createMySqlPool, explainMySqlConnectError, maskMySqlUrl, mysqlDatabaseN
 import { MySqlDocDb } from './docCollection';
 import { migrateMongoToMySql, verifyCollection, verifyState } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
+import { checkMySqlRelations } from './checkRelations';
 import { assertMigrationTarget, MigrationError } from '../../migrations/migrationRunner';
 
 function arg(name: string): string | undefined {
@@ -31,10 +32,27 @@ function mongoDbName(uri: string): string {
 
 async function main(): Promise<number> {
   const command = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'run';
-  const mongoUri = arg('--mongo') || process.env.MONGODB_URI || '';
   const mysqlUrl = arg('--mysql') || process.env.MYSQL_URL || '';
-  if (!/^mongodb(\+srv)?:\/\//.test(mongoUri)) throw new MigrationError('Give the MongoDB source with --mongo mongodb://... (or MONGODB_URI).');
   if (!/^mysql:\/\//.test(mysqlUrl)) throw new MigrationError('Give the MySQL target with --mysql mysql://... (or MYSQL_URL).');
+
+  if (command === 'check-relations') {
+    const pool = createMySqlPool(mysqlUrl, { connectionLimit: 2 });
+    try {
+      await pool.query('SELECT 1').catch((err) => {
+        throw explainMySqlConnectError(err);
+      });
+      const report = await checkMySqlRelations(pool);
+      const out = arg('--report');
+      if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));
+      console.log(JSON.stringify(report, null, 2));
+      return flag('--strict') && report.totalOrphans > 0 ? 1 : 0;
+    } finally {
+      await pool.end().catch(() => undefined);
+    }
+  }
+
+  const mongoUri = arg('--mongo') || process.env.MONGODB_URI || '';
+  if (!/^mongodb(\+srv)?:\/\//.test(mongoUri)) throw new MigrationError('Give the MongoDB source with --mongo mongodb://... (or MONGODB_URI).');
   const guard = { productionMode: process.env.DIRECTSTAY_MODE === 'production', confirmProduction: flag('--confirm-production') };
   assertMigrationTarget(mongoDbName(mongoUri), guard);
   assertMigrationTarget(mysqlDatabaseName(mysqlUrl), guard);
@@ -62,7 +80,7 @@ async function main(): Promise<number> {
       console.log(JSON.stringify({ marker, ok: problems.length === 0, problems: problems.slice(0, 50) }, null, 2));
       return problems.length === 0 ? 0 : 1;
     }
-    if (command !== 'run') throw new MigrationError(`Unknown command "${command}" (use: run, verify)`);
+    if (command !== 'run') throw new MigrationError(`Unknown command "${command}" (use: run, verify, check-relations)`);
     const report = await migrateMongoToMySql(source, pool, { sourceName: mongoDbName(mongoUri), log: (m) => console.log(m) });
     const out = arg('--report');
     if (out) fs.writeFileSync(out, JSON.stringify(report, null, 2));

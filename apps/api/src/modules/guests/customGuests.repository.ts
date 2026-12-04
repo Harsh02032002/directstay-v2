@@ -8,6 +8,7 @@
  * bring the guest back; nothing is physically removed.
  */
 import type { Db } from 'mongodb';
+import { listCustomGuestsSql, mysqlPoolFromDb } from '../../db/mysql/mysqlReadRepositories';
 
 type AnyRec = Record<string, any>;
 
@@ -31,6 +32,10 @@ export async function ensureCustomGuestIndexes(db: Db): Promise<void> {
 }
 
 export async function listCustomGuests(db: Db, hotelId: string): Promise<AnyRec[]> {
+  const pool = mysqlPoolFromDb(db);
+  if (pool) {
+    return listCustomGuestsSql(pool, hotelId);
+  }
   return (await db
     .collection(CUSTOM_GUESTS_COLLECTION)
     .find({ hotelId, deletedAt: { $exists: false } }, { projection: { _id: 0 } })

@@ -30,6 +30,12 @@ import {
   sortDocs,
   type SortSpec,
 } from './mongoQuery';
+import {
+  DOC_TABLE_TYPED_EXTENSIONS,
+  typedColumnSqlDef,
+  typedIndexSqlDef,
+  upgradeTypedTablesInPlace,
+} from './typedColumns';
 
 type AnyRec = Record<string, any>;
 type Conn = Pool | PoolConnection;
@@ -111,6 +117,7 @@ interface FindOptions {
 
 /** Shared state of one database: the pool, table registry and TTL cleanup. */
 export class MySqlDocDb {
+  readonly isMySqlDocDb = true;
   readonly databaseName: string;
   private readonly cols = new Map<string, MySqlDocCollection>();
   private readonly tableReady = new Map<string, Promise<void>>();
@@ -159,6 +166,9 @@ export class MySqlDocDb {
     let p = this.tableReady.get(name);
     if (!p) {
       const table = tableForCollection(name);
+      const ext = DOC_TABLE_TYPED_EXTENSIONS[name];
+      const extCols = ext ? ext.columns.map((c) => `\n            ${typedColumnSqlDef('doc', c)},`).join('') : '';
+      const extIdxs = ext ? ext.indexes.map((i) => `,\n            ${typedIndexSqlDef(i)}`).join('') : '';
       p = (async () => {
         await this.ensureRegistry();
         await this.pool.query(
@@ -166,13 +176,16 @@ export class MySqlDocDb {
             \`id_key\` VARCHAR(${MAX_KEY}) NOT NULL,
             \`seq\` BIGINT NOT NULL AUTO_INCREMENT,
             \`doc\` LONGTEXT NOT NULL,
-            \`hotel_id\` VARCHAR(191) GENERATED ALWAYS AS ${fieldExpression('hotelId')} STORED,
+            \`hotel_id\` VARCHAR(191) GENERATED ALWAYS AS ${fieldExpression('hotelId')} STORED,${extCols}
             \`updated_at\` TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
             PRIMARY KEY (\`id_key\`),
             UNIQUE KEY \`seq\` (\`seq\`),
-            KEY \`hotel_seq\` (\`hotel_id\`, \`seq\`)
+            KEY \`hotel_seq\` (\`hotel_id\`, \`seq\`)${extIdxs}
           ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin ROW_FORMAT=DYNAMIC`
         );
+        if (ext) {
+          await upgradeTypedTablesInPlace(this.pool, [{ table, jsonCol: 'doc', ext }]);
+        }
         await this.pool.query(`INSERT IGNORE INTO ${q(DOC_REGISTRY_TABLE)} (\`name\`, \`table_name\`) VALUES (?, ?)`, [name, table]);
       })().catch((err) => {
         this.tableReady.delete(name);
