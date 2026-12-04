@@ -232,4 +232,63 @@ describe('MySQL storage', { skip: skip || false }, () => {
 
     await assert.rejects(migrateMongoToMySql(mongo as any, pool), /already holds migrated data/);
   });
+
+  test('typed generated columns: safe SQL types (DATE, DATETIME, DECIMAL, TINYINT, VARCHAR) and idempotent in-place upgrade', async () => {
+    await dropAll(pool);
+    // Simulate an older Phase 1 database without Step 1 typed columns or indexes
+    await pool.query(`CREATE TABLE tenants (hotel_id VARCHAR(191) NOT NULL PRIMARY KEY, name VARCHAR(255) NULL, status VARCHAR(64) NULL, source ENUM('hotel','record') NOT NULL DEFAULT 'hotel', created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin ROW_FORMAT=DYNAMIC`);
+    await pool.query(`INSERT INTO tenants (hotel_id, name) VALUES ('h1', 'Hotel One')`);
+    await pool.query(`CREATE TABLE pms_bookings (pk VARCHAR(512) NOT NULL PRIMARY KEY, hotel_id VARCHAR(191) NULL, record_id VARCHAR(255) GENERATED ALWAYS AS (JSON_UNQUOTE(JSON_EXTRACT(data, '$.id'))) STORED, sort_order DOUBLE NOT NULL, data LONGTEXT NOT NULL, updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3), KEY hotel_order (hotel_id, sort_order)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin ROW_FORMAT=DYNAMIC`);
+    await pool.query(
+      `INSERT INTO pms_bookings (pk, hotel_id, sort_order, data) VALUES (?, 'h1', 0, ?), (?, 'h1', 1, ?)`,
+      [
+        'h1|BK-OK',
+        JSON.stringify({ id: 'BK-OK', hotelId: 'h1', bookingNo: 'BK-NO-1', guestName: 'Asha', mobile: '9876543210', status: 'Confirmed', checkInDate: '2024-02-29', checkOutDate: '2024-03-02', totalAmount: 3500.75, advanceAmount: '1000.25', isCheckedIn: true }),
+        'h1|BK-ODD',
+        JSON.stringify({ id: 'BK-ODD', hotelId: 'h1', status: 'Confirmed', checkInDate: '2026-02-31', checkOutDate: 'TBD', totalAmount: 'N/A', advanceAmount: '' }),
+      ]
+    );
+
+    // Phase 1 doc_payment_ledger without typed columns
+    await pool.query(`CREATE TABLE doc_payment_ledger (id_key VARCHAR(512) NOT NULL PRIMARY KEY, seq BIGINT NOT NULL AUTO_INCREMENT UNIQUE KEY, doc LONGTEXT NOT NULL, hotel_id VARCHAR(191) GENERATED ALWAYS AS (NULLIF(JSON_UNQUOTE(JSON_EXTRACT(doc, '$.hotelId')), '')) STORED, updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin ROW_FORMAT=DYNAMIC`);
+    await pool.query(`INSERT INTO doc_payment_ledger (id_key, doc) VALUES ('h1|PAY-1', ?)`, [JSON.stringify({ hotelId: 'h1', paymentId: 'PAY-1', bookingId: 'BK-OK', date: '2026-04-06', amount: 1500.5, signedAmount: -250.25, entryType: 'refund', direction: 'out', modeBucket: 'cash' })]);
+
+    await ensureStateSchema(pool);
+    await ensureStateSchema(pool); // idempotent on second call
+
+    const [bkRows] = await pool.query(`SELECT pk, booking_no, check_in_date, check_out_date, total_amount, advance_amount, is_checked_in FROM pms_bookings ORDER BY sort_order`);
+    const okRow = (bkRows as any[])[0];
+    const oddRow = (bkRows as any[])[1];
+    assert.equal(okRow.booking_no, 'BK-NO-1');
+    assert.equal(okRow.check_in_date, '2024-02-29');
+    assert.equal(okRow.check_out_date, '2024-03-02');
+    assert.equal(okRow.total_amount, '3500.75');
+    assert.equal(okRow.advance_amount, '1000.25');
+    assert.equal(Number(okRow.is_checked_in), 1);
+    assert.equal(oddRow.check_in_date, null, 'invalid calendar date degrades safely to NULL');
+    assert.equal(oddRow.check_out_date, null);
+    assert.equal(oddRow.total_amount, null, 'non-numeric string degrades safely to NULL');
+
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    await docs.ensureTable('audit_logs');
+    await docs.collection('audit_logs').insertOne({ _id: 'AUD-T1', hotelId: 'h1', action: 'Check-In', performedBy: 'admin', dateTime: '2026-04-06 09:15' });
+    await docs.collection('audit_logs').insertOne({ _id: 'AUD-T2', hotelId: 'h1', action: 'Login', performedBy: 'admin', timestamp: '2026-04-06T14:22:10.450Z' });
+    const [audRows] = await pool.query(`SELECT id_key, action_text, log_datetime, log_date FROM doc_audit_logs ORDER BY id_key`);
+    assert.equal((audRows as any[])[0].log_datetime, '2026-04-06 09:15:00.000');
+    assert.equal((audRows as any[])[0].log_date, '2026-04-06');
+    assert.equal((audRows as any[])[1].log_datetime, '2026-04-06 14:22:10.450');
+
+    const [payRows] = await pool.query(`SELECT payment_id, payment_date, amount, signed_amount, entry_type FROM doc_payment_ledger`);
+    assert.equal((payRows as any[])[0].payment_date, '2026-04-06');
+    assert.equal((payRows as any[])[0].amount, '1500.50');
+    assert.equal((payRows as any[])[0].signed_amount, '-250.25');
+
+    const [idxRows] = await pool.query(`SELECT DISTINCT INDEX_NAME AS i FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('pms_bookings', 'pms_invoices', 'doc_payment_ledger', 'doc_audit_logs')`);
+    const names = new Set((idxRows as any[]).map((r) => r.i));
+    assert.ok(names.has('idx_hotel_check_in_date'));
+    assert.ok(names.has('idx_hotel_invoice_date'));
+    assert.ok(names.has('idx_hotel_payment_date'));
+    assert.ok(names.has('idx_hotel_log_datetime'));
+    docs.close();
+  });
 });
