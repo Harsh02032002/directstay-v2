@@ -14,6 +14,7 @@ import { MemoryDb } from '../../testing/memoryMongo';
 import { migrateMongoToMySql } from './migrateFromMongo';
 import { readMySqlStorageMarker } from './mysqlStateStore';
 import { checkMySqlRelations } from './checkRelations';
+import { syncAllDomainCollections, syncCollectionDocs, syncTouchedCollectionDocs } from '../../legacy/core';
 import {
   countSuperAdminOverviewSql,
   queryAllNotificationsSql,
@@ -586,6 +587,57 @@ describe('MySQL storage', { skip: skip || false }, () => {
     const notifsSql = await queryAllNotificationsSql(pool);
     const mNotifs = await docs.collection('notifications').find({}).sort({ createdAt: -1 }).limit(500).toArray();
     assert.deepEqual(notifsSql, stripMirrorMeta(mNotifs));
+
+    docs.close();
+  });
+
+  test('MySQL mode skips mirror writes (keeping audit_logs), while non-MySQL modes still sync mirrors', async () => {
+    await dropAll(pool);
+    await ensureStateSchema(pool);
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    const sampleState = {
+      hotels: [{ id: 'h1', name: 'H1', username: 'admin1', password: 'pw1', status: 'Approved' }],
+      rooms: [{ id: 'r1', hotelId: 'h1', roomNumber: '101' }],
+      bookings: [{ id: 'b1', hotelId: 'h1', guestName: 'Guest 1' }],
+      checkins: [{ id: 'c1', hotelId: 'h1', bookingId: 'b1' }],
+      invoices: [{ id: 'i1', hotelId: 'h1', bookingId: 'b1' }],
+      expenses: [{ id: 'e1', hotelId: 'h1', amount: 100 }],
+      notifications: [{ id: 'n1', hotelId: 'h1', title: 'Hi', message: 'World' }],
+      dailyClosings: [{ id: 'dc1', hotelId: 'h1', date: '2026-04-06' }],
+      auditLogs: [{ id: 'AUD-1', hotelId: 'h1', action: 'Login', performedBy: 'admin1' }],
+    };
+
+    await syncAllDomainCollections(docs as any, sampleState);
+    await syncCollectionDocs(docs as any, 'bookings', sampleState.bookings);
+    await syncCollectionDocs(docs as any, 'audit_logs', sampleState.auditLogs);
+    await syncTouchedCollectionDocs(docs as any, 'invoices', sampleState.invoices, []);
+    await syncTouchedCollectionDocs(docs as any, 'audit_logs', [{ id: 'AUD-2', hotelId: 'h1', action: 'Check-In', performedBy: 'admin1' }], []);
+
+    const [tables] = await pool.query(`SHOW TABLES LIKE 'doc_%'`);
+    const docTableNames = new Set((tables as Array<Record<string, string>>).map((r) => Object.values(r)[0]));
+    assert.ok(docTableNames.has('doc_audit_logs'), 'audit_logs (sole historical copy) must keep being written in MySQL mode');
+    for (const forbidden of [
+      'doc_bookings',
+      'doc_rooms',
+      'doc_checkins',
+      'doc_invoices',
+      'doc_expenses',
+      'doc_hotels',
+      'doc_notifications',
+      'doc_user',
+      'doc_daily_closings',
+    ]) {
+      assert.equal(docTableNames.has(forbidden), false, `mirror table ${forbidden} must not be created/written in MySQL mode`);
+    }
+    assert.equal(await docs.collection('audit_logs').countDocuments({}), 2);
+
+    // Non-MySQL modes (MemoryDb stands in for document/collections) remain unchanged.
+    const mem = new MemoryDb();
+    await syncAllDomainCollections(mem as any, sampleState);
+    assert.equal(await mem.collection('bookings').countDocuments({}), 1);
+    assert.equal(await mem.collection('hotels').countDocuments({}), 1);
+    assert.equal(await mem.collection('user').countDocuments({}), 2);
+    assert.equal(await mem.collection('audit_logs').countDocuments({}), 1);
 
     docs.close();
   });

@@ -1225,6 +1225,10 @@ export function diffCollectionRecords(prevItems: any[], nextItems: any[]): { ups
   return { upserts, removedIds };
 }
 
+function isMySqlMirrorDisabled(db: unknown): boolean {
+  return stateStorageMode() === "mysql" || Boolean(db && (db as any).isMySqlDocDb === true);
+}
+
 export async function syncTouchedCollectionDocs(
   db: Db,
   collectionName: string,
@@ -1235,6 +1239,9 @@ export async function syncTouchedCollectionDocs(
   if (!upserts.length && !removedIds.length) return;
   if (collectionName === "audit_logs") {
     return syncAuditLogsAppendOnly(db, upserts, existingNames);
+  }
+  if (isMySqlMirrorDisabled(db)) {
+    return;
   }
   try {
     const names = existingNames || (await ensureExistingColNames(db));
@@ -1274,6 +1281,9 @@ export async function syncCollectionDocs(
 ) {
   if (collectionName === "audit_logs") {
     return syncAuditLogsAppendOnly(db, items, existingNames);
+  }
+  if (isMySqlMirrorDisabled(db)) {
+    return;
   }
   try {
     if (!Array.isArray(items)) return;
@@ -1667,12 +1677,18 @@ export let pendingDomainSyncPrev: any = null;
 export let domainSyncRunning = false;
 
 export function scheduleDomainCollectionSync(db: Db, data: any, changedKeys?: Set<string>, previous?: any) {
+  if (isMySqlMirrorDisabled(db)) {
+    // Only audit_logs is still mirror-synced in MySQL mode (it is append-only / sole historical copy).
+    if (changedKeys && changedKeys.size > 0 && !changedKeys.has("auditLogs")) return;
+  }
   if (!pendingDomainSyncPrev && previous) {
     pendingDomainSyncPrev = previous;
   }
   pendingDomainSyncData = data;
   if (changedKeys && changedKeys.size > 0) {
     for (const k of changedKeys) pendingDomainSyncKeys.add(k);
+  } else if (isMySqlMirrorDisabled(db)) {
+    pendingDomainSyncKeys.add("auditLogs");
   } else {
     for (const [k] of DATA_KEY_TO_COLLECTION) pendingDomainSyncKeys.add(k);
   }
@@ -1696,6 +1712,20 @@ export function scheduleDomainCollectionSync(db: Db, data: any, changedKeys?: Se
 }
 
 export async function syncAllDomainCollections(db: Db, data: any, changedKeys?: Set<string>, previous?: any) {
+  if (isMySqlMirrorDisabled(db)) {
+    // All state entities live in authoritative MySQL `pms_*` tables and are queried via SQL repositories.
+    // Only append-only `audit_logs` (whose historical rows exceed memStateDoc's 2,000-entry window) stays synced.
+    if (changedKeys && changedKeys.size > 0 && !changedKeys.has("auditLogs")) return;
+    const nextLogs = data?.auditLogs;
+    if (!Array.isArray(nextLogs) || nextLogs.length === 0) return;
+    const prevLogs = previous?.auditLogs;
+    const toAppend = Array.isArray(prevLogs) ? diffCollectionRecords(prevLogs, nextLogs).upserts : nextLogs;
+    if (toAppend.length > 0) {
+      await syncAuditLogsAppendOnly(db, toAppend);
+    }
+    return;
+  }
+
   const existingNames = await ensureExistingColNames(db);
 
   const pairsToSync =

@@ -103,7 +103,8 @@ export async function openTestDb(mongoUri: string, dbName: string): Promise<Test
 export async function readAuthoritativeEntities(
   db: Db,
   entityKey: string,
-  filter: Record<string, any> = {}
+  filter: Record<string, any> = {},
+  mongoCollectionName?: string
 ): Promise<any[]> {
   if (testStorage() === 'mysql') {
     const def = collectionDefForKey(entityKey);
@@ -125,14 +126,15 @@ export async function readAuthoritativeEntities(
     }
     return Object.keys(cleanFilter).length > 0 ? docs.filter((d) => matchesFilter(d, cleanFilter)) : docs;
   }
-  return db.collection(entityKey).find(filter).toArray();
+  return db.collection(mongoCollectionName || entityKey).find(filter).toArray();
 }
 
 export async function findOneAuthoritativeEntity(
   db: Db,
   entityKey: string,
-  filter: Record<string, any> = {}
+  filter: Record<string, any> = {},
+  mongoCollectionName?: string
 ): Promise<any | null> {
-  const rows = await readAuthoritativeEntities(db, entityKey, filter);
+  const rows = await readAuthoritativeEntities(db, entityKey, filter, mongoCollectionName);
   return rows[0] || null;
 }

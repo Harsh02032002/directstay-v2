@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { openTestDb } from '../helpers/testDb';
+import { findOneAuthoritativeEntity, openTestDb, readAuthoritativeEntities } from '../helpers/testDb';
 import { readPersistedStateDoc } from '../helpers/testEnv';
 import { storedStorageMode } from '../../apps/api/src/db/storageMode';
 import { calculateBill, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
@@ -304,8 +304,8 @@ async function main() {
     assert.equal(ncRes.status, 200, `NC checkin failed: ${JSON.stringify(ncRes.data)}`);
     assert.equal(Number(ncRes.data.bill.grandTotal), 0);
     assert.ok(ncRes.data.checkin.grcNumber, 'GRC number must be allocated atomically');
-    const dbNcCheckin = await db.collection('checkins').findOne({ _id: ncId as any });
-    assert.ok(dbNcCheckin, 'Durable domain collection `checkins` must contain NC check-in immediately');
+    const dbNcCheckin = await findOneAuthoritativeEntity(db, 'checkins', { _id: ncId as any });
+    assert.ok(dbNcCheckin, 'Authoritative checkins storage (`pms_checkins` / domain collection) must contain NC check-in immediately');
     console.log('  [02/20] PASS: NC ₹0 check-in + atomic GRC + durable `checkins` collection sync');
 
     // SCENARIO 3: GST Extra + Extra Bed + Extra Person + Early Check-In
@@ -874,12 +874,12 @@ async function main() {
     assert.equal(naRes.data.closing.closingType, 'night_audit');
     console.log('  [19/20] PASS: Daily closing idempotency, next-day ₹11,200 opening cash carry-forward & Night Audit persisted');
 
-    // SCENARIO 20: Dedicated Domain Collections Synced Durably (Zero `next is not defined` regression)
+    // SCENARIO 20: Authoritative Domain Tables / Collections Synced Durably (Zero `next is not defined` regression)
     const [colCheckins, colBookings, colInvoices, colClosings, colLedger] = await Promise.all([
-      db.collection('checkins').find({ hotelId: HOTEL_A }).toArray(),
-      db.collection('bookings').find({ hotelId: HOTEL_A }).toArray(),
-      db.collection('invoices').find({ hotelId: HOTEL_A }).toArray(),
-      db.collection('daily_closings').find({ hotelId: HOTEL_A }).toArray(),
+      readAuthoritativeEntities(db, 'checkins', { hotelId: HOTEL_A }),
+      readAuthoritativeEntities(db, 'bookings', { hotelId: HOTEL_A }),
+      readAuthoritativeEntities(db, 'invoices', { hotelId: HOTEL_A }),
+      readAuthoritativeEntities(db, 'dailyClosings', { hotelId: HOTEL_A }, 'daily_closings'),
       db.collection('payment_ledger').find({ hotelId: HOTEL_A }).toArray(),
     ]);
     assert.ok(colCheckins.length >= 4, `Expected >=4 synced checkins in domain collection, got ${colCheckins.length}`);
