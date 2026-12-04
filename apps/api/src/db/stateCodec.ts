@@ -171,8 +171,13 @@ export interface RecordDiff {
   /** Records whose content is unchanged but whose position moved. */
   moves: Array<{ _id: string; order: number }>;
   deletes: string[];
-  /** The stored state after the write. */
+  /**
+   * The stored state after the write. Valid only after `commit()`: the fast path returns the same map it was given
+   * and changes it in place when committed, so nothing is copied per save.
+   */
   next: Map<string, StoredRecord>;
+  /** Call once the write is stored (never on failure: the old stored state must stay as it was). */
+  commit: () => void;
   /** Pass to the next diffRecords call of this key. */
   snapshot: RecordsSnapshot;
 }
@@ -216,8 +221,8 @@ export function diffRecords(
     return diffFull(key, stored, items);
   }
   diffStats.fast++;
-  if (process.env.STATE_DIFF_VERIFY === '1') assertSameAsFull(key, stored, items, fast);
-  return fast;
+  if (process.env.STATE_DIFF_VERIFY === '1') assertSameAsFull(key, stored, items, fast.diff, fast.applyTo);
+  return fast.diff;
 }
 
 function diffFull(key: string, stored: Map<string, StoredRecord>, items: AnyRec[]): RecordDiff {
@@ -238,8 +243,10 @@ function diffFull(key: string, stored: Map<string, StoredRecord>, items: AnyRec[
   }
   const deletes: string[] = [];
   for (const id of stored.keys()) if (!next.has(id)) deletes.push(id);
-  return { upserts, moves, deletes, next, snapshot: { items: items.slice(), ids } };
+  return { upserts, moves, deletes, next, commit: noop, snapshot: { items: items.slice(), ids } };
 }
+
+const noop = () => {};
 
 /** JSON of a record; reuses the stored JSON when it is the same object as last time. */
 function jsonFor(key: string, id: string, prev: StoredRecord | undefined, item: unknown): string {
@@ -314,7 +321,7 @@ function diffAgainstSnapshot(
   stored: Map<string, StoredRecord>,
   items: AnyRec[],
   snap: RecordsSnapshot
-): RecordDiff | null {
+): { diff: RecordDiff; applyTo: (map: Map<string, StoredRecord>) => void } | null {
   const old = snap.items;
   const m = old.length;
   const n = items.length;
@@ -322,7 +329,10 @@ function diffAgainstSnapshot(
   const windows = changedWindows(items, old);
   if (!windows) return null;
   if (!windows.length) {
-    return { upserts: [], moves: [], deletes: [], next: stored, snapshot: { items: items.slice(), ids: snap.ids } };
+    return {
+      diff: { upserts: [], moves: [], deletes: [], next: stored, commit: noop, snapshot: { items: items.slice(), ids: snap.ids } },
+      applyTo: noop,
+    };
   }
 
   // Ids outside the windows stay valid only if no id inside a window occurs twice anywhere in the array.
@@ -372,13 +382,8 @@ function diffAgainstSnapshot(
   const upserts: AnyRec[] = [];
   const moves: Array<{ _id: string; order: number }> = [];
   const deletes: string[] = [];
-  const next = new Map(stored);
-  for (const id of oldMid) {
-    if (!newMid.has(id)) {
-      next.delete(id);
-      deletes.push(id);
-    }
-  }
+  const sets: Array<[string, StoredRecord]> = [];
+  for (const id of oldMid) if (!newMid.has(id)) deletes.push(id);
   const ids: string[] = [];
   let oldPos = 0;
   for (let wi = 0; wi < windows.length; wi++) {
@@ -392,32 +397,51 @@ function diffAgainstSnapshot(
       const order = windowOrders[wi][k];
       const prev = stored.get(id);
       const json = jsonFor(key, id, prev, item);
-      next.set(id, { order, json, ref: refOf(item) });
+      sets.push([id, { order, json, ref: refOf(item) }]);
       if (!prev || prev.json !== json) upserts.push(encodeRecord(key, item, id, order));
       else if (prev.order !== order) moves.push({ _id: id, order });
       ids.push(id);
     }
   }
   for (let j = oldPos; j < m; j++) ids.push(snap.ids[j]);
-  return { upserts, moves, deletes, next, snapshot: { items: items.slice(), ids } };
+  const applyTo = (map: Map<string, StoredRecord>) => {
+    for (const id of deletes) map.delete(id);
+    for (const [id, rec] of sets) map.set(id, rec);
+  };
+  let committed = false;
+  const commit = () => {
+    if (committed) return;
+    committed = true;
+    applyTo(stored);
+  };
+  return { diff: { upserts, moves, deletes, next: stored, commit, snapshot: { items: items.slice(), ids } }, applyTo };
 }
 
 /** Verification mode: the fast diff must leave storage exactly as the full diff would (content and array order). */
-function assertSameAsFull(key: string, stored: Map<string, StoredRecord>, items: AnyRec[], fast: RecordDiff): void {
+function assertSameAsFull(
+  key: string,
+  stored: Map<string, StoredRecord>,
+  items: AnyRec[],
+  fast: RecordDiff,
+  applyTo: (map: Map<string, StoredRecord>) => void
+): void {
   const full = diffFull(key, stored, items);
   const fail = (detail: string) => {
     throw new StateDiffMismatchError(key, detail);
   };
+  // What the stored map will hold after commit, built on a copy (the real map must not change before the write).
+  const after = new Map(stored);
+  applyTo(after);
   if (fast.snapshot.ids.join('\n') !== full.snapshot.ids.join('\n')) fail('storage ids');
-  if (fast.next.size !== full.next.size) fail(`record count ${fast.next.size} vs ${full.next.size}`);
+  if (after.size !== full.next.size) fail(`record count ${after.size} vs ${full.next.size}`);
   for (const [id, rec] of full.next) {
-    const f = fast.next.get(id);
+    const f = after.get(id);
     if (!f) fail(`missing ${id}`);
     else if (f.json !== rec.json) fail(`content of ${id}`);
   }
   let last = -Infinity;
   for (const id of fast.snapshot.ids) {
-    const order = fast.next.get(id)!.order;
+    const order = after.get(id)!.order;
     if (!(order > last)) fail(`position of ${id}`);
     last = order;
   }
@@ -426,7 +450,7 @@ function assertSameAsFull(key: string, stored: Map<string, StoredRecord>, items:
   if (sortedIds(fast.deletes) !== sortedIds(full.deletes)) fail('deletes');
   // Every stored position that changed must be written (as an upsert or a move).
   const written = new Set([...fast.upserts.map((d) => String(d._id)), ...fast.moves.map((mv) => mv._id)]);
-  for (const [id, rec] of fast.next) {
+  for (const [id, rec] of after) {
     const prev = stored.get(id);
     if (prev && prev.order !== rec.order && !written.has(id)) fail(`unwritten move of ${id}`);
   }

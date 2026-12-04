@@ -76,6 +76,7 @@ test('fast diff with snapshot: only the changed window is written', () => {
   const fastBefore = diffStats.fast;
   const second = withVerify(() => diffRecords('bookings', first.next, next, first.snapshot));
   assert.equal(diffStats.fast, fastBefore + 1, 'took the fast path');
+  second.commit();
   assert.deepEqual(second.upserts.map((d) => d._id).sort(), ['h0|b2500', 'h3|new1']);
   assert.equal(second.moves.length, 0);
   assert.equal(second.deletes.length, 0);
@@ -123,6 +124,7 @@ test('fast diff matches the full diff and round-trips (random changes, duplicate
       }
       diff = diffRecords('bookings', diff.next, nextItems, diff.snapshot); // throws if it differs from the full diff
       applyToTable(table, diff);
+      diff.commit();
       items = nextItems;
       const docs = [...table.values()];
       const decoded = decodeAll(docs).items;
@@ -133,4 +135,23 @@ test('fast diff matches the full diff and round-trips (random changes, duplicate
     assert.ok(fast > full, `fast path used for most saves (fast ${fast}, full ${full})`);
     assert.ok(full > 0, 'fallbacks were exercised too');
   });
+});
+
+test('fast diff changes nothing stored until commit (a failed write keeps the old state)', () => {
+  const items = Array.from({ length: 300 }, (_, i) => ({ id: `b${i}`, hotelId: 'h1', amount: i }));
+  const first = diffRecords('bookings', new Map(), items);
+  const before = new Map(first.next);
+  const next = items.slice();
+  next[100] = { ...next[100], amount: -1 };
+  next.splice(200, 1);
+  next.unshift({ id: 'new', hotelId: 'h1', amount: 1 });
+  const second = withVerify(() => diffRecords('bookings', first.next, next, first.snapshot));
+  assert.equal(second.upserts.length, 2);
+  assert.deepEqual(second.deletes, ['h1|b200']);
+  // not committed (the write failed): stored map unchanged
+  assert.deepEqual([...first.next.entries()], [...before.entries()]);
+  second.commit();
+  assert.equal(second.next.get('h1|b100')!.json, JSON.stringify(next[101]));
+  assert.ok(!second.next.has('h1|b200'));
+  assert.ok(second.next.has('h1|new'));
 });

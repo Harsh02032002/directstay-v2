@@ -66,23 +66,33 @@ export function offloadDataUris(val: any, newHashes: Set<string> = new Set(), de
   }
   if (typeof val !== 'object') return val;
   if (cleanObjects.has(val)) return val;
-  let changed = false;
+  // Copy only from the first changed value on: saves of large unchanged arrays allocate nothing.
   let result: any;
   if (Array.isArray(val)) {
-    result = val.map((item) => {
+    for (let i = 0; i < val.length; i++) {
+      const item = val[i];
       const next = offloadDataUris(item, newHashes, depth + 1);
-      if (next !== item) changed = true;
-      return next;
-    });
+      if (result) result.push(next);
+      else if (next !== item) {
+        result = val.slice(0, i);
+        result.push(next);
+      }
+    }
   } else {
-    result = {};
-    for (const [k, v] of Object.entries(val)) {
+    const keys = Object.keys(val);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const v = val[k];
       const next = offloadDataUris(v, newHashes, depth + 1);
-      if (next !== v) changed = true;
-      result[k] = next;
+      if (result) result[k] = next;
+      else if (next !== v) {
+        result = {};
+        for (let j = 0; j < i; j++) result[keys[j]] = val[keys[j]];
+        result[k] = next;
+      }
     }
   }
-  if (!changed) {
+  if (!result) {
     cleanObjects.add(val);
     return val;
   }

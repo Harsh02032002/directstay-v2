@@ -225,6 +225,8 @@ export class MySqlStateStore {
     const hasRevision = Object.prototype.hasOwnProperty.call(data, '_stateRevision');
     const nextRevision = hasRevision ? Number(data._stateRevision) || 0 : this.revision;
     const nextKeys = new Map<string, KeyState>();
+    // Stored-record changes are applied only once the new state is accepted (see RecordDiff.commit).
+    const commits: Array<() => void> = [];
     const writes: TableWrite[] = [];
     const kvUpserts: Array<{ key: string; json: string }> = [];
     const kvDeletes: string[] = [];
@@ -285,6 +287,7 @@ export class MySqlStateStore {
         if (n) writes.push(tw);
         documents += n;
         nextKeys.set(key, { kind: 'records', table, stored: diff.next, snapshot: diff.snapshot });
+        commits.push(diff.commit);
       } else {
         if (prev?.kind === 'records') clears.push(prev.table);
         const json = recordJson(value);
@@ -295,6 +298,7 @@ export class MySqlStateStore {
     documents += kvUpserts.length + kvDeletes.length + clears.length;
 
     if (documents === 0 && nextRevision === this.revision) {
+      for (const c of commits) c();
       this.keys = nextKeys;
       this.updatedAt = opts.updatedAt;
       return { written: false, revision: this.revision, documents: 0 };
@@ -315,6 +319,7 @@ export class MySqlStateStore {
       throw err;
     }
 
+    for (const c of commits) c();
     this.keys = nextKeys;
     this.keyOrder = keysList.map(([k]) => k);
     this.revision = nextRevision;

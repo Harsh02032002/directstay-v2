@@ -140,3 +140,16 @@ Benchmark, same data (`docs/mysql/bench/50x300-4-combined-steps-1-6.json`):
 
 The last row is the one-time copy (migration / seed): the typed generated columns and their indexes are computed
 for every row. Plan a longer maintenance window for the production copy and measure it in the staging rehearsal.
+
+## 9. Follow-up: no per-save copies (`feature/mysql-phase2-perf`)
+
+- The fast diff no longer copies the record index (one map entry per record, 45,000 here) on every save: it returns
+  the changes and applies them in place **only after the write is stored** (`RecordDiff.commit()`, called by both
+  stores when they accept the new state). A failed write leaves the index untouched (new unit test), and the stores
+  already reload from the database after a failure.
+- `offloadDataUris` (inline images → media URLs, runs on every save) copies an array or object only from the first
+  changed value on, so large unchanged arrays are no longer re-allocated per save (new unit tests).
+
+Same data (`docs/mysql/bench/50x300-5-no-copy.json`): check-in p50 97.1 → **92.7 ms**; 20 hotels at once
+1,807 → 1,763 ms, per request p50 1,190 → 970 ms, 11.3 per s, 0 failed. Tests on MySQL with verify mode: legacy
+37/37, integration 8/8, MySQL 8/8, unit 12/12 + 71/71, typecheck/lint clean, 0 verify errors.
