@@ -10,7 +10,7 @@ import { q } from './pool';
 
 type AnyRec = Record<string, any>;
 
-export type TypedColKind = 'varchar' | 'date' | 'datetime' | 'decimal' | 'bool';
+export type TypedColKind = 'varchar' | 'date' | 'datetime' | 'decimal' | 'bool' | 'sortText';
 
 export interface TypedColumnSpec {
   name: string;
@@ -95,7 +95,33 @@ function isValidYmdPrefix(t: string): string {
   );
 }
 
+/**
+ * Exact text sort key of one JSON field: the string value, or the string inside a `{$date}` wrapper, else ''.
+ * Same value and collation (utf8mb4_bin) as the expression the audit-log query sorts by, so an index on it returns
+ * rows in the same order. NULL when the key is longer than `maxLen`, so callers can detect that and fall back.
+ */
+export function exactSortTextExpr(jsonCol: string, field: string): string {
+  const p = jsonPath(field);
+  const ext = `JSON_EXTRACT(${q(jsonCol)}, '${p}')`;
+  const dateInner = `JSON_EXTRACT(${q(jsonCol)}, '${p}."$date"')`;
+  return (
+    `COALESCE((CASE JSON_TYPE(${ext})` +
+    ` WHEN 'STRING' THEN JSON_UNQUOTE(${ext})` +
+    ` WHEN 'OBJECT' THEN CASE WHEN JSON_TYPE(${dateInner}) = 'STRING' THEN JSON_UNQUOTE(${dateInner}) ELSE NULL END` +
+    ` ELSE NULL END), '')`
+  );
+}
+
 export function typedColumnSqlDef(jsonCol: string, spec: TypedColumnSpec): string {
+  if (spec.kind === 'sortText') {
+    // VIRTUAL: adding it to an existing table is instant; only its index stores values (built online).
+    const len = spec.length ?? 255;
+    const k = exactSortTextExpr(jsonCol, spec.paths[0]);
+    return (
+      `${q(spec.name)} VARCHAR(${len}) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin GENERATED ALWAYS AS ` +
+      `(CASE WHEN CHAR_LENGTH(${k}) <= ${len} THEN CAST(${k} AS CHAR(${len})) ELSE NULL END) VIRTUAL`
+    );
+  }
   if (spec.kind === 'varchar') {
     const len = spec.length ?? 191;
     const expr = coalesceTextExpr(jsonCol, spec.paths, len);
@@ -240,8 +266,12 @@ export const DOC_TABLE_TYPED_EXTENSIONS: Record<string, TypedTableExt> = {
       { name: 'entity_id', kind: 'varchar', paths: ['entityId'], length: 191 },
       { name: 'log_datetime', kind: 'datetime', paths: ['dateTime', 'timestamp', 'persistedAt', 'createdAt'] },
       { name: 'log_date', kind: 'date', paths: ['dateTime', 'timestamp', 'persistedAt', 'createdAt'] },
+      // Exact sort key of the "newest first" list (dateTime), so the latest N logs come from an index
+      { name: 'log_sort_dt', kind: 'sortText', paths: ['dateTime'], length: 255 },
     ],
     indexes: [
+      { name: 'idx_log_sort_dt', columns: ['log_sort_dt', 'seq'] },
+      { name: 'idx_hotel_log_sort_dt', columns: ['hotel_id', 'log_sort_dt', 'seq'] },
       { name: 'idx_hotel_log_datetime', columns: ['hotel_id', 'log_datetime'] },
       { name: 'idx_hotel_log_date', columns: ['hotel_id', 'log_date'] },
       { name: 'idx_hotel_action_text', columns: ['hotel_id', 'action_text'] },

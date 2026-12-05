@@ -6,6 +6,50 @@ import {
 } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
+/*
+ * Clients send their whole audit-log list with every logged action: the new entry plus the ~250 that
+ * GET /api/db/state returned. Those older entries now live in the audit_logs collection, not in prevData.auditLogs,
+ * so the merge took every one of them for a new entry: it put them back into the state, rewrote them to audit_logs
+ * (a no-op, the writes are $setOnInsert) and then moved them out of the state again — hundreds of row writes in the
+ * background of each save, which the next save had to wait for. An entry whose id is already stored is history the
+ * client is only echoing, exactly what the merge does with ids found in prevData.auditLogs, so it is left out.
+ */
+
+/** Ids of incoming audit logs that are not in prevData.auditLogs (as the merge compares them). */
+export function auditLogIdsToLookUp(data: Record<string, any>, prevData: Record<string, any>): string[] {
+  if (!Array.isArray(data.auditLogs) || data.auditLogs.length === 0) return [];
+  const windowIds = new Set<string>();
+  for (const l of Array.isArray(prevData.auditLogs) ? prevData.auditLogs : []) {
+    if (l && l.id) windowIds.add(String(l.id));
+  }
+  const ids = new Set<string>();
+  for (const l of data.auditLogs) {
+    const id = l && typeof l === "object" && l.id ? String(l.id).trim() : "";
+    if (id && !windowIds.has(id)) ids.add(id);
+  }
+  return [...ids];
+}
+
+/**
+ * Drops incoming entries whose id is already stored. An entry that would trip the cross-hotel check is kept, so the
+ * request is still refused exactly as before. Without the lookup result (null) every entry is kept.
+ */
+function withoutEchoedStoredAuditLogs(
+  incoming: any[],
+  storedIds: Set<string> | null | undefined,
+  isSuperAdminCaller: boolean,
+  callerHotelId: string
+): any[] {
+  if (!storedIds || storedIds.size === 0) return incoming;
+  const kept = incoming.filter((l) => {
+    const id = l && typeof l === "object" && l.id ? String(l.id).trim() : "";
+    if (!id || !storedIds.has(id)) return true;
+    const requestedHotelId = l.hotelId ? String(l.hotelId).trim() : "";
+    return !isSuperAdminCaller && Boolean(requestedHotelId) && requestedHotelId !== callerHotelId;
+  });
+  return kept.length === incoming.length ? incoming : kept;
+}
+
 export function enforceSyncTenantAndValidation(params: {
   req: Request;
   data: Record<string, any>;
@@ -15,6 +59,8 @@ export function enforceSyncTenantAndValidation(params: {
   callerRole: string;
   callerHotelId: string;
   legacyCtx: LegacyRouteContext;
+  /** Result of findStoredAuditLogIds(auditLogIdsToLookUp(data, prevData)); null/undefined keeps every entry. */
+  storedAuditLogIds?: Set<string> | null;
 }): {
   errorResponse?: { status: number; body: Record<string, any> };
   explicitDeletedInvSet?: Set<string>;
@@ -84,7 +130,12 @@ export function enforceSyncTenantAndValidation(params: {
         if ("auditLogs" in data) {
           const auditMerge = mergeAuditLogsAppendOnly({
             existingLogs: Array.isArray(prevData.auditLogs) ? prevData.auditLogs : [],
-            incomingLogs: Array.isArray(data.auditLogs) ? data.auditLogs : [],
+            incomingLogs: withoutEchoedStoredAuditLogs(
+              Array.isArray(data.auditLogs) ? data.auditLogs : [],
+              params.storedAuditLogIds,
+              isSuperAdminCaller,
+              callerHotelId || "hotel-1"
+            ),
             caller: {
               ...caller,
               role: callerRole,

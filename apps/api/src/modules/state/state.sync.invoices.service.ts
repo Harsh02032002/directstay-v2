@@ -160,7 +160,11 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
             }
           }
 
-          mergedStateData.checkins = mergedStateData.checkins.map((c: any) => {
+          // Records that this normalisation does not change keep their object identity (and the array keeps its
+          // identity when no record changes), so the state store can skip them instead of re-serialising and
+          // re-writing every check-in of every hotel on each sync. The stored content is exactly the same as before.
+          let anyCheckinChanged = false;
+          const normalizedAllCheckins = mergedStateData.checkins.map((c: any) => {
             if (!c) return c;
             const seenReqIds = new Set<string>();
             const seenAllocIds = new Set<string>();
@@ -170,13 +174,21 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
               string,
               { amount: number; description: string; dateTime: string }
             >();
+            let allocChanged = false;
+            let extrasChanged = !Array.isArray(c.extraCharges);
 
             if (Array.isArray(c.allocatedServices)) {
               for (const srv of c.allocatedServices) {
-                if (!srv || !srv.id) continue;
+                if (!srv || !srv.id) {
+                  allocChanged = true;
+                  continue;
+                }
                 const allocId = String(srv.id);
                 const reqId = srv.requestId ? String(srv.requestId) : allocId;
-                if (seenAllocIds.has(allocId) || seenReqIds.has(reqId)) continue;
+                if (seenAllocIds.has(allocId) || seenReqIds.has(reqId)) {
+                  allocChanged = true;
+                  continue;
+                }
                 seenAllocIds.add(allocId);
                 seenReqIds.add(reqId);
 
@@ -190,13 +202,14 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
                 const isChargeable = Boolean(srv.isChargeable);
                 const chargedAmount = isChargeable ? authoritativeAmt : 0;
 
-                sanitizedAllocations.push({
-                  ...srv,
+                const nextSrv = withPatch(srv, {
                   serviceName: authoritativeName,
                   configuredAmount: authoritativeAmt,
                   chargedAmount,
                   isChargeable,
                 });
+                if (nextSrv !== srv) allocChanged = true;
+                sanitizedAllocations.push(nextSrv);
 
                 if (isChargeable) {
                   chargeableMap.set(allocId, {
@@ -216,28 +229,45 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
             const sanitizedExtras: any[] = [];
 
             for (const ec of rawExtras) {
-              if (!ec || !ec.id) continue;
+              if (!ec || !ec.id) {
+                extrasChanged = true;
+                continue;
+              }
               const ecId = String(ec.id);
-              if (complimentaryIds.has(ecId)) continue; // Never allow a complimentary service into extraCharges
-              if (seenExtraIds.has(ecId)) continue; // Prevent duplicate extra charges by id
+              if (complimentaryIds.has(ecId)) {
+                extrasChanged = true;
+                continue; // Never allow a complimentary service into extraCharges
+              }
+              if (seenExtraIds.has(ecId)) {
+                extrasChanged = true;
+                continue; // Prevent duplicate extra charges by id
+              }
               if (ec.sourceType && ec.sourceId) {
                 const sourceKey = `${ec.sourceType}:${ec.sourceId}`;
-                if (seenSourceKeys.has(sourceKey)) continue; // Prevent duplicate extra charges by (sourceType, sourceId)
+                if (seenSourceKeys.has(sourceKey)) {
+                  extrasChanged = true;
+                  continue; // Prevent duplicate extra charges by (sourceType, sourceId)
+                }
                 seenSourceKeys.add(sourceKey);
               }
               seenExtraIds.add(ecId);
               if (chargeableMap.has(ecId)) {
                 const auth = chargeableMap.get(ecId)!;
-                sanitizedExtras.push({
-                  ...ec,
+                const nextEc = withPatch(ec, {
                   amount: auth.amount,
                   description: ec.description || auth.description,
                 });
+                if (nextEc !== ec) extrasChanged = true;
+                sanitizedExtras.push(nextEc);
               } else {
                 sanitizedExtras.push(ec);
               }
             }
 
+            // Nothing to correct: the spread below would only rebuild the same content ({...c} with the same
+            // allocatedServices and extraCharges), so keep the stored record itself.
+            if (!allocChanged && !extrasChanged) return c;
+            anyCheckinChanged = true;
             return {
               ...c,
               allocatedServices: Array.isArray(c.allocatedServices)
@@ -246,6 +276,7 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
               extraCharges: sanitizedExtras,
             };
           });
+          if (anyCheckinChanged) mergedStateData.checkins = normalizedAllCheckins;
         }
 
         // Enforce STRICT finalized invoice immutability + GST immutability on existing invoices + preserve separate invoices
@@ -484,8 +515,8 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
                 : "Generated");
             const resolvedIsFinal =
               inv.isFinalInvoice === true || invoiceStatus === "Finalized";
-            return {
-              ...inv,
+            // Same values as already stored → keep the stored record (identical content, lets the store skip it).
+            return withPatch(inv, {
               isFinalInvoice: resolvedIsFinal,
               isWithoutGst: effectiveNoGst,
               subtotal: sub,
@@ -506,7 +537,7 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
               isPaid: isTrulyPaid,
               paymentStatus,
               invoiceStatus,
-            };
+            });
           });
 
           // Preserve any historical finalized invoices that a client payload omitted —
@@ -537,6 +568,7 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
             await ensureInvoiceRegistryIndex(db);
             const hotelsForInvNum: any[] = Array.isArray(mergedStateData.hotels) ? mergedStateData.hotels : [];
             const seenFinalNumbersByHotel = new Map<string, string>(); // `${hotelId}::${upper}` -> invId
+            const registryStatusUpdates: Array<{ hId: string; numU: string; status: "Cancelled" | "Superseded" }> = [];
             for (const existingInv of dedupedInvs) {
               if (!existingInv || !existingInv.id || !existingInv.invoiceNumber) continue;
               const prevMatch = prevInvoicesById.get(String(existingInv.id));
@@ -545,16 +577,33 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
                 const numU = String(existingInv.invoiceNumber).trim().toUpperCase();
                 seenFinalNumbersByHotel.set(`${hId}::${numU}`, String(existingInv.id));
                 if (existingInv.invoiceStatus === "Cancelled" || existingInv.invoiceStatus === "Superseded" || existingInv.isSuperseded) {
-                  await db.collection("invoice_registry").updateOne(
-                    { hotelId: hId, invoiceNumberUpper: numU },
-                    {
-                      $set: {
-                        status: existingInv.invoiceStatus === "Cancelled" ? "Cancelled" : "Superseded",
-                        updatedAt: new Date().toISOString(),
-                      },
-                    }
-                  );
+                  registryStatusUpdates.push({
+                    hId,
+                    numU,
+                    status: existingInv.invoiceStatus === "Cancelled" ? "Cancelled" : "Superseded",
+                  });
                 }
+              }
+            }
+            // Every sync sees every historical Cancelled/Superseded invoice of every hotel again. Writing each one back
+            // (one database round trip + commit per invoice) made every save slower as history grew, so read the
+            // registry rows once and only write the ones whose status is not already the target. updateOne has no
+            // upsert, so a missing row was never written before either. If the lookup fails, write them all as before.
+            if (registryStatusUpdates.length > 0) {
+              const registryStatus = await readInvoiceRegistryStatuses(db, registryStatusUpdates);
+              for (const u of registryStatusUpdates) {
+                const key = `${u.hId}::${u.numU}`;
+                if (registryStatus && (!registryStatus.has(key) || registryStatus.get(key) === u.status)) continue;
+                await db.collection("invoice_registry").updateOne(
+                  { hotelId: u.hId, invoiceNumberUpper: u.numU },
+                  {
+                    $set: {
+                      status: u.status,
+                      updatedAt: new Date().toISOString(),
+                    },
+                  }
+                );
+                if (registryStatus && registryStatus.get(key) !== AMBIGUOUS_REGISTRY_STATUS) registryStatus.set(key, u.status);
               }
             }
 
@@ -639,4 +688,50 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
             console.warn("[DB Sync] Invoice registry guard warning:", regErr);
           }
         }
+}
+
+/**
+ * Current invoice_registry status per `${hotelId}::${invoiceNumberUpper}` for the given invoices, read in one query.
+ * Returns null when the lookup fails, so the caller falls back to writing every row.
+ */
+const AMBIGUOUS_REGISTRY_STATUS = Symbol("ambiguous registry status");
+
+async function readInvoiceRegistryStatuses(
+  db: Db,
+  items: Array<{ hId: string; numU: string }>
+): Promise<Map<string, unknown> | null> {
+  try {
+    const hotelIds = Array.from(new Set(items.map((i) => i.hId)));
+    const numbers = Array.from(new Set(items.map((i) => i.numU)));
+    const docs = await db
+      .collection("invoice_registry")
+      .find({ hotelId: { $in: hotelIds }, invoiceNumberUpper: { $in: numbers } })
+      .toArray();
+    const out = new Map<string, unknown>();
+    for (const d of docs as any[]) {
+      if (d && d.hotelId !== undefined && d.invoiceNumberUpper !== undefined) {
+        const key = `${d.hotelId}::${d.invoiceNumberUpper}`;
+        // Several rows for one number (only possible without the unique index): which one updateOne hits is not
+        // known here, so never skip the write for that number.
+        out.set(key, out.has(key) ? AMBIGUOUS_REGISTRY_STATUS : d.status);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `{ ...orig, ...patch }`, except that `orig` itself is returned when every patched field already has exactly that
+ * value (own property, Object.is). The content is the same either way; keeping the object lets the state store skip
+ * unchanged records.
+ */
+function withPatch<T extends Record<string, any>>(orig: T, patch: Record<string, unknown>): T {
+  for (const k of Object.keys(patch)) {
+    if (!Object.prototype.hasOwnProperty.call(orig, k) || !Object.is(orig[k], patch[k])) {
+      return { ...orig, ...patch } as T;
+    }
+  }
+  return orig;
 }

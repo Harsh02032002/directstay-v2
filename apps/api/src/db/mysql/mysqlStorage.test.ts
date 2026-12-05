@@ -331,6 +331,65 @@ describe('MySQL storage', { skip: skip || false }, () => {
     docs.close();
   });
 
+  test('audit logs: the latest-N index path returns exactly the full-sort order (odd dateTime values, ties, long keys)', async () => {
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    await docs.ensureTable('audit_logs');
+    await pool.query('DELETE FROM doc_audit_logs');
+    const [cols] = await pool.query(
+      `SELECT COLLATION_NAME AS coll FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doc_audit_logs' AND COLUMN_NAME = 'log_sort_dt'`
+    );
+    assert.equal((cols as any[])[0]?.coll, 'utf8mb4_bin', 'sort key column exists with the collation of the full-sort expression');
+
+    const odd: unknown[] = [
+      '2026-04-06T10:00:00.000Z', '2026-04-06T10:00:00.000Z', '2026-04-06T10:00:00.000Z ', '2026-04-06 09:15', '', '   ',
+      'abc', 'ABC', 'Zebra', 'éclair', '😀 emoji', 'ﬀ ligature', 1700000000, 12.5, true, false, null, undefined,
+      { $date: '2026-04-07T00:00:00.000Z' }, { $date: 12345 }, {}, ['2026-04-08'], '2026-04-05T23:59:59.999Z',
+    ];
+    const insert = async (i: number, dateTime: unknown, hotelId: string | undefined) => {
+      const doc: Record<string, unknown> = { _id: `AUD-${i}`, id: `AUD-${i}`, action: 'Check-In', details: `row ${i}` };
+      if (hotelId) doc.hotelId = hotelId;
+      if (dateTime !== undefined) doc.dateTime = dateTime;
+      await pool.query('INSERT INTO doc_audit_logs (id_key, doc) VALUES (?, ?)', [`AUD-${i}`, JSON.stringify(doc)]);
+    };
+    let n = 0;
+    for (const hotelId of ['h1', 'h2', undefined]) for (const v of odd) await insert(n++, v, hotelId);
+
+    // The full-table sort the query used before (and still uses with other filters)
+    const dtExpr =
+      `CASE JSON_TYPE(JSON_EXTRACT(doc, '$.dateTime'))` +
+      ` WHEN 'STRING' THEN JSON_UNQUOTE(JSON_EXTRACT(doc, '$.dateTime'))` +
+      ` WHEN 'OBJECT' THEN CASE WHEN JSON_TYPE(JSON_EXTRACT(doc, '$.dateTime."$date"')) = 'STRING' THEN JSON_UNQUOTE(JSON_EXTRACT(doc, '$.dateTime."$date"')) ELSE NULL END` +
+      ` ELSE NULL END`;
+    const fullSortIds = async (hotelId: string | undefined, limit: number, skip: number) => {
+      const [rows] = await pool.query(
+        `SELECT doc FROM doc_audit_logs ${hotelId ? 'WHERE hotel_id = ?' : ''} ORDER BY COALESCE((${dtExpr}), '') DESC, seq DESC LIMIT ? OFFSET ?`,
+        hotelId ? [hotelId, limit, skip] : [limit, skip]
+      );
+      return (rows as any[]).map((r) => JSON.parse(r.doc).id);
+    };
+    const check = async () => {
+      for (const [hotelId, limit, skip] of [
+        [undefined, 250, 0], ['h1', 250, 0], ['h2', 5, 3], [undefined, 7, 10], ['h1', 1, 0], ['nope', 10, 0],
+      ] as Array<[string | undefined, number, number]>) {
+        const got = await queryAuditLogsSql(pool, { hotelId, limit, skip });
+        assert.deepEqual(got.logs.map((l) => l.id), await fullSortIds(hotelId, limit, skip), `same order for hotel ${hotelId ?? 'all'} limit ${limit} skip ${skip}`);
+        const [[cnt]] = (await pool.query(`SELECT COUNT(*) AS c FROM doc_audit_logs ${hotelId ? 'WHERE hotel_id = ?' : ''}`, hotelId ? [hotelId] : [])) as any;
+        assert.equal(got.total, Number(cnt.c));
+        const noTotal = await queryAuditLogsSql(pool, { hotelId, limit, skip }, { withTotal: false });
+        assert.equal(noTotal.total, -1);
+        assert.deepEqual(noTotal.logs, got.logs);
+      }
+    };
+    await check();
+    // A key longer than the indexed 255 characters switches to the full sort, so the order stays identical
+    await insert(n++, `2026-04-09T00:00:00.000Z${'x'.repeat(300)}`, 'h1');
+    await insert(n++, `2026-04-09T00:00:00.000Z${'x'.repeat(299)}`, 'h1');
+    const [[overflow]] = (await pool.query('SELECT COUNT(*) AS c FROM doc_audit_logs WHERE log_sort_dt IS NULL')) as any;
+    assert.equal(Number(overflow.c), 2);
+    await check();
+    docs.close();
+  });
+
   test('check-relations: reports orphan counts for invoice, payment, pos_order, and checkin accurately', async () => {
     await dropAll(pool);
     await ensureStateSchema(pool);

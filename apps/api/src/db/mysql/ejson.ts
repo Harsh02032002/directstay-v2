@@ -34,7 +34,11 @@ export function toDocJson(doc: unknown): string {
 
 export function fromDocJson<T = any>(text: string | Buffer | null | undefined): T {
   if (text === null || text === undefined) return null as T;
-  return JSON.parse(typeof text === 'string' ? text : text.toString('utf8'), reviver) as T;
+  const str = typeof text === 'string' ? text : text.toString('utf8');
+  // The reviver only changes objects whose single key is "$date" or "$binary". Text without those words and
+  // without \u escapes (which could spell them) has no such object, and a plain parse (much faster) is identical.
+  if (!str.includes('$date') && !str.includes('$binary') && !str.includes('\\u')) return JSON.parse(str) as T;
+  return JSON.parse(str, reviver) as T;
 }
 
 /** Deep copy through the same encoding (what a read after a write returns). */

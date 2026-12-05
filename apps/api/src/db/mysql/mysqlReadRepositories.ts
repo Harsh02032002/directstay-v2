@@ -30,6 +30,10 @@ function isNoTableError(err: any): boolean {
   return err?.code === 'ER_NO_SUCH_TABLE' || err?.errno === 1146;
 }
 
+function isUnknownColumnError(err: any): boolean {
+  return err?.code === 'ER_BAD_FIELD_ERROR' || err?.errno === 1054;
+}
+
 function hotelOrDefaultWhere(col: string, hotelId: string): { clause: string; args: string[] } {
   if (hotelId === 'hotel-1') {
     return { clause: `(${col} = ? OR ${col} IS NULL OR ${col} = '')`, args: [hotelId] };
@@ -164,8 +168,10 @@ export interface AuditLogSqlQuery {
  */
 export async function queryAuditLogsSql(
   pool: Pool,
-  query: AuditLogSqlQuery
+  query: AuditLogSqlQuery,
+  opts: { withTotal?: boolean } = {}
 ): Promise<{ logs: AnyRec[]; total: number }> {
+  const withTotal = opts.withTotal !== false;
   const limit = Math.max(1, Math.min(500, Number(query.limit) || 100));
   const skip = Math.max(0, Number(query.skip) || 0);
   const where: string[] = [];
@@ -243,10 +249,41 @@ export async function queryAuditLogsSql(
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const sortExpr = `COALESCE((${dtExpr}), '')`;
+  const toLog = (r: AnyRec) => {
+    const d = fromDocJson<AnyRec>(r.doc);
+    delete d._id;
+    return d;
+  };
+  const countQuery = (): Promise<any> =>
+    withTotal ? pool.query(`SELECT COUNT(*) AS n FROM doc_audit_logs ${whereSql}`, args) : Promise.resolve([[{ n: -1 }]]);
+
+  // "Latest N" (only a hotel filter, e.g. the state screen): read N rows from the log_sort_dt index instead of
+  // sorting the whole table. log_sort_dt holds exactly `sortExpr` (same value and collation), so the order is
+  // identical; it is NULL only for keys over 255 characters, and then (or before the column exists) the full
+  // sort below runs.
+  if (where.length === (query.hotelId ? 1 : 0)) {
+    try {
+      const [[cntRows], [docRows], [overflowRows]] = (await Promise.all([
+        countQuery(),
+        pool.query(`SELECT doc FROM doc_audit_logs ${whereSql} ORDER BY log_sort_dt DESC, seq DESC LIMIT ? OFFSET ?`, [
+          ...args,
+          limit,
+          skip,
+        ]),
+        pool.query('SELECT 1 AS x FROM doc_audit_logs WHERE log_sort_dt IS NULL LIMIT 1'),
+      ])) as [[AnyRec[], any], [AnyRec[], any], [AnyRec[], any]];
+      if ((overflowRows as AnyRec[]).length === 0) {
+        return { logs: (docRows as AnyRec[]).map(toLog), total: Number((cntRows as AnyRec[])[0]?.n || 0) };
+      }
+    } catch (err) {
+      if (isNoTableError(err)) return { logs: [], total: 0 };
+      if (!isUnknownColumnError(err)) throw err;
+    }
+  }
 
   try {
     const [[cntRows], [docRows]] = (await Promise.all([
-      pool.query(`SELECT COUNT(*) AS n FROM doc_audit_logs ${whereSql}`, args),
+      countQuery(),
       pool.query(
         `SELECT doc FROM doc_audit_logs ${whereSql} ORDER BY ${sortExpr} DESC, seq DESC LIMIT ? OFFSET ?`,
         [...args, limit, skip]
@@ -254,11 +291,7 @@ export async function queryAuditLogsSql(
     ])) as [[AnyRec[], any], [AnyRec[], any]];
 
     return {
-      logs: (docRows as AnyRec[]).map((r) => {
-        const d = fromDocJson<AnyRec>(r.doc);
-        delete d._id;
-        return d;
-      }),
+      logs: (docRows as AnyRec[]).map(toLog),
       total: Number((cntRows as AnyRec[])[0]?.n || 0),
     };
   } catch (err) {
@@ -629,6 +662,12 @@ export async function queryAllNotificationsSql(pool: Pool): Promise<AnyRec[]> {
  * Loads ONLY the requested hotel's operational tables + revision from MySQL for Finance Hub
  * and Daily Collection reports (O(1 hotel) SQL reads instead of loading all hotels' 55 tables).
  */
+/** The state revision (bumped by every state write), the same value loadHotelFinanceDataSql returns. */
+export async function readStateRevisionSql(pool: Pool): Promise<number> {
+  const [rows] = await pool.query(`SELECT revision FROM ${q(MYSQL_STATE_META)} WHERE id = ?`, [STATE_META_ID]);
+  return Number((rows as AnyRec[])[0]?.revision || 0);
+}
+
 export async function loadHotelFinanceDataSql(
   pool: Pool,
   hotelId: string

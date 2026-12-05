@@ -40,6 +40,28 @@ export async function appendAuditLogDocs(db: Db, entries: AnyRec[]): Promise<num
   return written;
 }
 
+/**
+ * Which of these ids already have a row in `audit_logs` (primary-key lookup). Returns null when the lookup fails,
+ * so callers fall back to treating every entry as unknown.
+ */
+export async function findStoredAuditLogIds(db: Db, ids: string[]): Promise<Set<string> | null> {
+  const unique = [...new Set(ids.filter((id) => typeof id === 'string' && id))];
+  const found = new Set<string>();
+  if (unique.length === 0) return found;
+  try {
+    const col = db.collection(AUDIT_LOG_COLLECTION);
+    for (let i = 0; i < unique.length; i += APPEND_CHUNK) {
+      const rows = await col
+        .find({ _id: { $in: unique.slice(i, i + APPEND_CHUNK) as any[] } }, { projection: { _id: 1 } })
+        .toArray();
+      for (const r of rows) found.add(String(r._id));
+    }
+    return found;
+  } catch {
+    return null;
+  }
+}
+
 let indexesEnsured = false;
 export async function ensureAuditLogIndexes(db: Db): Promise<void> {
   if (indexesEnsured) return;
@@ -96,13 +118,15 @@ export function buildAuditLogFilter(q: AuditLogQuery): AnyRec {
   return and.length === 0 ? {} : and.length === 1 ? and[0] : { $and: and };
 }
 
+/** `withTotal: false` skips counting (total is then -1), for callers that only show the logs. */
 export async function queryAuditLogs(
   db: Db,
-  q: AuditLogQuery
+  q: AuditLogQuery,
+  opts: { withTotal?: boolean } = {}
 ): Promise<{ logs: AnyRec[]; total: number }> {
   const pool = mysqlPoolFromDb(db);
   if (pool) {
-    return queryAuditLogsSql(pool, q);
+    return queryAuditLogsSql(pool, q, opts);
   }
   const filter = buildAuditLogFilter(q);
   const limit = Math.max(1, Math.min(500, Number(q.limit) || 100));
@@ -110,7 +134,7 @@ export async function queryAuditLogs(
   const col = db.collection(AUDIT_LOG_COLLECTION);
   const [docs, total] = await Promise.all([
     col.find(filter, { projection: { _id: 0 } }).sort({ dateTime: -1 }).skip(skip).limit(limit).toArray(),
-    col.countDocuments(filter),
+    opts.withTotal === false ? Promise.resolve(-1) : col.countDocuments(filter),
   ]);
   return { logs: docs as AnyRec[], total };
 }

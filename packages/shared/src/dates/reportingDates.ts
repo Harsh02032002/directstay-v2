@@ -26,6 +26,24 @@ export type ReportingDatePreset =
   | 'allTime'
   | 'custom';
 
+// Building an Intl.DateTimeFormat is far slower than using one; reports format thousands of dates per request.
+let cachedIstPartsFormatter: Intl.DateTimeFormat | null = null;
+function istPartsFormatter(): Intl.DateTimeFormat {
+  if (!cachedIstPartsFormatter) {
+    cachedIstPartsFormatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: IST_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+  }
+  return cachedIstPartsFormatter;
+}
+
 /**
  * Returns current date/time parts in Asia/Kolkata (IST).
  */
@@ -42,17 +60,7 @@ export function getIstDateParts(date: Date = new Date()): {
   display12h: string;
 } {
   try {
-    const formatter = new Intl.DateTimeFormat('en-GB', {
-      timeZone: IST_TIMEZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
-    const parts = formatter.formatToParts(date);
+    const parts = istPartsFormatter().formatToParts(date);
     const get = (type: string) => parts.find((p) => p.type === type)?.value || '00';
 
     const year = get('year');
