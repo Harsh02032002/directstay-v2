@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2, Users, Upload } from 'lucide-react';
 import { getIdInputHint, sanitizeIdNumberInput } from '@directstay/shared/validation/idValidation';
 import type { ScreenModel } from '../types';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export default function GuestIdentification({ model }: { model: ScreenModel }) {
   const {
@@ -113,18 +114,15 @@ export default function GuestIdentification({ model }: { model: ScreenModel }) {
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (typeof reader.result === 'string') {
-                              const imgData = reader.result;
+                          void readFileAsCompressedDataUrl(file)
+                            .then((imgData) => {
                               setAdditionalOccupants((prev) =>
                                 prev.map((o) =>
                                   o.id === occ.id ? { ...o, docImage: imgData } : o
                                 )
                               );
-                            }
-                          };
-                          reader.readAsDataURL(file);
+                            })
+                            .catch(() => {});
                         }}
                       />
                     </label>

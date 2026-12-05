@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Expense, ExpenseCategory, UserRole } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { Plus, Search, Tag, Wallet, FileText, UploadCloud, Check } from 'lucide-react';
+import { readFileAsCompressedDataUrl } from '../../shared/lib/imageCompression';
 
 interface ExpenseViewProps {
   expenses: Expense[];
@@ -27,14 +28,12 @@ export default function ExpenseView({ expenses, currentRole, onUpdateExpenses, o
 
   // Handle billing attach files
   const handleBillSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    if (file) {
       setBillFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setBillFileData(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+      void readFileAsCompressedDataUrl(file)
+        .then((dataUrl) => setBillFileData(dataUrl))
+        .catch(() => {});
     }
   };
 

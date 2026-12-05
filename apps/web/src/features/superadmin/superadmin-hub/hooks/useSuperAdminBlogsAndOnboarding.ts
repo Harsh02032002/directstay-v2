@@ -3,6 +3,7 @@ import { Hotel, SystemWebsiteConfig, WebsiteBlogPost } from '@directstay/shared/
 import { savePmsData } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { syncAllToSupabase } from '../../../../data/supabaseClient';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
   const {
@@ -233,13 +234,9 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
 
   const handleBlogImageFileUpload = (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setBlogImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => setBlogImageUrl(dataUrl))
+      .catch(() => {});
   };
 
   // For adding custom testimonials
@@ -419,13 +416,9 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
 
   const handleLogoUpload = (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setNewHotelLogo(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => setNewHotelLogo(dataUrl))
+      .catch(() => {});
   };
 
   const handleDrag = (e: React.DragEvent) => {

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Hotel, Room, Booking, PaymentMethod } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
+import { readFileAsCompressedDataUrl } from '../../shared/lib/imageCompression';
 import {
   Hotel as HotelIcon,
   Calendar,
@@ -327,15 +328,13 @@ export default function HotelPublicBookingPage({
       showToast('Please upload an ID document smaller than 4 MB.', 'warning');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setIdProofDataUrl(reader.result);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => {
+        setIdProofDataUrl(dataUrl);
         setIdProofFileName(file.name);
         showToast(`ID Document "${file.name}" attached!`, 'success');
-      }
-    };
-    reader.readAsDataURL(file);
+      })
+      .catch(() => {});
   };
 
   const handleSubmitBooking = async (e: React.FormEvent) => {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { saveGuestIdToProfile } from '../../../guests/guestIdProfile';
+import { resolveStoredCheckInPhoto } from './resolveStoredCheckInPhoto';
 import { Booking, GuestCheckIn, BookedRoom, SecondaryGuest, PaymentRecord, CFormData, WaterBottleRecord, AllocatedGuestService, ExtraCharge, Invoice, PaymentMethod, BookingSource, BookingStatus, InventoryProduct, InventoryStockMovement } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { evaluateAndBuildInvoice, normalizeInvoiceConditions } from '@directstay/shared/billing/invoiceConditions';
@@ -875,6 +876,7 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
     );
 
     let authoritativeCheckInResult: GuestCheckIn = newCheckIn;
+    let savedAuthoritatively = false;
 
     if (hasAuthSessionToken()) {
       const serverBookingPayload: Booking = effectiveBooking
@@ -1021,6 +1023,7 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
           }).key }
         );
         authoritativeCheckInResult = (authRes?.checkin as GuestCheckIn) || newCheckIn;
+        savedAuthoritatively = true;
         publishAuthoritativeStatePatch({
           hotelId: activeHotelId,
           stateRevision: authRes.stateRevision,
@@ -1500,27 +1503,6 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
       showToast(`Walk-In Guest ${guestName} directly checked in to Room ${primaryRoom}!`, 'success');
     }
 
-    // Save the guest's ID (type, number, front/back photos) into their Guest Profile for next time
-    void saveGuestIdToProfile(customGuestsHotelId, {
-      name: guestName,
-      mobile,
-      email: emailAddress,
-      nationality,
-      address,
-      city,
-      state,
-      country,
-      companyName,
-      gstNumber,
-      idType,
-      idTypeLabel,
-      idNumber,
-      idProofFileName,
-      idProofFileData,
-      idProofBackFileName,
-      idProofBackFileData,
-    });
-
     // Set printable card active & inline confirmation after backend check
     setActivePrintDocument(authoritativeCheckInResult);
     setInlineBookingSuccess({
@@ -1539,6 +1521,33 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
       status: 'Checked-In',
       bookingCategory,
     });
+    // Save the profile independently of check-in confirmation.
+    const saveProfile = async () => {
+      const [front, back] = await Promise.all([
+        resolveStoredCheckInPhoto(idProofFileData, savedAuthoritatively),
+        resolveStoredCheckInPhoto(idProofBackFileData, savedAuthoritatively),
+      ]);
+      await saveGuestIdToProfile(customGuestsHotelId, {
+        name: guestName,
+        mobile,
+        email: emailAddress,
+        nationality,
+        address,
+        city,
+        state,
+        country,
+        companyName,
+        gstNumber,
+        idType,
+        idTypeLabel,
+        idNumber,
+        idProofFileName,
+        idProofFileData: front,
+        idProofBackFileName,
+        idProofBackFileData: back,
+      });
+    };
+    void saveProfile();
     setSelectedBooking(null);
     setActiveSessionBookingId(null);
     activeSessionCategoryRef.current = '';

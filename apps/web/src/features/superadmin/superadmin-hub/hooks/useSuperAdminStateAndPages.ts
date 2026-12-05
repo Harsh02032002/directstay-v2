@@ -6,6 +6,7 @@ import { sendTrialWarningEmail, sendSubscriptionExpiredEmail } from '../../../no
 import { syncAllToSupabase } from '../../../../data/supabaseClient';
 import { PublicSeoPageKey } from '../../../public-site/seoManager';
 import type { SuperAdminHubProps } from '../types';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export function useSuperAdminStateAndPages({
   hotels,
@@ -436,13 +437,9 @@ export function useSuperAdminStateAndPages({
 
   const handlePageImageFileUpload = (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setPageImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => setPageImageUrl(dataUrl))
+      .catch(() => {});
   };
   const [showAddModal, setShowAddModal] = useState(false);
   const [hoveredRevenueIndex, setHoveredRevenueIndex] = useState<number | null>(null);

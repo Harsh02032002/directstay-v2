@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, ShieldCheck, Clock, Upload } from 'lucide-react';
 import { GuestPerson } from '@directstay/shared/types/hub';
 import { formatCurrency } from '../../../../shared/lib/formatters';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@directstay/shared/validation/idValidation';
 import type { ScreenModel } from '../types';
 import GuestIdentification from '../forms/GuestIdentification';
@@ -463,13 +464,9 @@ export default function GuestDetails({ model }: { model: ScreenModel }) {
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            if (typeof reader.result === 'string') {
-                              setPrimaryDocImage(reader.result);
-                            }
-                          };
-                          reader.readAsDataURL(file);
+                          void readFileAsCompressedDataUrl(file)
+                            .then((dataUrl) => setPrimaryDocImage(dataUrl))
+                            .catch(() => {});
                         }}
                       />
                     </label>

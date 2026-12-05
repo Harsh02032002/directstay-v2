@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, Eye, ShieldCheck, Upload } from 'lucide-react';
 import { SAMPLE_AADHAAR_SVG_URL } from '../../../../data/initialData';
 import type { ScreenModel } from '../types';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export default function GuestDocuments({ model }: { model: ScreenModel }) {
   const {
@@ -148,15 +149,13 @@ export default function GuestDocuments({ model }: { model: ScreenModel }) {
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (!file) return;
-                              const reader = new FileReader();
-                              reader.onload = () => {
-                                if (typeof reader.result === 'string') {
+                              void readFileAsCompressedDataUrl(file)
+                                .then((dataUrl) => {
                                   onUpdateGuestDoc(booking.bookingNo, guest.id, {
-                                    documentImageUrl: reader.result,
+                                    documentImageUrl: dataUrl,
                                   });
-                                }
-                              };
-                              reader.readAsDataURL(file);
+                                })
+                                .catch(() => {});
                             }}
                           />
                         </label>

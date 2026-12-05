@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MealPlanType, RoomAsset } from '@directstay/shared/types/hub';
 import type { RoomManagementModuleProps } from '../shared';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export function useRoomManagementState({
   activeSubTab,
@@ -85,13 +86,9 @@ export function useRoomManagementState({
   const handleRoomImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setNewRoomImage(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => setNewRoomImage(dataUrl))
+      .catch(() => {});
   };
 
   // Add Asset Group Form

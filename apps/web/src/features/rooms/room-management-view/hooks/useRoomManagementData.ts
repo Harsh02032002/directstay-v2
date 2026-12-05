@@ -2,6 +2,7 @@ import React from 'react';
 import { Room, RoomStatus, CleaningStatus } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import type { CategoryConfig, RoomCreationMode } from '../shared';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export function useRoomManagementData(ctx: any): any {
   const {
@@ -173,33 +174,9 @@ export function useRoomManagementData(ctx: any): any {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (!dataUrl) return;
-
-      const img = new window.Image();
-      img.onload = () => {
-        const MAX_WIDTH = 900;
-        const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          setRoomImages(compressedDataUrl);
-        } else {
-          setRoomImages(dataUrl);
-        }
-      };
-      img.onerror = () => {
-        setRoomImages(dataUrl);
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((compressedDataUrl) => setRoomImages(compressedDataUrl))
+      .catch(() => {});
   };
 
   const handleSaveRoom = (e: React.FormEvent) => {
