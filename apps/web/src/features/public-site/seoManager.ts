@@ -12,6 +12,30 @@ export function resolveHeroBgImageUrl(url?: string | null): string {
   return trimmed;
 }
 
+const LAST_HERO_BG_URL_KEY = 'ds_last_hero_bg_url_v1';
+
+export function readCachedHeroBgImageUrl(): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const saved = window.localStorage.getItem(LAST_HERO_BG_URL_KEY);
+    return saved && saved.trim() ? saved.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedHeroBgImageUrl(url: string): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const trimmed = String(url || '').trim();
+    if (trimmed) {
+      window.localStorage.setItem(LAST_HERO_BG_URL_KEY, trimmed);
+    }
+  } catch {
+    // Ignore storage access errors (private browsing, quota, sandboxed iframe)
+  }
+}
+
 export type PublicSeoPageKey =
   | 'home'
   | 'features'

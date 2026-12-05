@@ -4,7 +4,7 @@ import { INITIAL_SYSTEM_WEBSITE, INITIAL_CUSTOM_PAGES } from '../../../../data/d
 import { showToast } from '@directstay/shared/lib/toast';
 import { PublicSeoPageKey, PUBLIC_SEO_PAGES, HotelierGuideArticle, applySeoHeadTags, trackSeoConversionEvent, isDirectFreeRegistrationPath } from '../../seoManager';
 import type { FrontWebsiteProps, Step } from '../shared';
-import { ADMIN_GALLERY_SLIDES, LIFECYCLE_REPORTS_DATA } from '../shared';
+import { ADMIN_GALLERY_SLIDES_COUNT, LIFECYCLE_REPORTS_DATA } from '../shared';
 
 export function useFrontWebsiteState({
   onOnboardComplete,
@@ -102,16 +102,10 @@ export function useFrontWebsiteState({
   React.useEffect(() => {
     if (!isDemoSliderAutoPlay || lightboxSlideIndex !== null) return;
     const timer = setInterval(() => {
-      setDemoSliderIndex((prev) => (prev + 1) % ADMIN_GALLERY_SLIDES.length);
+      setDemoSliderIndex((prev) => (prev + 1) % ADMIN_GALLERY_SLIDES_COUNT);
     }, 4800);
     return () => clearInterval(timer);
   }, [isDemoSliderAutoPlay, lightboxSlideIndex]);
-
-  const activeDemoSlide = ADMIN_GALLERY_SLIDES[demoSliderIndex] || ADMIN_GALLERY_SLIDES[0];
-  const filteredGallerySlides =
-    galleryCategoryFilter === 'all'
-      ? ADMIN_GALLERY_SLIDES
-      : ADMIN_GALLERY_SLIDES.filter((s) => s.category === galleryCategoryFilter);
 
   const demoName = demoContactName;
   const setDemoName = setDemoContactName;
@@ -452,8 +446,6 @@ export function useFrontWebsiteState({
     setActiveLifecycleReportId,
     activeLifecycleReport,
     isMainSixSectionPage,
-    activeDemoSlide,
-    filteredGallerySlides,
     demoName,
     setDemoName,
     demoRooms,

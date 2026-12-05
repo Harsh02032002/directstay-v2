@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ShieldCheck, CreditCard, ArrowRight, Globe, RefreshCw, BarChart3, Users, Calendar, BedDouble, Receipt, FileSpreadsheet } from 'lucide-react';
 import { useFrontWebsite } from '../context';
-import { resolveHeroBgImageUrl } from '../../seoManager';
+import { resolveHeroBgImageUrl, readCachedHeroBgImageUrl, writeCachedHeroBgImageUrl } from '../../seoManager';
 
 export const Part2Section: React.FC = () => {
   const {
@@ -16,14 +16,25 @@ export const Part2Section: React.FC = () => {
     featureCards,
     handleStartOnboard,
   } = useFrontWebsite();
+  const [cachedHeroUrl] = React.useState<string | null>(() => readCachedHeroBgImageUrl());
+  const resolvedHeroUrl = heroImageReady
+    ? resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl)
+    : cachedHeroUrl;
+
+  React.useEffect(() => {
+    if (heroImageReady) {
+      writeCachedHeroBgImageUrl(resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl));
+    }
+  }, [heroImageReady, systemWebsite.heroBgImageUrl]);
+
   return (
     <>
 {activeSeoPage === 'home' && (
         <div className="relative w-full lg:h-screen lg:min-h-[600px] lg:max-h-[960px] pt-16 flex flex-col justify-between overflow-hidden border-b border-[#C5A059]/20">
           {/* Background Resort Pool Image at Sunset (/hero-resort.jpg) */}
           <div className="absolute inset-0 z-0">
-            {heroImageReady && <img
-              src={resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl)}
+            {resolvedHeroUrl && <img
+              src={resolvedHeroUrl}
               alt="DirectStay Smart Hotel Management Software and Cloud Property Management System Dashboard"
               width={1024}
               height={576}

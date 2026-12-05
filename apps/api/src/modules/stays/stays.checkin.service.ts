@@ -16,6 +16,7 @@ import {
 } from '../billing/billing.service';
 import { commitAuthoritativeStateMutation, stampEntityVersion } from '../../db/statePersistence';
 import { buildLedgerDocsFromStayPayments, upsertPaymentLedgerEntries } from '../payments/payments.service';
+import { offloadAndPersist } from '../media/media.repository';
 import {
   AnyRec,
   OpHttpResult,
@@ -435,6 +436,15 @@ export async function executeAuthoritativeCheckIn(
           };
         },
       });
+      const body = committed.result?.body;
+      if (body && typeof body === 'object') {
+        const [offloadedCheckin, offloadedCheckins] = await Promise.all([
+          body.checkin ? offloadAndPersist(deps.db, body.checkin) : Promise.resolve(null),
+          Array.isArray(body.checkins) ? offloadAndPersist(deps.db, body.checkins) : Promise.resolve(null),
+        ]);
+        if (offloadedCheckin) body.checkin = offloadedCheckin.value;
+        if (offloadedCheckins) body.checkins = offloadedCheckins.value;
+      }
       return committed.result;
     }
   );

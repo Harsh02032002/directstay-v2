@@ -1,6 +1,5 @@
 import React from 'react';
 import { saveGuestIdToProfile } from '../../../guests/guestIdProfile';
-import { resolveStoredCheckInPhoto } from './resolveStoredCheckInPhoto';
 import { Booking, GuestCheckIn, BookedRoom, SecondaryGuest, PaymentRecord, CFormData, WaterBottleRecord, AllocatedGuestService, ExtraCharge, Invoice, PaymentMethod, BookingSource, BookingStatus, InventoryProduct, InventoryStockMovement } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { evaluateAndBuildInvoice, normalizeInvoiceConditions } from '@directstay/shared/billing/invoiceConditions';
@@ -876,7 +875,6 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
     );
 
     let authoritativeCheckInResult: GuestCheckIn = newCheckIn;
-    let savedAuthoritatively = false;
 
     if (hasAuthSessionToken()) {
       const serverBookingPayload: Booking = effectiveBooking
@@ -1023,7 +1021,6 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
           }).key }
         );
         authoritativeCheckInResult = (authRes?.checkin as GuestCheckIn) || newCheckIn;
-        savedAuthoritatively = true;
         publishAuthoritativeStatePatch({
           hotelId: activeHotelId,
           stateRevision: authRes.stateRevision,
@@ -1522,32 +1519,26 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
       bookingCategory,
     });
     // Save the profile independently of check-in confirmation.
-    const saveProfile = async () => {
-      const [front, back] = await Promise.all([
-        resolveStoredCheckInPhoto(idProofFileData, savedAuthoritatively),
-        resolveStoredCheckInPhoto(idProofBackFileData, savedAuthoritatively),
-      ]);
-      await saveGuestIdToProfile(customGuestsHotelId, {
-        name: guestName,
-        mobile,
-        email: emailAddress,
-        nationality,
-        address,
-        city,
-        state,
-        country,
-        companyName,
-        gstNumber,
-        idType,
-        idTypeLabel,
-        idNumber,
-        idProofFileName,
-        idProofFileData: front,
-        idProofBackFileName,
-        idProofBackFileData: back,
-      });
-    };
-    void saveProfile();
+    // Authoritative check-in already returns /api/media/... URLs for uploaded photos.
+    void saveGuestIdToProfile(customGuestsHotelId, {
+      name: guestName,
+      mobile,
+      email: emailAddress,
+      nationality,
+      address,
+      city,
+      state,
+      country,
+      companyName,
+      gstNumber,
+      idType,
+      idTypeLabel,
+      idNumber,
+      idProofFileName,
+      idProofFileData: authoritativeCheckInResult.idProofFileData || idProofFileData,
+      idProofBackFileName,
+      idProofBackFileData: authoritativeCheckInResult.idProofBackFileData || idProofBackFileData,
+    });
     setSelectedBooking(null);
     setActiveSessionBookingId(null);
     activeSessionCategoryRef.current = '';

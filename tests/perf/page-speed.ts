@@ -251,11 +251,130 @@ async function measureCheckIn(browser: Browser, jpeg: string) {
   }
 }
 
+async function measureSecondaryCheckIns(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const token = await signIn(context);
+    const headers = { Authorization: `Bearer ${token}`, 'x-hotel-id': hotelId };
+    const stateResponse = await context.request.get(new URL('/api/db/state', origin).href, {
+      headers, maxRedirects: 0,
+    });
+    if (!stateResponse.ok()) throw new Error(`Seeded state returned ${stateResponse.status()}`);
+    const { data: state } = await stateResponse.json();
+    const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const tomorrowIst = new Date(Date.now() + 29.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+    const todayBooking = {
+      id: 'PERF-TODAY-CI-1',
+      hotelId,
+      guestName: 'Perf Today Guest',
+      mobile: '9876500102',
+      aadhaarNumber: '482977319012',
+      address: '123 Test Street',
+      roomNumber: '102',
+      roomType: 'Deluxe',
+      checkInDate: todayIst,
+      checkOutDate: tomorrowIst,
+      nights: 1,
+      adults: 1,
+      children: 0,
+      bookingAmount: 3000,
+      roomSubtotal: 3000,
+      advanceAmount: 0,
+      paymentMethod: 'Cash',
+      bookingSource: 'Walk-in',
+      status: 'Confirmed',
+      isCheckedIn: false,
+    };
+    const calBooking = {
+      ...todayBooking,
+      id: 'PERF-CAL-CI-1',
+      guestName: 'Perf Calendar Guest',
+      mobile: '9876500103',
+      roomNumber: '101',
+    };
+
+    const syncRes = await context.request.post(new URL('/api/db/sync', origin).href, {
+      headers,
+      maxRedirects: 0,
+      data: {
+        data: {
+          _stateRevision: state._stateRevision,
+          rooms: (state.rooms || []).map((r: any) => ({
+            ...r,
+            number: r.number || r.roomNumber || String(r.id || '').replace(/^room-ci-/, ''),
+            rate: r.rate || r.price || 3000,
+            category: r.category || r.roomType || 'Deluxe',
+            cleaningStatus: 'Clean',
+          })),
+          bookings: [calBooking, ...(state.bookings || [])],
+        },
+      },
+    });
+    if (!syncRes.ok()) throw new Error(`Secondary check-in fixture sync returned ${syncRes.status()}`);
+
+    const endpoints = ['/api/custom-guests', '/api/billing/stays/checkin', '/api/db/sync', '/api/audit-logs'];
+    const captureFlow = async (label: string, run: (page: any, startMeasure: () => void) => Promise<void>) => {
+      const page = await context.newPage();
+      page.setDefaultTimeout(15_000);
+      const requests: Array<Promise<{ endpoint: string; status: number; bodyBytes: number }>> = [];
+      let measure = false;
+      page.on('response', (response) => {
+        const request = response.request();
+        const url = new URL(request.url());
+        if (!measure || url.origin !== origin.origin || request.method() !== 'POST' || !endpoints.includes(url.pathname)) return;
+        requests.push((async () => {
+          await response.finished();
+          return {
+            endpoint: url.pathname,
+            status: response.status(),
+            bodyBytes: request.postDataBuffer()?.length ?? 0,
+          };
+        })());
+      });
+      try {
+        await run(page, () => { measure = true; });
+        await page.waitForTimeout(3000);
+        const resolved = await Promise.all(requests);
+        return {
+          flow: label,
+          requestCount: resolved.length,
+          totalBodyBytes: resolved.reduce((s, r) => s + r.bodyBytes, 0),
+          requests: resolved,
+        };
+      } finally {
+        await page.close();
+      }
+    };
+
+    const calendarQuickCheckIn = await captureFlow('calendarQuickCheckIn', async (page, startMeasure) => {
+      await page.goto(new URL('/admin/bookings', origin).href);
+      await page.getByRole('button', { name: /Stay Overview/i }).first().click();
+      const bar = page.getByText('Perf Calendar Guest').first();
+      await bar.waitFor();
+      await bar.click();
+      const quickBtn = page.getByRole('button', { name: /Quick Check In/i });
+      await quickBtn.waitFor();
+      startMeasure();
+      await quickBtn.click();
+      await quickBtn.waitFor({ state: 'detached' });
+    });
+
+    return { calendarQuickCheckIn };
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({
     args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   });
   try {
+    if (process.argv[4] === '--secondary-checkins') {
+      writeFileSync(output, JSON.stringify(await measureSecondaryCheckIns(browser), null, 2));
+      return;
+    }
     if (process.argv[4]) {
       writeFileSync(output, JSON.stringify(await measureCheckIn(browser, process.argv[4]), null, 2));
       return;

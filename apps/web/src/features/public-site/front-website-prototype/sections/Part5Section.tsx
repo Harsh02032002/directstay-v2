@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, ChevronLeft, ChevronRight, CreditCard, ArrowRight, Globe, Calendar, BedDouble, Receipt, FileSpreadsheet } from 'lucide-react';
-import { MobileSwipeGallery, ADMIN_GALLERY_SLIDES } from '../shared';
+import { MobileSwipeGallery } from '../shared';
+import { ADMIN_GALLERY_SLIDES } from '../gallerySlides';
 import { useFrontWebsitePrototype } from '../context';
 
 export const Part5Section: React.FC = () => {
@@ -12,9 +13,9 @@ export const Part5Section: React.FC = () => {
     setIsDemoSliderAutoPlay,
     setLightboxSlideIndex,
     isMainSixSectionPage,
-    activeDemoSlide,
     navigateToSeoRoute,
   } = useFrontWebsitePrototype();
+  const activeDemoSlide = ADMIN_GALLERY_SLIDES[demoSliderIndex] || ADMIN_GALLERY_SLIDES[0];
   const sliderRef = React.useRef<HTMLDivElement>(null);
   const [sliderVisible, setSliderVisible] = React.useState(false);
   React.useEffect(() => {

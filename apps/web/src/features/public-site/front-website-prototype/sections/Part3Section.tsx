@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import { MobileSwipeGallery, ADMIN_GALLERY_SLIDES } from '../shared';
+import { MobileSwipeGallery } from '../shared';
+import { ADMIN_GALLERY_SLIDES } from '../gallerySlides';
 import { useFrontWebsitePrototype } from '../context';
 
 export const Part3Section: React.FC = () => {
@@ -15,10 +16,13 @@ export const Part3Section: React.FC = () => {
     galleryCategoryFilter,
     setGalleryCategoryFilter,
     setLightboxSlideIndex,
-    activeDemoSlide,
-    filteredGallerySlides,
     handleStartOnboard,
   } = useFrontWebsitePrototype();
+  const activeDemoSlide = ADMIN_GALLERY_SLIDES[demoSliderIndex] || ADMIN_GALLERY_SLIDES[0];
+  const filteredGallerySlides =
+    galleryCategoryFilter === 'all'
+      ? ADMIN_GALLERY_SLIDES
+      : ADMIN_GALLERY_SLIDES.filter((s) => s.category === galleryCategoryFilter);
   return (
     <>
 {activeSeoPage === 'gallery' && (

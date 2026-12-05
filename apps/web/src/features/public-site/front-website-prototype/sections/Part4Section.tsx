@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, ShieldCheck, Hotel, ArrowRight, RefreshCw, BarChart3, Users, Calendar } from 'lucide-react';
 import { MobileSwipeGallery } from '../shared';
-import { resolveHeroBgImageUrl } from '../../seoManager';
+import { resolveHeroBgImageUrl, readCachedHeroBgImageUrl, writeCachedHeroBgImageUrl } from '../../seoManager';
 import { useFrontWebsitePrototype } from '../context';
 
 export const Part4Section: React.FC = () => {
@@ -17,6 +17,17 @@ export const Part4Section: React.FC = () => {
     featureCards,
     handleStartOnboard,
   } = useFrontWebsitePrototype();
+  const [cachedHeroUrl] = React.useState<string | null>(() => readCachedHeroBgImageUrl());
+  const resolvedHeroUrl = heroImageReady
+    ? resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl)
+    : cachedHeroUrl;
+
+  React.useEffect(() => {
+    if (heroImageReady) {
+      writeCachedHeroBgImageUrl(resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl));
+    }
+  }, [heroImageReady, systemWebsite.heroBgImageUrl]);
+
   return (
     <>
 {isMainSixSectionPage && (
@@ -26,8 +37,8 @@ export const Part4Section: React.FC = () => {
         >
           {/* Background Resort Pool Image at Sunset (/hero-resort.jpg) */}
           <div className="absolute inset-0 z-0">
-            {heroImageReady && <img
-              src={resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl)}
+            {resolvedHeroUrl && <img
+              src={resolvedHeroUrl}
               alt="DirectStay Smart Hotel Management Software and Cloud Property Management System Dashboard"
               width={1024}
               height={576}

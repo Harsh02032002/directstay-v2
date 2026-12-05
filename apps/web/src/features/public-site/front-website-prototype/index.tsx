@@ -6,15 +6,20 @@ import { useFrontWebsiteData } from './hooks/useFrontWebsiteData';
 import { useFrontWebsiteLogic } from './hooks/useFrontWebsiteLogic';
 import { Part1Section } from './sections/Part1Section';
 import { Part2Section } from './sections/Part2Section';
-import { Part3Section } from './sections/Part3Section';
 import { Part4Section } from './sections/Part4Section';
-import { Part5Section } from './sections/Part5Section';
 import { Part6Section } from './sections/Part6Section';
 import { Part7Section } from './sections/Part7Section';
 import { Part8Section } from './sections/Part8Section';
 import { DemoModal } from './sections/DemoModal';
 import { Part15Section } from './sections/Part15Section';
 import { Part16Section } from './sections/Part16Section';
+
+const Part3Section = React.lazy(() =>
+  import('./sections/Part3Section').then((m) => ({ default: m.Part3Section }))
+);
+const Part5Section = React.lazy(() =>
+  import('./sections/Part5Section').then((m) => ({ default: m.Part5Section }))
+);
 
 export * from './shared';
 
@@ -35,9 +40,15 @@ export default function FrontWebsite(props: FrontWebsiteProps) {
       <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden overflow-x-clip bg-[#0E0906] text-[#e2d5c5] selection:bg-luxury-gold-300 selection:text-luxury-brown-950 pb-20 lg:pb-0">
         <Part1Section />
         <Part2Section />
-        <Part3Section />
+        {ctx.activeSeoPage === 'gallery' && (
+          <React.Suspense fallback={null}>
+            <Part3Section />
+          </React.Suspense>
+        )}
         <Part4Section />
-        <Part5Section />
+        <React.Suspense fallback={null}>
+          <Part5Section />
+        </React.Suspense>
         <Part6Section />
         <Part7Section />
         <Part8Section />
