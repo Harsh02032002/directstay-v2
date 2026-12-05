@@ -644,6 +644,54 @@ export class MySqlDocCollection {
   }
 
   async updateOne(filter: AnyRec, update: AnyRec, opts: AnyRec = {}) {
+    // Fast path for `{ _id }` upserts with only `$setOnInsert` (e.g. content-addressed
+    // `media_blobs` and idempotent `audit_logs`): check existence without reading the
+    // full JSON blob or opening a locking transaction, and insert directly when absent.
+    if (
+      opts.upsert &&
+      !Array.isArray(update) &&
+      update &&
+      typeof update === 'object' &&
+      isUpdateDocument(update) &&
+      Object.keys(update).length === 1 &&
+      '$setOnInsert' in update &&
+      filter &&
+      Object.keys(filter).length === 1 &&
+      filter._id !== undefined &&
+      filter._id !== null &&
+      typeof filter._id !== 'object'
+    ) {
+      this.guard(filter);
+      await this.ready();
+      const key = idKey(filter._id);
+      const [existing] = (await this.dbRef.pool.query(
+        `SELECT 1 FROM ${q(this.table)} WHERE \`id_key\` = ? LIMIT 1`,
+        [key]
+      )) as any[];
+      if (existing.length > 0) {
+        return { acknowledged: true, matchedCount: 1, modifiedCount: 0, upsertedCount: 0, upsertedId: null };
+      }
+      const base = cloneDoc(equalityFields(filter));
+      applyUpdate(base, update, true);
+      const id = base._id !== undefined ? base._id : filter._id;
+      const doc = this.withId(id, base);
+      try {
+        await retryOnDeadlock(() => this.insertRow(this.dbRef.pool, doc));
+        return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 1, upsertedId: id };
+      } catch (err) {
+        if ((err as any)?.code === 11000) {
+          // Concurrent insert with the same _id -> match existing; secondary unique-index conflict -> rethrow E11000.
+          const [raced] = (await this.dbRef.pool.query(
+            `SELECT 1 FROM ${q(this.table)} WHERE \`id_key\` = ? LIMIT 1`,
+            [idKey(id)]
+          )) as any[];
+          if (raced.length > 0) {
+            return { acknowledged: true, matchedCount: 1, modifiedCount: 0, upsertedCount: 0, upsertedId: null };
+          }
+        }
+        throw err;
+      }
+    }
     const r = await this.modify(filter, this.updater(update), { upsert: opts.upsert, sort: opts.sort });
     return { acknowledged: true, matchedCount: r.matched, modifiedCount: r.modified, upsertedCount: r.upsertedId !== undefined ? 1 : 0, upsertedId: r.upsertedId ?? null };
   }

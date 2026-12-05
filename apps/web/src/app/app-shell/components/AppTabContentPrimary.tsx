@@ -1,6 +1,7 @@
 import React from 'react';
 import { IntegratedAdminPmsHub, HotelOwnerView } from '../lazyScreens';
 import { useAppShell } from '../context';
+import { INTEGRATED_PMS_TABS } from '../routingAndSnapshots';
 
 export const AppTabContentPrimary: React.FC<{ fallback: React.ReactNode }> = ({ fallback }) => {
   const {
@@ -133,23 +134,6 @@ export const AppTabContentPrimary: React.FC<{ fallback: React.ReactNode }> = ({ 
         />
       );
     }
-
-    const INTEGRATED_PMS_TABS = new Set([
-      'dashboard',
-      'todayBookings',
-      'calendar',
-      'invoice',
-      'rooms',
-      'housekeeping',
-      'pos',
-      'inventory',
-      'otaManager',
-      'bookingEngine',
-      'finance',
-      'expenses',
-      'reports',
-      'auditLogs',
-    ]);
 
     if (INTEGRATED_PMS_TABS.has(activeTab)) {
       return (

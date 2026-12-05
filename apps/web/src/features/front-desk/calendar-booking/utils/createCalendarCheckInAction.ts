@@ -180,9 +180,6 @@ export function createCalendarCheckInAction(model: ReturnType<typeof createCalen
           },
           { idempotencyKey: generateIdempotencyKey(`cal-modal-ci-${activeBookingModal.id}`) }
         );
-        if (authRes?.bookings) onUpdateBookings(authRes.bookings);
-        if (authRes?.checkins && onUpdateCheckins) onUpdateCheckins(authRes.checkins);
-        if (authRes?.rooms) onUpdateRooms(authRes.rooms);
         publishAuthoritativeStatePatch({
           hotelId: activeBookingModal.hotelId || rooms[0]?.hotelId,
           stateRevision: authRes.stateRevision,
@@ -193,10 +190,6 @@ export function createCalendarCheckInAction(model: ReturnType<typeof createCalen
           invoices: authRes.invoices,
           auditLogs: authRes.auditLogs,
         });
-        onAddAuditLog?.(
-          'Guest Checked In via Stay Overview',
-          `Checked in ${activeBookingModal.guestName} into Room ${assignedRooms.join(', ')}.`
-        );
         showToast(`Checked in ${activeBookingModal.guestName} to Room ${assignedRooms.join(', ')}!`, 'success');
         setActiveBookingModal(null);
         return;

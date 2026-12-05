@@ -10,7 +10,7 @@ export function createBookingEditActions(model: ReturnType<typeof useTodayBookin
     rooms, getBookingAmountVal, setSelectedEditBooking, setEditForm, todayStr, setIsEditModalOpen,
     selectedEditBooking, editForm, calcNights, onUpdateBookings, bookings, checkins, onUpdateCheckins,
     onUpdateRooms, setSelectedCheckInBooking, setCheckInForm, setIsCheckInModalOpen,
-    selectedCheckInBooking, checkInForm, hotelSettings, onUpdateInvoices, onAddAuditLog,
+    selectedCheckInBooking, checkInForm, hotelSettings, onAddAuditLog,
   } = model;
 
   const handleOpenEditModal = (b: Booking) => {
@@ -328,10 +328,6 @@ export function createBookingEditActions(model: ReturnType<typeof useTodayBookin
           },
           { idempotencyKey: generateIdempotencyKey(`express-ci-${booking.id}`) }
         );
-        if (authRes?.rooms && onUpdateRooms) onUpdateRooms(authRes.rooms);
-        if (authRes?.bookings && onUpdateBookings) onUpdateBookings(authRes.bookings);
-        if (authRes?.checkins && onUpdateCheckins) onUpdateCheckins(authRes.checkins);
-        if (authRes?.invoices && onUpdateInvoices) onUpdateInvoices(authRes.invoices);
         publishAuthoritativeStatePatch({
           hotelId: booking.hotelId || hotelSettings?.id,
           stateRevision: authRes.stateRevision,

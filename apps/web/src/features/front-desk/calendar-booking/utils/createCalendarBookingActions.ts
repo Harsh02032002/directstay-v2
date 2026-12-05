@@ -253,9 +253,6 @@ export function createCalendarBookingActions(model: ReturnType<typeof createCale
             },
             { idempotencyKey: generateIdempotencyKey(`cal-ci-${newId}`) }
           );
-          if (authRes?.bookings) onUpdateBookings(authRes.bookings);
-          if (authRes?.checkins && onUpdateCheckins) onUpdateCheckins(authRes.checkins);
-          if (authRes?.rooms) onUpdateRooms(authRes.rooms);
           publishAuthoritativeStatePatch({
             hotelId: rooms[0]?.hotelId,
             stateRevision: authRes.stateRevision,
@@ -272,10 +269,6 @@ export function createCalendarBookingActions(model: ReturnType<typeof createCale
               `${loggedInUser} (${currentRole}) authorised check-in to Dirty/Blocked Room ${targetRoomNumber} for ${newBooking.guestName}. Reason: ${createDirtyReason.trim()}`
             );
           }
-          onAddAuditLog?.(
-            'New Calendar Booking + Check-In',
-            `${newBooking.guestName} (${newId}) -> Room ${targetRoomNumber}, ${checkInStr} to ${checkOutStr}.`
-          );
           showToast(`${newBooking.guestName} checked in on Room ${targetRoomNumber}.`, 'success');
           setIsBookModalOpen(false);
           return;

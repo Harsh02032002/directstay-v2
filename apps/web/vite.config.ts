@@ -16,6 +16,23 @@ export default defineConfig(() => {
         '@': root,
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            // Rollup otherwise emits 100+ tiny (~1 KB) per-icon chunks when icons are
+            // shared across lazy route chunks, causing multi-wave HTTP/1.1 waterfalls.
+            if (
+              id.includes('/node_modules/lucide-react/') ||
+              id.includes('\\node_modules\\lucide-react\\')
+            ) {
+              return 'lucide-icons';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.

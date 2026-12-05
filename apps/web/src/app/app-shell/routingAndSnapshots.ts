@@ -128,6 +128,24 @@ export const ADMIN_ROUTE_ALIASES: Record<string, { tab: string; subTab?: string 
   auditlogs: { tab: 'auditLogs' }
 };
 
+/** Admin tabs rendered inside IntegratedAdminPmsHub (see AppTabContentPrimary). */
+export const INTEGRATED_PMS_TABS = new Set<string>([
+  'dashboard',
+  'todayBookings',
+  'calendar',
+  'invoice',
+  'rooms',
+  'housekeeping',
+  'pos',
+  'inventory',
+  'otaManager',
+  'bookingEngine',
+  'finance',
+  'expenses',
+  'reports',
+  'auditLogs',
+]);
+
 export function getRoleBasePath(role: UserRole): string {
   if (role === 'SuperAdmin') return '/superadmin';
   if (role === 'Owner') return '/hotelowner';

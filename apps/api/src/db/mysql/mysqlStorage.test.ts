@@ -659,4 +659,46 @@ describe('MySQL storage', { skip: skip || false }, () => {
 
     docs.close();
   });
+
+  test('docCollection updateOne $setOnInsert fast path matches MongoDB upsert and E11000 semantics', async () => {
+    await dropAll(pool);
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    const col = docs.collection('fast_upsert_test');
+    await col.createIndex({ code: 1 }, { unique: true });
+
+    const first = await col.updateOne(
+      { _id: 'id-1' },
+      { $setOnInsert: { code: 'C1', payload: 'original' } },
+      { upsert: true }
+    );
+    assert.deepEqual(first, {
+      acknowledged: true,
+      matchedCount: 0,
+      modifiedCount: 0,
+      upsertedCount: 1,
+      upsertedId: 'id-1',
+    });
+
+    const repeat = await col.updateOne(
+      { _id: 'id-1' },
+      { $setOnInsert: { code: 'C1', payload: 'should-not-overwrite' } },
+      { upsert: true }
+    );
+    assert.deepEqual(repeat, {
+      acknowledged: true,
+      matchedCount: 1,
+      modifiedCount: 0,
+      upsertedCount: 0,
+      upsertedId: null,
+    });
+    assert.equal((await col.findOne({ _id: 'id-1' }))?.payload, 'original');
+
+    // Secondary unique-index collision on a distinct _id must still throw E11000.
+    await assert.rejects(
+      col.updateOne({ _id: 'id-2' }, { $setOnInsert: { code: 'C1', payload: 'dup-code' } }, { upsert: true }),
+      (err: any) => err?.code === 11000
+    );
+
+    docs.close();
+  });
 });

@@ -341,6 +341,19 @@ export async function fetchPublicWebsiteConfig(): Promise<{
   packages?: any[];
 } | null> {
   if (!isBackendServerActive()) return null;
+  // index.html starts this same request while the bundle downloads (visitors without a session only). Use it once.
+  const early = (window as any).__DS_PUBLIC_CONFIG__ as Promise<{ ok: boolean; text: string }> | undefined;
+  if (early) {
+    (window as any).__DS_PUBLIC_CONFIG__ = undefined;
+    // Same outcome as the request below: data on success, otherwise null.
+    try {
+      const res = await early;
+      const result = res.text ? JSON.parse(res.text) : null;
+      return res.ok && result && result.success && result.data ? result.data : null;
+    } catch {
+      return null;
+    }
+  }
   const { ok, data: result } = await safeFetchJson('/api/public/website-config');
   if (ok && result && result.success && result.data) {
     return result.data;

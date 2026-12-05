@@ -373,6 +373,23 @@ const DEV_INDEX_HTML = `<!doctype html>
     <title>${homeRoute.title}</title>
     <meta name="description" content="${homeRoute.description}" />
     <meta name="keywords" content="${homeRoute.keywords}" />
+    <script>
+      // Visitors without a session: start the public website configuration request while the app bundle downloads.
+      // The app makes this exact request at startup for them and reuses this response (data/supabaseClient.ts).
+      (function () {
+        try {
+          var s = window.sessionStorage, l = window.localStorage;
+          var flag = s.getItem('pms_authenticated') === 'true' || l.getItem('pms_authenticated') === 'true';
+          var token = s.getItem('pms_session_token') || s.getItem('pms_auth_token') || l.getItem('pms_session_token') || l.getItem('pms_auth_token');
+          if ((flag && token) || /[?&]posHandoff=/.test(window.location.search)) return;
+          var p = fetch('/api/public/website-config').then(function (r) {
+            return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+          });
+          p.catch(function () {});
+          window.__DS_PUBLIC_CONFIG__ = p;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
