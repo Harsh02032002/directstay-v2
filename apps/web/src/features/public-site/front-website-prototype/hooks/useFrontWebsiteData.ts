@@ -4,6 +4,7 @@ import { INITIAL_SYSTEM_WEBSITE } from '../../../../data/dummyData';
 import { sha256 } from '@directstay/shared/lib/crypto';
 import { showToast } from '@directstay/shared/lib/toast';
 import { PUBLIC_SEO_PAGES, trackSeoConversionEvent, detectLeadSource } from '../../seoManager';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export function useFrontWebsiteData(ctx: any): any {
   const {
@@ -93,13 +94,9 @@ export function useFrontWebsiteData(ctx: any): any {
   // Handle Logo mock upload
   const handleLogoFile = (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setLogoBase64(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => setLogoBase64(dataUrl))
+      .catch(() => {});
   };
 
   const handleDrag = (e: React.DragEvent) => {

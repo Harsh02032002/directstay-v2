@@ -189,7 +189,7 @@ export const INITIAL_SYSTEM_WEBSITE: SystemWebsiteConfig = {
   heroTitleLine3: 'DirectStay Hoteliers',
   heroSubtitle:
     'Unify your front-desk, housekeeping checkouts, identity registries, dynamic tariffs, and expense tracking under one high-fidelity multi-tenant property management engine.',
-  heroBgImageUrl: '/hero-resort.jpg',
+  heroBgImageUrl: '/hero-resort.webp',
   heroPrimaryCtaText: 'Start 7-Day Free Trial',
   heroSecondaryCtaText: 'Explore Package Pricing',
   heroTrustBadges: ['No Credit Card Required', 'Full Feature Access', 'Cancel Anytime'],

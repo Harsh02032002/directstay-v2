@@ -5,11 +5,13 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { PublicSeoPageKey, PUBLIC_SEO_PAGES, HotelierGuideArticle, applySeoHeadTags, trackSeoConversionEvent, isCmsItemPublished, isDirectFreeRegistrationPath } from '../../seoManager';
 import { DEFAULT_WHATSAPP_NUMBER } from '../../../../shared/ui/WhatsAppSupportWidget';
 import type { FrontWebsiteProps, Step } from '../shared';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 
 export function useFrontWebsiteState({
   onOnboardComplete,
   onNavigateToLogin,
   systemWebsite = INITIAL_SYSTEM_WEBSITE,
+  heroImageReady = true,
   customPages = [],
   packages = [],
   activeSeoPage = 'home',
@@ -357,13 +359,9 @@ export function useFrontWebsiteState({
   // Handle Logo mock upload
   const handleLogoFile = (file: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === 'string') {
-        setLogoBase64(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readFileAsCompressedDataUrl(file)
+      .then((dataUrl) => setLogoBase64(dataUrl))
+      .catch(() => {});
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -395,6 +393,7 @@ export function useFrontWebsiteState({
     onOnboardComplete,
     onNavigateToLogin,
     systemWebsite,
+    heroImageReady,
     customPages,
     packages,
     activeSeoPage,

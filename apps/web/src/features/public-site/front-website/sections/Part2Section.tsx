@@ -1,10 +1,12 @@
 import React from 'react';
 import { Check, ShieldCheck, CreditCard, ArrowRight, Globe, RefreshCw, BarChart3, Users, Calendar, BedDouble, Receipt, FileSpreadsheet } from 'lucide-react';
 import { useFrontWebsite } from '../context';
+import { resolveHeroBgImageUrl } from '../../seoManager';
 
 export const Part2Section: React.FC = () => {
   const {
     systemWebsite,
+    heroImageReady,
     activeSeoPage,
     setShowDemoModal,
     setConfirmedDemoBooking,
@@ -20,11 +22,16 @@ export const Part2Section: React.FC = () => {
         <div className="relative w-full lg:h-screen lg:min-h-[600px] lg:max-h-[960px] pt-16 flex flex-col justify-between overflow-hidden border-b border-[#C5A059]/20">
           {/* Background Resort Pool Image at Sunset (/hero-resort.jpg) */}
           <div className="absolute inset-0 z-0">
-            <img
-              src={systemWebsite.heroBgImageUrl || '/hero-resort.jpg'}
+            {heroImageReady && <img
+              src={resolveHeroBgImageUrl(systemWebsite.heroBgImageUrl)}
               alt="DirectStay Smart Hotel Management Software and Cloud Property Management System Dashboard"
+              width={1024}
+              height={576}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-cover object-center lg:object-[65%_center]"
-            />
+            />}
             <div
               className="absolute inset-0"
               style={{

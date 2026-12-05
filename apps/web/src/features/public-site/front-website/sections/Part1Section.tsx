@@ -34,6 +34,10 @@ export const Part1Section: React.FC = () => {
               <img
                 src={systemWebsite.logoUrl}
                 alt="DirectStay Hotel Management Software Logo"
+                width={40}
+                height={40}
+                loading="eager"
+                decoding="async"
                 className="w-8 h-8 sm:w-10 sm:h-10 object-cover rounded-xl border border-[#DFBD78]/40 shadow-md shrink-0"
               />
             ) : (

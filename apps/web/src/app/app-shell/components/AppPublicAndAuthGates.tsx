@@ -16,6 +16,7 @@ export function usePublicOrAuthGateElement(): React.ReactElement | null {
     customPages,
     selectedHotelId,
     systemWebsite,
+    publicWebsiteConfigReady,
     setOwnerSubTab,
     isNotFoundRoute,
     setIsNotFoundRoute,
@@ -460,6 +461,7 @@ export function usePublicOrAuthGateElement(): React.ReactElement | null {
                 window.history.pushState({}, '', '/login');
               }}
               systemWebsite={systemWebsite}
+              heroImageReady={isAuthenticated || publicWebsiteConfigReady}
               customPages={customPages}
               activeSeoPage={publicSeoPage}
               activeBlogSlug={selectedBlogSlug}
@@ -491,6 +493,7 @@ export function usePublicOrAuthGateElement(): React.ReactElement | null {
                 window.history.pushState({}, '', '/login');
               }} 
               systemWebsite={systemWebsite}
+              heroImageReady={isAuthenticated || publicWebsiteConfigReady}
               customPages={customPages}
               packages={packages}
               activeSeoPage={publicSeoPage}

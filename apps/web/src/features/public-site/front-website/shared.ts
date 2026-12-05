@@ -5,6 +5,7 @@ export interface FrontWebsiteProps {
   onOnboardComplete: (newHotel: HotelType, generatedRooms: Room[]) => Promise<{ success: boolean; error?: string }> | void;
   onNavigateToLogin: () => void;
   systemWebsite?: SystemWebsiteConfig;
+  heroImageReady?: boolean;
   customPages?: CustomPage[];
   packages?: SaaSPackage[];
   activeSeoPage?: PublicSeoPageKey;

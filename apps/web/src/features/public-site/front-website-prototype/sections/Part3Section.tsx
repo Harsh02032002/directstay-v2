@@ -127,6 +127,10 @@ export const Part3Section: React.FC = () => {
                     <img
                       src={activeDemoSlide.imageUrl}
                       alt={activeDemoSlide.title}
+                      width={2160}
+                      height={1350}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-auto max-h-[460px] object-cover object-top transition-transform duration-500 group-hover:scale-[1.01]"
                     />
                   </div>
@@ -212,6 +216,10 @@ export const Part3Section: React.FC = () => {
                       <img
                         src={slide.imageUrl}
                         alt={slide.title}
+                        width={2160}
+                        height={1350}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-16 object-cover object-top rounded-lg border border-[#C9A65B]/20 mb-1.5"
                       />
                       <div className="text-[10px] font-mono text-[#E5C687] font-bold truncate">
@@ -285,6 +293,10 @@ export const Part3Section: React.FC = () => {
                           <img
                             src={slide.imageUrl}
                             alt={slide.title}
+                            width={2160}
+                            height={1350}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-48 sm:h-52 object-cover object-top group-hover:scale-105 transition-transform duration-500"
                           />
                           <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md border border-[#C9A65B]/40 text-[10px] font-mono text-[#E5C687] font-bold">

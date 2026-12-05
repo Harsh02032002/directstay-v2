@@ -45,7 +45,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Hotel Onboarding',
     title: 'Hotel Onboarding: Setup Your New Property, GSTIN & Room Tiers',
     routeBadge: '/onboard-hotel',
-    imageUrl: '/gallery/step0-hotel-onboarding.png',
+    imageUrl: '/gallery/step0-hotel-onboarding.webp',
     description:
       'Start your hotel journey in 2 minutes. Filled with real property data: Owner Name (Rajeshwar Singhania), Property Name (Grand Pavilion Resort & Spa), Email (gm@grandpavilion.in), Mobile (+91 79785 63771), City (Puri, Odisha), 15-Digit GSTIN (21AABCG1234F1Z5), Street Address (Marine Drive Road, Golden Beach), and Admin Username (grandpavilion_admin).',
     highlights: [
@@ -61,7 +61,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Advance Booking',
     title: 'Create Advance Reservation — Dates, Room, Guest, Source, Tariff, 5% GST & Advance',
     routeBadge: '/admin/reservations',
-    imageUrl: '/gallery/step1-advance-reservation.png',
+    imageUrl: '/gallery/step1-advance-reservation.webp',
     description:
       'Create connected advance bookings that automatically carry forward to Pre-Arrival, Check-In, In-House Management, Billing, and Checkout. Populated with Guest Siddharth Malhotra (9829054321, Aadhaar 4829-7731-9012), Room 102 Deluxe, Additional Occupants, Booking Source (Direct / Website), Room Tariff ₹3,200, Discount -₹200, 5% GST ₹150, Total ₹3,150, and Advance Payment ₹1,500 via UPI QR (Balance Due ₹1,650).',
     highlights: [
@@ -77,7 +77,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Confirmation & Refund',
     title: 'Booking ID Confirmation, Edit, Cancellation & Authorized Refund Workflows',
     routeBadge: '/admin/reservations',
-    imageUrl: '/gallery/step1b-booking-confirmation.png',
+    imageUrl: '/gallery/step1b-booking-confirmation.webp',
     description:
       'Every reservation generates a unique Booking ID (#1003 Vikramaditya Rao Room 201 Executive Suite, #1004 Priyanka Mehta Room 301 Presidential Villa, #1006 Karanvir Singh Refunded ₹3,000) with instant confirmation badge, Edit Reservation, and the full Cancellation & Authorized Refund Desk (showing Total Package ₹29,925, Advance Paid ₹15,000, Authorized Refund ₹15,000 via UPI Refund UTR-99887766, and 1-click Confirm & Authorize Refund).',
     highlights: [
@@ -93,7 +93,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Pre-Arrival Desk',
     title: 'Pre-Arrival Queue — Today’s & Tomorrow’s Arrivals, ETA, Room Prep & No-Shows',
     routeBadge: '/admin/pre-arrival',
-    imageUrl: '/gallery/step2-pre-arrival.png',
+    imageUrl: '/gallery/step2-pre-arrival.webp',
     description:
       'Monitor today’s and tomorrow’s arrivals (#1003 Vikramaditya Rao ETA 12:30 PM, #1004 Priyanka Mehta ETA 02:00 PM) from the Pre-Arrival queue. Shows pending confirmations and payments (₹5,000 Paid / ₹12,600 Due), tracks expected arrival time, verifies room preparation (✓ Room Clean & Ready), verifies guest details, and flags no-shows.',
     highlights: [
@@ -109,7 +109,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Check-In & GRC',
     title: 'Retrieve Reservation, Verify Guest & Companion ID Proofs, Allocate Room & Check-In',
     routeBadge: '/admin/check-in',
-    imageUrl: '/gallery/step3-checkin-grc.png',
+    imageUrl: '/gallery/step3-checkin-grc.webp',
     description:
       'Retrieve existing reservation (#1003 Vikramaditya Rao, Room 201 Executive Suite) with all advance booking data carried forward automatically. Verify primary guest Aadhaar (4589-7412-9630, DOB 15-06-1991) + Co-Guest #2 Ananya Rao Aadhaar (6712-8834-1920, DOB 08-11-1994), confirm room allocation, record additional payments, generate GRC registration documents, complete check-in, and update room status to Occupied.',
     highlights: [
@@ -125,7 +125,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'In-House Management',
     title: 'In-House Guests — POS/Laundry Charges, Room Change, Stay Extension & Running Folio',
     routeBadge: '/admin/inhouse',
-    imageUrl: '/gallery/step4-inhouse-management.png',
+    imageUrl: '/gallery/step4-inhouse-management.webp',
     description:
       'Manage active in-house guests (#1001 Aarav Sharma in Room 101 Deluxe, #1002 Neha Verma in Room 103 Executive). Add Restaurant POS food orders (₹966), laundry (₹350), and extra service charges, record mid-stay payments, allow room changes with live availability validation (Shift Room), allow stay extensions (+1 Day) or early departure, and maintain a running guest folio.',
     highlights: [
@@ -141,7 +141,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Checkout Preparation',
     title: 'Checkout Preparation — Room & Extra Charges, 5% GST, Advance Deduction & Invoice Preview',
     routeBadge: '/admin/check-out',
-    imageUrl: '/gallery/step5-checkout-preparation.png',
+    imageUrl: '/gallery/step5-checkout-preparation.webp',
     description:
       'Prepare checkout for #1001 Aarav Sharma (Room 101 Deluxe, 3 Nights): calculates Room Charges (₹9,600.00), Extra Service Charges ([LAUNDRY] ₹350.00 + [ROOM SERVICE POS] ₹966.00 = ₹1,316.00), applies Discounts & 5% GST (₹545.80), shows Advance Payments (-₹4,000.00 without duplication), Total Amount Paid (₹4,000.00), Net Outstanding Balance (₹7,461.80), and opens Invoice Preview.',
     highlights: [
@@ -157,7 +157,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Guest Checkout & Invoice',
     title: 'Final Bill Review, Split Payments, Refunds, GST Invoice & Room Dirty Trigger',
     routeBadge: '/admin/invoice',
-    imageUrl: '/gallery/step6-guest-checkout-invoice.png',
+    imageUrl: '/gallery/step6-guest-checkout-invoice.webp',
     description:
       'Review final GST Tax Invoice (DSG-INV-BL-BK1001 for Aarav Sharma, Room 101), record Cash, UPI, Card, or Bank payments, support multi-mode Split Payments (₹4,000 UPI + ₹3,461.80 Card), record authorized refunds, and generate the final printable/PDF/WhatsApp invoice. Completing checkout updates booking status to Checked-out and changes room status to Dirty / Cleaning Required.',
     highlights: [
@@ -173,7 +173,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Post-Checkout Housekeeping',
     title: 'Auto Housekeeping Task, Cleaning Assignment, Room Inspection & Mark Available',
     routeBadge: '/admin/housekeeping',
-    imageUrl: '/gallery/step7-post-checkout-housekeeping.png',
+    imageUrl: '/gallery/step7-post-checkout-housekeeping.webp',
     description:
       'Post-checkout automatically creates a Housekeeping task (Pending Tasks: 2 | Clean Rooms: 6/8) and prevents immediate room re-allocation while cleaning is pending. Assign staff (Sunita Devi — Room 202 Pending, Ramesh Kumar — Room 203 In Progress), perform supervisor room inspection, mark room Available / Clean after inspection (Room 102 Completed & Synced to Room Rack), and save guest history.',
     highlights: [
@@ -189,7 +189,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Lifecycle Reports',
     title: 'Complete Booking-to-Checkout Operational & Financial Reports',
     routeBadge: '/admin/reports',
-    imageUrl: '/gallery/step8-lifecycle-reports.png',
+    imageUrl: '/gallery/step8-lifecycle-reports.webp',
     description:
       'Complete Lifecycle Reports suite with all 9 required registers: 1. Advance Reservations, 2. Arrivals and Departures, 3. In-House Guests, 4. No-Shows and Cancellations, 5. Advance Collections, 6. Outstanding Payments, 7. Daily Checkouts, 8. Guest Folios, and 9. Housekeeping Pending—populated with real booking data and 1-click CSV/PDF export.',
     highlights: [
@@ -205,7 +205,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'System Guardrails',
     title: 'System Guardrails — Anti-Overlap Guard, Separate Statuses & Audit Logs',
     routeBadge: '/admin/rooms',
-    imageUrl: '/gallery/step9-room-availability-rules.png',
+    imageUrl: '/gallery/step9-room-availability-rules.webp',
     description:
       'Enforces all 9 Critical System Rules across UI and backend: Never allow overlapping reservations for the same room, Validate availability on backend, Maintain complete booking & payment history, Never duplicate advance payments during checkout, Calculate nights using hotel check-in/out rules, Do not mark room available immediately after checkout if cleaning is pending, Keep booking status and payment status separate, Maintain user activity logs, Enforce property-level access permissions.',
     highlights: [
@@ -221,7 +221,7 @@ export const ADMIN_GALLERY_SLIDES: AdminGallerySlide[] = [
     categoryLabel: 'Dashboard Overview',
     title: 'Complete Connected Flow — Advance Booking → Check-In → Checkout → Room Available',
     routeBadge: '/admin/dashboard',
-    imageUrl: '/gallery/step10-complete-lifecycle-overview.png',
+    imageUrl: '/gallery/step10-complete-lifecycle-overview.webp',
     description:
       'Unified command dashboard proving the complete end-to-end tested workflow: Advance Booking → Confirmation → Arrival → Check-In → In-House Charges → Checkout Calculation → Payment → Final Invoice → Housekeeping → Room Available (8 Rooms: 2 Available, 2 Occupied, 2 Booked, 2 Dirty/Cleaning • Total Revenue ₹81,980 • Collected ₹51,825 • Pending Dues ₹31,037).',
     highlights: [

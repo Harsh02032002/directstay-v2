@@ -109,6 +109,10 @@ export const Part2Section: React.FC = () => {
                           <img
                             src={blog.imageUrl}
                             alt={blog.title}
+                            width={800}
+                            height={533}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                           <div className="absolute top-3 left-3">
@@ -320,6 +324,10 @@ export const Part2Section: React.FC = () => {
                 <img
                   src={article.imageUrl}
                   alt={article.title}
+                  width={800}
+                  height={533}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>

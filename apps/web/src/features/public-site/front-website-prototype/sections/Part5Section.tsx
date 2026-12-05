@@ -15,6 +15,24 @@ export const Part5Section: React.FC = () => {
     activeDemoSlide,
     navigateToSeoRoute,
   } = useFrontWebsitePrototype();
+  const sliderRef = React.useRef<HTMLDivElement>(null);
+  const [sliderVisible, setSliderVisible] = React.useState(false);
+  React.useEffect(() => {
+    if (!isMainSixSectionPage || sliderVisible || !sliderRef.current) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setSliderVisible(true);
+      return;
+    }
+    // Native lazy loading can start the entire thumbnail grid while the visitor is still at the hero.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setSliderVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(sliderRef.current);
+    return () => observer.disconnect();
+  }, [isMainSixSectionPage, sliderVisible]);
   return (
     <>
 {isMainSixSectionPage && (
@@ -36,7 +54,7 @@ export const Part5Section: React.FC = () => {
             </div>
 
             {/* Interactive Picture Slider Box */}
-            <div className="rounded-3xl bg-gradient-to-b from-[#1D140E] via-[#140D09] to-[#0D0805] border border-[#C9A65B]/40 p-4 sm:p-6 lg:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] space-y-6">
+            <div ref={sliderRef} className="rounded-3xl bg-gradient-to-b from-[#1D140E] via-[#140D09] to-[#0D0805] border border-[#C9A65B]/40 p-4 sm:p-6 lg:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.65)] space-y-6">
               {/* Workflow Quick-Jump Bar */}
               <div
                 style={{ WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
@@ -127,8 +145,13 @@ export const Part5Section: React.FC = () => {
                       </span>
                     </div>
                     <img
-                      src={activeDemoSlide.imageUrl}
+                      src={sliderVisible ? activeDemoSlide.imageUrl : undefined}
+                      style={sliderVisible ? undefined : { visibility: 'hidden' }}
                       alt={activeDemoSlide.title}
+                      width={2160}
+                      height={1350}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-auto max-h-[410px] object-cover object-top transition-transform duration-500 group-hover:scale-[1.01]"
                     />
                   </div>
@@ -195,8 +218,13 @@ export const Part5Section: React.FC = () => {
                       }`}
                     >
                       <img
-                        src={slide.imageUrl}
+                        src={sliderVisible ? slide.imageUrl : undefined}
+                        style={sliderVisible ? undefined : { visibility: 'hidden' }}
                         alt={slide.title}
+                        width={2160}
+                        height={1350}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-14 object-cover object-top rounded-lg border border-[#C9A65B]/20 mb-1"
                       />
                       <div className="text-[9.5px] font-mono text-[#E5C687] font-bold truncate">

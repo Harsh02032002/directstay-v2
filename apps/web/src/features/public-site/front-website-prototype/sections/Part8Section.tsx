@@ -22,6 +22,10 @@ export const Part8Section: React.FC = () => {
                   <img
                     src={systemWebsite.logoUrl}
                     alt={`${systemWebsite.businessName || 'DirectStay'} Hotel Management Software Logo`}
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    decoding="async"
                     className="w-10 h-10 object-cover rounded-xl border border-[#DFBD78]/40"
                   />
                 ) : (

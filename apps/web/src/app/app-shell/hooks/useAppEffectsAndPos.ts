@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { getPmsData, savePmsData, INITIAL_SYSTEM_WEBSITE } from '../../../data/dummyData';
 import { fetchAllFromSupabase, fetchPublicWebsiteConfig, hasPendingSync, isBackendServerActive } from '../../../data/supabaseClient';
 import { Booking, UserRole, SaaSPackage, CustomPage, InventoryProduct, InventoryCategory, InventorySupplier, InventoryPurchase, InventoryStockMovement, PosItem, PosOrder } from '@directstay/shared/types/pms';
@@ -9,6 +9,7 @@ import { subscribeAuthoritativeStatePatch, hasAuthSessionToken, getAuthoritative
 import { VALID_ADMIN_TABS, writeFastSessionSnapshot } from '../routingAndSnapshots';
 
 export function useAppEffectsAndPos(ctx: any): any {
+  const [publicWebsiteConfigReady, setPublicWebsiteConfigReady] = useState(false);
   const {
     hotels,
     setPackages,
@@ -199,7 +200,7 @@ export function useAppEffectsAndPos(ctx: any): any {
               setPackages(pubConfig.packages);
             }
           }
-        }).catch(() => {});
+        }).catch(() => {}).finally(() => setPublicWebsiteConfigReady(true));
       }
     }
 
@@ -595,6 +596,7 @@ export function useAppEffectsAndPos(ctx: any): any {
   };
 
   return {
+    publicWebsiteConfigReady,
     handleUpdatePackages,
     handleUpdateCustomPages,
     handleUpdateInventoryProducts,

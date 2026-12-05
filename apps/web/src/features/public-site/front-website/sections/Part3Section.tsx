@@ -374,6 +374,10 @@ export const Part3Section: React.FC = () => {
                               <img
                                 src={blog.imageUrl}
                                 alt={blog.featuredImageAlt || blog.seo?.imageAlt || blog.title}
+                                width={800}
+                                height={533}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-40 object-cover border-b border-[#C9A65B]/15"
                               />
                             )}

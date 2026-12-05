@@ -8,7 +8,9 @@ import { useAppTenantStateAndHotels } from './hooks/useAppTenantStateAndHotels';
 import { useAppCoreDataHandlers } from './hooks/useAppCoreDataHandlers';
 import { useAppSecondaryHandlers } from './hooks/useAppSecondaryHandlers';
 import { usePublicOrAuthGateElement } from './components/AppPublicAndAuthGates';
-import { AppAuthenticatedShell } from './components/AppAuthenticatedShell';
+import { lazyNamed } from '../../shared/lib/lazyScreen';
+
+const AppAuthenticatedShell = lazyNamed(() => import('./components/AppAuthenticatedShell'), 'AppAuthenticatedShell', { fullPage: true });
 
 const AppContent: React.FC = () => {
   const gateElement = usePublicOrAuthGateElement();

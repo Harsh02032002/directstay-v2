@@ -54,7 +54,9 @@ export async function registerServerWebAndCrons(
           `Sitemap: ${siteUrl}/sitemap.xml`,
         ].join("\n");
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=300");
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+      res.setHeader("Pragma", "no-cache");
+      res.setHeader("Expires", "0");
       return res.send(body);
     } catch {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
@@ -157,7 +159,9 @@ export async function registerServerWebAndCrons(
       ].join("\n");
 
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=300");
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+      res.setHeader("Pragma", "no-cache");
+      res.setHeader("Expires", "0");
       return res.send(xml);
     } catch {
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
@@ -274,12 +278,16 @@ export async function registerServerWebAndCrons(
 
     app.use(
       express.static(distPath, {
-        etag: false,
-        lastModified: false,
-        setHeaders: (res) => {
-          res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-          res.setHeader("Pragma", "no-cache");
-          res.setHeader("Expires", "0");
+        etag: true,
+        lastModified: true,
+        setHeaders: (res, filePath) => {
+          if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?|avif)$/i.test(filePath)) {
+            res.setHeader("Cache-Control", "public, max-age=86400");
+          } else {
+            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+            res.setHeader("Pragma", "no-cache");
+            res.setHeader("Expires", "0");
+          }
         },
       })
     );

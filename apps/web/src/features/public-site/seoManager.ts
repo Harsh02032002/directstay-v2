@@ -1,5 +1,17 @@
 export const DIRECTSTAY_DOMAIN = 'https://directstay.online';
 
+export const DEFAULT_HERO_BG_IMAGE_URL = '/hero-resort.webp';
+
+/** Resolve the bundled hero while preserving custom CMS image URLs. */
+export function resolveHeroBgImageUrl(url?: string | null): string {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return DEFAULT_HERO_BG_IMAGE_URL;
+  if (/^(https?:\/\/(www\.)?directstay\.online)?\/hero-resort\.(jpg|jpeg|webp)$/i.test(trimmed)) {
+    return DEFAULT_HERO_BG_IMAGE_URL;
+  }
+  return trimmed;
+}
+
 export type PublicSeoPageKey =
   | 'home'
   | 'features'

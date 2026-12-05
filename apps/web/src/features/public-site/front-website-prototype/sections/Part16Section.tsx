@@ -125,6 +125,10 @@ export const Part16Section: React.FC = () => {
               <img
                 src={ADMIN_GALLERY_SLIDES[lightboxSlideIndex].imageUrl}
                 alt={ADMIN_GALLERY_SLIDES[lightboxSlideIndex].title}
+                width={2160}
+                height={1350}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-auto max-h-[68vh] object-contain rounded-xl border border-[#C9A65B]/25 shadow-2xl"
               />
             </div>
