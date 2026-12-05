@@ -54,8 +54,8 @@ test('executeAuthoritativeCheckIn returns /api/media/ URLs in checkin and checki
     withLock: async (fn) => fn(),
     syncMemState: () => undefined,
     syncDomains: async () => undefined,
-    allocateGrc: async () => ({ grcNumber: 'GRC-0001' }),
-    allocateInvoiceNumber: async () => ({ invoiceNumber: 'INV-0001', series: 'NON_GST', financialYear: '2026-27' }),
+    allocateGrc: async () => ({ grcNumber: 'GRC-0001', sequence: 1, financialYear: '2026-27' }),
+    allocateInvoiceNumber: async () => ({ invoiceNumber: 'INV-0001', sequence: 1, series: 'NON_GST', financialYear: '2026-27' }),
     generateAuditId: (prefix) => `${prefix}-1`,
   };
 
