@@ -3,7 +3,7 @@
  */
 import { Db } from 'mongodb';
 import { r2, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
-import { buildStayBill } from '@directstay/shared/billing/stayBilling';
+import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { computeHotelFinancialSummary } from '@directstay/shared/billing/financeEngine';
@@ -22,7 +22,12 @@ import {
   releaseIdempotencyKey,
   stampEntityVersion,
 } from '../../db/statePersistence';
-import { findDailyClosingsDocTableSql, loadHotelFinanceDataSql, mysqlPoolFromDb } from '../../db/mysql/mysqlReadRepositories';
+import {
+  findDailyClosingsDocTableSql,
+  loadHotelFinanceDataSql,
+  mysqlPoolFromDb,
+  readStateRevisionSql,
+} from '../../db/mysql/mysqlReadRepositories';
 import type { OpHttpResult, ServerCallerCtx, StayOperationDeps } from '../stays/stays.service';
 import type { BookingRecord, InvoiceRecord } from '@directstay/shared/types/hub';
 
@@ -111,6 +116,12 @@ function projectHubBookings(params: {
     if (c.bookingId) checkinByBooking.set(String(c.bookingId), c);
   }
 
+  // getSettledFoodInvoiceSummaryForStay keeps only active, standalone food-only invoices (not FOLIO-*) whose keys
+  // match the stay. Those first three checks do not depend on the stay, so run them once instead of per stay:
+  // same invoices, same order, same result.
+  const foodInvoiceCandidates = invoices.filter(
+    (inv) => inv && !String(inv.id || '').startsWith('FOLIO-') && isActiveInvoice(inv) && isSeparateFoodOnlyInvoiceRecord(inv)
+  );
   const linkedBookingIds = new Set(bookings.map((booking) => String(booking?.id || '')).filter(Boolean));
   const standaloneStays = checkins.filter((checkin) =>
     checkin?.id && !linkedBookingIds.has(String(checkin.id)) && !linkedBookingIds.has(String(checkin.bookingId))
@@ -118,7 +129,7 @@ function projectHubBookings(params: {
   for (const rawB of [...bookings, ...standaloneStays]) {
     if (!rawB || !rawB.id) continue;
     const linkedCi = checkinById.get(String(rawB.id)) || checkinByBooking.get(String(rawB.id)) || null;
-    const settledFood = getSettledFoodInvoiceSummaryForStay(invoices as any, [
+    const settledFood = getSettledFoodInvoiceSummaryForStay(foodInvoiceCandidates as any, [
       rawB.id,
       rawB.bookingNo,
       linkedCi?.id,
@@ -526,6 +537,15 @@ export async function buildAuthoritativeHubSummary(
     params.toDate || '',
     params.includePreviousDay ? 'prev' : '',
   ].join('|');
+
+  // MySQL: a cached summary is valid while the state revision is unchanged, so check that one number before
+  // loading (and parsing) every record of the hotel. Same rule as the check below, just earlier.
+  const earlyCached = hubSummaryCache.get(cacheKey);
+  const sqlPool = earlyCached ? mysqlPoolFromDb(db) : null;
+  if (earlyCached && sqlPool) {
+    await awaitPendingStateFlush();
+    if ((await readStateRevisionSql(sqlPool)) === earlyCached.revision) return earlyCached.payload;
+  }
 
   const { stateRevision, hotel, slice, dailyClosings } = await loadAuthoritativeHotelFinanceInputs(db, hotelId);
   const cached = hubSummaryCache.get(cacheKey);

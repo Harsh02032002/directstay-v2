@@ -571,8 +571,11 @@ export function calculateBill(input: BillInput): BillResult {
 // Formatting helpers (shared by print templates)
 // ---------------------------------------------------------------------------
 
+// Same result as r2(n).toLocaleString('en-IN', …) (which builds this formatter on every call), built once.
+let moneyFormatter: Intl.NumberFormat | null = null;
 export function formatMoney(n: number): string {
-  return r2(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (!moneyFormatter) moneyFormatter = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return moneyFormatter.format(r2(n));
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

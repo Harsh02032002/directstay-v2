@@ -40,6 +40,11 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
   let refetchRunning = false;
   let refetchAgain = false;
   let reconnectDelayMs = 2000;
+  // Newest server revision a scheduled refetch is for. When the timer fires and this browser already has it
+  // (e.g. the first state load finished while the connect-time revision probe was answered), skip the refetch.
+  // 0 = no known target (unknown revision, retries): always fetch.
+  let refetchTargetRev = 0;
+  let refetchUnconditional = false;
 
   const scheduleRefetch = (delayMs = REFETCH_DEBOUNCE_MS) => {
     if (stopped) return;
@@ -52,6 +57,10 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
 
   const runRefetch = async () => {
     if (stopped) return;
+    if (!refetchUnconditional && refetchTargetRev > 0 && refetchTargetRev <= getClientKnownStateRevision()) {
+      refetchTargetRev = 0;
+      return;
+    }
     if (refetchRunning) {
       refetchAgain = true;
       return;
@@ -61,6 +70,8 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
       return;
     }
     refetchRunning = true;
+    refetchTargetRev = 0;
+    refetchUnconditional = false;
     try {
       const patchSeqAtStart = getAuthoritativePatchSeq();
       const data = await fetchAllFromSupabase();
@@ -88,10 +99,12 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
   const considerRevision = (revision: number | null | undefined) => {
     const rev = Number(revision);
     if (!Number.isFinite(rev)) {
+      refetchUnconditional = true;
       scheduleRefetch();
       return;
     }
     if (rev <= getClientKnownStateRevision()) return; // already have it (e.g. our own write)
+    refetchTargetRev = Math.max(refetchTargetRev, rev);
     scheduleRefetch();
   };
 
@@ -127,6 +140,7 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
         const payload = JSON.parse(String(ev.data || '{}'));
         considerRevision(payload?.revision);
       } catch {
+        refetchUnconditional = true;
         scheduleRefetch();
       }
     });

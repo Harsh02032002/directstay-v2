@@ -619,6 +619,18 @@ export async function migrateAuditLogsOutOfState() {
   console.log(`📦 Moved ${moved.size} audit logs from FULL_PMS_BACKUP to audit_logs (snapshot ${snapshotId}).`);
 }
 
+/**
+ * Read-only warm-up of the GET /api/db/state path right after boot, so the first real request does not pay for
+ * it: walks the in-memory state once for inline images (fills the clean-object cache, persists nothing) and runs
+ * the all-hotels "latest audit logs" query once (connection + index pages).
+ */
+export async function warmStateReadPath(): Promise<void> {
+  if (!memStateDoc) return;
+  offloadDataUris(memStateDoc.data, new Set<string>());
+  const db = await getMongoDatabase();
+  await queryAuditLogs(db, { limit: 250 }, { withTotal: false });
+}
+
 /** Audit logs not yet written to the collection (only while a write is retrying), for read-your-writes. */
 export function pendingStateAuditLogs(hotelId?: string): any[] {
   const logs: any[] = Array.isArray(memStateDoc?.data?.auditLogs) ? memStateDoc!.data.auditLogs : [];

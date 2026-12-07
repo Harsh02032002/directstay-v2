@@ -13,15 +13,27 @@ export interface CanonicalStayPayment {
   notes?: string;
 }
 
+// IST day of a parsed timestamp string. The answer depends only on the string (and the process time zone, which
+// does not change), so remember it: reports convert the same payment timestamps thousands of times.
+const istYmdByText = new Map<string, string>();
+function istYmdOfText(s: string, dt: Date): string {
+  const ymd = getIstDateParts(dt).ymd;
+  if (istYmdByText.size >= 50000) istYmdByText.clear();
+  istYmdByText.set(s, ymd);
+  return ymd;
+}
+
 export function normalizePaymentDateYmd(raw?: unknown): string {
   const s = String(raw || '').trim();
   if (!s) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const known = istYmdByText.get(s);
+  if (known !== undefined) return known;
   // Convert explicit UTC ISO timestamps (ending in Z or offset) to IST YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
     const dt = new Date(s);
     if (!Number.isNaN(dt.getTime())) {
-      return getIstDateParts(dt).ymd;
+      return istYmdOfText(s, dt);
     }
   }
   // Recover common 3-digit day/month typos such as '2026-11-017' -> '2026-11-17'
@@ -42,7 +54,7 @@ export function normalizePaymentDateYmd(raw?: unknown): string {
   }
   const dt = new Date(s);
   if (!Number.isNaN(dt.getTime())) {
-    return getIstDateParts(dt).ymd;
+    return istYmdOfText(s, dt);
   }
   return s.substring(0, 10);
 }

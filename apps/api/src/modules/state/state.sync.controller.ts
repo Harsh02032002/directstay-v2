@@ -7,7 +7,8 @@ import {
   withStateWriteLock,
 } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
-import { enforceSyncTenantAndValidation } from "./state.sync.tenant.service";
+import { findStoredAuditLogIds } from "../audit-logs/auditLogs.repository";
+import { auditLogIdsToLookUp, enforceSyncTenantAndValidation } from "./state.sync.tenant.service";
 import { normalizeSyncedCheckinsAndInvoices } from "./state.sync.invoices.service";
 
 export function createStateSyncController(legacyCtx: LegacyRouteContext) {
@@ -87,6 +88,10 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
 
         const changedKeys = new Set<string>(Object.keys(data));
 
+        const auditIdsToLookUp = auditLogIdsToLookUp(data, prevData);
+        const storedAuditLogIds =
+          auditIdsToLookUp.length > 0 ? await findStoredAuditLogIds(db, auditIdsToLookUp) : null;
+
         const tenantOut = enforceSyncTenantAndValidation({
           req,
           data,
@@ -96,6 +101,7 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
           callerRole,
           callerHotelId,
           legacyCtx,
+          storedAuditLogIds,
         });
         if (tenantOut.errorResponse) {
           return tenantOut.errorResponse;

@@ -12,6 +12,7 @@ import {
   migrateCustomGuestsOutOfState,
   migrateMediaOutOfState,
   stateStorageMode,
+  warmStateReadPath,
 } from "./core";
 
 export async function registerServerWebAndCrons(
@@ -333,6 +334,10 @@ export async function registerServerWebAndCrons(
   getMongoDatabase()
     .then((db) => db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any }))
     .then(() => console.log(`Pre-warmed in-memory PMS state cache from ${stateStorageMode() === "mysql" ? "MySQL" : "MongoDB Atlas"}.`))
+    .then(() => {
+      // Runs beside the one-time migrations below (which stop at their first error)
+      warmStateReadPath().catch((err) => console.warn("State read warm-up skipped:", err?.message || err));
+    })
     .then(() => migrateAuditLogsOutOfState())
     .then(() => migrateMediaOutOfState())
     .then(() => migrateCustomGuestsOutOfState())

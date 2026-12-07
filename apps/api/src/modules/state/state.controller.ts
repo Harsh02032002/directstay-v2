@@ -258,7 +258,7 @@ export function createStateController(legacyCtx: LegacyRouteContext) {
             : caller.hotelId && caller.hotelId !== "SUPERADMIN"
             ? caller.hotelId
             : requestedHotelId || rawData.hotels?.[0]?.id || "hotel-1";
-          const { logs: recentAuditLogs } = await queryAuditLogs(db, { hotelId: logsHotelId, limit: 250 });
+          const { logs: recentAuditLogs } = await queryAuditLogs(db, { hotelId: logsHotelId, limit: 250 }, { withTotal: false });
           const seenAuditIds = new Set(recentAuditLogs.map((l: any) => String(l.id)));
           const stateOnly = (Array.isArray(responseData.auditLogs) ? responseData.auditLogs : []).filter(
             (l: any) => l && !seenAuditIds.has(String(l.id))
