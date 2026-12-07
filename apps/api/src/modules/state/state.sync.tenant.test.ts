@@ -99,3 +99,190 @@ test('findStoredAuditLogIds returns the stored ids, and null when the lookup fai
   const broken: any = { collection: () => ({ find: () => { throw new Error('down'); } }) };
   assert.equal(await findStoredAuditLogIds(broken, ['S1']), null);
 });
+
+function makeMultiHotelPrevData() {
+  return {
+    packages: [{ id: 'pkg-1', name: 'Annual Pro', price: 5999 }],
+    customPages: [{ id: 'cp-1', slug: 'privacy', title: 'Privacy Policy' }],
+    systemWebsite: { businessName: 'DirectStay', heroBgImageUrl: '/hero-resort.webp', razorpayKeySecret: 'rzp_live_secret_1' },
+    hotels: [
+      {
+        id: 'hotel-1',
+        name: 'Alpha Palace',
+        status: 'Approved',
+        password: 'sha256:alpha-admin-hash',
+        ownerPassword: 'sha256:alpha-owner-hash',
+        emailSettings: { user: 'a@alpha.in', pass: 'alpha-smtp-secret' },
+      },
+      {
+        id: 'hotel-7',
+        name: 'Seven Resort',
+        status: 'Approved',
+        password: 'sha256:seven-admin-hash',
+        ownerPassword: 'sha256:seven-owner-hash',
+        emailSettings: { user: 's@seven.in', pass: 'seven-smtp-secret' },
+      },
+    ],
+    rooms: [
+      { id: 'r-101', hotelId: 'hotel-1', number: '101', rate: 3000, status: 'Occupied' },
+      { id: 'r-701', hotelId: 'hotel-7', number: '701', rate: 4500, status: 'Available' },
+    ],
+    bookings: [
+      { id: 'bk-1', hotelId: 'hotel-1', guestName: 'Alpha Guest', mobile: '9876500001', roomNumber: '101' },
+      { id: 'bk-7', hotelId: 'hotel-7', guestName: 'Seven Guest', mobile: '9876500007', roomNumber: '701' },
+    ],
+    checkins: [
+      { id: 'ci-1', hotelId: 'hotel-1', guestName: 'Alpha Guest', mobile: '9876500001', roomNumber: '101' },
+      { id: 'ci-7', hotelId: 'hotel-7', guestName: 'Seven Guest', mobile: '9876500007', roomNumber: '701' },
+    ],
+    invoices: [
+      { id: 'inv-1', hotelId: 'hotel-1', invoiceNumber: 'ALP-1', finalAmount: 3000 },
+      { id: 'inv-7', hotelId: 'hotel-7', invoiceNumber: 'SEV-1', finalAmount: 4500 },
+    ],
+    staff: [
+      {
+        id: 'st-1',
+        hotelId: 'hotel-1',
+        name: 'Alpha Reception',
+        username: 'alpha_rec',
+        password: 'sha256:alpha-staff-hash',
+        plainPassword: 'alpha-plain-secret',
+      },
+      {
+        id: 'st-7',
+        hotelId: 'hotel-7',
+        name: 'Seven Reception',
+        username: 'seven_rec',
+        password: 'sha256:seven-staff-hash',
+        plainPassword: 'seven-plain-secret',
+      },
+    ],
+    notifications: [
+      { id: 'ntf-1', hotelId: 'hotel-1', title: 'Alpha Alert' },
+      { id: 'ntf-sa', hotelId: 'SUPERADMIN', title: 'Global Alert' },
+      { id: 'ntf-7', hotelId: 'hotel-7', title: 'Seven Alert' },
+    ],
+  };
+}
+
+test('scoped SuperAdmin sync (x-hotel-id=<real hotel>) merges per hotel and keeps other hotels and global keys byte-for-byte unchanged', () => {
+  const prevData = makeMultiHotelPrevData();
+  const prevSnapshot = JSON.parse(JSON.stringify(prevData));
+
+  // View-mode tab holds ONLY hotel-7 records (plus tries to send modified globals and a stray hotel-1 record)
+  const data: Record<string, any> = {
+    packages: [{ id: 'pkg-evil', name: 'Tampered', price: 0 }],
+    customPages: [],
+    systemWebsite: { businessName: 'Tampered' },
+    hotels: [
+      { id: 'hotel-7', name: 'Seven Resort Renamed', status: 'Approved', password: '[REDACTED]', ownerPassword: '[REDACTED]' },
+    ],
+    rooms: [
+      { id: 'r-701', hotelId: 'hotel-7', number: '701', rate: 5200, status: 'Occupied' },
+      { id: 'r-702', hotelId: 'hotel-7', number: '702', rate: 6000, status: 'Available' },
+    ],
+    bookings: [
+      { id: 'bk-7', hotelId: 'hotel-7', guestName: 'Seven Updated', mobile: '9876500007', roomNumber: '701' },
+      { id: 'bk-1', hotelId: 'hotel-1', guestName: 'SHOULD BE IGNORED', mobile: '9999999999', roomNumber: '101' },
+    ],
+    checkins: [
+      { id: 'ci-7', hotelId: 'hotel-7', guestName: 'Seven Updated', mobile: '9876500007', roomNumber: '701' },
+    ],
+    invoices: [
+      { id: 'inv-7', hotelId: 'hotel-7', invoiceNumber: 'SEV-1', finalAmount: 5200 },
+    ],
+    staff: [
+      { id: 'st-7', hotelId: 'hotel-7', name: 'Seven Reception Updated', username: 'seven_rec', password: '[REDACTED]' },
+    ],
+    notifications: [
+      { id: 'ntf-7-new', hotelId: 'hotel-7', title: 'Seven New Alert' },
+    ],
+  };
+  const changedKeys = new Set(Object.keys(data));
+
+  const out = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'SuperAdmin', 'x-hotel-id': 'hotel-7' } } as any,
+    data,
+    prevData,
+    changedKeys,
+    caller: { authenticated: true, username: 'superadmin', role: 'SuperAdmin', rawRole: 'SuperAdmin', hotelId: 'SUPERADMIN', isSuperAdmin: true },
+    callerRole: 'SuperAdmin',
+    callerHotelId: 'SUPERADMIN',
+    legacyCtx,
+  });
+
+  assert.equal(out.errorResponse, undefined);
+  assert.equal(out.scopedSuperAdminHotelId, 'hotel-7');
+
+  // Global keys stay byte-for-byte unchanged and removed from changedKeys
+  assert.equal(JSON.stringify(data.packages), JSON.stringify(prevSnapshot.packages));
+  assert.equal(JSON.stringify(data.customPages), JSON.stringify(prevSnapshot.customPages));
+  assert.equal(JSON.stringify(data.systemWebsite), JSON.stringify(prevSnapshot.systemWebsite));
+  assert.equal(changedKeys.has('packages'), false);
+  assert.equal(changedKeys.has('customPages'), false);
+  assert.equal(changedKeys.has('systemWebsite'), false);
+
+  // hotel-1 entry & all hotel-1 collections (including staff password hashes) stay byte-for-byte unchanged
+  assert.equal(JSON.stringify(data.hotels.find((h: any) => h.id === 'hotel-1')), JSON.stringify(prevSnapshot.hotels[0]));
+  assert.equal(JSON.stringify(data.rooms.filter((r: any) => r.hotelId === 'hotel-1')), JSON.stringify([prevSnapshot.rooms[0]]));
+  assert.equal(JSON.stringify(data.bookings.filter((b: any) => b.hotelId === 'hotel-1')), JSON.stringify([prevSnapshot.bookings[0]]));
+  assert.equal(JSON.stringify(data.checkins.filter((c: any) => c.hotelId === 'hotel-1')), JSON.stringify([prevSnapshot.checkins[0]]));
+  assert.equal(JSON.stringify(data.invoices.filter((i: any) => i.hotelId === 'hotel-1')), JSON.stringify([prevSnapshot.invoices[0]]));
+  assert.equal(JSON.stringify(data.staff.filter((s: any) => s.hotelId === 'hotel-1')), JSON.stringify([prevSnapshot.staff[0]]));
+  assert.equal(
+    JSON.stringify(data.notifications.filter((n: any) => n.hotelId !== 'hotel-7')),
+    JSON.stringify([prevSnapshot.notifications[0], prevSnapshot.notifications[1]])
+  );
+
+  // hotel-7 updates applied AND redacted secrets/passwords preserved
+  const h7 = data.hotels.find((h: any) => h.id === 'hotel-7');
+  assert.equal(h7.name, 'Seven Resort Renamed');
+  assert.equal(h7.password, 'sha256:seven-admin-hash');
+  assert.equal(h7.ownerPassword, 'sha256:seven-owner-hash');
+  assert.equal(h7.emailSettings.pass, 'seven-smtp-secret');
+
+  const st7 = data.staff.find((s: any) => s.id === 'st-7');
+  assert.equal(st7.name, 'Seven Reception Updated');
+  assert.equal(st7.password, 'sha256:seven-staff-hash');
+  assert.equal(st7.plainPassword, 'seven-plain-secret');
+
+  assert.equal(data.rooms.filter((r: any) => r.hotelId === 'hotel-7').length, 2);
+  assert.equal(data.bookings.find((b: any) => b.id === 'bk-7').guestName, 'Seven Updated');
+  assert.equal(data.invoices.find((i: any) => i.id === 'inv-7').finalAmount, 5200);
+});
+
+test('portal SuperAdmin sync (x-hotel-id=SUPERADMIN) keeps full global save behaviour', () => {
+  const prevData = makeMultiHotelPrevData();
+  const data: Record<string, any> = {
+    packages: [{ id: 'pkg-1', name: 'Annual Pro', price: 6999 }, { id: 'pkg-2', name: 'Enterprise', price: 14999 }],
+    customPages: [{ id: 'cp-1', slug: 'privacy', title: 'Updated Privacy' }],
+    systemWebsite: { businessName: 'DirectStay Cloud', heroBgImageUrl: '/hero-new.webp' },
+    hotels: [
+      { id: 'hotel-1', name: 'Alpha Palace', status: 'Suspended', password: '[REDACTED]', ownerPassword: '[REDACTED]' },
+      { id: 'hotel-7', name: 'Seven Resort', status: 'Approved', password: '[REDACTED]', ownerPassword: '[REDACTED]' },
+      { id: 'hotel-9', name: 'Nine Villa', status: 'Approved', password: 'sha256:new-hotel-hash' },
+    ],
+  };
+  const changedKeys = new Set(Object.keys(data));
+
+  const out = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'SuperAdmin', 'x-hotel-id': 'SUPERADMIN' } } as any,
+    data,
+    prevData,
+    changedKeys,
+    caller: { authenticated: true, username: 'superadmin', role: 'SuperAdmin', rawRole: 'SuperAdmin', hotelId: 'SUPERADMIN', isSuperAdmin: true },
+    callerRole: 'SuperAdmin',
+    callerHotelId: 'SUPERADMIN',
+    legacyCtx,
+  });
+
+  assert.equal(out.errorResponse, undefined);
+  assert.equal(out.scopedSuperAdminHotelId, undefined);
+  assert.equal(data.packages.length, 2);
+  assert.equal(data.customPages[0].title, 'Updated Privacy');
+  assert.equal(data.systemWebsite.businessName, 'DirectStay Cloud');
+  assert.equal(data.systemWebsite.razorpayKeySecret, 'rzp_live_secret_1', 'preserves gateway secrets on portal save');
+  assert.equal(data.hotels.length, 3);
+  assert.equal(data.hotels[0].status, 'Suspended');
+  assert.equal(data.hotels[0].password, 'sha256:alpha-admin-hash');
+});

@@ -138,10 +138,19 @@ export function getCallerSessionHeaders(): Record<string, string> {
     }
     if (username) headers['x-user-name'] = String(username);
 
-    // If currently navigating inside the SuperAdmin portal, ensure headers reflect SuperAdmin
-    if (typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('superadmin')) {
-      headers['x-user-role'] = 'SuperAdmin';
-      headers['x-hotel-id'] = 'SUPERADMIN';
+    // If currently navigating inside the SuperAdmin portal, ensure headers reflect SuperAdmin.
+    // On non-superadmin routes (e.g. View tab /admin/dashboard?hotelId=X&asAdmin=true), honour ?hotelId=
+    // immediately so the very first /api/db/state fetch is scoped before React effects run.
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname.toLowerCase().includes('superadmin')) {
+        headers['x-user-role'] = 'SuperAdmin';
+        headers['x-hotel-id'] = 'SUPERADMIN';
+      } else if (headers['x-user-role'] === 'SuperAdmin') {
+        const queryHotelId = new URLSearchParams(window.location.search || '').get('hotelId')?.trim();
+        if (queryHotelId && queryHotelId.toUpperCase() !== 'SUPERADMIN') {
+          headers['x-hotel-id'] = queryHotelId;
+        }
+      }
     }
 
     const raw = sessionStorage.getItem('pms_auth_session') || localStorage.getItem('pms_auth_session');
@@ -417,7 +426,7 @@ export async function fetchAllFromSupabase(): Promise<Record<string, any> | null
       const qs = new URLSearchParams();
       qs.set('token', sessionHeaders['x-session-token']);
       if (sessionHeaders['x-user-role']) qs.set('role', sessionHeaders['x-user-role']);
-      if (sessionHeaders['x-user-role'] !== 'SuperAdmin' && sessionHeaders['x-hotel-id']) {
+      if (sessionHeaders['x-hotel-id'] && sessionHeaders['x-hotel-id'].toUpperCase() !== 'SUPERADMIN') {
         qs.set('hotelId', sessionHeaders['x-hotel-id']);
       }
       qs.set('_ts', String(Date.now()));

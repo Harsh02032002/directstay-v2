@@ -109,6 +109,8 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
         const explicitDeletedInvSet = tenantOut.explicitDeletedInvSet!;
         const explicitDeletedBkgSet = tenantOut.explicitDeletedBkgSet!;
         const isSuperAdminCaller = Boolean(tenantOut.isSuperAdminCaller);
+        const scopedSuperAdminHotelId = tenantOut.scopedSuperAdminHotelId || "";
+        const effectiveSyncHotelId = scopedSuperAdminHotelId || callerHotelId;
 
         const mergedStateData: Record<string, any> = {
           ...prevData,
@@ -121,10 +123,10 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
           prevData,
           mergedStateData,
           caller,
-          callerHotelId,
+          callerHotelId: effectiveSyncHotelId,
           explicitDeletedInvSet,
           explicitDeletedBkgSet,
-          isSuperAdminCaller,
+          isSuperAdminCaller: isSuperAdminCaller && !scopedSuperAdminHotelId,
           legacyCtx,
         });
 
@@ -135,7 +137,9 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
             const grcDelFilter: any = {
               $or: [{ bookingId: { $in: delArr } }, { checkinId: { $in: delArr } }],
             };
-            if (!isSuperAdminCaller && callerHotelId) {
+            if (scopedSuperAdminHotelId) {
+              grcDelFilter.hotelId = scopedSuperAdminHotelId;
+            } else if (!isSuperAdminCaller && callerHotelId) {
               grcDelFilter.hotelId = callerHotelId;
             }
             await db.collection("grc_registry").deleteMany(grcDelFilter);

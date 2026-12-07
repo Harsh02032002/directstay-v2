@@ -26,7 +26,11 @@ import {
 } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
-export function createStateController(legacyCtx: LegacyRouteContext) {
+export function createStateController(
+  legacyCtx: LegacyRouteContext,
+  deps?: { getDb?: () => Promise<any> }
+) {
+  const resolveDb = deps?.getDb || getMongoDatabase;
   const {
     isNotificationAuthorizedForCaller,
     normalizeRole,
@@ -146,6 +150,7 @@ export function createStateController(legacyCtx: LegacyRouteContext) {
     const requestedHotelId = String(
       req.query.hotelId || req.headers["x-target-hotel-id"] || ""
     ).trim();
+    const headerHotelId = String(req.headers["x-hotel-id"] || "").trim();
     const isSuperCaller = Boolean(
       caller.role === "SuperAdmin" ||
         (caller.isSuperAdmin &&
@@ -154,6 +159,13 @@ export function createStateController(legacyCtx: LegacyRouteContext) {
             normalizeRole(String(req.headers["x-user-role"] || req.query.role || "")) ===
               "SuperAdmin"))
     );
+    const scopedSuperHotelId = isSuperCaller
+      ? requestedHotelId && requestedHotelId.toUpperCase() !== "SUPERADMIN"
+        ? requestedHotelId
+        : headerHotelId && headerHotelId.toUpperCase() !== "SUPERADMIN"
+        ? headerHotelId
+        : ""
+      : "";
     if (
       !isSuperCaller &&
       requestedHotelId &&
@@ -168,7 +180,7 @@ export function createStateController(legacyCtx: LegacyRouteContext) {
     }
 
     try {
-      const db = await getMongoDatabase();
+      const db = await resolveDb();
       const doc = await db
         .collection("pms_app_state")
         .findOne({ _id: "FULL_PMS_BACKUP" as any });
@@ -227,14 +239,42 @@ export function createStateController(legacyCtx: LegacyRouteContext) {
               isNotificationAuthorizedForCaller(n, caller.role, ownHotelId)
             );
           }
-        } else {
-          // SuperAdmin caller: optionally filter by requestedHotelId, and ALWAYS strip credentials from response
+        } else if (scopedSuperHotelId) {
+          // SuperAdmin View mode: filter every tenant-scoped collection, hotels, notifications, and auditLogs
+          // strictly to the viewed hotel (matching /api/db/sync per-hotel merge so View tabs stay single-hotel sized).
+          for (const key of TENANT_SCOPED_STATE_KEYS) {
+            if (Array.isArray(rawData[key])) {
+              responseData[key] = rawData[key].filter(
+                (item: any) => item && item.hotelId === scopedSuperHotelId
+              );
+            }
+          }
+
           const allLogs: any[] = Array.isArray(rawData.auditLogs) ? rawData.auditLogs : [];
-          responseData.auditLogs = requestedHotelId
-            ? sortAuditLogsNewestFirst(
-                allLogs.filter((l: any) => l && l.hotelId === requestedHotelId)
-              )
-            : sortAuditLogsNewestFirst(allLogs);
+          responseData.auditLogs = sortAuditLogsNewestFirst(
+            allLogs.filter((l: any) => l && l.hotelId === scopedSuperHotelId)
+          );
+
+          if (Array.isArray(rawData.hotels)) {
+            responseData.hotels = rawData.hotels
+              .filter((h: any) => h && h.id === scopedSuperHotelId)
+              .map(sanitizeHotelForResponse);
+          }
+          if (Array.isArray(responseData.staff)) {
+            responseData.staff = responseData.staff.map(sanitizeStaffForResponse);
+          }
+          if (Array.isArray(responseData.otaChannels)) {
+            responseData.otaChannels = responseData.otaChannels.map(sanitizeOtaChannelForResponse);
+          }
+          if (Array.isArray(rawData.notifications)) {
+            responseData.notifications = rawData.notifications.filter(
+              (n: any) => n && n.hotelId === scopedSuperHotelId
+            );
+          }
+        } else {
+          // SuperAdmin portal caller: full multi-hotel state, ALWAYS stripping credentials from response
+          const allLogs: any[] = Array.isArray(rawData.auditLogs) ? rawData.auditLogs : [];
+          responseData.auditLogs = sortAuditLogsNewestFirst(allLogs);
 
           if (Array.isArray(rawData.hotels)) {
             responseData.hotels = rawData.hotels.map(sanitizeHotelForResponse);
@@ -254,7 +294,7 @@ export function createStateController(legacyCtx: LegacyRouteContext) {
         // from state (anything still parked in state is merged in so nothing disappears).
         try {
           const logsHotelId = isSuperCaller
-            ? requestedHotelId || undefined
+            ? scopedSuperHotelId || undefined
             : caller.hotelId && caller.hotelId !== "SUPERADMIN"
             ? caller.hotelId
             : requestedHotelId || rawData.hotels?.[0]?.id || "hotel-1";

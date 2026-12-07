@@ -67,6 +67,7 @@ export function enforceSyncTenantAndValidation(params: {
   explicitDeletedBkgSet?: Set<string>;
   isPrivilegedAdmin?: boolean;
   isSuperAdminCaller?: boolean;
+  scopedSuperAdminHotelId?: string;
 } {
   const { req, data, prevData, changedKeys, caller, callerRole, callerHotelId, legacyCtx } = params;
   const { mergeAuditLogsAppendOnly } = legacyCtx;
@@ -125,6 +126,53 @@ export function enforceSyncTenantAndValidation(params: {
           caller.isSuperAdmin === true ||
           String(req.headers["x-user-role"] || "").toLowerCase() === "superadmin" ||
           String(req.headers["x-hotel-id"] || "").toUpperCase() === "SUPERADMIN";
+
+        // Whenever a SuperAdmin session sends a real hotel id in x-hotel-id (e.g. View mode: /admin/...?hotelId=X),
+        // ALWAYS merge per hotel so a partial/single-hotel payload can never overwrite other hotels or global config.
+        // The SuperAdmin portal sends x-hotel-id: SUPERADMIN and keeps full global sync behaviour.
+        const rawHeaderHotelId = String(req.headers["x-hotel-id"] || "").trim();
+        const scopedSuperAdminHotelId = isSuperAdminCaller
+          ? rawHeaderHotelId && rawHeaderHotelId.toUpperCase() !== "SUPERADMIN"
+            ? rawHeaderHotelId
+            : !rawHeaderHotelId && callerHotelId && callerHotelId.toUpperCase() !== "SUPERADMIN"
+            ? callerHotelId
+            : ""
+          : "";
+
+        const mergeHotelEntry = (ph: any, nh: any, lockStatusForTenant: boolean) => {
+          const mergedHotel = {
+            ...ph,
+            ...nh,
+            dailySalesReportSchedule: ph.dailySalesReportSchedule,
+            status: lockStatusForTenant
+              ? ph.status === "Approved"
+                ? "Approved"
+                : ph.status || nh.status
+              : nh.status ?? ph.status,
+            password:
+              nh.password && nh.password !== "[REDACTED]" ? nh.password : ph.password,
+            ownerPassword:
+              nh.ownerPassword && nh.ownerPassword !== "[REDACTED]"
+                ? nh.ownerPassword
+                : ph.ownerPassword,
+          };
+          if (ph.emailSettings?.pass && (!nh.emailSettings?.pass || nh.emailSettings.pass === "[REDACTED]")) {
+            mergedHotel.emailSettings = {
+              ...(nh.emailSettings || ph.emailSettings),
+              pass: ph.emailSettings.pass,
+            };
+          }
+          if (Array.isArray(ph.paymentModes) && Array.isArray(nh.paymentModes)) {
+            mergedHotel.paymentModes = preserveGatewaySecretsFromPrev(ph.paymentModes, nh.paymentModes);
+          }
+          if (ph.paymentGateway && nh.paymentGateway) {
+            mergedHotel.paymentGateway = preserveGatewaySecretsFromPrev(ph.paymentGateway, nh.paymentGateway);
+          }
+          if (ph.gatewaySettings && nh.gatewaySettings) {
+            mergedHotel.gatewaySettings = preserveGatewaySecretsFromPrev(ph.gatewaySettings, nh.gatewaySettings);
+          }
+          return preserveGatewaySecretsFromPrev(ph, mergedHotel);
+        };
 
         // Enforce append-only immutability, tenant isolation & authoritative attribution on auditLogs
         if ("auditLogs" in data) {
@@ -203,39 +251,7 @@ export function enforceSyncTenantAndValidation(params: {
             // Preserve all other hotels untouched and restore stripped credentials unless explicitly updated
             data.hotels = prevData.hotels.map((ph: any) => {
               if (!ph || ph.id !== callerHotelId || !nextOwnHotel) return ph;
-              const mergedHotel = {
-                ...ph,
-                ...nextOwnHotel,
-                dailySalesReportSchedule: ph.dailySalesReportSchedule,
-                status:
-                  prevOwnHotel?.status === "Approved"
-                    ? "Approved"
-                    : prevOwnHotel?.status || nextOwnHotel.status,
-                password:
-                  nextOwnHotel.password && nextOwnHotel.password !== "[REDACTED]"
-                    ? nextOwnHotel.password
-                    : ph.password,
-                ownerPassword:
-                  nextOwnHotel.ownerPassword && nextOwnHotel.ownerPassword !== "[REDACTED]"
-                    ? nextOwnHotel.ownerPassword
-                    : ph.ownerPassword,
-              };
-              if (ph.emailSettings?.pass && (!nextOwnHotel.emailSettings?.pass || nextOwnHotel.emailSettings.pass === "[REDACTED]")) {
-                mergedHotel.emailSettings = {
-                  ...(nextOwnHotel.emailSettings || ph.emailSettings),
-                  pass: ph.emailSettings.pass,
-                };
-              }
-              if (Array.isArray(ph.paymentModes) && Array.isArray(nextOwnHotel.paymentModes)) {
-                mergedHotel.paymentModes = preserveGatewaySecretsFromPrev(ph.paymentModes, nextOwnHotel.paymentModes);
-              }
-              if (ph.paymentGateway && nextOwnHotel.paymentGateway) {
-                mergedHotel.paymentGateway = preserveGatewaySecretsFromPrev(ph.paymentGateway, nextOwnHotel.paymentGateway);
-              }
-              if (ph.gatewaySettings && nextOwnHotel.gatewaySettings) {
-                mergedHotel.gatewaySettings = preserveGatewaySecretsFromPrev(ph.gatewaySettings, nextOwnHotel.gatewaySettings);
-              }
-              return preserveGatewaySecretsFromPrev(ph, mergedHotel);
+              return mergeHotelEntry(ph, nextOwnHotel, true);
             });
           } else if (Array.isArray(prevData.hotels)) {
             data.hotels = prevData.hotels;
@@ -288,8 +304,86 @@ export function enforceSyncTenantAndValidation(params: {
               }
             }
           }
+        } else if (scopedSuperAdminHotelId) {
+          // Scoped SuperAdmin (View mode): global keys are read-only, hotels[] updates only the scoped hotel,
+          // and every tenant-scoped collection merges per hotel so no other hotel's records can ever be deleted.
+          for (const globalKey of ["packages", "customPages", "systemWebsite"] as const) {
+            if (globalKey in prevData) {
+              data[globalKey] = prevData[globalKey];
+            } else {
+              delete data[globalKey];
+            }
+            changedKeys.delete(globalKey);
+          }
+
+          if (Array.isArray(data.hotels) && Array.isArray(prevData.hotels)) {
+            const nextScopedHotel = data.hotels.find((h: any) => h && h.id === scopedSuperAdminHotelId);
+            if (nextScopedHotel) {
+              data.hotels = prevData.hotels.map((ph: any) => {
+                if (!ph || ph.id !== scopedSuperAdminHotelId) return ph;
+                return mergeHotelEntry(ph, nextScopedHotel, false);
+              });
+            } else {
+              data.hotels = prevData.hotels;
+              changedKeys.delete("hotels");
+            }
+          } else if (Array.isArray(prevData.hotels)) {
+            data.hotels = prevData.hotels;
+            changedKeys.delete("hotels");
+          }
+
+          const prevStaffMap = new Map<string, any>();
+          if (Array.isArray(prevData.staff)) {
+            for (const ps of prevData.staff) {
+              if (ps && ps.id) prevStaffMap.set(String(ps.id), ps);
+            }
+          }
+
+          for (const key of TENANT_SCOPED_STATE_KEYS) {
+            if (Array.isArray(data[key])) {
+              const prevArr: any[] = Array.isArray(prevData[key]) ? prevData[key] : [];
+              const otherHotelItems = prevArr.filter(
+                (item: any) => item && item.hotelId !== scopedSuperAdminHotelId
+              );
+              const ownHotelItems = data[key]
+                .filter((item: any) => item && (!item.hotelId || item.hotelId === scopedSuperAdminHotelId))
+                .map((item: any) => {
+                  const tagged = { ...item, hotelId: scopedSuperAdminHotelId };
+                  if (key === "staff" && tagged.id) {
+                    const prevS = prevStaffMap.get(String(tagged.id));
+                    if (prevS) {
+                      if (!tagged.password || tagged.password === "[REDACTED]") {
+                        tagged.password = prevS.password;
+                      }
+                      if (
+                        (!tagged.plainPassword || tagged.plainPassword === "[REDACTED]") &&
+                        prevS.plainPassword !== undefined
+                      ) {
+                        tagged.plainPassword = prevS.plainPassword;
+                      }
+                    }
+                  }
+                  return tagged;
+                });
+              data[key] = [...otherHotelItems, ...ownHotelItems];
+            } else if (Array.isArray(prevData[key])) {
+              data[key] = prevData[key];
+            }
+          }
+
+          if (Array.isArray(data.notifications) && Array.isArray(prevData.notifications)) {
+            const otherNotifs = prevData.notifications.filter(
+              (n: any) => n && n.hotelId !== scopedSuperAdminHotelId
+            );
+            const ownNotifs = data.notifications
+              .filter((n: any) => n && (!n.hotelId || n.hotelId === scopedSuperAdminHotelId))
+              .map((n: any) => ({ ...n, hotelId: scopedSuperAdminHotelId }));
+            data.notifications = [...otherNotifs, ...ownNotifs];
+          } else if (Array.isArray(prevData.notifications)) {
+            data.notifications = prevData.notifications;
+          }
         } else {
-          // SuperAdmin caller: restore stripped passwords on hotels and staff if omitted or redacted
+          // Unscoped SuperAdmin portal caller: restore stripped passwords on hotels and staff if omitted or redacted
           if (Array.isArray(data.hotels) && Array.isArray(prevData.hotels)) {
             const prevHotelMap = new Map<string, any>();
             for (const ph of prevData.hotels) {
@@ -299,33 +393,7 @@ export function enforceSyncTenantAndValidation(params: {
               if (!nh || !nh.id) return nh;
               const ph = prevHotelMap.get(String(nh.id));
               if (!ph) return nh;
-              const merged = {
-                ...ph,
-                ...nh,
-                dailySalesReportSchedule: ph.dailySalesReportSchedule,
-                password:
-                  nh.password && nh.password !== "[REDACTED]" ? nh.password : ph.password,
-                ownerPassword:
-                  nh.ownerPassword && nh.ownerPassword !== "[REDACTED]"
-                    ? nh.ownerPassword
-                    : ph.ownerPassword,
-              };
-              if (ph.emailSettings?.pass && (!nh.emailSettings?.pass || nh.emailSettings.pass === "[REDACTED]")) {
-                merged.emailSettings = {
-                  ...(nh.emailSettings || ph.emailSettings),
-                  pass: ph.emailSettings.pass,
-                };
-              }
-              if (Array.isArray(ph.paymentModes) && Array.isArray(nh.paymentModes)) {
-                merged.paymentModes = preserveGatewaySecretsFromPrev(ph.paymentModes, nh.paymentModes);
-              }
-              if (ph.paymentGateway && nh.paymentGateway) {
-                merged.paymentGateway = preserveGatewaySecretsFromPrev(ph.paymentGateway, nh.paymentGateway);
-              }
-              if (ph.gatewaySettings && nh.gatewaySettings) {
-                merged.gatewaySettings = preserveGatewaySecretsFromPrev(ph.gatewaySettings, nh.gatewaySettings);
-              }
-              return preserveGatewaySecretsFromPrev(ph, merged);
+              return mergeHotelEntry(ph, nh, false);
             });
           }
           if (Array.isArray(data.staff) && Array.isArray(prevData.staff)) {
@@ -351,6 +419,9 @@ export function enforceSyncTenantAndValidation(params: {
 
         // Protect rooms: ensure room sync is additive and non-destructive so client tabs with partial rooms never wipe existing rooms
         if (Array.isArray(data.rooms) && Array.isArray(prevData.rooms)) {
+          const fallbackRoomHotelId =
+            scopedSuperAdminHotelId ||
+            (callerHotelId && callerHotelId.toUpperCase() !== "SUPERADMIN" ? callerHotelId : "");
           const roomMap = new Map<string, any>();
           for (const r of prevData.rooms) {
             if (r) {
@@ -361,12 +432,12 @@ export function enforceSyncTenantAndValidation(params: {
           }
           for (const r of data.rooms) {
             if (r) {
-              const hId = r.hotelId || callerHotelId || "";
+              const hId = r.hotelId || fallbackRoomHotelId || "";
               const num = String(r.number || r.id || "").trim();
               if (num) {
                 const key = `${hId}:${num}`;
                 const prev = roomMap.get(key);
-                roomMap.set(key, { ...prev, ...r, hotelId: hId });
+                roomMap.set(key, prev === r ? prev : { ...prev, ...r, hotelId: hId });
               }
             }
           }
@@ -444,10 +515,11 @@ export function enforceSyncTenantAndValidation(params: {
         }
 
         // Last-Admin & In-Use Role Protection on rolePermissions sync
-        if (Array.isArray(data.rolePermissions) && callerHotelId) {
+        const roleGuardHotelId = scopedSuperAdminHotelId || callerHotelId;
+        if (Array.isArray(data.rolePermissions) && roleGuardHotelId && roleGuardHotelId.toUpperCase() !== "SUPERADMIN") {
           const prevOwnRoles = (Array.isArray(prevData.rolePermissions) ? prevData.rolePermissions : [])
-            .filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === callerHotelId));
-          const nextOwnRoles = data.rolePermissions.filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === callerHotelId));
+            .filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === roleGuardHotelId));
+          const nextOwnRoles = data.rolePermissions.filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === roleGuardHotelId));
           const hadAdminRole = prevOwnRoles.some((rp: any) => String(rp.roleName || "").trim().toLowerCase() === "admin");
           const hasAdminRole = nextOwnRoles.some((rp: any) => String(rp.roleName || "").trim().toLowerCase() === "admin");
           if (hadAdminRole && !hasAdminRole) {
@@ -474,9 +546,15 @@ export function enforceSyncTenantAndValidation(params: {
         const explicitDeletedInvSet = new Set<string>(isPrivilegedAdmin ? rawExplicitDelInvIds : []);
         const explicitDeletedBkgSet = new Set<string>(isPrivilegedAdmin ? rawExplicitDelBkgIds : []);
 
-        if (data.systemWebsite && typeof data.systemWebsite === "object" && prevData.systemWebsite) {
+        if (!scopedSuperAdminHotelId && data.systemWebsite && typeof data.systemWebsite === "object" && prevData.systemWebsite) {
           data.systemWebsite = preserveGatewaySecretsFromPrev(prevData.systemWebsite, data.systemWebsite);
         }
 
-  return { explicitDeletedInvSet, explicitDeletedBkgSet, isPrivilegedAdmin, isSuperAdminCaller };
+  return {
+    explicitDeletedInvSet,
+    explicitDeletedBkgSet,
+    isPrivilegedAdmin,
+    isSuperAdminCaller,
+    scopedSuperAdminHotelId: scopedSuperAdminHotelId || undefined,
+  };
 }
