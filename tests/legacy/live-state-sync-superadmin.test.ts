@@ -55,7 +55,9 @@ g.EventSource = FakeEventSource;
 
 let serverRevision = 5;
 const calls: string[] = [];
+const fullUrls: string[] = [];
 g.fetch = async (url: string) => {
+  fullUrls.push(String(url));
   calls.push(String(url).split('?')[0]);
   const body = String(url).startsWith('/api/db/revision')
     ? { success: true, revision: serverRevision }
@@ -76,9 +78,10 @@ test('SuperAdmin View tab ignores other-hotel events and portal coalesces bursts
   try {
     const es = FakeEventSource.last!;
 
-    // (a) View tab: first state load at revision 5
+    // (a) View tab: first state load at revision 5 (must pass hotelId=hotel-7)
     await fetchAllFromSupabase();
     assert.equal(stateCalls(), 1);
+    assert.match(fullUrls[fullUrls.length - 1], /[?&]hotelId=hotel-7(?:&|$)/, 'View tab must request hotelId=hotel-7');
     assert.equal(getClientKnownStateRevision(), 5);
 
     // Event touching only another hotel (hotel-2) -> no refetch, known revision stays 5
@@ -130,6 +133,8 @@ test('SuperAdmin View tab ignores other-hotel events and portal coalesces bursts
     // Wait 3.7s more (~7.0s total > 5s debounce)
     await wait(3700);
     assert.equal(stateCalls(), beforeBurst + 1, 'portal must fetch exactly once after 5s debounce');
+    const lastStateUrl = [...fullUrls].reverse().find((u) => u.startsWith('/api/db/state')) || '';
+    assert.doesNotMatch(lastStateUrl, /[?&]hotelId=/, 'portal tab must NOT pass hotelId query filter');
     assert.equal(getClientKnownStateRevision(), 15);
   } finally {
     stop();
