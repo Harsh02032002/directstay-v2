@@ -24,6 +24,7 @@ import {
 import { DailySalesReportSchedule, Hotel, HotelSettings, UserRole } from '@directstay/shared/types/pms';
 import { callAuthoritativeBillingApi, fetchAuthoritativeBillingApi, hasAuthSessionToken } from '../../../data/billingApi';
 import { showToast } from '@directstay/shared/lib/toast';
+import { readFileAsCompressedDataUrl } from '../../../shared/lib/imageCompression';
 import { syncAllToSupabase, isBackendServerActive } from '../../../data/supabaseClient';
 
 interface MasterSetupViewProps {
@@ -552,14 +553,45 @@ export default function MasterSetupView({
           </div>
 
           <div className="space-y-1 pt-2">
-            <label className="text-xs font-bold text-luxury-brown-800">Brand Logo URL</label>
+            <label className="text-xs font-bold text-luxury-brown-800">Brand Logo (upload or URL) — printed on bills</label>
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="https://... or /api/media/..."
-                value={hotelLogoUrl}
+                placeholder="https://... or upload"
+                value={hotelLogoUrl.startsWith('data:') ? 'Uploaded image (save to apply)' : hotelLogoUrl}
+                readOnly={hotelLogoUrl.startsWith('data:')}
                 onChange={(e) => setHotelLogoUrl(e.target.value)}
                 className="w-full text-xs bg-white border border-luxury-brown-100 rounded-xl px-4 py-2.5 font-mono"
+              />
+              <label
+                htmlFor="master-setup-logo-upload"
+                className="shrink-0 cursor-pointer rounded-xl border border-luxury-gold-500/50 bg-luxury-gold-500/10 px-3 py-2.5 text-xs font-bold text-luxury-brown-800 hover:bg-luxury-gold-500/20"
+              >
+                Upload
+              </label>
+              <input
+                id="master-setup-logo-upload"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  if (!String(file.type || '').startsWith('image/')) {
+                    showToast('Please choose an image file for the logo', 'error');
+                    return;
+                  }
+                  if (file.size > 10 * 1024 * 1024) {
+                    showToast('Logo image is too large (max 10 MB)', 'error');
+                    return;
+                  }
+                  void readFileAsCompressedDataUrl(file)
+                    .then((dataUrl) => {
+                      if (dataUrl) setHotelLogoUrl(dataUrl);
+                    })
+                    .catch(() => showToast('Could not read this image', 'error'));
+                }}
               />
               {hotelLogoUrl && (
                 <div className="w-10 h-10 rounded-xl border border-luxury-brown-200 overflow-hidden bg-luxury-beige-50 shrink-0 flex items-center justify-center">
