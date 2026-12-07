@@ -250,7 +250,7 @@ export default function DailyCollectionSheet({
   const activeExpenseNote = customNote || defaultExpenseNote;
 
   // Cash Counter Calculations matching the exact Excel format formula:
-  // CASH COLLECTION TODAY = Total Cash Payment Column (Col 15)
+  // CASH COLLECTION TODAY = Total Cash Payment Column (Col 16)
   const totalCashCollected = totals.cash;
   const closingCounterSubtotal = openingBalance + totalCashCollected;
   const finalClosingBalance = closingCounterSubtotal - totalExpenseAmt - ownerHandover;

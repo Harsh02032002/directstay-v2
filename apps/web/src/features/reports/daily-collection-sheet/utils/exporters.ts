@@ -31,6 +31,7 @@ export function downloadDailyCollectionExcel(params: DailyCollectionExportParams
         <td style="text-align:left;font-weight:bold;">${esc(r.guestName)}</td>
         <td style="text-align:center;">${esc(r.roomNumber)}</td>
         <td style="text-align:center;background:#ffff00;font-weight:bold;">${r.nights}</td>
+        <td style="text-align:center;">${esc(daysLeftText(r))}</td>
         <td style="text-align:right;">${r.openingBalance || ''}</td>
         <td style="text-align:right;">${r.roomTariff}</td>
         <td style="text-align:right;">${r.gst}</td>
@@ -56,16 +57,17 @@ export function downloadDailyCollectionExcel(params: DailyCollectionExportParams
       <body>
         <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt;">
           <tr>
-            <td colspan="19" style="text-align:center;font-weight:bold;font-size:14pt;background:#f3f4f6;">${esc(hotelName.toUpperCase())} - DAILY COLLECTION SHEET</td>
+            <td colspan="20" style="text-align:center;font-weight:bold;font-size:14pt;background:#f3f4f6;">${esc(hotelName.toUpperCase())} - DAILY COLLECTION SHEET</td>
           </tr>
           <tr>
-            <td colspan="19" style="text-align:center;font-weight:bold;font-style:italic;font-size:12pt;">${esc(formattedDisplayDate)}</td>
+            <td colspan="20" style="text-align:center;font-weight:bold;font-style:italic;font-size:12pt;">${esc(formattedDisplayDate)}</td>
           </tr>
           <tr style="background:#d9d9d9;font-weight:bold;text-align:center;color:#c00000;">
             <td rowspan="2">SR. NO.</td>
             <td rowspan="2">CUSTOMER NAME</td>
             <td rowspan="2">ROOM NO.</td>
             <td rowspan="2">NO OF DAYS</td>
+            <td rowspan="2">DAYS LEFT</td>
             <td rowspan="2" style="color:#002060;">OPENING BALANCE</td>
             <td rowspan="2">ROOM TARIFF</td>
             <td rowspan="2">GST</td>
@@ -87,18 +89,18 @@ export function downloadDailyCollectionExcel(params: DailyCollectionExportParams
             <td>ICICI</td>
           </tr>
           <tr style="background:#d9d9d9;font-weight:bold;text-align:center;color:#c00000;">
-            <td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td>
-            <td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td>
-            <td>15</td><td>16</td><td>17</td><td>18</td><td>19</td>
+            <td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td>
+            <td>10</td><td>11</td><td>12</td><td>13</td><td>14</td><td>15</td>
+            <td>16</td><td>17</td><td>18</td><td>19</td><td>20</td>
           </tr>
           <tr style="background:#e7e6e6;font-weight:bold;text-align:center;color:#c00000;">
-            <td></td><td></td><td></td><td></td><td>***</td><td></td><td></td><td>(5+6+7)</td>
-            <td></td><td></td><td></td><td></td><td>(9+10+11+12)</td><td>(8+13)</td>
-            <td></td><td></td><td></td><td>(15+16+17)</td><td>(14-18)</td>
+            <td></td><td></td><td></td><td></td><td></td><td>***</td><td></td><td></td><td>(6+7+8)</td>
+            <td></td><td></td><td></td><td></td><td>(10+11+12+13)</td><td>(9+14)</td>
+            <td></td><td></td><td></td><td>(16+17+18)</td><td>(15-19)</td>
           </tr>
           ${dataRowsHtml}
           <tr style="background:#d9d9d9;font-weight:bold;color:#c00000;">
-            <td></td><td></td><td style="text-align:center;">TOTAL</td><td></td>
+            <td></td><td></td><td style="text-align:center;">TOTAL</td><td></td><td></td>
             <td style="text-align:right;">${totals.openingBalance || ''}</td>
             <td style="text-align:right;">${totals.roomTariff}</td>
             <td style="text-align:right;">${totals.gst}</td>
@@ -115,7 +117,7 @@ export function downloadDailyCollectionExcel(params: DailyCollectionExportParams
             <td style="text-align:right;">${totals.totalPayment}</td>
             <td style="text-align:right;">${totals.balanceDue}</td>
           </tr>
-          <tr><td colspan="19" style="border:none;">&nbsp;</td></tr>
+          <tr><td colspan="20" style="border:none;">&nbsp;</td></tr>
           <tr>
             <td colspan="2" style="font-weight:bold;color:#c00000;background:#d9d9d9;">OPENING CASH BALANCE</td>
             <td style="text-align:right;font-weight:bold;color:#c00000;background:#d9d9d9;">${openingBalance}</td>
@@ -160,13 +162,22 @@ export function downloadDailyCollectionExcel(params: DailyCollectionExportParams
     document.body.removeChild(link);
 }
 
+/** Column 5 "DAYS LEFT" as text for the exports (same wording as the on-screen badge). */
+function daysLeftText(r: any): string {
+  if (r.stayStatus === 'checked_out') return 'CHECKED OUT';
+  if (r.stayStatus === 'checkout_today') return 'CHECKOUT TODAY';
+  if (r.stayStatus === 'overdue') return 'OVERDUE';
+  if (typeof r.daysLeft !== 'number') return '';
+  return `${r.daysLeft} ${r.daysLeft === 1 ? 'DAY' : 'DAYS'}`;
+}
+
 export function downloadDailyCollectionCsv(params: DailyCollectionExportParams): void {
   const {
     reportRows, totals, formattedDisplayDate, selectedDate,
     openingBalance, closingCounterSubtotal, totalExpenseAmt, ownerHandover, finalClosingBalance, activeExpenseNote,
   } = params;
     const headers = [
-      'SR. NO.', 'CUSTOMER NAME', 'ROOM NO.', 'NO OF DAYS', 'OPENING BALANCE',
+      'SR. NO.', 'CUSTOMER NAME', 'ROOM NO.', 'NO OF DAYS', 'DAYS LEFT', 'OPENING BALANCE',
       'ROOM TARIFF', 'GST', 'TOTAL ROOM TARIFF (+) GST',
       'FOOD', 'WATER BOTTLE', 'LAUNDRY CHARGES', 'ANY OTHERS', 'TOTAL EXTRA SERVICE',
       'TOTAL (ROOM TARIFF AND EXTRA SERVICE)',
@@ -174,19 +185,19 @@ export function downloadDailyCollectionCsv(params: DailyCollectionExportParams):
     ];
 
     const colNumbers = [
-      '1', '2', '3', '4', '5',
-      '6', '7', '8',
-      '9', '10', '11', '12', '13',
-      '14',
-      '15', '16', '17', '18', '19'
+      '1', '2', '3', '4', '5', '6',
+      '7', '8', '9',
+      '10', '11', '12', '13', '14',
+      '15',
+      '16', '17', '18', '19', '20'
     ];
 
     const formulaReference = [
-      '', '', '', '', '***',
-      '', '', '(5+6+7)',
-      '', '', '', '', '(9+10+11+12)',
-      '(8+13)',
-      '', '', '', '(15+16+17)', '(14-18)'
+      '', '', '', '', '', '***',
+      '', '', '(6+7+8)',
+      '', '', '', '', '(10+11+12+13)',
+      '(9+14)',
+      '', '', '', '(16+17+18)', '(15-19)'
     ];
 
     const rows = reportRows.map((r) => [
@@ -194,6 +205,7 @@ export function downloadDailyCollectionCsv(params: DailyCollectionExportParams):
       `"${String(r.guestName || '').replace(/"/g, '""')}"`,
       `"${String(r.roomNumber || '')}"`,
       r.nights,
+      `"${daysLeftText(r)}"`,
       r.openingBalance,
       r.roomTariff,
       r.gst,
@@ -212,7 +224,7 @@ export function downloadDailyCollectionCsv(params: DailyCollectionExportParams):
     ]);
 
     const totalRow = [
-      '', '', 'TOTAL', '', totals.openingBalance,
+      '', '', 'TOTAL', '', '', totals.openingBalance,
       totals.roomTariff, totals.gst, totals.totalRoom,
       totals.food, totals.waterBottle, totals.laundry, totals.anyOthers, totals.totalExtra,
       totals.grandTotal,

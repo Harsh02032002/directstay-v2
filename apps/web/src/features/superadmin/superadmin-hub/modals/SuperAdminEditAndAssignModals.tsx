@@ -1,6 +1,8 @@
 import React from 'react';
 import { Building, X, Edit, Sliders, Check } from 'lucide-react';
 import { useSuperAdminHub } from '../context';
+import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
+import { showToast } from '@directstay/shared/lib/toast';
 
 export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
   const {
@@ -102,13 +104,64 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-luxury-brown-700 block">Logo URL</label>
-                    <input 
-                      type="text" 
-                      value={editingHotel.logoUrl || ''}
-                      onChange={(e) => setEditingHotel({ ...editingHotel, logoUrl: e.target.value })}
-                      className="w-full text-sm bg-luxury-beige-100/50 border border-luxury-brown-100 rounded-xl px-4 py-2 focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none focus:border-luxury-gold-500 text-luxury-brown-950 font-mono"
-                    />
+                    <label className="text-xs font-semibold text-luxury-brown-700 block">Logo (upload or URL)</label>
+                    <div className="flex items-center gap-2">
+                      {editingHotel.logoUrl ? (
+                        <img
+                          src={editingHotel.logoUrl}
+                          alt="Logo"
+                          className="w-10 h-10 shrink-0 rounded-lg border border-luxury-brown-100 bg-white object-contain"
+                        />
+                      ) : null}
+                      <input
+                        type="text"
+                        placeholder="https://... or upload"
+                        value={String(editingHotel.logoUrl || '').startsWith('data:') ? 'Uploaded image (save to apply)' : editingHotel.logoUrl || ''}
+                        readOnly={String(editingHotel.logoUrl || '').startsWith('data:')}
+                        onChange={(e) => setEditingHotel({ ...editingHotel, logoUrl: e.target.value })}
+                        className="min-w-0 flex-1 text-sm bg-luxury-beige-100/50 border border-luxury-brown-100 rounded-xl px-4 py-2 focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none focus:border-luxury-gold-500 text-luxury-brown-950 font-mono"
+                      />
+                      <label
+                        htmlFor="edit-hotel-logo-upload"
+                        className="shrink-0 cursor-pointer rounded-xl border border-luxury-gold-500/50 bg-luxury-gold-500/10 px-3 py-2 text-xs font-bold text-luxury-brown-800 hover:bg-luxury-gold-500/20"
+                      >
+                        Upload
+                      </label>
+                      <input
+                        id="edit-hotel-logo-upload"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          if (!String(file.type || '').startsWith('image/')) {
+                            showToast('Please choose an image file for the logo', 'error');
+                            return;
+                          }
+                          if (file.size > 10 * 1024 * 1024) {
+                            showToast('Logo image is too large (max 10 MB)', 'error');
+                            return;
+                          }
+                          void readFileAsCompressedDataUrl(file)
+                            .then((dataUrl) => {
+                              if (dataUrl) setEditingHotel((prev: any) => (prev ? { ...prev, logoUrl: dataUrl } : prev));
+                            })
+                            .catch(() => showToast('Could not read this image', 'error'));
+                        }}
+                      />
+                      {editingHotel.logoUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditingHotel({ ...editingHotel, logoUrl: '' })}
+                          className="shrink-0 rounded-xl border border-luxury-brown-100 px-2.5 py-2 text-xs text-luxury-brown-600 hover:bg-luxury-beige-100"
+                          title="Remove logo"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
 
                   <div className="space-y-1">
