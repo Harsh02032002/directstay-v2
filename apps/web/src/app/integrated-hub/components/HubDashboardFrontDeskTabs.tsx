@@ -4,6 +4,22 @@ import { r2 } from '@directstay/shared/billing/billCalculator';
 import { type WaterBottleRecord } from '@directstay/shared/types/pms';
 import { DashboardModule, FrontDeskModule, InvoiceModule, CalendarBookingView, RoomManagementView } from '../lazyModules';
 import { useIntegratedHub } from '../context';
+import { isDbStateHydrated } from '../../../data/supabaseClient';
+
+/** Shown instead of a dashboard full of zeros while the hotel's data is still on its way from the server. */
+const DashboardDataPending: React.FC = () => (
+  <div className="space-y-4 animate-pulse" role="status" aria-busy="true" aria-label="Loading hotel data">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-24 rounded-xl bg-luxury-brown-100/70" />
+      ))}
+    </div>
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className="h-64 rounded-xl bg-luxury-brown-100/70 lg:col-span-2" />
+      <div className="h-64 rounded-xl bg-luxury-brown-100/70" />
+    </div>
+  </div>
+);
 
 export const HubDashboardFrontDeskTabs: React.FC = () => {
   const {
@@ -84,6 +100,16 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
     normalizedStaffRole,
     activeModulePerm,
   } = useIntegratedHub();
+
+  // Server data not here yet (and nothing cached): show a placeholder instead of zeros. Give up after 10 s so an
+  // offline / failed load still shows the (empty) dashboard rather than a placeholder forever.
+  const [pendingTimedOut, setPendingTimedOut] = React.useState(false);
+  React.useEffect(() => {
+    const t = window.setTimeout(() => setPendingTimedOut(true), 10_000);
+    return () => window.clearTimeout(t);
+  }, []);
+  const waitingForHotelData =
+    !pendingTimedOut && !isDbStateHydrated() && appRooms.length === 0 && appBookings.length === 0;
   return (
     <>
       {normalizedStaffRole &&
@@ -128,7 +154,8 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
             </div>
           </div>
         )}
-      {(activeTab === 'dashboard' || activeTab === 'todayBookings') && (
+      {(activeTab === 'dashboard' || activeTab === 'todayBookings') && waitingForHotelData && <DashboardDataPending />}
+      {(activeTab === 'dashboard' || activeTab === 'todayBookings') && !waitingForHotelData && (
         <DashboardModule
           rooms={rooms}
           bookings={bookings}

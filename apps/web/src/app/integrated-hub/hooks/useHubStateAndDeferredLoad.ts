@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { saveRbacMatrix } from '../../rbacPermissions';
 import { AssetGroup, AuditLogEntry, BookingRecord, CashBankAccountRecord, DailyClosingEntry, FinanceExpenseRecord, FinanceVoucherRecord, HousekeepingTask, InventoryItemRecord, InventoryPurchaseRecord, InventorySupplierRecord, InvoiceRecord, LaundryOrderRecord, LostFoundRecord, OtaChannelRecord, OwnerPaymentRecord, PettyCashRecord, PosMenuItem, PosOrderRecord, PriceHistoryRecord, RoomAsset, RoomBlockRecord, StaffMemberRecord, StaffReimbursementRecord, StockMovementRecord, WaterBottleLogEntry, VendorBillRecord, MiscellaneousIncomeRecord, OtaSettlementRecord } from '@directstay/shared/types/hub';
 import { getHotelTaxSettings, useHotelTaxSettings } from '../../../shared/lib/taxSettings';
@@ -461,8 +461,10 @@ export function useHubStateAndDeferredLoad({
   }, [selectedHotelId, currentRole, activeTab, quickAddOpen]);
 
 
-  // Hydrate & sync from App.tsx MongoDB Atlas props whenever hotel or DB arrays update
-  useEffect(() => {
+  // Hydrate & sync from App.tsx MongoDB Atlas props whenever hotel or DB arrays update.
+  // useLayoutEffect (not useEffect): the hub state is filled BEFORE the browser paints, so the dashboard never
+  // flashes 0 rooms / 0 bookings for one frame when the data is already in memory.
+  useLayoutEffect(() => {
     const { mappedRooms } = hydrateBookingsRoomsInvoices({ appRooms, appBookings, appCheckins, appInvoices, appWaterBottles, appPosOrders, appLaundryOrders, billSettings, setBookings, setRooms, setAssetGroups, setInvoices });
     hydrateOpsFinanceStaff({ mappedRooms, currentRole, appExpenses, appStaff, appAuditLogs, appWaterBottles, appPosItems, appPosOrders, appInventoryProducts, appInventorySuppliers, appInventoryPurchases, appInventoryStockMovements, appPettyCash, appCashBankAccounts, appVouchers, appOwnerPayments, appReimbursements, appDailyClosings, appLaundryOrders, appLostAndFoundItems, appCleaningLogs, billSettings, setTasks, setLaundryOrders, setLostFound, setPosMenu, setPosOrders, setInventoryItems, setSuppliers, setPurchases, setStockMovements, setExpenses, setVouchers, setAccounts, setPettyCash, setOwnerPayments, setReimbursements, setDailyClosings, setStaff, setWaterLogs, setAuditLogs });
   }, [
