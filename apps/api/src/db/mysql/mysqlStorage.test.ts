@@ -339,6 +339,7 @@ describe('MySQL storage', { skip: skip || false }, () => {
     const since = '2026-04-06T10:00:00.000Z';
     const dateTimes: unknown[] = [
       '2026-04-06T10:00:00.000Z', '2026-04-06T10:00:05.123Z', '2026-04-06T09:59:59.999Z', '2026-04-07', 'zzz', '',
+      '2026-04-06T10:00:00.000', '2026-04-06T10:00:00.000Z ',
       { $date: '2026-04-07T00:00:00.000Z' }, 1800000000000, null, undefined,
     ];
     const requestIds: unknown[] = ['req-a', 'req-b', 'REQ-A', 'req-a ', '', 42, { $date: 'req-a' }, undefined];

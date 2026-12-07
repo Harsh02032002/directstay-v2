@@ -318,16 +318,23 @@ export async function findRecentAuditLogsForDedupeSql(
 ): Promise<AnyRec[] | null> {
   const reqIds = [...new Set(params.requestIds.filter((r) => typeof r === 'string' && r))];
   if (reqIds.some((r) => r.length > AUDIT_REQUEST_ID_INDEX_MAX)) return null;
+  // The indexed columns use utf8mb4_bin, which ignores trailing spaces ("PAD SPACE"); the CAST(... AS BINARY)
+  // re-check keeps the exact byte comparison of the generic filter while the index narrows the rows.
+  const dtText = `JSON_UNQUOTE(JSON_EXTRACT(doc, '$.dateTime'))`;
+  const reqText = `JSON_UNQUOTE(JSON_EXTRACT(doc, '$.requestId'))`;
   const parts: string[] = [
-    `(SELECT seq, doc FROM doc_audit_logs WHERE hotel_id = ? AND log_sort_dt >= ? AND JSON_TYPE(JSON_EXTRACT(doc, '$.dateTime')) = 'STRING')`,
+    `(SELECT seq, doc FROM doc_audit_logs WHERE hotel_id = ? AND log_sort_dt >= ?` +
+      ` AND JSON_TYPE(JSON_EXTRACT(doc, '$.dateTime')) = 'STRING' AND CAST(${dtText} AS BINARY) >= CAST(? AS BINARY))`,
   ];
-  const args: any[] = [params.hotelId, params.sinceIso];
+  const args: any[] = [params.hotelId, params.sinceIso, params.sinceIso];
   if (reqIds.length > 0) {
+    const ph = reqIds.map(() => '?').join(', ');
+    const binPh = reqIds.map(() => 'CAST(? AS BINARY)').join(', ');
     parts.push(
-      `(SELECT seq, doc FROM doc_audit_logs WHERE hotel_id = ? AND log_request_id IN (${reqIds.map(() => '?').join(', ')})` +
-        ` AND JSON_TYPE(JSON_EXTRACT(doc, '$.requestId')) = 'STRING')`
+      `(SELECT seq, doc FROM doc_audit_logs WHERE hotel_id = ? AND log_request_id IN (${ph})` +
+        ` AND JSON_TYPE(JSON_EXTRACT(doc, '$.requestId')) = 'STRING' AND CAST(${reqText} AS BINARY) IN (${binPh}))`
     );
-    args.push(params.hotelId, ...reqIds);
+    args.push(params.hotelId, ...reqIds, ...reqIds);
   }
   try {
     const [rows] = await pool.query(`${parts.join(' UNION ')} ORDER BY seq LIMIT 500`, args);
