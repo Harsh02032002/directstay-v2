@@ -172,12 +172,25 @@ export function stripHeavyInlineBlobs(val: any, depth = 0): any {
   return val;
 }
 
+/**
+ * A SuperAdmin tab opened with "View" (/admin/...?hotelId=X) loads only hotel X's state, so it must not share the
+ * snapshot of the SuperAdmin portal (all hotels): otherwise the next portal reload starts from one hotel's data.
+ */
+function superAdminViewHotelId(): string {
+  if (typeof window === 'undefined') return '';
+  if (window.location.pathname.toLowerCase().includes('superadmin')) return '';
+  const fromQuery = new URLSearchParams(window.location.search || '').get('hotelId')?.trim() || '';
+  const id = fromQuery || sessionStorage.getItem('pms_hotel_id') || '';
+  return id && id.toUpperCase() !== 'SUPERADMIN' ? id : '';
+}
+
 export function getScopedSnapshotKey(): string {
   const savedRole = sessionStorage.getItem('pms_role') || localStorage.getItem('pms_role') || '';
-  const savedHotel =
-    savedRole === 'SuperAdmin'
-      ? 'SUPERADMIN'
-      : sessionStorage.getItem('pms_hotel_id') || localStorage.getItem('pms_hotel_id') || '';
+  if (savedRole === 'SuperAdmin') {
+    const viewHotelId = superAdminViewHotelId();
+    return `${FAST_SNAPSHOT_KEY}:SuperAdmin:${viewHotelId ? `VIEW:${viewHotelId}` : 'SUPERADMIN'}`;
+  }
+  const savedHotel = sessionStorage.getItem('pms_hotel_id') || localStorage.getItem('pms_hotel_id') || '';
   return savedRole ? `${FAST_SNAPSHOT_KEY}:${savedRole}:${savedHotel}` : '';
 }
 
@@ -203,6 +216,23 @@ export function readFastSessionSnapshot(): Record<string, any> | null {
   return null;
 }
 
+/** What the first paint needs when the full snapshot does not fit in browser storage (e.g. SuperAdmin, all hotels). */
+const MINIMAL_SNAPSHOT_KEYS = ['hotels', 'packages', 'customPages', 'systemWebsite'] as const;
+
+function storeSnapshot(store: Storage, key: string, serialized: string, minimal: () => string): void {
+  try {
+    store.setItem(key, serialized);
+    return;
+  } catch {
+    // Usually the storage quota: fall through to the minimal snapshot
+  }
+  try {
+    // Drop the older full snapshot first so it does not keep the quota (and stale data) for this key
+    store.removeItem(key);
+    store.setItem(key, minimal());
+  } catch {}
+}
+
 export function writeFastSessionSnapshot(data: Record<string, any>): void {
   if (typeof window === 'undefined' || !data) return;
   try {
@@ -210,8 +240,21 @@ export function writeFastSessionSnapshot(data: Record<string, any>): void {
     if (!scopedKey) return;
     const slim = stripHeavyInlineBlobs(data);
     const serialized = JSON.stringify({ ts: Date.now(), data: slim });
-    sessionStorage.setItem(scopedKey, serialized);
-    localStorage.setItem(scopedKey, serialized);
+    let minimalCache = '';
+    const minimal = () => {
+      if (!minimalCache) {
+        // No _stateRevision: this partial snapshot must never count as a loaded state revision
+        const part: Record<string, any> = {};
+        for (const k of MINIMAL_SNAPSHOT_KEYS) {
+          if (slim[k] !== undefined) part[k] = slim[k];
+        }
+        minimalCache = JSON.stringify({ ts: Date.now(), data: part, minimal: true });
+      }
+      return minimalCache;
+    };
+    storeSnapshot(sessionStorage, scopedKey, serialized, minimal);
+    // View tabs keep their one-hotel snapshot in this tab only, so they never use up the shared localStorage quota
+    if (!scopedKey.includes(':VIEW:')) storeSnapshot(localStorage, scopedKey, serialized, minimal);
   } catch {}
 }
 
