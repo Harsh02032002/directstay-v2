@@ -268,10 +268,13 @@ export const DOC_TABLE_TYPED_EXTENSIONS: Record<string, TypedTableExt> = {
       { name: 'log_date', kind: 'date', paths: ['dateTime', 'timestamp', 'persistedAt', 'createdAt'] },
       // Exact sort key of the "newest first" list (dateTime), so the latest N logs come from an index
       { name: 'log_sort_dt', kind: 'sortText', paths: ['dateTime'], length: 255 },
+      // Exact requestId (VIRTUAL, so adding it to a big table is instant), for the duplicate check of POST /api/audit-logs
+      { name: 'log_request_id', kind: 'sortText', paths: ['requestId'], length: 128 },
     ],
     indexes: [
       { name: 'idx_log_sort_dt', columns: ['log_sort_dt', 'seq'] },
       { name: 'idx_hotel_log_sort_dt', columns: ['hotel_id', 'log_sort_dt', 'seq'] },
+      { name: 'idx_hotel_log_request_id', columns: ['hotel_id', 'log_request_id'] },
       { name: 'idx_hotel_log_datetime', columns: ['hotel_id', 'log_datetime'] },
       { name: 'idx_hotel_log_date', columns: ['hotel_id', 'log_date'] },
       { name: 'idx_hotel_action_text', columns: ['hotel_id', 'action_text'] },

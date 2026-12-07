@@ -6,7 +6,7 @@
  * uploads). Writes here are idempotent (`$setOnInsert` keyed by the log id) and never modify or delete history.
  */
 import type { Db } from 'mongodb';
-import { mysqlPoolFromDb, queryAuditLogsSql } from '../../db/mysql/mysqlReadRepositories';
+import { findRecentAuditLogsForDedupeSql, mysqlPoolFromDb, queryAuditLogsSql } from '../../db/mysql/mysqlReadRepositories';
 
 type AnyRec = Record<string, any>;
 
@@ -144,6 +144,12 @@ export async function findRecentAuditLogsForDedupe(
   db: Db,
   params: { hotelId: string; requestIds: string[]; sinceIso: string }
 ): Promise<AnyRec[]> {
+  const pool = mysqlPoolFromDb(db);
+  if (pool) {
+    // MySQL: indexed read instead of scanning every audit log of the hotel (slow for SUPERADMIN)
+    const rows = await findRecentAuditLogsForDedupeSql(pool, params);
+    if (rows) return rows;
+  }
   const or: AnyRec[] = [{ dateTime: { $gte: params.sinceIso } }];
   const reqIds = params.requestIds.filter(Boolean);
   if (reqIds.length > 0) or.push({ requestId: { $in: reqIds } });

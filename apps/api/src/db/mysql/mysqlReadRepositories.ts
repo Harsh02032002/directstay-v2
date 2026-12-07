@@ -300,6 +300,49 @@ export async function queryAuditLogsSql(
   }
 }
 
+/** Longest requestId the indexed `log_request_id` column holds (longer ones are NULL there). */
+export const AUDIT_REQUEST_ID_INDEX_MAX = 128;
+
+/**
+ * Same rows as the MongoDB-style filter
+ *   { hotelId, $or: [{ dateTime: { $gte: sinceIso } }, { requestId: { $in: requestIds } }] }  (limit 500)
+ * used by the duplicate check of POST /api/audit-logs, but read through the (hotel_id, log_sort_dt) and
+ * (hotel_id, log_request_id) indexes instead of scanning every audit log of the hotel. Like the filter, the
+ * dateTime branch only matches string values and the requestId branch only exact string matches.
+ * Returns null when the indexed columns are missing (older schema) or a requestId is too long for the index,
+ * so the caller falls back to the generic query.
+ */
+export async function findRecentAuditLogsForDedupeSql(
+  pool: Pool,
+  params: { hotelId: string; requestIds: string[]; sinceIso: string }
+): Promise<AnyRec[] | null> {
+  const reqIds = [...new Set(params.requestIds.filter((r) => typeof r === 'string' && r))];
+  if (reqIds.some((r) => r.length > AUDIT_REQUEST_ID_INDEX_MAX)) return null;
+  const parts: string[] = [
+    `(SELECT seq, doc FROM doc_audit_logs WHERE hotel_id = ? AND log_sort_dt >= ? AND JSON_TYPE(JSON_EXTRACT(doc, '$.dateTime')) = 'STRING')`,
+  ];
+  const args: any[] = [params.hotelId, params.sinceIso];
+  if (reqIds.length > 0) {
+    parts.push(
+      `(SELECT seq, doc FROM doc_audit_logs WHERE hotel_id = ? AND log_request_id IN (${reqIds.map(() => '?').join(', ')})` +
+        ` AND JSON_TYPE(JSON_EXTRACT(doc, '$.requestId')) = 'STRING')`
+    );
+    args.push(params.hotelId, ...reqIds);
+  }
+  try {
+    const [rows] = await pool.query(`${parts.join(' UNION ')} ORDER BY seq LIMIT 500`, args);
+    return (rows as AnyRec[]).map((r) => {
+      const d = fromDocJson<AnyRec>(r.doc);
+      delete d._id;
+      return d;
+    });
+  } catch (err) {
+    if (isNoTableError(err)) return [];
+    if (isUnknownColumnError(err)) return null;
+    throw err;
+  }
+}
+
 export interface GuestsPageSqlQuery {
   skip: number;
   limit: number;

@@ -17,6 +17,7 @@ import { checkMySqlRelations } from './checkRelations';
 import { syncAllDomainCollections, syncCollectionDocs, syncTouchedCollectionDocs } from '../../legacy/core';
 import {
   countSuperAdminOverviewSql,
+  findRecentAuditLogsForDedupeSql,
   queryAllNotificationsSql,
   queryAuditLogsSql,
   queryBookingsPageSql,
@@ -328,6 +329,51 @@ describe('MySQL storage', { skip: skip || false }, () => {
     assert.ok(names.has('idx_hotel_invoice_date'));
     assert.ok(names.has('idx_hotel_payment_date'));
     assert.ok(names.has('idx_hotel_log_datetime'));
+    docs.close();
+  });
+
+  test('audit logs: indexed duplicate-check read returns the same rows as the generic $or filter', async () => {
+    const docs = new MySqlDocDb(pool, mysqlDatabaseName(url));
+    await docs.ensureTable('audit_logs');
+    await pool.query('DELETE FROM doc_audit_logs');
+    const since = '2026-04-06T10:00:00.000Z';
+    const dateTimes: unknown[] = [
+      '2026-04-06T10:00:00.000Z', '2026-04-06T10:00:05.123Z', '2026-04-06T09:59:59.999Z', '2026-04-07', 'zzz', '',
+      { $date: '2026-04-07T00:00:00.000Z' }, 1800000000000, null, undefined,
+    ];
+    const requestIds: unknown[] = ['req-a', 'req-b', 'REQ-A', 'req-a ', '', 42, { $date: 'req-a' }, undefined];
+    let n = 0;
+    for (const hotelId of ['h1', 'SUPERADMIN', undefined]) {
+      for (const dateTime of dateTimes) {
+        for (const requestId of requestIds) {
+          const doc: Record<string, unknown> = { _id: `AUD-${n}`, id: `AUD-${n}`, action: 'X', details: `row ${n}` };
+          if (hotelId) doc.hotelId = hotelId;
+          if (dateTime !== undefined) doc.dateTime = dateTime;
+          if (requestId !== undefined) doc.requestId = requestId;
+          await pool.query('INSERT INTO doc_audit_logs (id_key, doc) VALUES (?, ?)', [`AUD-${n}`, JSON.stringify(doc)]);
+          n++;
+        }
+      }
+    }
+    const generic = async (hotelId: string, reqIds: string[]) => {
+      const or: Record<string, unknown>[] = [{ dateTime: { $gte: since } }];
+      if (reqIds.length > 0) or.push({ requestId: { $in: reqIds } });
+      const rows = await docs.collection('audit_logs').find({ hotelId, $or: or }, { projection: { _id: 0 } }).limit(500).toArray();
+      return rows.map((r: any) => r.id).sort();
+    };
+    for (const hotelId of ['h1', 'SUPERADMIN', 'nope']) {
+      for (const reqIds of [[], ['req-a'], ['req-a', 'REQ-A', 'missing']]) {
+        const fast = await findRecentAuditLogsForDedupeSql(pool, { hotelId, requestIds: reqIds, sinceIso: since });
+        assert.ok(fast, 'indexed path is available');
+        assert.deepEqual(fast!.map((r) => r.id).sort(), await generic(hotelId, reqIds), `hotel ${hotelId} requestIds ${reqIds.join(',')}`);
+        assert.ok(fast!.every((r) => !('_id' in r)), 'no _id in the returned logs');
+      }
+    }
+    assert.equal(
+      await findRecentAuditLogsForDedupeSql(pool, { hotelId: 'h1', requestIds: ['x'.repeat(129)], sinceIso: since }),
+      null,
+      'a requestId longer than the index falls back to the generic query'
+    );
     docs.close();
   });
 
