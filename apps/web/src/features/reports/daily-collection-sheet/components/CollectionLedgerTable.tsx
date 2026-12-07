@@ -14,6 +14,29 @@ interface CollectionLedgerTableProps {
   onEditCheckout?: (guest: GuestCheckIn) => void;
 }
 
+/** Column 5: nights still to stay after the report date (display only). */
+function DaysLeftBadge({ daysLeft, status }: { daysLeft?: number | null; status?: string | null }) {
+  if (status === 'checked_out') {
+    return <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 text-[10px]">CHECKED OUT</span>;
+  }
+  if (status === 'checkout_today') {
+    return <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px]">CHECKOUT TODAY</span>;
+  }
+  if (status === 'overdue') {
+    return <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px]">OVERDUE</span>;
+  }
+  if (typeof daysLeft !== 'number') return <span className="text-slate-300">—</span>;
+  const label = `${daysLeft} ${daysLeft === 1 ? 'DAY' : 'DAYS'}`;
+  if (status === 'upcoming') {
+    return <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px]" title="Not arrived yet: nights booked">{label}</span>;
+  }
+  return (
+    <span className={`px-2 py-0.5 rounded-full border text-[10px] ${daysLeft === 0 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
+      {label}
+    </span>
+  );
+}
+
 export function CollectionLedgerTable({
   hotelName, formattedDisplayDate, reportRows, totals, setSelectedDate, onEditCheckout,
 }: CollectionLedgerTableProps) {
@@ -46,7 +69,7 @@ export function CollectionLedgerTable({
             <thead>
               {/* Date Banner Row matching Excel Row 7 */}
               <tr className="bg-gradient-to-r from-[#FDF8EC] via-[#F9EED4] to-[#FDF8EC] text-[#263449] text-center font-extrabold border-b border-[#E5D6B3] print:bg-white print:text-black">
-                <th colSpan={onEditCheckout ? 20 : 19} className="py-2.5 px-3 text-sm tracking-wider font-serif">
+                <th colSpan={onEditCheckout ? 21 : 20} className="py-2.5 px-3 text-sm tracking-wider font-serif">
                   Daily Settlement Ledger — {formattedDisplayDate}
                 </th>
               </tr>
@@ -64,6 +87,9 @@ export function CollectionLedgerTable({
                 </th>
                 <th rowSpan={2} className="border-r border-[#E2D3B0] p-2.5 min-w-[58px] whitespace-nowrap text-[#263449]">
                   NO OF DAYS
+                </th>
+                <th rowSpan={2} className="border-r border-[#E2D3B0] p-2.5 min-w-[78px] whitespace-nowrap text-[#263449]" title="Nights still to stay after this date (4-night stay: 3 on arrival day, then 2, 1, 0)">
+                  DAYS<br/>LEFT
                 </th>
                 <th rowSpan={2} className="border-r border-[#E2D3B0] p-2.5 min-w-[82px] text-right whitespace-nowrap bg-[#F0F7FF] text-sky-800 print:text-black">
                   OPENING<br/>BALANCE
@@ -127,9 +153,9 @@ export function CollectionLedgerTable({
                 </th>
               </tr>
 
-              {/* Header Row 3: Column Index Numbers (1 to 19) */}
+              {/* Header Row 3: Column Index Numbers (1 to 20) */}
               <tr className="bg-[#FAF8F3] text-[#8B691E] text-center font-extrabold text-[10px] border-b border-[#EAE1CC] print:bg-gray-100">
-                {[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19].map((num) => (
+                {[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map((num) => (
                   <th key={num} className="border-r border-[#EAE1CC] py-1.5 px-1 text-center font-bold">
                     {num}
                   </th>
@@ -143,21 +169,22 @@ export function CollectionLedgerTable({
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
+                <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5 text-rose-600 font-black" title="To be carried forward from last date">***</th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
-                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FDF9EE] text-[#7A5915]">(5+6+7)</th>
+                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FDF9EE] text-[#7A5915]">(6+7+8)</th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
-                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FFF9F0] text-[#9A5B13]">(9+10+11+12)</th>
-                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FDF6E3] text-[#6E4D0E]">(8+13)</th>
+                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FFF9F0] text-[#9A5B13]">(10+11+12+13)</th>
+                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FDF6E3] text-[#6E4D0E]">(9+14)</th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
                 <th className="border-r border-[#EAE1CC] py-1.5"></th>
-                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#F0FDF4] text-emerald-800">(15+16+17)</th>
-                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FFF5F5] text-rose-700">(14-18)</th>
+                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#F0FDF4] text-emerald-800">(16+17+18)</th>
+                <th className="border-r border-[#EAE1CC] py-1.5 whitespace-nowrap bg-[#FFF5F5] text-rose-700">(15-19)</th>
                 {onEditCheckout && <th className="py-1.5 bg-slate-50/40 print:hidden" />}
               </tr>
             </thead>
@@ -165,7 +192,7 @@ export function CollectionLedgerTable({
             <tbody className="divide-y divide-[#F0E8D6] bg-white">
               {reportRows.length === 0 ? (
                 <tr>
-                  <td colSpan={onEditCheckout ? 20 : 19} className="p-10 text-center bg-[#FFFDF9]">
+                  <td colSpan={onEditCheckout ? 21 : 20} className="p-10 text-center bg-[#FFFDF9]">
                     <div className="max-w-md mx-auto space-y-2.5 py-4">
                       <div className="w-12 h-12 rounded-2xl bg-[#FDF6E3] border border-[#E6D3A7] text-[#B5822D] flex items-center justify-center mx-auto">
                         <FileSpreadsheet className="w-6 h-6" />
@@ -202,6 +229,9 @@ export function CollectionLedgerTable({
                     </td>
                     <td className="py-2.5 px-2 border-r border-[#EFE8D8] font-bold text-slate-700">
                       {r.nights}
+                    </td>
+                    <td className="py-2.5 px-2 border-r border-[#EFE8D8] font-bold whitespace-nowrap">
+                      <DaysLeftBadge daysLeft={r.daysLeft} status={r.stayStatus} />
                     </td>
                     <td className="py-2.5 px-2 border-r border-[#EFE8D8] text-right font-mono text-slate-500">
                       {r.openingBalance > 0 ? `₹${r.openingBalance.toLocaleString('en-IN')}` : '—'}
@@ -309,7 +339,7 @@ export function CollectionLedgerTable({
             {/* Table Totals Row (100% Light Pastel Luxury — ZERO Dark/Black Cells!) */}
             <tfoot>
               <tr className="bg-[#FBF6E9] text-[#1F2937] text-center font-extrabold border-t-2 border-[#C49A3A] print:bg-gray-200 print:text-black">
-                <td colSpan={4} className="p-3 text-right uppercase tracking-wider text-xs border-r border-[#E2D3B0] text-[#6E4D0E] font-black">
+                <td colSpan={5} className="p-3 text-right uppercase tracking-wider text-xs border-r border-[#E2D3B0] text-[#6E4D0E] font-black">
                   GRAND TOTAL:
                 </td>
                 <td className="p-3 text-right font-mono text-xs border-r border-[#E2D3B0] text-sky-800 font-bold">

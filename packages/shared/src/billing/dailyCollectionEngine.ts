@@ -47,6 +47,35 @@ const isLaundryDescription = (raw?: string): boolean => {
   return d.includes('laundry') || d.includes('dry clean') || /\biron(ing)?\b/.test(d);
 };
 
+export type StayDaysLeftStatus = 'upcoming' | 'staying' | 'checkout_today' | 'overdue' | 'checked_out';
+
+/**
+ * "Days left" for the Collection Report, counted on the report date (the last date of a range):
+ * nights still to stay AFTER that date. A 4-night stay shows 3 on the arrival date, then 2, 1, 0 on the last night,
+ * and "checkout today" on the checkout date. Pure display: no amount depends on it.
+ */
+export function computeStayDaysLeft(params: {
+  reportYmd: string;
+  checkInYmd?: string;
+  checkOutYmd?: string;
+  checkedOutYmd?: string;
+}): { daysLeft: number | null; status: StayDaysLeftStatus | null } {
+  const { reportYmd, checkInYmd, checkOutYmd, checkedOutYmd } = params;
+  if (checkedOutYmd && checkedOutYmd <= reportYmd) return { daysLeft: null, status: 'checked_out' };
+  if (!checkOutYmd || !/^\d{4}-\d{2}-\d{2}$/.test(checkOutYmd) || !/^\d{4}-\d{2}-\d{2}$/.test(reportYmd)) {
+    return { daysLeft: null, status: null };
+  }
+  const dayMs = 24 * 60 * 60 * 1000;
+  const toUtcDay = (ymd: string) => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10)));
+  const nightsAfterReport = Math.round((toUtcDay(checkOutYmd) - toUtcDay(reportYmd)) / dayMs) - 1;
+  if (checkInYmd && checkInYmd > reportYmd) {
+    return { daysLeft: Math.max(0, Math.round((toUtcDay(checkOutYmd) - toUtcDay(checkInYmd)) / dayMs)), status: 'upcoming' };
+  }
+  if (nightsAfterReport >= 0) return { daysLeft: nightsAfterReport, status: 'staying' };
+  if (nightsAfterReport === -1) return { daysLeft: 0, status: 'checkout_today' };
+  return { daysLeft: null, status: 'overdue' };
+}
+
 export interface DailyCollectionReportInput {
   selectedDate: string;
   fromDate?: string;
@@ -585,11 +614,27 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
           } as GuestCheckIn)
         : null);
 
+    const bookingStatus = String(b?.status || '').toLowerCase().replace(/[\s_-]/g, '');
+    const checkedOutYmd =
+      toLocalYmd(c?.checkedOutDateTime) ||
+      (c?.checkedOutBy ? toLocalYmd(row.checkOutDate) : '') ||
+      (!c && (bookingStatus === 'checkedout' || bookingStatus === 'completed' || inv)
+        ? toLocalYmd(inv?.dateCreated) || toLocalYmd(row.checkOutDate)
+        : '');
+    const stayDays = computeStayDaysLeft({
+      reportYmd: endYmd,
+      checkInYmd: toLocalYmd(row.checkInDate),
+      checkOutYmd: toLocalYmd(row.checkOutDate),
+      checkedOutYmd,
+    });
+
     return {
       no: idx + 1,
       guestName,
       roomNumber,
       nights,
+      daysLeft: stayDays.daysLeft as number | null,
+      stayStatus: stayDays.status as StayDaysLeftStatus | null,
       openingBalance,
       roomTariff: roomTariffNum,
       gst: gstDisplay,
@@ -664,6 +709,8 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       guestName: String(o.guestName || `WALK-IN FOOD (${o.orderType || 'KITCHEN'})`).toUpperCase(),
       roomNumber: o.roomNumber ? String(o.roomNumber) : o.tableNo ? `TBL ${o.tableNo}` : 'KITCHEN',
       nights: 0,
+      daysLeft: null as number | null,
+      stayStatus: null as StayDaysLeftStatus | null,
       openingBalance: 0,
       roomTariff: 0,
       gst: taxAmt,
@@ -735,6 +782,8 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       guestName: `${String(adv.guestOrGroupName || 'ADVANCE FOOD').toUpperCase()} (${adv.bookingNumber})`,
       roomNumber: adv.tableNumber ? `TBL ${adv.tableNumber}` : 'ADV FOOD',
       nights: 0,
+      daysLeft: null as number | null,
+      stayStatus: null as StayDaysLeftStatus | null,
       openingBalance: 0,
       roomTariff: 0,
       gst: gstAmt,
