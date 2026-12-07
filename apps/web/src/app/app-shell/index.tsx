@@ -51,6 +51,9 @@ function preloadAuthenticatedEntryChunks() {
     };
     const screen = INTEGRATED_PMS_TABS.has(tab) ? IntegratedAdminPmsHub : screenByTab[tab];
     if (screen) void screen.preload().catch(() => undefined);
+    if (tab === 'dashboard') {
+      void import('../../features/dashboard/DashboardModule').catch(() => undefined);
+    }
   } catch {
     // storage unavailable: the normal lazy load still happens on render
   }
