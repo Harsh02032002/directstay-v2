@@ -26,8 +26,25 @@ export interface LiveStateSyncOptions {
 }
 
 const REFETCH_DEBOUNCE_MS = 700;
+/** A SuperAdmin session gets every hotel's events and each refetch downloads all hotels' state: coalesce bursts. */
+const SUPERADMIN_REFETCH_DEBOUNCE_MS = 5000;
 const BUSY_RETRY_MS = 1500;
 const FALLBACK_PROBE_MS = 20_000;
+
+/**
+ * 'hotel': hotel user (server sends only this hotel's events)
+ * 'superadmin-view': SuperAdmin who opened one hotel with "View" (/admin/...?hotelId=...): only that hotel matters
+ * 'superadmin': SuperAdmin portal (all hotels)
+ */
+function liveSyncScope(): { kind: 'hotel' | 'superadmin-view' | 'superadmin'; hotelId: string } {
+  const h = getCallerSessionHeaders();
+  const role = String(h['x-user-role'] || '');
+  const hotelId = String(h['x-hotel-id'] || '');
+  if (role !== 'SuperAdmin') return { kind: 'hotel', hotelId };
+  const inPortal = typeof window !== 'undefined' && window.location.pathname.toLowerCase().includes('superadmin');
+  if (!inPortal && hotelId && hotelId.toUpperCase() !== 'SUPERADMIN') return { kind: 'superadmin-view', hotelId };
+  return { kind: 'superadmin', hotelId: 'SUPERADMIN' };
+}
 
 export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
   if (typeof window === 'undefined') return () => {};
@@ -45,9 +62,16 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
   // 0 = no known target (unknown revision, retries): always fetch.
   let refetchTargetRev = 0;
   let refetchUnconditional = false;
+  // Highest revision of an event that only touched OTHER hotels (View tab). The known revision is NOT advanced,
+  // so a save from this tab still meets the server's stale-revision check (409) exactly as before.
+  let otherHotelsOnlyRev = 0;
 
   const scheduleRefetch = (delayMs = REFETCH_DEBOUNCE_MS) => {
     if (stopped) return;
+    if (delayMs === REFETCH_DEBOUNCE_MS && liveSyncScope().kind === 'superadmin') {
+      if (refetchTimer !== null) return; // keep the earliest pending refetch, do not push it back
+      delayMs = SUPERADMIN_REFETCH_DEBOUNCE_MS;
+    }
     if (refetchTimer !== null) window.clearTimeout(refetchTimer);
     refetchTimer = window.setTimeout(() => {
       refetchTimer = null;
@@ -96,7 +120,7 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
     }
   };
 
-  const considerRevision = (revision: number | null | undefined) => {
+  const considerRevision = (revision: number | null | undefined, hotelIds?: unknown) => {
     const rev = Number(revision);
     if (!Number.isFinite(rev)) {
       refetchUnconditional = true;
@@ -104,6 +128,14 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
       return;
     }
     if (rev <= getClientKnownStateRevision()) return; // already have it (e.g. our own write)
+    const scope = liveSyncScope();
+    if (scope.kind === 'superadmin-view') {
+      if (Array.isArray(hotelIds) && hotelIds.length > 0 && !hotelIds.map(String).includes(scope.hotelId)) {
+        otherHotelsOnlyRev = Math.max(otherHotelsOnlyRev, rev);
+        return; // another hotel changed
+      }
+      if (hotelIds === undefined && rev <= otherHotelsOnlyRev) return; // revision probe: nothing new for this hotel
+    }
     refetchTargetRev = Math.max(refetchTargetRev, rev);
     scheduleRefetch();
   };
@@ -138,7 +170,8 @@ export function startLiveStateSync(opts: LiveStateSyncOptions): () => void {
     es.addEventListener('state_changed', (ev: MessageEvent) => {
       try {
         const payload = JSON.parse(String(ev.data || '{}'));
-        considerRevision(payload?.revision);
+        // hotelIds: hotels this write touched, or null when global (then everyone refetches)
+        considerRevision(payload?.revision, payload?.hotelIds === undefined ? null : payload.hotelIds);
       } catch {
         refetchUnconditional = true;
         scheduleRefetch();

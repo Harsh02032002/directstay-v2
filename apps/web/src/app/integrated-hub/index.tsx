@@ -15,6 +15,13 @@ import { HubInventoryOtaTabs } from './components/HubInventoryOtaTabs';
 import { HubFinanceTab } from './components/HubFinanceTab';
 import { HubReportsStaffMiscTabs } from './components/HubReportsStaffMiscTabs';
 import { HubGlobalModals } from './components/HubGlobalModals';
+import { DashboardModule } from './lazyModules';
+
+// Start fetching the default dashboard chunk as soon as IntegratedAdminPmsHub loads,
+// instead of waiting until after the hub finishes rendering.
+if (typeof window !== 'undefined') {
+  void DashboardModule.preload().catch(() => undefined);
+}
 
 export type { IntegratedAdminPmsHubProps } from './types';
 export {
