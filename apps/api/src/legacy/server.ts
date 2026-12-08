@@ -20,6 +20,9 @@ import {
   atlasFlushRunning,
   waitForPendingStateFlush,
   getMongoDatabase,
+  memStateDoc,
+  syncAllDomainCollections,
+  withStateWriteLock,
   mongoClient,
   mongoDb,
   rawMongoDb,
@@ -56,6 +59,7 @@ import { registerReportsRoutes } from "../modules/reports/reports.routes";
 import { registerCronRoutes } from "../modules/cron/cron.routes";
 import { registerPmsModulesRoutes } from "../modules/pms-modules/pmsModules.routes";
 import { registerOtaRoutes } from "../modules/ota/ota.routes";
+import { startAiosellAutoSyncWatcher } from "../modules/ota/aiosellAutoSync";
 import { registerAiRoutes } from "../modules/ai/ai.routes";
 
 
@@ -522,6 +526,29 @@ async function startServer() {
   registerCronRoutes(app, legacyRouteCtx, "main");
   registerPmsModulesRoutes(app, legacyRouteCtx, "main");
   registerOtaRoutes(app, legacyRouteCtx, "main");
+  const aiosellAutoSync = startAiosellAutoSyncWatcher({
+    getSnapshot: () => memStateDoc,
+    resolveHotelAiosellConfig,
+    computeHotelInventoryMatrix,
+    recordSyncLog: async (_hotelId, logEntry) => {
+      await withStateWriteLock(async () => {
+        const db = await getMongoDatabase();
+        const freshDoc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
+        const freshData = freshDoc?.data || {};
+        const nowIso = new Date().toISOString();
+        freshData.otaSyncLogs = [logEntry, ...(Array.isArray(freshData.otaSyncLogs) ? freshData.otaSyncLogs : [])].slice(
+          0,
+          300
+        );
+        await db.collection("pms_app_state").replaceOne(
+          { _id: "FULL_PMS_BACKUP" as any },
+          { _id: "FULL_PMS_BACKUP" as any, data: freshData, updatedAt: nowIso },
+          { upsert: true }
+        );
+        await syncAllDomainCollections(db, freshData, new Set(["otaSyncLogs"]));
+      });
+    },
+  });
   registerAiRoutes(app, legacyRouteCtx, "main");
 
 
@@ -560,6 +587,7 @@ async function startServer() {
         } catch {}
       }
       sseClients.clear();
+      aiosellAutoSync.stop();
       v2.events.closeAll();
     },
   });

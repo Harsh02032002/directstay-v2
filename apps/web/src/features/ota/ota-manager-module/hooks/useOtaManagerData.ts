@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 export function useOtaManagerData(ctx: any): any {
   const {
@@ -261,6 +261,52 @@ export function useOtaManagerData(ctx: any): any {
     }
   };
 
+  const [updatingStopSellKey, setUpdatingStopSellKey] = useState<string | null>(null);
+
+  // Persist real per-date or 7-day Stop Sell allocation to /api/ota/inventory/allocation
+  const handleToggleInventoryStopSell = async (
+    categoryName: string,
+    dates: string[],
+    nextStopSell: boolean,
+    allocatedRooms = 0
+  ) => {
+    const key = dates.length === 1 ? `${categoryName}:${dates[0]}` : `${categoryName}:ALL`;
+    setUpdatingStopSellKey(key);
+    try {
+      for (const dt of dates) {
+        const res = await fetch('/api/ota/inventory/allocation', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            hotelId: selectedHotelId,
+            pmsCategoryName: categoryName,
+            channelId: 'ALL',
+            channelName: 'All Connected OTAs',
+            date: dt,
+            allocatedRooms: nextStopSell ? 0 : Math.max(0, allocatedRooms),
+            stopSell: nextStopSell,
+          }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+          throw new Error(data.error || `Failed updating stop sell for ${categoryName} on ${dt}`);
+        }
+      }
+      setBanner({
+        type: nextStopSell ? 'info' : 'success',
+        message: `${nextStopSell ? 'Stop Sell ENABLED' : 'Sales REOPENED'} for "${categoryName}" (${dates.length === 1 ? dates[0] : `${dates[0]} → ${dates[dates.length - 1]}`}).`,
+      });
+      await fetchOtaState();
+    } catch (err: any) {
+      setBanner({
+        type: 'error',
+        message: err?.message || 'Network error updating stop-sell allocation.',
+      });
+    } finally {
+      setUpdatingStopSellKey(null);
+    }
+  };
+
   // Retry Failed Sync Log
   const handleRetryLog = async (logId: string) => {
     try {
@@ -327,12 +373,19 @@ export function useOtaManagerData(ctx: any): any {
       .reduce((sum, b) => sum + (Number(b.totalPayable) || 0), 0);
   }, [otaBookings]);
 
-  // Inventory Centralized KPIs
-  const totalPhysicalRooms = rooms.length;
-  const availableRoomsCount = rooms.filter((r) => r.status === 'Available' && r.isLive).length;
-  const bookedRoomsCount = rooms.filter((r) => r.status === 'Occupied' || r.status === 'Booked').length;
-  const maintenanceRoomsCount = rooms.filter((r) => r.status === 'Under Maintenance' || r.status === 'Out of Service').length;
-  const blockedRoomsCount = rooms.filter((r) => (r as any).blockedReason || r.status === 'Blocked').length;
+  // Inventory Centralized KPIs (prefer authoritative backend inventoryMatrix summary)
+  const matrixSummary = remoteState.inventoryMatrix?.summary;
+  const totalPhysicalRooms = matrixSummary?.totalRooms ?? rooms.length;
+  const availableRoomsCount =
+    matrixSummary?.availableRooms ?? rooms.filter((r) => r.status === 'Available' && r.isLive).length;
+  const bookedRoomsCount =
+    matrixSummary?.bookedRooms ??
+    rooms.filter((r) => r.status === 'Occupied' || r.status === 'Booked' || r.status === 'Reserved').length;
+  const maintenanceRoomsCount =
+    matrixSummary?.maintenanceRooms ??
+    rooms.filter((r) => r.status === 'Maintenance' || r.status === 'Under Maintenance' || r.status === 'Out of Service').length;
+  const blockedRoomsCount =
+    matrixSummary?.blockedRooms ?? rooms.filter((r) => (r as any).blockedReason || r.status === 'Blocked').length;
 
   return {
     handleSaveRateRule,
@@ -341,6 +394,8 @@ export function useOtaManagerData(ctx: any): any {
     handleTriggerWebhook,
     handleSaveSettlement,
     handleRetryLog,
+    handleToggleInventoryStopSell,
+    updatingStopSellKey,
     otaBookings,
     totalOtaGmv,
     totalOtaCommission,

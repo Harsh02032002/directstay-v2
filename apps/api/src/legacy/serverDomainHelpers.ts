@@ -409,12 +409,14 @@ export function createServerDomainHelpers(deps: {
     startDateStr?: string,
     daysCount = 7
   ) {
-    const baseDate = startDateStr ? new Date(`${startDateStr}T00:00:00`) : new Date();
-    if (isNaN(baseDate.getTime())) baseDate.setTime(Date.now());
+    const cleanStart =
+      startDateStr && /^\d{4}-\d{2}-\d{2}$/.test(startDateStr)
+        ? startDateStr
+        : new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const baseDate = new Date(`${cleanStart}T00:00:00Z`);
     const dates: string[] = [];
     for (let i = 0; i < daysCount; i++) {
-      const d = new Date(baseDate);
-      d.setDate(d.getDate() + i);
+      const d = new Date(baseDate.getTime() + i * 86_400_000);
       dates.push(d.toISOString().slice(0, 10));
     }
 
@@ -527,11 +529,16 @@ export function createServerDomainHelpers(deps: {
   // 13. OFFICIAL AIOSELL CHANNEL MANAGER 2-WAY CONNECTOR & WEBHOOK
   // =========================================================================
   const DEFAULT_AIOSELL_CONFIG = {
+    enabled: false,
+    autoSyncInventory: false,
     baseUrl: "https://live.aiosell.com/api/v2/cm",
     pmsSlug: "sample-pms",
     hotelCode: "sandbox-pms",
-    username: "aiosell",
-    password: process.env.AIOSELL_PASSWORD || "AIOsell@123",
+    username: process.env.AIOSELL_USERNAME || "",
+    password: process.env.AIOSELL_PASSWORD || "",
+    webhookUsername: process.env.AIOSELL_WEBHOOK_USER || "",
+    webhookPassword: process.env.AIOSELL_PASSWORD || "",
+    connectedChannels: ["gommt", "agoda", "booking.com"] as string[],
     roomMappings: [
       { pmsCategory: "Executive", roomCode: "executive", ratePlans: ["executive-s-ep", "executive-d-ep"] },
       { pmsCategory: "Suite", roomCode: "suite", ratePlans: ["suite-s-cp", "suite-d-cp"] },
@@ -541,12 +548,48 @@ export function createServerDomainHelpers(deps: {
   const resolveHotelAiosellConfig = (prevData: any, hotelId: string, overrides?: any) => {
     const h = (prevData.hotels || []).find((x: any) => x && x.id === hotelId) || {};
     const saved = h.aiosellConfig || {};
+    const overridePassword =
+      overrides?.password !== undefined && overrides.password !== "" && overrides.password !== "••••••••"
+        ? String(overrides.password)
+        : undefined;
+    const overrideWebhookPassword =
+      overrides?.webhookPassword !== undefined &&
+      overrides.webhookPassword !== "" &&
+      overrides.webhookPassword !== "••••••••"
+        ? String(overrides.webhookPassword)
+        : undefined;
     return {
+      enabled:
+        overrides?.enabled !== undefined
+          ? Boolean(overrides.enabled)
+          : saved.enabled !== undefined
+          ? Boolean(saved.enabled)
+          : DEFAULT_AIOSELL_CONFIG.enabled,
+      autoSyncInventory:
+        overrides?.autoSyncInventory !== undefined
+          ? Boolean(overrides.autoSyncInventory)
+          : saved.autoSyncInventory !== undefined
+          ? Boolean(saved.autoSyncInventory)
+          : DEFAULT_AIOSELL_CONFIG.autoSyncInventory,
       baseUrl: String(overrides?.baseUrl || saved.baseUrl || DEFAULT_AIOSELL_CONFIG.baseUrl).replace(/\/+$/, ""),
       pmsSlug: String(overrides?.pmsSlug || saved.pmsSlug || DEFAULT_AIOSELL_CONFIG.pmsSlug).trim(),
       hotelCode: String(overrides?.hotelCode || saved.hotelCode || DEFAULT_AIOSELL_CONFIG.hotelCode).trim(),
-      username: String(overrides?.username || saved.username || DEFAULT_AIOSELL_CONFIG.username).trim(),
-      password: String(overrides?.password || saved.password || DEFAULT_AIOSELL_CONFIG.password),
+      username:
+        overrides?.username !== undefined
+          ? String(overrides.username).trim()
+          : String(saved.username || DEFAULT_AIOSELL_CONFIG.username).trim(),
+      password: overridePassword ?? String(saved.password || DEFAULT_AIOSELL_CONFIG.password),
+      webhookUsername:
+        overrides?.webhookUsername !== undefined
+          ? String(overrides.webhookUsername).trim()
+          : String(saved.webhookUsername || DEFAULT_AIOSELL_CONFIG.webhookUsername).trim(),
+      webhookPassword:
+        overrideWebhookPassword ?? String(saved.webhookPassword || DEFAULT_AIOSELL_CONFIG.webhookPassword),
+      connectedChannels: Array.isArray(overrides?.connectedChannels)
+        ? overrides.connectedChannels.map((c: any) => String(c).trim()).filter(Boolean)
+        : Array.isArray(saved.connectedChannels) && saved.connectedChannels.length > 0
+        ? saved.connectedChannels
+        : DEFAULT_AIOSELL_CONFIG.connectedChannels,
       roomMappings: Array.isArray(overrides?.roomMappings)
         ? overrides.roomMappings
         : Array.isArray(saved.roomMappings) && saved.roomMappings.length > 0

@@ -354,12 +354,12 @@ export const CancellationsSection: React.FC = () => {
                       <td className="py-3 px-4 font-black text-slate-800">{log.channelName}</td>
                       <td className="py-3 px-4 font-mono text-[11px] font-bold text-blue-800">{log.eventType}</td>
                       <td className="py-3 px-4 font-mono text-[11px] text-slate-600 truncate max-w-xs">
-                        {log.endpoint}
+                        {log.endpoint || (log.channelBadge === 'AIOSELL' ? '/api/ota/aiosell' : '—')}
                       </td>
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded font-black text-[10px] ${
-                            log.httpStatus === 200 || log.status === '200 OK'
+                            log.httpStatus === 200 || log.status === '200 OK' || log.status === 'SUCCESS'
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-rose-100 text-rose-800'
                           }`}
@@ -368,7 +368,10 @@ export const CancellationsSection: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 px-4 font-mono text-[10px] text-slate-500 max-w-xs truncate">
-                        {typeof log.payload === 'string' ? log.payload : JSON.stringify(log.payload)}
+                        {(() => {
+                          const raw = log.payload ?? log.sanitizedPayload ?? log.payloadPreview ?? log.message ?? '';
+                          return typeof raw === 'string' ? raw : JSON.stringify(raw);
+                        })()}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button

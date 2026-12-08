@@ -730,7 +730,9 @@ export function isSidebarLeafActive(
       (!exactNode.target.frontDeskSubTab || exactNode.target.frontDeskSubTab === state.frontDeskSubTab) &&
       (!exactNode.target.roomSubTab || exactNode.target.roomSubTab === state.roomSubTab) &&
       (!exactNode.target.housekeepingSubTab || exactNode.target.housekeepingSubTab === state.housekeepingSubTab) &&
-      (!exactNode.target.otaSubTab || exactNode.target.otaSubTab === state.otaSubTab) &&
+      (!exactNode.target.otaSubTab ||
+        exactNode.target.activeTab === 'otaManager' ||
+        exactNode.target.otaSubTab === state.otaSubTab) &&
       (!exactNode.target.reportsSubTab || exactNode.target.reportsSubTab === state.reportsSubTab) &&
       (!exactNode.target.staffSubTab || exactNode.target.staffSubTab === state.staffSubTab) &&
       (!exactNode.target.invoiceSubTab || exactNode.target.invoiceSubTab === state.invoiceSubTab) &&
@@ -755,7 +757,7 @@ export function isSidebarLeafActive(
   if (t.frontDeskSubTab && t.frontDeskSubTab !== state.frontDeskSubTab) return false;
   if (t.roomSubTab && t.roomSubTab !== state.roomSubTab) return false;
   if (t.housekeepingSubTab && t.housekeepingSubTab !== state.housekeepingSubTab) return false;
-  if (t.otaSubTab && t.otaSubTab !== state.otaSubTab) return false;
+  if (t.otaSubTab && t.activeTab !== 'otaManager' && t.otaSubTab !== state.otaSubTab) return false;
   if (t.reportsSubTab && t.reportsSubTab !== state.reportsSubTab) return false;
   if (t.staffSubTab && t.staffSubTab !== state.staffSubTab) return false;
   if (t.invoiceSubTab && t.invoiceSubTab !== state.invoiceSubTab) return false;

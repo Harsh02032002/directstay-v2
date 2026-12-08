@@ -28,7 +28,6 @@ export interface OtaManagerModuleProps {
 }
 export const SUB_TABS = [
   { id: 'channels', label: '1. Channels & API Vault' },
-  { id: 'travel_agents', label: 'Travel Agents & Partners' },
   { id: 'mappings', label: '2. Room Mapping' },
   { id: 'rates', label: '3. Rate & Restrictions' },
   { id: 'inventory', label: '4. Centralized Inventory' },
@@ -37,4 +36,5 @@ export const SUB_TABS = [
   { id: 'cancellations', label: '7. Webhooks & Inbound Sim' },
   { id: 'settlements', label: '8. Commission & Revenue' },
   { id: 'logs', label: '9. Webhook & Sync Logs' },
+  { id: 'travel_agents', label: '10. Travel Agents & Partners' },
 ];

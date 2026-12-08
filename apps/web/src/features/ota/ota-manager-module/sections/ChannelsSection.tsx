@@ -3,10 +3,13 @@ import { RefreshCw, CheckCircle2, AlertCircle, KeyRound, Plus, Zap, Layers, Doll
 import AiosellChannelPanel from '../../AiosellChannelPanel';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { useOtaManagerModule } from '../context';
+import { SUB_TABS } from '../shared';
 
 export const ChannelsSection: React.FC = () => {
   const {
     activeSubTab,
+    onSubTabChange,
+    rooms,
     assetGroups,
     selectedHotelId,
     remoteState,
@@ -83,6 +86,28 @@ export const ChannelsSection: React.FC = () => {
           </div>
         </div>
 
+        {/* Sub-Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-100">
+          {SUB_TABS.map((tab) => {
+            const isActive =
+              activeSubTab === tab.id || (activeSubTab === 'dashboard' && tab.id === 'channels');
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onSubTabChange(tab.id)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-slate-900 text-amber-400 shadow-2xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Global Alert Banner */}
         {banner && (
           <div
@@ -124,6 +149,10 @@ export const ChannelsSection: React.FC = () => {
             selectedHotelId={selectedHotelId}
             getAuthHeaders={getAuthHeaders}
             onAfterSync={fetchOtaState}
+            assetGroups={assetGroups}
+            rooms={rooms}
+            inventoryMatrix={remoteState.inventoryMatrix}
+            rateRules={remoteState.rateRules}
           />
 
           {/* Quick Metrics Bar */}

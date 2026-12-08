@@ -8,7 +8,7 @@ export const InventorySection: React.FC = () => {
     activeSubTab,
     rooms,
     assetGroups,
-    setBanner,
+    remoteState,
     activeChannels,
     pushType,
     setPushType,
@@ -18,6 +18,8 @@ export const InventorySection: React.FC = () => {
     pushResultLog,
     setViewingBooking,
     handleExecutePush,
+    handleToggleInventoryStopSell,
+    updatingStopSellKey,
     otaBookings,
     totalPhysicalRooms,
     availableRoomsCount,
@@ -76,71 +78,142 @@ export const InventorySection: React.FC = () => {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-900 text-white">
-                    <th className="p-3 rounded-tl-xl">Category</th>
-                    <th className="p-3 text-center">Total Rooms</th>
-                    {Array.from({ length: 7 }).map((_, idx) => {
-                      const d = new Date(Date.now() + idx * 86400000);
-                      const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
-                      const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-                      return (
-                        <th key={idx} className="p-3 text-center">
-                          <div className="font-bold">{dayName}</div>
-                          <div className="text-[10px] text-amber-400">{dateStr}</div>
-                        </th>
-                      );
-                    })}
-                    <th className="p-3 rounded-tr-xl text-center">Stop Sell Control</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 font-medium">
-                  {assetGroups.map((grp) => {
-                    const catRooms = rooms.filter((r) => r.category === grp.name);
-                    const catAvail = catRooms.filter((r) => r.status === 'Available' && r.isLive).length;
-                    return (
-                      <tr key={grp.id} className="hover:bg-slate-50">
-                        <td className="p-3 font-black text-slate-900">{grp.name}</td>
-                        <td className="p-3 text-center font-bold text-slate-600">{catRooms.length}</td>
-                        {Array.from({ length: 7 }).map((_, idx) => {
-                          // Simulated daily inventory factoring in live reservations
-                          const sellable = Math.max(0, catAvail - (idx % 2));
+              {(() => {
+                const matrix = remoteState?.inventoryMatrix;
+                const fallbackDates = Array.from({ length: 7 }).map((_, idx) =>
+                  new Date(Date.now() + idx * 86400000).toISOString().slice(0, 10)
+                );
+                const dates: string[] =
+                  Array.isArray(matrix?.dates) && matrix.dates.length > 0 ? matrix.dates : fallbackDates;
+                const matrixCats: any[] =
+                  Array.isArray(matrix?.dateWiseByCategory) && matrix.dateWiseByCategory.length > 0
+                    ? matrix.dateWiseByCategory
+                    : assetGroups.map((grp: any) => {
+                        const catRooms = rooms.filter((r: any) => r.category === grp.name);
+                        const avail = catRooms.filter((r: any) => r.status === 'Available' && r.isLive !== false).length;
+                        return {
+                          categoryName: grp.name,
+                          totalRooms: catRooms.length,
+                          daily: dates.map((dt) => ({
+                            date: dt,
+                            availableRooms: avail,
+                            rawAvailableRooms: avail,
+                            bookedRooms: catRooms.length - avail,
+                            stopSell: false,
+                          })),
+                        };
+                      });
+
+                return (
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white">
+                        <th className="p-3 rounded-tl-xl">Category</th>
+                        <th className="p-3 text-center">Total Rooms</th>
+                        {dates.map((dt) => {
+                          const d = new Date(`${dt}T00:00:00`);
+                          const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+                          const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
                           return (
-                            <td key={idx} className="p-3 text-center">
-                              <span
-                                className={`px-2.5 py-1 rounded-lg font-black text-xs ${
-                                  sellable === 0
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : sellable <= 2
-                                    ? 'bg-amber-100 text-amber-900'
-                                    : 'bg-emerald-100 text-emerald-900'
-                                }`}
-                              >
-                                {sellable} left
-                              </span>
-                            </td>
+                            <th key={dt} className="p-3 text-center">
+                              <div className="font-bold">{dayName}</div>
+                              <div className="text-[10px] text-amber-400">{dateStr}</div>
+                            </th>
                           );
                         })}
-                        <td className="p-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setBanner({
-                                type: 'info',
-                                message: `Stop sell toggled for ${grp.name} across connected channels.`,
-                              })
-                            }
-                            className="px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 font-bold text-[11px] cursor-pointer"
-                          >
-                            Toggle Stop Sell
-                          </button>
-                        </td>
+                        <th className="p-3 rounded-tr-xl text-center">Stop Sell Control</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 font-medium">
+                      {matrixCats.length === 0 ? (
+                        <tr>
+                          <td colSpan={dates.length + 3} className="p-6 text-center text-slate-400">
+                            No room categories configured yet. Add rooms in Property Setup → Rooms &amp; Category.
+                          </td>
+                        </tr>
+                      ) : (
+                        matrixCats.map((cat: any) => {
+                          const allStopped =
+                            Array.isArray(cat.daily) &&
+                            cat.daily.length > 0 &&
+                            cat.daily.every((d: any) => Boolean(d.stopSell));
+                          const rowBusy = updatingStopSellKey === `${cat.categoryName}:ALL`;
+                          return (
+                            <tr key={cat.categoryName} className="hover:bg-slate-50">
+                              <td className="p-3 font-black text-slate-900">{cat.categoryName}</td>
+                              <td className="p-3 text-center font-bold text-slate-600">{cat.totalRooms}</td>
+                              {dates.map((dt) => {
+                                const day = cat.daily?.find((d: any) => d.date === dt) || {
+                                  date: dt,
+                                  availableRooms: 0,
+                                  rawAvailableRooms: 0,
+                                  bookedRooms: 0,
+                                  stopSell: false,
+                                };
+                                const sellable = Math.max(0, Number(day.availableRooms ?? 0));
+                                const cellBusy = updatingStopSellKey === `${cat.categoryName}:${dt}`;
+                                return (
+                                  <td key={dt} className="p-2.5 text-center">
+                                    <button
+                                      type="button"
+                                      disabled={Boolean(updatingStopSellKey)}
+                                      onClick={() =>
+                                        handleToggleInventoryStopSell(
+                                          cat.categoryName,
+                                          [dt],
+                                          !day.stopSell,
+                                          day.rawAvailableRooms ?? cat.totalRooms
+                                        )
+                                      }
+                                      title={
+                                        day.stopSell
+                                          ? `Stop Sell active on ${dt} (raw free: ${day.rawAvailableRooms ?? 0}). Click to reopen.`
+                                          : `${sellable} sellable / ${day.bookedRooms ?? 0} booked on ${dt}. Click to toggle Stop Sell.`
+                                      }
+                                      className={`px-2.5 py-1 rounded-lg font-black text-xs transition cursor-pointer disabled:opacity-60 ${
+                                        day.stopSell
+                                          ? 'bg-rose-600 text-white hover:bg-rose-700'
+                                          : sellable === 0
+                                          ? 'bg-rose-100 text-rose-800 hover:bg-rose-200'
+                                          : sellable <= 2
+                                          ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                                          : 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
+                                      }`}
+                                    >
+                                      {cellBusy ? '...' : day.stopSell ? 'STOP SELL' : `${sellable} left`}
+                                    </button>
+                                  </td>
+                                );
+                              })}
+                              <td className="p-3 text-center">
+                                <button
+                                  type="button"
+                                  disabled={Boolean(updatingStopSellKey)}
+                                  onClick={() =>
+                                    handleToggleInventoryStopSell(
+                                      cat.categoryName,
+                                      dates,
+                                      !allStopped,
+                                      cat.totalRooms
+                                    )
+                                  }
+                                  className={`px-3 py-1 rounded-lg border font-bold text-[11px] cursor-pointer disabled:opacity-60 ${
+                                    allStopped
+                                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                      : 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                                  }`}
+                                >
+                                  {rowBusy ? 'Saving...' : allStopped ? 'Reopen 7 Days' : 'Stop Sell 7 Days'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                );
+              })()}
             </div>
           </div>
         </div>
