@@ -26,6 +26,7 @@ npm run check          # typecheck + lint + tests + build (the same gates as CI)
 | Variable | Production value |
 |---|---|
 | `DIRECTSTAY_MODE` | `production` (anything else = sandbox: test DBs only, no e-mail / payments / OTA) |
+| `DIRECTSTAY_SANDBOX_ALLOW_EMAIL` | `true` = in sandbox mode, send e-mail for real (SMTP_* / EMAIL_WEBHOOK_URL); payments, OTA, WhatsApp stay blocked |
 | `MONGODB_URI` | the Atlas URI |
 | `PORT` | e.g. `3005` (behind Apache) |
 | `CORS_ORIGINS` | `https://directstay.online,https://www.directstay.online` |
