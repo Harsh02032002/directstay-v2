@@ -978,7 +978,13 @@ export function defaultGrcTerms(checkInTime = '12pm noon', checkOutTime = '11am'
 }
 
 export function renderGrcHtml(d: GrcPrintData): string {
-  const h = d.hotel;
+  // Some callers pass the hotel settings record (phoneNumber / emailAddress) instead of a PrintHotel
+  const rawHotel = (d.hotel || {}) as PrintHotel & { phoneNumber?: string; emailAddress?: string };
+  const h: PrintHotel = {
+    ...rawHotel,
+    phone: rawHotel.phone || rawHotel.phoneNumber || '',
+    email: rawHotel.email || rawHotel.emailAddress || '',
+  };
   const terms = d.terms && d.terms.length ? d.terms : defaultGrcTerms(d.checkInTime, d.checkOutTime);
   const row = (label: string, value: unknown, extraLabel?: string, extraValue?: unknown) => `
     <tr>
@@ -1003,6 +1009,7 @@ export function renderGrcHtml(d: GrcPrintData): string {
       <div style="font-size:20px;font-weight:700">${esc(String(h.name || '').toUpperCase())}</div>
       ${h.address ? `<div>${esc(h.address)}</div>` : ''}
       ${h.phone ? `<div>Phone No. :- &nbsp;${esc(h.phone)}</div>` : ''}
+      ${h.email ? `<div>Email :- &nbsp;${esc(h.email)}</div>` : ''}
       ${h.gstNumber ? `<div>GST No.:- &nbsp;${esc(h.gstNumber)}</div>` : ''}
     </div>
     <div style="width:70px"></div>
