@@ -1,6 +1,7 @@
 import React from 'react';
 import { User } from 'lucide-react';
 import type { EditCheckoutModel } from '../hooks/useEditCheckout';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function GuestInformation({ model }: { model: EditCheckoutModel }) {
   const {
@@ -106,7 +107,7 @@ export default function GuestInformation({ model }: { model: EditCheckoutModel }
                 <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">
                   ID Document Type
                 </label>
-                <select
+                <CustomizableSelect
                   value={editGuestIdType}
                   onChange={(e) => setEditGuestIdType(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-lg text-xs text-[#263449]"
@@ -116,7 +117,7 @@ export default function GuestInformation({ model }: { model: EditCheckoutModel }
                   <option value="Driving License">Driving License</option>
                   <option value="Voter ID">Voter ID</option>
                   <option value="Other">Other ID</option>
-                </select>
+                </CustomizableSelect>
               </div>
 
               <div>

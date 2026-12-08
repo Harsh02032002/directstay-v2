@@ -6,6 +6,7 @@ import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompres
 import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@directstay/shared/validation/idValidation';
 import type { ScreenModel } from '../types';
 import GuestIdentification from '../forms/GuestIdentification';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function GuestDetails({ model }: { model: ScreenModel }) {
   const {
@@ -401,7 +402,7 @@ export default function GuestDetails({ model }: { model: ScreenModel }) {
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                       ID Proof Type
                     </label>
-                    <select
+                    <CustomizableSelect
                       value={primaryDocType}
                       onChange={(e) =>
                         setPrimaryDocType(e.target.value as GuestPerson['documentType'])
@@ -415,7 +416,7 @@ export default function GuestDetails({ model }: { model: ScreenModel }) {
                       <option value="Voter Id Card">Voter Id Card</option>
                       <option value="Visa">Visa</option>
                       <option value="Other">Other</option>
-                    </select>
+                    </CustomizableSelect>
                   </div>
 
                   <div className="sm:col-span-5">

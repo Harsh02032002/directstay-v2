@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDownRight, ArrowUpRight, X, FileText } from 'lucide-react';
 import { useInventoryView } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const StockInModal: React.FC = () => {
   const {
@@ -93,7 +94,7 @@ export const StockInModal: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="font-mono font-bold uppercase text-[10px] text-luxury-brown-700 block">Reason Type</label>
-                <select
+                <CustomizableSelect
                   value={inReason}
                   onChange={(e) => setInReason(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-xl focus:outline-none focus:border-luxury-gold-500"
@@ -103,7 +104,7 @@ export const StockInModal: React.FC = () => {
                   <option value="Return from Room">Return from Room</option>
                   <option value="Audit Correction">Audit Correction</option>
                   <option value="Other Addition">Other Addition</option>
-                </select>
+                </CustomizableSelect>
               </div>
 
               <div className="space-y-1">
@@ -193,7 +194,7 @@ export const StockInModal: React.FC = () => {
 
               <div className="space-y-1">
                 <label className="font-mono font-bold uppercase text-[10px] text-luxury-brown-700 block">Reason / Purpose</label>
-                <select
+                <CustomizableSelect
                   value={outReason}
                   onChange={(e) => setOutReason(e.target.value)}
                   className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-xl focus:outline-none focus:border-luxury-gold-500"
@@ -204,7 +205,7 @@ export const StockInModal: React.FC = () => {
                   <option value="Maintenance Work">Maintenance Work</option>
                   <option value="Damaged / Expired">Damaged / Expired</option>
                   <option value="Loss or Theft">Loss or Theft</option>
-                </select>
+                </CustomizableSelect>
               </div>
 
               <div className="space-y-1">

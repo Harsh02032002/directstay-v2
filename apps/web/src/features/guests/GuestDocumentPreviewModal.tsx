@@ -4,6 +4,7 @@ import { X, ZoomIn, ZoomOut, Download, ShieldCheck, Upload, CheckCircle2 } from 
 import { GuestPerson } from '@directstay/shared/types/hub';
 import { SAMPLE_AADHAAR_SVG_URL } from '../../data/initialData';
 import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@directstay/shared/validation/idValidation';
+import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
 
 interface GuestDocumentPreviewModalProps {
   guest: GuestPerson | null;
@@ -175,7 +176,7 @@ export default function GuestDocumentPreviewModal({
           {/* Document Type & Number Editor + Upload Scan Button */}
           {onUpdateGuestDoc && (
             <div className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E2D6BE] flex flex-wrap items-center gap-2 text-xs">
-              <select
+              <CustomizableSelect
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as GuestPerson['documentType'])}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
@@ -187,7 +188,7 @@ export default function GuestDocumentPreviewModal({
                 <option value="Voter Id Card">Voter Id Card</option>
                 <option value="Visa">Visa</option>
                 <option value="Other">Other</option>
-              </select>
+              </CustomizableSelect>
               <input
                 type="text"
                 inputMode={getIdInputHint(docType).inputMode}

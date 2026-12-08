@@ -4,6 +4,7 @@ import { Contact, ClipboardList, Globe } from 'lucide-react';
 import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@directstay/shared/validation/idValidation';
 import QuickDateInput from '../../../../shared/ui/QuickDateInput';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
   const {
@@ -144,7 +145,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                 {/* ID DETAILS */}
                 <div className="space-y-1">
                   <label className="text-xs font-mono text-luxury-brown-600 block uppercase font-bold">Identity ID Type</label>
-                  <select
+                  <CustomizableSelect
                     value={idType}
                     onChange={(e) => setIdType(e.target.value)}
                     className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059]"
@@ -154,7 +155,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     <option value="Driving License">Driving License</option>
                     <option value="Voter ID">Voter ID Card</option>
                     <option value="Other">Other Government ID</option>
-                  </select>
+                  </CustomizableSelect>
                 </div>
 
                 <div className="space-y-1">
@@ -344,7 +345,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     </div>
                     <div className="space-y-1">
                       <label className="text-[10px] font-mono text-blue-950 font-bold uppercase block">Visa Type</label>
-                      <select
+                      <CustomizableSelect
                         value={cFormVisaType}
                         onChange={(e) => setCFormVisaType(e.target.value)}
                         className="w-full px-2.5 py-1.5 border border-blue-300 rounded bg-white font-semibold text-xs"
@@ -355,7 +356,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                         <option value="Student">Student (S-1)</option>
                         <option value="Medical">Medical (MED-1)</option>
                         <option value="Conference">Conference (C-1)</option>
-                      </select>
+                      </CustomizableSelect>
                     </div>
                     <div className="space-y-1">
                       <label className="text-[10px] font-mono text-blue-950 font-bold uppercase block">Visa Expiry Date *</label>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, UserCheck, ShieldCheck, Check, MapPin } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
   const {
@@ -61,7 +62,7 @@ export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="font-mono text-[10px] uppercase font-bold text-luxury-brown-500">ID Document Type *</label>
-                    <select
+                    <CustomizableSelect
                       value={checkInForm.idType}
                       onChange={(e) => setCheckInForm({ ...checkInForm, idType: e.target.value })}
                       className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg bg-white text-luxury-brown-950"
@@ -70,7 +71,7 @@ export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
                       <option value="Passport">Passport</option>
                       <option value="Driving License">Driving License</option>
                       <option value="Voter ID">Voter ID</option>
-                    </select>
+                    </CustomizableSelect>
                   </div>
                   <div className="space-y-1">
                     <label className="font-mono text-[10px] uppercase font-bold text-luxury-brown-500">ID Document Number *</label>

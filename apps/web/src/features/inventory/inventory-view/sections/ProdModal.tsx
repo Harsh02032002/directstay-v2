@@ -1,6 +1,7 @@
 import React from 'react';
 import { Package, Layers, Users, ShoppingBag, Plus, Check, X, GlassWater } from 'lucide-react';
 import { useInventoryView } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const ProdModal: React.FC = () => {
   const {
@@ -141,7 +142,7 @@ export const ProdModal: React.FC = () => {
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="font-mono font-bold uppercase text-[10px] text-luxury-brown-700 block">Unit *</label>
-                  <select
+                  <CustomizableSelect
                     value={prodUnit}
                     onChange={(e) => setProdUnit(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-xl focus:outline-none focus:border-luxury-gold-500"
@@ -155,7 +156,7 @@ export const ProdModal: React.FC = () => {
                     <option value="Set">Set</option>
                     <option value="Bottles">Bottles</option>
                     <option value="Rolls">Rolls</option>
-                  </select>
+                  </CustomizableSelect>
                 </div>
 
                 <div className="space-y-1">

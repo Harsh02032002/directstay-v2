@@ -1,6 +1,7 @@
 import React from 'react';
 import { computeExtraPersonForOccupancy } from '../utils/guestDraft';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function GuestEditDetails({ model }: { model: ScreenModel }) {
   const {
@@ -83,7 +84,7 @@ export default function GuestEditDetails({ model }: { model: ScreenModel }) {
                 </div>
                 <div>
                   <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">ID Document Type</label>
-                  <select
+                  <CustomizableSelect
                     value={editGuestIdType}
                     onChange={e => setEditGuestIdType(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-lg text-[#263449]"
@@ -93,7 +94,7 @@ export default function GuestEditDetails({ model }: { model: ScreenModel }) {
                     <option value="Driving License">Driving License</option>
                     <option value="Voter ID">Voter ID</option>
                     <option value="Other">Other ID</option>
-                  </select>
+                  </CustomizableSelect>
                 </div>
                 <div>
                   <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">ID Proof Number</label>
@@ -119,7 +120,7 @@ export default function GuestEditDetails({ model }: { model: ScreenModel }) {
                 </div>
                 <div>
                   <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">Booking Source</label>
-                  <select
+                  <CustomizableSelect
                     value={editGuestBookingSource}
                     onChange={e => setEditGuestBookingSource(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-lg text-[#263449] font-semibold"
@@ -136,7 +137,7 @@ export default function GuestEditDetails({ model }: { model: ScreenModel }) {
                     <option value="Agoda">Agoda</option>
                     <option value="OYO">OYO</option>
                     <option value="Airbnb">Airbnb</option>
-                  </select>
+                  </CustomizableSelect>
                 </div>
                 <div>
                   <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">Company Name (Optional GST Bill)</label>

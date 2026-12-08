@@ -2,6 +2,7 @@ import React from 'react';
 import { HybridSplitPaymentBox, createInitialHybridRows, formatHybridLabel, getHybridTotal } from '../../../billing/HybridSplitPaymentBox';
 import { PaymentMethod } from '@directstay/shared/types/hub';
 import { useFinanceModule } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const FinanceOwnerAndStaffTabs: React.FC = () => {
   const {
@@ -238,7 +239,7 @@ export const FinanceOwnerAndStaffTabs: React.FC = () => {
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">Department</label>
-              <select
+              <CustomizableSelect
                 value={rmForm.department}
                 onChange={(e) => setRmForm({ ...rmForm, department: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
@@ -247,7 +248,7 @@ export const FinanceOwnerAndStaffTabs: React.FC = () => {
                 <option value="Front Office">Front Office</option>
                 <option value="F&B Kitchen">F&B Kitchen</option>
                 <option value="Maintenance">Maintenance</option>
-              </select>
+              </CustomizableSelect>
             </div>
 
             <div>

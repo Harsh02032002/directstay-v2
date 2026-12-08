@@ -3,6 +3,7 @@ import { Package, Plus, Search, Pencil, Trash2, X, Check } from 'lucide-react';
 import { InventoryItemRecord } from '@directstay/shared/types/hub';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { useInventoryModule } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const MovementsSection: React.FC = () => {
   const {
@@ -314,7 +315,7 @@ export const MovementsSection: React.FC = () => {
                   </div>
                   <div>
                     <label className="block font-bold text-slate-600 mb-1">Department</label>
-                    <select
+                    <CustomizableSelect
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-white"
@@ -322,7 +323,7 @@ export const MovementsSection: React.FC = () => {
                       <option value="Housekeeping">Housekeeping</option>
                       <option value="F&B Kitchen">F&B Kitchen</option>
                       <option value="Front Office">Front Office</option>
-                    </select>
+                    </CustomizableSelect>
                   </div>
                 </div>
                 <div>

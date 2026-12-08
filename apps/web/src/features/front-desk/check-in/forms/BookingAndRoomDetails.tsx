@@ -6,6 +6,7 @@ import { getFutureDateStr, to24hTime, getIstNowParts, formatDdmmyyyy } from '../
 import type { ScreenModel } from '../types';
 import SingleRoomDetails from '../forms/SingleRoomDetails';
 import GroupRoomDetails from '../forms/GroupRoomDetails';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function BookingAndRoomDetails({ model }: { model: ScreenModel }) {
   const {
@@ -251,7 +252,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                         <label className="text-xs font-bold text-[#263449] block">
                           Booking Source <span className="text-[#A8812B]">*</span>
                         </label>
-                        <select
+                        <CustomizableSelect
                           value={walkInBookingSource}
                           onChange={e => {
                             const v = e.target.value as BookingSource;
@@ -268,7 +269,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                           <option value="Travel Agent">Travel Agent</option>
                           <option value="Corporate">Corporate</option>
                           <option value="Other">Other</option>
-                        </select>
+                        </CustomizableSelect>
                       </div>
                     </div>
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { HybridSplitPaymentBox, createInitialHybridRows, formatHybridLabel } from '../../../billing/HybridSplitPaymentBox';
 import { User, Calendar, Pencil, DollarSign, Key } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function EditBooking({ model }: { model: ScreenModel }) {
   const {
@@ -240,7 +241,7 @@ export default function EditBooking({ model }: { model: ScreenModel }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="font-mono text-[10px] uppercase font-bold text-luxury-brown-500">Booking Source</label>
-                    <select
+                    <CustomizableSelect
                       value={editForm.bookingSource}
                       onChange={(e) => setEditForm({ ...editForm, bookingSource: e.target.value as any })}
                       className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg bg-white text-luxury-brown-900 text-xs focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none"
@@ -251,7 +252,7 @@ export default function EditBooking({ model }: { model: ScreenModel }) {
                       <option value="Booking.com">Booking.com</option>
                       <option value="Goibibo">Goibibo</option>
                       <option value="MakeMyTrip">MakeMyTrip</option>
-                    </select>
+                    </CustomizableSelect>
                   </div>
 
                   <div className="space-y-1">

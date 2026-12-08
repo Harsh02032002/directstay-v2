@@ -4,6 +4,7 @@ import { LogIn } from 'lucide-react';
 import { BookingSource, PaymentMethod } from '@directstay/shared/types/hub';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function BookingPaymentSummary({ model }: { model: ScreenModel }) {
   const {
@@ -30,7 +31,7 @@ export default function BookingPaymentSummary({ model }: { model: ScreenModel })
                   <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                     Booking Source
                   </label>
-                  <select
+                  <CustomizableSelect
                     value={source}
                     onChange={(e) => setSource(e.target.value as BookingSource)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"
@@ -41,7 +42,7 @@ export default function BookingPaymentSummary({ model }: { model: ScreenModel })
                     <option value="Booking.com">Booking.com</option>
                     <option value="Goibibo">Goibibo</option>
                     <option value="Corporate">Corporate</option>
-                  </select>
+                  </CustomizableSelect>
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">

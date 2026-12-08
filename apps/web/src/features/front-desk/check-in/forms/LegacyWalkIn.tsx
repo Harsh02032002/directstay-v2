@@ -2,6 +2,7 @@ import React from 'react';
 import { BookingSource } from '@directstay/shared/types/pms';
 import { UserCheck, FileText, Search } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function LegacyWalkIn({ model }: { model: ScreenModel }) {
   const {
@@ -64,7 +65,7 @@ export default function LegacyWalkIn({ model }: { model: ScreenModel }) {
                           <label className="text-[10px] font-mono text-luxury-brown-600 block uppercase font-bold">
                             Booking Source
                           </label>
-                          <select
+                          <CustomizableSelect
                             value={walkInBookingSource}
                             onChange={(e) => setWalkInBookingSource(e.target.value as BookingSource)}
                             className="w-full px-3 py-1.5 border border-luxury-brown-200 rounded-lg text-xs font-bold bg-white text-luxury-brown-950"
@@ -76,7 +77,7 @@ export default function LegacyWalkIn({ model }: { model: ScreenModel }) {
                             <option value="Travel Agent">Travel Agent</option>
                             <option value="Corporate">Corporate</option>
                             <option value="Other">Other</option>
-                          </select>
+                          </CustomizableSelect>
                         </div>
                       </div>
                     </div>

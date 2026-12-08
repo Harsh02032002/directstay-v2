@@ -1,6 +1,7 @@
 import React from 'react';
 import { HelpCircle, X, Camera, UserCheck } from 'lucide-react';
 import { useHousekeepingView } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const ItemForClaimSection: React.FC = () => {
   const {
@@ -53,7 +54,7 @@ export const ItemForClaimSection: React.FC = () => {
                 </div>
                 <div>
                   <label className="block font-bold text-luxury-brown-950 mb-1">Category</label>
-                  <select
+                  <CustomizableSelect
                     value={newLostItem.category}
                     onChange={e => setNewLostItem({ ...newLostItem, category: e.target.value as any })}
                     className="w-full p-2.5 bg-luxury-beige-50 border border-luxury-brown-200 rounded-xl"
@@ -64,7 +65,7 @@ export const ItemForClaimSection: React.FC = () => {
                     <option value="Jewelry">Jewelry</option>
                     <option value="Toiletries">Toiletries</option>
                     <option value="Others">Others</option>
-                  </select>
+                  </CustomizableSelect>
                 </div>
               </div>
 
@@ -235,7 +236,7 @@ export const ItemForClaimSection: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-luxury-brown-950 mb-1">Category</label>
-                <select
+                <CustomizableSelect
                   value={editingItem.category}
                   onChange={e => setEditingItem({ ...editingItem, category: e.target.value as any })}
                   className="w-full p-2.5 bg-luxury-beige-50 border border-luxury-brown-200 rounded-xl"
@@ -244,7 +245,7 @@ export const ItemForClaimSection: React.FC = () => {
                   <option value="Hotel Linen">Hotel Linen</option>
                   <option value="Uniform">Uniform</option>
                   <option value="Other">Other</option>
-                </select>
+                </CustomizableSelect>
               </div>
             </div>
 

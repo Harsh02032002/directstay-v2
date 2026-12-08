@@ -2,6 +2,7 @@ import React from 'react';
 import { RecurringExpenseSchedule, ExpenseCategoryDefinition } from '@directstay/shared/types/pms';
 import { CheckCircle, FileText, Printer, Paperclip, X } from 'lucide-react';
 import { useFinanceView } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const FinanceExpenseModals: React.FC = () => {
   const {
@@ -71,7 +72,7 @@ export const FinanceExpenseModals: React.FC = () => {
 
                 <div>
                   <label className="text-luxury-gold-300 font-bold block mb-1">Department *</label>
-                  <select 
+                  <CustomizableSelect 
                     value={expenseForm.department}
                     onChange={e => setExpenseForm(f => ({ ...f, department: e.target.value, category: e.target.value }))}
                     className="w-full bg-luxury-brown-900 border border-luxury-brown-700 rounded-lg p-2.5 text-white"
@@ -79,7 +80,7 @@ export const FinanceExpenseModals: React.FC = () => {
                     {HOTEL_DEPARTMENTS.map(d => (
                       <option key={d} value={d}>{d}</option>
                     ))}
-                  </select>
+                  </CustomizableSelect>
                 </div>
 
                 <div>
@@ -430,7 +431,7 @@ export const FinanceExpenseModals: React.FC = () => {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-luxury-gold-300 font-bold block mb-1">Department</label>
-                  <select 
+                  <CustomizableSelect 
                     value={recurringForm.department}
                     onChange={e => setRecurringForm(r => ({ ...r, department: e.target.value, category: e.target.value }))}
                     className="w-full bg-luxury-brown-900 border border-luxury-brown-700 rounded-lg p-2 text-white"
@@ -438,7 +439,7 @@ export const FinanceExpenseModals: React.FC = () => {
                     {HOTEL_DEPARTMENTS.map(d => (
                       <option key={d} value={d}>{d}</option>
                     ))}
-                  </select>
+                  </CustomizableSelect>
                 </div>
 
                 <div>
@@ -503,7 +504,7 @@ export const FinanceExpenseModals: React.FC = () => {
             }} className="space-y-3 text-xs">
               <div>
                 <label className="text-luxury-gold-300 font-bold block mb-1">Hotel Department *</label>
-                <select 
+                <CustomizableSelect 
                   value={categoryForm.department}
                   onChange={e => setCategoryForm(c => ({ ...c, department: e.target.value }))}
                   className="w-full bg-luxury-brown-900 border border-luxury-brown-700 rounded-lg p-2.5 text-white"
@@ -511,7 +512,7 @@ export const FinanceExpenseModals: React.FC = () => {
                   {HOTEL_DEPARTMENTS.map(d => (
                     <option key={d} value={d}>{d}</option>
                   ))}
-                </select>
+                </CustomizableSelect>
               </div>
 
               <div>
