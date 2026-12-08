@@ -8,6 +8,9 @@
  *     Gemini, WhatsApp …) and answered with a 503 "sandbox" response.
  *  3. nodemailer never sends: transports are replaced by a JSON transport that only logs the message.
  *
+ * DIRECTSTAY_SANDBOX_ALLOW_EMAIL=true (testing a server with real guests/staff): e-mail is sent for real (SMTP, and
+ * the host of EMAIL_WEBHOOK_URL is let through). Every other outbound call stays blocked.
+ *
  * Imported first by legacy/main.ts, before the legacy server module runs.
  */
 import dotenv from 'dotenv';
@@ -47,6 +50,33 @@ export function isLocalUrl(input: unknown): boolean {
   }
 }
 
+/** Real e-mail in sandbox mode (everything else outbound stays blocked). */
+export const isSandboxEmailAllowed = ['1', 'true', 'yes'].includes(
+  String(process.env.DIRECTSTAY_SANDBOX_ALLOW_EMAIL || '').trim().toLowerCase()
+);
+
+/** Host of EMAIL_WEBHOOK_URL, the only extra host fetch may reach when sandbox e-mail is allowed. */
+export function emailWebhookHost(): string {
+  try {
+    const raw = String(process.env.EMAIL_WEBHOOK_URL || '').trim();
+    return raw ? new URL(raw).hostname.toLowerCase() : '';
+  } catch {
+    return '';
+  }
+}
+
+function isAllowedEmailWebhook(input: unknown): boolean {
+  if (!isSandboxEmailAllowed) return false;
+  const host = emailWebhookHost();
+  if (!host) return false;
+  try {
+    const raw = typeof input === 'string' ? input : (input as any)?.url || String(input);
+    return new URL(raw).hostname.toLowerCase() === host;
+  } catch {
+    return false;
+  }
+}
+
 export const blockedOutbound: { url: string; at: string }[] = [];
 
 function installSandbox() {
@@ -55,7 +85,7 @@ function installSandbox() {
   const realFetch = globalThis.fetch?.bind(globalThis);
   if (realFetch) {
     globalThis.fetch = (async (input: any, init?: any) => {
-      if (isLocalUrl(input)) return realFetch(input, init);
+      if (isLocalUrl(input) || isAllowedEmailWebhook(input)) return realFetch(input, init);
       const url = typeof input === 'string' ? input : input?.url || String(input);
       blockedOutbound.push({ url, at: new Date().toISOString() });
       if (blockedOutbound.length > 200) blockedOutbound.shift();
@@ -68,7 +98,9 @@ function installSandbox() {
   }
 
   const mailer: any = (nodemailer as any)?.default || nodemailer;
-  if (mailer && typeof mailer.createTransport === 'function') {
+  if (isSandboxEmailAllowed) {
+    console.log('[sandbox] DIRECTSTAY_SANDBOX_ALLOW_EMAIL is on: e-mail is sent for real.');
+  } else if (mailer && typeof mailer.createTransport === 'function') {
     const realCreate = mailer.createTransport.bind(mailer);
     mailer.createTransport = (_opts?: any) => {
       const transport = realCreate({ jsonTransport: true });
@@ -81,7 +113,9 @@ function installSandbox() {
       return transport;
     };
   }
-  console.log('[sandbox] Non-production mode: test database only, outbound HTTP and e-mail disabled.');
+  console.log(
+    `[sandbox] Non-production mode: test database only, outbound HTTP disabled, e-mail ${isSandboxEmailAllowed ? 'ENABLED' : 'disabled'}.`
+  );
 }
 
 if (!isProductionMode) installSandbox();
