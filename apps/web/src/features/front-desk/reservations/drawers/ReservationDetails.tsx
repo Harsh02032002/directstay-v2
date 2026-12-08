@@ -2,6 +2,7 @@ import React from 'react';
 import { Printer, Receipt, X, Edit, BedDouble, LogIn, LogOut, ArrowLeftRight, CreditCard } from 'lucide-react';
 import { canPerformReservationAction, extractEventVenueLabel, formatDisplayTime12h, formatShortHumanDate } from '../../reservationHelpers';
 import type { ScreenModel } from '../types';
+import { openReservationEdit } from '../utils/openReservationEdit';
 
 export default function ReservationDetails({ model }: { model: ScreenModel }) {
   const {
@@ -251,7 +252,11 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                   onClick={() => {
                     const bk = activeViewingItem.booking;
                     setViewingReservationItem(null);
-                    handleEditClick(bk);
+                    openReservationEdit(bk, {
+                      onCheckIn,
+                      handleEditClick,
+                      isStandaloneCheckin: Boolean((activeViewingItem as any).isStandaloneCheckin),
+                    });
                   }}
                   className="px-3 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >

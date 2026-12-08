@@ -5,6 +5,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { CanonicalReservationStatus, canPerformReservationAction, EnrichedReservationItem, formatShortHumanDate, getReservationRoomNumbers, getStatusPillClasses, OTA_BOOKING_SOURCES, ReservationSegment, resolveCanonicalStatus } from '../../reservationHelpers';
 import { getTodayDateStr, getFutureDateStr } from '../utils/reservationDates';
 import type { createReservationPaymentActions } from '../utils/createReservationPaymentActions';
+import { openReservationEdit } from '../utils/openReservationEdit';
 
 export function useReservationPresentation(model: ReturnType<typeof createReservationPaymentActions>) {
   const {
@@ -203,7 +204,7 @@ export function useReservationPresentation(model: ReturnType<typeof createReserv
               type="button"
               onClick={() => {
                 setOpenMenuId(null);
-                handleEditClick(bk);
+                openReservationEdit(bk, { onCheckIn, handleEditClick, isStandaloneCheckin: Boolean(item.isStandaloneCheckin) });
               }}
               className="w-full px-3.5 py-2 text-left hover:bg-[#FFFDF7] flex items-center gap-2.5 text-luxury-brown-950 cursor-pointer"
             >
