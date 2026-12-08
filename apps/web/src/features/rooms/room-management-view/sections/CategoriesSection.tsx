@@ -1,4 +1,5 @@
 import React from 'react';
+import { BedTypeSelect } from '../../BedTypeSelect';
 import CalendarBookingView from '../../../front-desk/CalendarBookingView';
 import { Plus, Trash2, Search, Tag, AlertCircle, Calendar, Sparkles } from 'lucide-react';
 import { useRoomManagementView } from '../context';
@@ -138,17 +139,11 @@ export const CategoriesSection: React.FC = () => {
 
                   <div className="space-y-1">
                     <label className="text-[10px] uppercase tracking-wider font-mono text-luxury-brown-600 block font-bold">Bed Type</label>
-                    <select
+                    <BedTypeSelect
                       value={newCatBed}
-                      onChange={e => setNewCatBed(e.target.value)}
+                      onChange={setNewCatBed}
                       className="w-full text-xs bg-white border border-luxury-brown-200 rounded-lg px-3 py-2 focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none"
-                    >
-                      <option value="King Size Bed">King Size Bed</option>
-                      <option value="Queen Size Bed">Queen Size Bed</option>
-                      <option value="Double Bed">Double Bed</option>
-                      <option value="Twin Beds">Twin Beds</option>
-                      <option value="Suite Bedding">Suite Bedding</option>
-                    </select>
+                    />
                   </div>
 
                   <button
