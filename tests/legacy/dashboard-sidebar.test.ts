@@ -494,24 +494,25 @@ test('Dashboard metrics accurately calculate Revenue, ADR, RevPAR, vs Yesterday 
     appPosOrders,
   });
 
-  // Today Room Rev = (6000 + 300) / 2 nights = 3150; POS = 525; Laundry Other = 300 -> Total = 3975
-  assert.equal(m.todaysRoomRevenue, 3150);
+  // Today Room Rev = 6000 / 2 nights = 3000 (the 300 laundry charge is Other revenue, not room revenue, so it is no
+  // longer counted twice); POS = 525; Laundry Other = 300
+  assert.equal(m.todaysRoomRevenue, 3000);
   assert.equal(m.todaysFnbRevenue, 525);
   assert.equal(m.todaysOtherRevenue, 300);
-  assert.equal(m.todaysRevenue, 3975);
+  assert.equal(m.todaysRevenue, 3825);
 
-  // Yesterday Room Rev = 2100 -> Revenue went UP from 2100 to 3975 (+89%)
+  // Yesterday Room Rev = 2100 -> Revenue went UP from 2100 to 3825 (+82%)
   assert.equal(m.revenueDelta.yesterdayValue, 2100);
   assert.equal(m.revenueDelta.direction, 'up');
-  assert.equal(m.revenueDelta.pctChange, 89);
+  assert.equal(m.revenueDelta.pctChange, 82);
 
-  // ADR Today = 3150 / 1 occupied room = 3150 (vs Y'day 2100 -> +50%)
-  assert.equal(m.adrToday, 3150);
+  // ADR Today = 3000 / 1 occupied room = 3000 (vs Y'day 2100 -> +43%)
+  assert.equal(m.adrToday, 3000);
   assert.equal(m.adrDelta.yesterdayValue, 2100);
-  assert.equal(m.adrDelta.pctChange, 50);
+  assert.equal(m.adrDelta.pctChange, 43);
 
-  // RevPAR Today = 3150 / 3 sellable rooms (4 total - 1 Out of Order) = 1050
-  assert.equal(m.revParToday, 1050);
+  // RevPAR Today = 3000 / 3 sellable rooms (4 total - 1 Out of Order) = 1000
+  assert.equal(m.revParToday, 1000);
 
   // Arrivals, Departures & In-House Pax (2A / 1C = 3 total)
   assert.equal(m.arrivalsTodayCount, 1);

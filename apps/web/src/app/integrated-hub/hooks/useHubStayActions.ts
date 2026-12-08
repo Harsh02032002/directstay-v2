@@ -332,7 +332,8 @@ export function useHubStayActions(ctx: any): any {
           partyName: newVch.partyName,
           category: 'Guest Refund',
           referenceNo: newVch.referenceNo,
-          paymentMethod: refundMethod,
+          // Same value as before; the voucher type lists fewer payment methods than PaymentMethod
+          paymentMethod: refundMethod as FinanceVoucher['paymentMethod'],
           amount: refundAmount,
           narration: newVch.narration,
           preparedBy: newVch.preparedBy,
