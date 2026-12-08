@@ -259,6 +259,14 @@ export const SuperAdminDashboardCharts: React.FC<any> = () => {
                         </div>
 
                         <div className="text-[11px] font-mono space-y-1 bg-luxury-beige-50/60 p-2.5 rounded-xl border border-luxury-brown-100">
+                          {pendingHotel.parentHotelId && (
+                            <div className="text-indigo-700 font-bold">
+                              Extra property of {pendingHotel.parentHotelName || pendingHotel.parentHotelId}
+                            </div>
+                          )}
+                          {pendingHotel.address && (
+                            <div><span className="text-luxury-brown-500">Address:</span> <span className="text-luxury-brown-900">{pendingHotel.address}</span></div>
+                          )}
                           <div><span className="text-luxury-brown-500">Owner:</span> <strong className="text-luxury-brown-900">{pendingHotel.ownerName || 'N/A'}</strong></div>
                           <div><span className="text-luxury-brown-500">Phone:</span> <span className="text-luxury-brown-900">{pendingHotel.phoneNumber || 'N/A'}</span></div>
                           <div><span className="text-luxury-brown-500">Email:</span> <span className="text-luxury-brown-900 truncate block">{pendingHotel.emailAddress || 'N/A'}</span></div>

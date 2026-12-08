@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { LostFoundRecord, RoomAsset, StaffMemberRecord } from '@directstay/shared/types/hub';
 import { showToast } from '@directstay/shared/lib/toast';
+import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
 
 interface LostAndFoundWorkspaceProps {
   items: LostFoundRecord[];
@@ -744,7 +745,7 @@ export default function LostAndFoundWorkspace({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">Category *</label>
-                  <select
+                  <CustomizableSelect
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold"
@@ -754,7 +755,7 @@ export default function LostAndFoundWorkspace({
                         {c}
                       </option>
                     ))}
-                  </select>
+                  </CustomizableSelect>
                 </div>
               </div>
 

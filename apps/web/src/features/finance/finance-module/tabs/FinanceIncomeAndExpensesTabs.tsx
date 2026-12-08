@@ -3,6 +3,7 @@ import { HybridSplitPaymentBox, createInitialHybridRows, formatHybridLabel, getH
 import { PaymentMethod } from '@directstay/shared/types/hub';
 import { EXPENSE_CATEGORIES, MISC_INCOME_CATEGORIES } from '../constants';
 import { useFinanceModule } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const FinanceIncomeAndExpensesTabs: React.FC = () => {
   const {
@@ -47,7 +48,7 @@ export const FinanceIncomeAndExpensesTabs: React.FC = () => {
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">Income Category *</label>
-              <select
+              <CustomizableSelect
                 value={miscForm.incomeCategory}
                 onChange={(e) => setMiscForm({ ...miscForm, incomeCategory: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"
@@ -55,7 +56,7 @@ export const FinanceIncomeAndExpensesTabs: React.FC = () => {
                 {MISC_INCOME_CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
-              </select>
+              </CustomizableSelect>
             </div>
 
             {miscForm.incomeCategory === 'Other Income (Custom)' && (
@@ -281,7 +282,7 @@ export const FinanceIncomeAndExpensesTabs: React.FC = () => {
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">Expense Category *</label>
-              <select
+              <CustomizableSelect
                 value={expForm.category}
                 onChange={(e) => setExpForm({ ...expForm, category: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"
@@ -289,7 +290,7 @@ export const FinanceIncomeAndExpensesTabs: React.FC = () => {
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
-              </select>
+              </CustomizableSelect>
             </div>
 
             {expForm.category === 'Other / Extra Expense (Custom)' && (
@@ -309,7 +310,7 @@ export const FinanceIncomeAndExpensesTabs: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Department</label>
-                <select
+                <CustomizableSelect
                   value={expForm.department}
                   onChange={(e) => setExpForm({ ...expForm, department: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
@@ -320,7 +321,7 @@ export const FinanceIncomeAndExpensesTabs: React.FC = () => {
                   <option value="Maintenance & Engineering">Maintenance & Engineering</option>
                   <option value="Staff & HR Welfare">Staff & HR Welfare</option>
                   <option value="Accounts & Admin">Accounts & Admin</option>
-                </select>
+                </CustomizableSelect>
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Invoice / Bill Date</label>

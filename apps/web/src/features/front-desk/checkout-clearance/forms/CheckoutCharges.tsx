@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
 import { formatINRDecimal } from '../../../../shared/lib/formatters';
 import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function CheckoutCharges({ model }: { model: CheckoutClearanceModel }) {
   const {
@@ -86,7 +87,7 @@ export default function CheckoutCharges({ model }: { model: CheckoutClearanceMod
                     placeholder="Item found (e.g. Phone Charger, Watch)"
                     className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs"
                   />
-                  <select
+                  <CustomizableSelect
                     value={coLfCategory}
                     onChange={(e) => setCoLfCategory(e.target.value)}
                     className="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-semibold"
@@ -98,7 +99,7 @@ export default function CheckoutCharges({ model }: { model: CheckoutClearanceMod
                     <option value="Bags & Luggage">Bags &amp; Luggage</option>
                     <option value="Keys & Cards">Keys &amp; Cards</option>
                     <option value="Others">Others</option>
-                  </select>
+                  </CustomizableSelect>
                   <input
                     type="text"
                     value={coLfStorage}

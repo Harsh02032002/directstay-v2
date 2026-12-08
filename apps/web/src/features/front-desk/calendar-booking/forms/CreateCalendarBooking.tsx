@@ -5,6 +5,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { X, ShieldAlert } from 'lucide-react';
 import { isRoomDirtyState, isRoomOutOfOrderState, formatHumanDate, addDaysStr } from '../utils/calendarDates';
 import type { CalendarBookingModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function CreateCalendarBooking({ model }: { model: CalendarBookingModel }) {
   const {
@@ -241,7 +242,7 @@ export default function CreateCalendarBooking({ model }: { model: CalendarBookin
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">Booking Source</label>
-                    <select
+                    <CustomizableSelect
                       value={bkgSource}
                       onChange={(e) => setBkgSource(e.target.value as BookingSource)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold"
@@ -252,7 +253,7 @@ export default function CreateCalendarBooking({ model }: { model: CalendarBookin
                       <option value="Goibibo">Goibibo</option>
                       <option value="Agoda">Agoda</option>
                       <option value="Corporate">Corporate</option>
-                    </select>
+                    </CustomizableSelect>
                   </div>
                   <div>
                     <label className="font-bold text-slate-600 block mb-1">Payment Mode</label>

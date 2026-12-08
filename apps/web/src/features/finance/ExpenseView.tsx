@@ -3,6 +3,7 @@ import { Expense, ExpenseCategory, UserRole } from '@directstay/shared/types/pms
 import { showToast } from '@directstay/shared/lib/toast';
 import { Plus, Search, Tag, Wallet, FileText, UploadCloud, Check } from 'lucide-react';
 import { readFileAsCompressedDataUrl } from '../../shared/lib/imageCompression';
+import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
 
 interface ExpenseViewProps {
   expenses: Expense[];
@@ -225,7 +226,7 @@ export default function ExpenseView({ expenses, currentRole, onUpdateExpenses, o
             <form onSubmit={handleSaveExpense} className="p-6 space-y-4">
               <div className="space-y-1">
                 <label className="text-xs font-mono text-luxury-brown-600 block uppercase font-bold">Debit category</label>
-                <select
+                <CustomizableSelect
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
                   className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905"
@@ -235,7 +236,7 @@ export default function ExpenseView({ expenses, currentRole, onUpdateExpenses, o
                   <option value="Maintenance Expense">Maintenance Expense</option>
                   <option value="Utility Expense">Utility Expense (Electricity/Power)</option>
                   <option value="Other Expense">Other Expense</option>
-                </select>
+                </CustomizableSelect>
               </div>
 
               <div className="space-y-1">

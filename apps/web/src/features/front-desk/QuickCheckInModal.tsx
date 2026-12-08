@@ -7,6 +7,7 @@ import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@d
 import { SAMPLE_AADHAAR_SVG_URL } from '../../data/initialData';
 import { useHotelTaxSettings } from '../../shared/lib/taxSettings';
 import { BillSettings, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
+import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
 
 interface QuickCheckInModalProps {
   booking: BookingRecord | null;
@@ -439,7 +440,7 @@ export default function QuickCheckInModal({
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       ID Proof Type
                     </label>
-                    <select
+                    <CustomizableSelect
                       value={g.documentType}
                       onChange={(e) =>
                         handleUpdateGuest(idx, {
@@ -455,7 +456,7 @@ export default function QuickCheckInModal({
                       <option value="Passport">Passport</option>
                       <option value="Visa">Visa</option>
                       <option value="Other">Other</option>
-                    </select>
+                    </CustomizableSelect>
                   </div>
                 </div>
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { PETTY_CASH_CATEGORIES } from '../constants';
 import { useFinanceModule } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const FinancePettyAndCashBankTabs: React.FC = () => {
   const {
@@ -180,7 +181,7 @@ export const FinancePettyAndCashBankTabs: React.FC = () => {
                 <>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Expense Category *</label>
-                    <select
+                    <CustomizableSelect
                       value={pcForm.category}
                       onChange={(e) => setPcForm({ ...pcForm, category: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
@@ -188,7 +189,7 @@ export const FinancePettyAndCashBankTabs: React.FC = () => {
                       {PETTY_CASH_CATEGORIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
-                    </select>
+                    </CustomizableSelect>
                   </div>
 
                   {pcForm.category === 'Other Petty Expense (Custom)' && (

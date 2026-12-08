@@ -1,4 +1,5 @@
 import React from 'react';
+import { BedTypeSelect } from '../../BedTypeSelect';
 import { QrCode, X, Trash2, Image as ImageIcon } from 'lucide-react';
 import { DEFAULT_AMENITIES_LIST } from '../shared';
 import { useRoomManagementModule } from '../context';
@@ -183,22 +184,11 @@ export const AddAssetModal: React.FC = () => {
                   <label className="block font-bold text-slate-700 uppercase text-[11px] mb-1">
                     Bed Type
                   </label>
-                  <select
+                  <BedTypeSelect
                     value={newRoomBedType}
-                    onChange={(e) => setNewRoomBedType(e.target.value)}
+                    onChange={setNewRoomBedType}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 bg-white focus:border-amber-500 focus:outline-none"
-                  >
-                    {newRoomBedType &&
-                      !['King Size Bed', 'Queen Size Bed', 'Double Bed', 'Twin Beds', 'Single Bed', 'Suite Bedding'].includes(
-                        newRoomBedType
-                      ) && <option value={newRoomBedType}>{newRoomBedType}</option>}
-                    <option value="King Size Bed">King Size Bed</option>
-                    <option value="Queen Size Bed">Queen Size Bed</option>
-                    <option value="Double Bed">Double Bed</option>
-                    <option value="Twin Beds">Twin Beds</option>
-                    <option value="Single Bed">Single Bed</option>
-                    <option value="Suite Bedding">Suite Bedding</option>
-                  </select>
+                  />
                 </div>
               </div>
 

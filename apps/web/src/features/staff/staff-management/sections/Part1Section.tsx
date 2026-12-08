@@ -17,6 +17,7 @@ export const Part1Section: React.FC = () => {
     leaveRequests,
     hotelName,
     onUpdateRolePermissions,
+    onUpdateStaff,
     onUpdateLeaveRequests,
     onUpdateAuditLogs,
     checkins,
@@ -193,6 +194,7 @@ export const Part1Section: React.FC = () => {
           staff={staff}
           onUpdateRolePermissions={onUpdateRolePermissions}
           onAddAuditLog={onUpdateAuditLogs}
+          onUpdateStaff={onUpdateStaff}
         />
       )}
 {/* --- RENDER TAB 1: PERSONNEL SETUP --- */}

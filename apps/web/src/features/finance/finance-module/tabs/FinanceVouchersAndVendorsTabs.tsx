@@ -2,6 +2,7 @@ import React from 'react';
 import { HybridSplitPaymentBox, createInitialHybridRows, formatHybridLabel, getHybridTotal } from '../../../billing/HybridSplitPaymentBox';
 import { PaymentMethod } from '@directstay/shared/types/hub';
 import { useFinanceModule } from '../context';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export const FinanceVouchersAndVendorsTabs: React.FC = () => {
   const {
@@ -241,7 +242,7 @@ export const FinanceVouchersAndVendorsTabs: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Vendor Category</label>
-                <select
+                <CustomizableSelect
                   value={vendorBillForm.vendorCategory}
                   onChange={(e) => setVendorBillForm({ ...vendorBillForm, vendorCategory: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
@@ -252,7 +253,7 @@ export const FinanceVouchersAndVendorsTabs: React.FC = () => {
                   <option value="Electrical, AC & Plumbing AMC">Electrical, AC & Plumbing AMC</option>
                   <option value="Generator Diesel & Gas">Generator Diesel & Gas</option>
                   <option value="General Supplier">General Supplier</option>
-                </select>
+                </CustomizableSelect>
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Invoice / Bill No. *</label>

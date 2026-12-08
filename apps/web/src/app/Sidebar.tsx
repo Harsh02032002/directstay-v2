@@ -44,6 +44,8 @@ import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types/pms';
 import { deriveAllowedSidebarTabsFromRolePerm } from '../features/staff/hrm/RolePermissionsView';
 import type { HotelOwnerSubTab } from '../features/owner/HotelOwnerView';
+import { switchToProperty, useMyProperties } from '../features/settings/profile/propertyAccount';
+import { PMS_MODULES_CATALOG } from '../features/staff/staff-management/shared';
 import {
   useRbacMatrix,
   getAllowedSidebarTabsForRole,
@@ -248,6 +250,13 @@ export default function Sidebar({
   const [selectedPanelModuleId, setSelectedPanelModuleId] = useState<string | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [hotelPickerOpen, setHotelPickerOpen] = useState(false);
+  const [switchingHotelId, setSwitchingHotelId] = useState('');
+  // Hotel admin / owner login: its account's properties (another approved property opens with the same login)
+  const isSuperSession = currentRole === 'SuperAdmin' || loggedInUser === 'Super Admin';
+  const myAccount = useMyProperties(!isSuperSession && (currentRole === 'Admin' || currentRole === 'Owner'));
+  const accountProperties = myAccount?.canManage && myAccount.properties.length > 0 ? myAccount.properties : null;
+  const pickerList: Array<{ id: string; name: string; status?: string }> = accountProperties || hotels;
+  const pickerCurrentId = accountProperties ? myAccount?.currentHotelId || selectedHotelId : selectedHotelId;
   const [lastSelectedSidebarId, setLastSelectedSidebarId] = useState<string | null>(null);
   const mobileBottomNavRef = useRef<HTMLDivElement | null>(null);
   const mobileSubNavRef = useRef<HTMLDivElement | null>(null);
@@ -310,12 +319,13 @@ export default function Sidebar({
       ? getAllowedSidebarTabsForRole(rbacMatrix, effectiveRoleForRbac, staffUserKey)
       : [];
 
-    // Prefer explicit HRM RolePermission matrix when configured; intersect/union cleanly with staff overrides
+    // The staff's own module list (Edit Staff) decides the modules it offers; RBAC decides every other tab.
+    // (Before, both lists were added together, so unticking a module on the staff had no effect.)
     if (tabsFromRolePerm.length > 0) {
-      const combined = new Set<string>(tabsFromRolePerm);
-      if (tabsFromStaff.length > 0) {
-        tabsFromStaff.forEach((t) => combined.add(t));
-      }
+      if (tabsFromStaff.length === 0) return new Set<string>(tabsFromRolePerm);
+      const staffChoosable = new Set<string>(PMS_MODULES_CATALOG.map((m) => m.id));
+      const combined = new Set<string>(tabsFromRolePerm.filter((t) => !staffChoosable.has(t)));
+      tabsFromStaff.forEach((t) => combined.add(t));
       return combined;
     }
     if (tabsFromStaff.length > 0) {
@@ -327,14 +337,22 @@ export default function Sidebar({
     return new Set<string>(['dashboard']);
   }, [rbacMatrix, rolePermissions, effectiveRoleForRbac, staffUserKey, matchedLoggedInStaff]);
 
+  // Sub-modules the role's RBAC switched off (Staff Roles & RBAC -> Sub-modules)
+  const deniedSubModuleIds = useMemo(() => {
+    const roleLower = String(effectiveRoleForRbac || '').trim().toLowerCase();
+    if (!roleLower || ['admin', 'owner', 'superadmin', 'hoteladmin'].includes(roleLower)) return new Set<string>();
+    const rp = rolePermissions.find((r) => String(r.roleName || '').trim().toLowerCase() === roleLower);
+    return new Set<string>(Array.isArray(rp?.deniedSubModules) ? rp!.deniedSubModules : []);
+  }, [rolePermissions, effectiveRoleForRbac]);
+
   const canAccessRbacTab = (rbacTab: string): boolean => {
     if (!allowedTabsSet) return true;
     return allowedTabsSet.has(rbacTab);
   };
 
   const visiblePmsTree = useMemo(
-    () => filterSidebarTreeByAllowedTabs(DIRECTSTAY_PMS_SIDEBAR_TREE, canAccessRbacTab),
-    [allowedTabsSet]
+    () => filterSidebarTreeByAllowedTabs(DIRECTSTAY_PMS_SIDEBAR_TREE, canAccessRbacTab, deniedSubModuleIds),
+    [allowedTabsSet, deniedSubModuleIds]
   );
 
   const navSnapshot = useMemo(
@@ -1035,7 +1053,7 @@ export default function Sidebar({
         <button
           type="button"
           onClick={() => {
-            if (hotels.length > 1) setHotelPickerOpen((prev) => !prev);
+            if (pickerList.length > 1) setHotelPickerOpen((prev) => !prev);
           }}
           className={`w-full rounded-xl bg-[#211913] border border-[#35291F] ${
             isCollapsed ? 'p-2 flex items-center justify-center' : 'px-3 py-2.5 text-left'
@@ -1054,37 +1072,59 @@ export default function Sidebar({
                   <span className="truncate">{hotelCitySnippet}</span>
                   <span>•</span>
                   <span className="shrink-0">
-                    {hotels.length || 1} {hotels.length === 1 ? 'property' : 'properties'}
+                    {pickerList.length || 1} {pickerList.length <= 1 ? 'property' : 'properties'}
                   </span>
                 </div>
               </div>
-              {hotels.length > 1 && (
+              {pickerList.length > 1 && (
                 <ChevronDown className="w-3.5 h-3.5 text-[#A89376] shrink-0" />
               )}
             </div>
           )}
         </button>
 
-        {!isCollapsed && hotelPickerOpen && hotels.length > 1 && (
+        {!isCollapsed && hotelPickerOpen && pickerList.length > 1 && (
           <div className="absolute left-0 right-0 mt-1.5 rounded-xl bg-[#1E1610] border border-[#3C2E22] shadow-xl z-40 py-1 max-h-52 overflow-y-auto">
-            {hotels.map((h) => (
-              <button
-                key={h.id}
-                type="button"
-                onClick={() => {
-                  onSelectHotel(h.id);
-                  setHotelPickerOpen(false);
-                }}
-                className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#2A2018] cursor-pointer ${
-                  h.id === selectedHotelId ? 'text-[#F5D88A] font-bold' : 'text-[#D8CBB8]'
-                }`}
-              >
-                <span className="truncate">{h.name}</span>
-                {h.id === selectedHotelId && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#DFB962] shrink-0" />
-                )}
-              </button>
-            ))}
+            {pickerList.map((h) => {
+              const status = h.status || 'Approved';
+              const isCurrent = h.id === pickerCurrentId;
+              const isLocked = status !== 'Approved';
+              return (
+                <button
+                  key={h.id}
+                  type="button"
+                  disabled={isLocked || Boolean(switchingHotelId)}
+                  title={isLocked ? (status === 'Pending' ? 'Waiting for SuperAdmin approval' : status) : `Open ${h.name}`}
+                  onClick={() => {
+                    setHotelPickerOpen(false);
+                    if (isCurrent || isLocked) return;
+                    if (!accountProperties) {
+                      onSelectHotel(h.id);
+                      return;
+                    }
+                    setSwitchingHotelId(h.id);
+                    switchToProperty(h.id).catch((err: any) => {
+                      setSwitchingHotelId('');
+                      window.alert(err?.message || 'Could not switch property.');
+                    });
+                  }}
+                  className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 hover:bg-[#2A2018] cursor-pointer disabled:cursor-not-allowed ${
+                    isCurrent ? 'text-[#F5D88A] font-bold' : isLocked ? 'text-[#8C7A63]' : 'text-[#D8CBB8]'
+                  }`}
+                >
+                  <span className="truncate">{h.name}</span>
+                  {isCurrent ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#DFB962] shrink-0" />
+                  ) : switchingHotelId === h.id ? (
+                    <span className="text-[10px] text-[#DFB962] shrink-0">Opening…</span>
+                  ) : isLocked ? (
+                    <span className="text-[10px] uppercase tracking-wide text-amber-400/80 shrink-0">
+                      {status === 'Pending' ? 'Pending' : status}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

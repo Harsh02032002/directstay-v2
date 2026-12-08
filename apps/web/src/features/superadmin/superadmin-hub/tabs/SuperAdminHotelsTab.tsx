@@ -191,6 +191,14 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                   <div className="font-serif font-bold text-sm text-luxury-brown-950 truncate max-w-[180px]" title={hotel.name}>
                                     {hotel.name}
                                   </div>
+                                  {hotel.parentHotelId && (
+                                    <div
+                                      className="text-[10px] font-semibold text-indigo-700 truncate max-w-[180px]"
+                                      title={`Extra property requested by ${hotel.parentHotelName || hotel.parentHotelId}`}
+                                    >
+                                      + Property of {hotel.parentHotelName || hotel.parentHotelId}
+                                    </div>
+                                  )}
                                   <div className="flex items-center gap-1.5 mt-0.5">
                                     <span className="text-[10px] text-luxury-brown-400 font-mono truncate max-w-[130px]" title={hotel.id}>
                                       ID: {hotel.id}

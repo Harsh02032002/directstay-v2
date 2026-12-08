@@ -17,6 +17,13 @@ import {
 } from 'lucide-react';
 import { Hotel } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
+import {
+  fetchMyProperties,
+  requestNewProperty,
+  switchToProperty,
+  type MyPropertiesResult,
+  type PropertySummary,
+} from './propertyAccount';
 
 interface PropertiesViewProps {
   hotels: Hotel[];
@@ -31,8 +38,6 @@ export default function PropertiesView({
   hotels = [],
   activeHotel,
   selectedHotelId,
-  onSelectHotel,
-  onUpdateGlobalHotels,
   onAddAuditLog,
 }: PropertiesViewProps) {
   const [showAddModal, setShowAddModal] = useState(false);
@@ -42,52 +47,77 @@ export default function PropertiesView({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [switchingId, setSwitchingId] = useState('');
+  const [account, setAccount] = useState<MyPropertiesResult | null>(null);
 
-  const currentActiveId = activeHotel?.id || selectedHotelId;
+  const currentActiveId = account?.currentHotelId || activeHotel?.id || selectedHotelId;
 
-  const handleCreateProperty = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const loadProperties = React.useCallback(() => {
+    fetchMyProperties()
+      .then(setAccount)
+      .catch(() => setAccount(null));
+  }, []);
 
-    const newH: Hotel = {
-      id: `hotel-${Date.now()}`,
-      name: name.trim(),
-      ownerName: ownerName.trim() || 'Property Owner',
-      gstNumber: gstNumber.trim() || '',
-      phoneNumber: phone.trim() || '+91 9876543210',
-      emailAddress: email.trim() || 'owner@directstay.online',
-      address: address.trim() || 'Chandigarh, India',
-      subscriptionPlan: 'Enterprise Plan',
-      subscriptionStatus: 'Active',
-      status: 'Approved',
-      isGstEnabled: true,
-      defaultGstRate: 5,
-      invoicePrefix: 'INV',
-      nextInvoiceSequence: 1001,
-      grcPrefix: 'GRC',
-      nextGrcSequence: 1,
-    } as any;
+  React.useEffect(() => {
+    loadProperties();
+  }, [loadProperties]);
 
-    const updated = [...hotels, newH];
-    onUpdateGlobalHotels(updated);
-    setShowAddModal(false);
+  // Server list (approved + pending requests); falls back to the hotels already loaded in the app
+  const properties: PropertySummary[] = account?.properties?.length
+    ? account.properties
+    : hotels.map((h) => ({ ...(h as any), status: h.status || 'Approved' }) as PropertySummary);
+  const canManage = Boolean(account?.canManage);
+
+  const resetForm = () => {
     setName('');
     setOwnerName('');
     setGstNumber('');
     setPhone('');
     setEmail('');
     setAddress('');
-
-    const log = `New hotel property onboarded: "${newH.name}" (${newH.address}).`;
-    onAddAuditLog?.('Property Onboarded', log);
-    showToast(log, 'success', 5000, 'Property Created');
   };
 
-  const handleSwitchHotel = (hotelId: string) => {
-    if (onSelectHotel) {
-      onSelectHotel(hotelId);
-      const target = hotels.find((h) => h.id === hotelId);
-      showToast(`Switched active management context to "${target?.name || hotelId}".`, 'info');
+  const handleCreateProperty = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      const created = await requestNewProperty({
+        name: name.trim(),
+        ownerName: ownerName.trim(),
+        gstNumber: gstNumber.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        address: address.trim(),
+      });
+      setShowAddModal(false);
+      resetForm();
+      onAddAuditLog?.('Property Requested', `New property "${created.name}" sent to SuperAdmin for approval.`);
+      showToast(
+        `"${created.name}" was sent to SuperAdmin. It will appear here as soon as it is approved.`,
+        'success',
+        6000,
+        'Request Sent'
+      );
+      loadProperties();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not send the property request.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSwitchHotel = async (hotelId: string) => {
+    if (switchingId || hotelId === currentActiveId) return;
+    const target = properties.find((h) => h.id === hotelId);
+    setSwitchingId(hotelId);
+    try {
+      showToast(`Opening "${target?.name || hotelId}"…`, 'info');
+      await switchToProperty(hotelId);
+    } catch (err: any) {
+      setSwitchingId('');
+      showToast(err?.message || 'Could not switch property.', 'error');
     }
   };
 
@@ -108,6 +138,7 @@ export default function PropertiesView({
         </div>
 
         <div className="flex items-center gap-2">
+          {canManage && (
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
@@ -115,13 +146,16 @@ export default function PropertiesView({
           >
             <Plus className="w-3.5 h-3.5" /> Add New Property
           </button>
+          )}
         </div>
       </div>
 
       {/* Properties Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {hotels.map((h) => {
+        {properties.map((h) => {
           const isCurrent = h.id === currentActiveId;
+          const isPending = h.status === 'Pending';
+          const canSwitch = !isCurrent && (h.status || 'Approved') === 'Approved';
           return (
             <div
               key={h.id}
@@ -137,9 +171,20 @@ export default function PropertiesView({
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-luxury-gold-500 shrink-0" />
-                      <h3 className="font-serif font-bold text-lg text-luxury-brown-950 truncate leading-snug">
-                        {h.name}
-                      </h3>
+                      {canSwitch ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchHotel(h.id)}
+                          title={`Open ${h.name}`}
+                          className="font-serif font-bold text-lg text-luxury-brown-950 truncate leading-snug hover:text-luxury-gold-700 hover:underline cursor-pointer text-left"
+                        >
+                          {h.name}
+                        </button>
+                      ) : (
+                        <h3 className="font-serif font-bold text-lg text-luxury-brown-950 truncate leading-snug">
+                          {h.name}
+                        </h3>
+                      )}
                     </div>
                     <p className="text-xs text-luxury-brown-600 flex items-start gap-1.5 leading-relaxed pt-0.5">
                       <MapPin className="w-3.5 h-3.5 text-luxury-gold-600 shrink-0 mt-0.5" />
@@ -152,14 +197,24 @@ export default function PropertiesView({
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       Active Context
                     </span>
-                  ) : (
+                  ) : isPending ? (
+                    <span className="px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[11px] font-mono font-bold flex items-center gap-1.5 shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                      Waiting for approval
+                    </span>
+                  ) : canSwitch ? (
                     <button
                       type="button"
+                      disabled={Boolean(switchingId)}
                       onClick={() => handleSwitchHotel(h.id)}
-                      className="px-3.5 py-1.5 rounded-xl bg-luxury-brown-950 hover:bg-luxury-brown-900 text-luxury-gold-400 text-xs font-mono font-bold transition-all shadow-xs hover:shadow cursor-pointer shrink-0"
+                      className="px-3.5 py-1.5 rounded-xl bg-luxury-brown-950 hover:bg-luxury-brown-900 text-luxury-gold-400 text-xs font-mono font-bold transition-all shadow-xs hover:shadow cursor-pointer shrink-0 disabled:opacity-60"
                     >
-                      Switch Context →
+                      {switchingId === h.id ? 'Opening…' : 'Open Property →'}
                     </button>
+                  ) : (
+                    <span className="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-mono font-bold shrink-0">
+                      {h.status}
+                    </span>
                   )}
                 </div>
 
@@ -209,7 +264,10 @@ export default function PropertiesView({
                   ID: {h.id}
                 </span>
                 <span className="text-luxury-brown-400">
-                  Status: <strong className="text-emerald-700">{h.status || 'Active'}</strong>
+                  Status:{' '}
+                  <strong className={isPending ? 'text-amber-700' : 'text-emerald-700'}>
+                    {isPending ? 'Pending SuperAdmin approval' : h.status || 'Active'}
+                  </strong>
                 </span>
               </div>
             </div>
@@ -235,6 +293,10 @@ export default function PropertiesView({
             </div>
 
             <form onSubmit={handleCreateProperty} className="p-5 space-y-4 text-xs">
+              <p className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 leading-relaxed">
+                The new property is sent to SuperAdmin for approval. Once approved it shows up here and you can open it
+                with the same login.
+              </p>
               <div>
                 <label className="font-mono font-bold text-[10px] uppercase text-luxury-brown-600 block mb-1">
                   Hotel Property Name *
@@ -328,9 +390,10 @@ export default function PropertiesView({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-luxury-brown-950 hover:bg-luxury-brown-900 text-luxury-gold-400 font-bold rounded-xl cursor-pointer"
+                  disabled={submitting}
+                  className="px-5 py-2 bg-luxury-brown-950 hover:bg-luxury-brown-900 text-luxury-gold-400 font-bold rounded-xl cursor-pointer disabled:opacity-60"
                 >
-                  Create Property
+                  {submitting ? 'Sending…' : 'Send for Approval'}
                 </button>
               </div>
             </form>

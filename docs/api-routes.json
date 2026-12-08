@@ -1,5 +1,5 @@
 {
- "count": 143,
+ "count": 146,
  "routes": [
   {
    "method": "GET",
@@ -19,7 +19,7 @@
   {
    "method": "GET",
    "path": "*",
-   "file": "apps/api/src/legacy/server.ts"
+   "file": "apps/api/src/legacy/serverWebAndCrons.ts"
   },
   {
    "method": "POST",
@@ -79,7 +79,7 @@
   {
    "method": "POST",
    "path": "/api/auth/recover-password-disabled",
-   "file": "apps/api/src/legacy/server.ts"
+   "file": "apps/api/src/legacy/serverStayAndReset.ts"
   },
   {
    "method": "POST",
@@ -347,8 +347,23 @@
    "file": "apps/api/src/modules/hotels/hotels.routes.ts"
   },
   {
+   "method": "GET",
+   "path": "/api/hotels/my-properties",
+   "file": "apps/api/src/modules/hotels/hotels.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/hotels/property-request",
+   "file": "apps/api/src/modules/hotels/hotels.routes.ts"
+  },
+  {
    "method": "POST",
    "path": "/api/hotels/renewal-request",
+   "file": "apps/api/src/modules/hotels/hotels.routes.ts"
+  },
+  {
+   "method": "POST",
+   "path": "/api/hotels/switch-property",
    "file": "apps/api/src/modules/hotels/hotels.routes.ts"
   },
   {
@@ -704,17 +719,17 @@
   {
    "method": "GET",
    "path": "/assets/:filename",
-   "file": "apps/api/src/legacy/server.ts"
+   "file": "apps/api/src/legacy/serverWebAndCrons.ts"
   },
   {
    "method": "GET",
    "path": "/robots.txt",
-   "file": "apps/api/src/legacy/server.ts"
+   "file": "apps/api/src/legacy/serverWebAndCrons.ts"
   },
   {
    "method": "GET",
    "path": "/sitemap.xml",
-   "file": "apps/api/src/legacy/server.ts"
+   "file": "apps/api/src/legacy/serverWebAndCrons.ts"
   }
  ]
 }

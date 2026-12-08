@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Trash2, AlertCircle } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function CheckoutDamageCharges({ model }: { model: ScreenModel }) {
   const {
@@ -184,7 +185,7 @@ export default function CheckoutDamageCharges({ model }: { model: ScreenModel })
                               placeholder="Item Name (e.g., Charger, Watch)"
                               className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs"
                             />
-                            <select
+                            <CustomizableSelect
                               value={coLfCategory}
                               onChange={(e) => setCoLfCategory(e.target.value)}
                               className="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold"
@@ -196,7 +197,7 @@ export default function CheckoutDamageCharges({ model }: { model: ScreenModel })
                               <option value="Bags & Luggage">Bags &amp; Luggage</option>
                               <option value="Keys & Cards">Keys &amp; Cards</option>
                               <option value="Others">Others</option>
-                            </select>
+                            </CustomizableSelect>
                             <input
                               type="text"
                               value={coLfStorage}

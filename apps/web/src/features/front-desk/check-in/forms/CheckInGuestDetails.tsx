@@ -6,6 +6,7 @@ import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@d
 import QuickDateInput from '../../../../shared/ui/QuickDateInput';
 import type { ScreenModel } from '../types';
 import CheckInGuestActions from '../forms/CheckInGuestActions';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
   const {
@@ -137,7 +138,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
                       <div className="space-y-1">
                         <label className="text-xs font-bold text-[#263449] block">ID Proof Type</label>
-                        <select
+                        <CustomizableSelect
                           value={idType}
                           onChange={e => setIdType(e.target.value)}
                           className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-bold bg-white"
@@ -148,7 +149,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           <option value="Driving License">Driving Licence</option>
                           <option value="Voter ID">Voter ID</option>
                           <option value="Other">Other / Custom ID</option>
-                        </select>
+                        </CustomizableSelect>
                         {idType === 'Other' && (
                           <input
                             type="text"
@@ -441,7 +442,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                               </div>
                               <div className="sm:col-span-2 space-y-1">
                                 <label className="text-[10px] font-mono uppercase text-slate-500 font-bold block">ID Type</label>
-                                <select
+                                <CustomizableSelect
                                   value={sg.idType || 'Aadhaar'}
                                   onChange={e => handleUpdateSecondaryGuest(idx, 'idType', e.target.value)}
                                   className="w-full px-2 py-1.5 border border-[#DCE3EC] rounded-lg text-xs bg-white font-semibold"
@@ -450,7 +451,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                                   <option value="Passport">Passport</option>
                                   <option value="Driving License">DL</option>
                                   <option value="Voter ID">Voter ID</option>
-                                </select>
+                                </CustomizableSelect>
                               </div>
                               <div className="sm:col-span-2 space-y-1">
                                 <label className="text-[10px] font-mono uppercase text-slate-500 font-bold block">ID Number</label>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Users, Plus, Trash2 } from 'lucide-react';
 import { getIdInputHint, sanitizeIdNumberInput } from '@directstay/shared/validation/idValidation';
 import type { ScreenModel } from '../types';
+import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function LegacyAdditionalGuests({ model }: { model: ScreenModel }) {
   const {
@@ -71,7 +72,7 @@ export default function LegacyAdditionalGuests({ model }: { model: ScreenModel }
 
                         <div className="space-y-0.5">
                           <label className="text-[10px] font-mono text-luxury-brown-555 block uppercase font-bold">ID Document Type *</label>
-                          <select
+                          <CustomizableSelect
                             value={sg.idType || 'Aadhaar'}
                             onChange={(e) => handleSecondaryGuestChange(idx, 'idType', e.target.value)}
                             className="w-full px-2 py-1.5 border border-luxury-brown-200 rounded-lg text-xs bg-white text-luxury-brown-900 font-semibold"
@@ -81,7 +82,7 @@ export default function LegacyAdditionalGuests({ model }: { model: ScreenModel }
                             <option value="Driving License">Driving License</option>
                             <option value="Voter ID">Voter ID</option>
                             <option value="Other">Other ID</option>
-                          </select>
+                          </CustomizableSelect>
                         </div>
 
                         <div className="space-y-0.5 col-span-4 md:col-span-2">

@@ -1,4 +1,5 @@
 import React from 'react';
+import { BedTypeSelect } from '../../BedTypeSelect';
 import { Trash2 } from 'lucide-react';
 import { useRoomManagementView } from '../context';
 import { STANDARD_BED_TYPES } from '../shared';
@@ -395,19 +396,12 @@ export const Part8Section: React.FC = () => {
 
                 <div className="space-y-1">
                   <label className="text-xs font-mono text-luxury-brown-600 block uppercase font-bold">Bed Type</label>
-                  <select
+                  <BedTypeSelect
                     disabled={isRestrictedRole}
                     value={bedType}
-                    onChange={e => handleBedTypeChangeInForm(e.target.value)}
+                    onChange={handleBedTypeChangeInForm}
                     className="w-full px-3 py-2 border border-luxury-brown-200 rounded-xl text-xs focus:outline-none focus:border-luxury-gold-500 bg-white text-luxury-brown-950"
-                  >
-                    {bedType && !(STANDARD_BED_TYPES as readonly string[]).includes(bedType) && (
-                      <option value={bedType}>{bedType}</option>
-                    )}
-                    {STANDARD_BED_TYPES.map(bt => (
-                      <option key={bt} value={bt}>{bt}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
 <div className="space-y-1">

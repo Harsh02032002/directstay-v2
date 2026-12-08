@@ -172,6 +172,11 @@ export interface Hotel {
   subscriptionPrice?: number;
   trialStartDate?: string;
   subscriptionEndDate?: string;
+  /** Multi-property account: the main hotel this property was requested from (empty for the main hotel). */
+  parentHotelId?: string;
+  parentHotelName?: string;
+  propertyRequestedBy?: string;
+  propertyRequestedAt?: string;
   roomTierLimit?: '1-10' | '10-20' | '20-30' | '30-50';
   username?: string;
   password?: string;
@@ -771,6 +776,8 @@ export interface RolePermission {
   canManagePolicies: boolean;
   modulePermissions?: Record<string, GranularModuleAccess>;
   allowedModules?: string[];
+  /** Sidebar sub-modules (leaf ids of the PMS sidebar) hidden from this role although its module is allowed. */
+  deniedSubModules?: string[];
 }
 
 export type Department = 'Reception' | 'Housekeeping' | 'Accounts' | 'Manager' | 'Admin' | 'Kitchen' | 'Security' | 'Maintenance' | 'Other';

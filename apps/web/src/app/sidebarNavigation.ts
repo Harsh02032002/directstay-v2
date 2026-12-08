@@ -698,12 +698,14 @@ export function flattenSidebarLeafNodes(
 
 export function filterSidebarTreeByAllowedTabs(
   nodes: SidebarMenuNode[],
-  canAccessRbacTab: (rbacTab: string) => boolean
+  canAccessRbacTab: (rbacTab: string) => boolean,
+  deniedIds: ReadonlySet<string> = new Set()
 ): SidebarMenuNode[] {
   const filtered: SidebarMenuNode[] = [];
   for (const node of nodes) {
+    if (deniedIds.has(node.id)) continue;
     if (node.children && node.children.length > 0) {
-      const visibleChildren = filterSidebarTreeByAllowedTabs(node.children, canAccessRbacTab);
+      const visibleChildren = filterSidebarTreeByAllowedTabs(node.children, canAccessRbacTab, deniedIds);
       if (visibleChildren.length > 0) {
         filtered.push({ ...node, children: visibleChildren });
       }
