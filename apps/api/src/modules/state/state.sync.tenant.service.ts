@@ -417,6 +417,17 @@ export function enforceSyncTenantAndValidation(params: {
           }
         }
 
+        // Rooms the user deleted on purpose (Room Management "decommission"). The additive merge below would put
+        // them back from prevData, so they are removed after it. A hotel user (and a scoped SuperAdmin) can only
+        // remove rooms of their own hotel; the SuperAdmin portal any room.
+        const explicitDeletedRoomIds = new Set<string>(
+          Array.isArray((data as any).explicitDeletedRoomIds)
+            ? (data as any).explicitDeletedRoomIds.map((x: any) => String(x || "").trim()).filter(Boolean)
+            : []
+        );
+        delete (data as any).explicitDeletedRoomIds;
+        changedKeys.delete("explicitDeletedRoomIds");
+
         // Protect rooms: ensure room sync is additive and non-destructive so client tabs with partial rooms never wipe existing rooms
         if (Array.isArray(data.rooms) && Array.isArray(prevData.rooms)) {
           const fallbackRoomHotelId =
@@ -442,6 +453,19 @@ export function enforceSyncTenantAndValidation(params: {
             }
           }
           data.rooms = Array.from(roomMap.values());
+          const isPortalSuperAdmin = isSuperAdminCaller && !scopedSuperAdminHotelId;
+          if (explicitDeletedRoomIds.size > 0 && (isPortalSuperAdmin || fallbackRoomHotelId)) {
+            const deleteScopeHotelId = isPortalSuperAdmin ? "" : fallbackRoomHotelId;
+            data.rooms = data.rooms.filter(
+              (r: any) =>
+                !(
+                  r &&
+                  r.id &&
+                  explicitDeletedRoomIds.has(String(r.id)) &&
+                  (!deleteScopeHotelId || String(r.hotelId || "") === deleteScopeHotelId)
+                )
+            );
+          }
         }
 
         // Backend RBAC & Last-Admin Protection for sensitive HRM/Role mutations

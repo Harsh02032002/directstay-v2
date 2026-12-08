@@ -220,7 +220,8 @@ async function postSyncPayload(payload: Record<string, any>): Promise<{ success:
         k !== 'packages' &&
         k !== 'registeredHotels' &&
         k !== 'explicitDeletedInvoiceIds' &&
-        k !== 'explicitDeletedBookingIds'
+        k !== 'explicitDeletedBookingIds' &&
+        k !== 'explicitDeletedRoomIds'
       ) {
         sanitizedPayload[k] = v
           .filter((item: any) => item && (!item.hotelId || item.hotelId === callerHotelId || (item.hotelId === 'hotel-1' && !item._preserveHotel1)))
@@ -252,6 +253,39 @@ async function postSyncPayload(payload: Record<string, any>): Promise<{ success:
 }
 
 // Sync app data to MongoDB Atlas via backend API (serialized & coalesced to prevent out-of-order race conditions)
+// Rooms the user deleted on purpose. The server merges rooms additively (a tab with a partial list must never wipe
+// rooms), so a deletion has to be named explicitly: the next save that carries rooms sends these ids.
+const pendingDeletedRoomIds = new Set<string>();
+
+/** Call right before saving a room list from which the user deliberately removed these rooms. */
+export function markRoomsDeleted(roomIds: string[]): void {
+  for (const id of roomIds) {
+    const v = String(id || '').trim();
+    if (v) pendingDeletedRoomIds.add(v);
+  }
+}
+
+function withExplicitRoomDeletions(data: Record<string, any>): Record<string, any> {
+  if (pendingDeletedRoomIds.size === 0 || !Array.isArray(data.rooms)) return data;
+  const stillPresent = new Set(data.rooms.map((r: any) => String(r?.id || '')));
+  const ids = [...pendingDeletedRoomIds].filter((id) => !stillPresent.has(id));
+  pendingDeletedRoomIds.clear();
+  return ids.length > 0 ? { ...data, explicitDeletedRoomIds: ids } : data;
+}
+
+/** Coalesces queued saves; "explicitDeleted*" id lists are added up instead of the later one replacing the earlier. */
+function coalescePayloads(prev: Record<string, any> | null, next: Record<string, any>): Record<string, any> {
+  const out: Record<string, any> = { ...(prev || {}), ...next };
+  if (prev) {
+    for (const k of Object.keys(next)) {
+      if (k.startsWith('explicitDeleted') && Array.isArray(prev[k]) && Array.isArray(next[k])) {
+        out[k] = Array.from(new Set([...prev[k], ...next[k]]));
+      }
+    }
+  }
+  return out;
+}
+
 export async function syncAllToSupabase(
   data: Record<string, any>
 ): Promise<{ success: boolean; error?: string; conflict?: boolean }> {
@@ -275,7 +309,7 @@ export async function syncAllToSupabase(
       error: 'Skipped sync: Database state has not been loaded in this session yet'
     };
   }
-  pendingCoalescedData = { ...(pendingCoalescedData || {}), ...data };
+  pendingCoalescedData = coalescePayloads(pendingCoalescedData, withExplicitRoomDeletions(data));
   if (pendingDrainPromise) {
     return pendingDrainPromise;
   }

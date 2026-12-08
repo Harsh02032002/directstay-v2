@@ -3,6 +3,7 @@ import { Room, RoomStatus, CleaningStatus } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import type { CategoryConfig, RoomCreationMode } from '../shared';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
+import { markRoomsDeleted } from '../../../../data/supabaseClient';
 
 export function useRoomManagementData(ctx: any): any {
   const {
@@ -389,6 +390,8 @@ export function useRoomManagementData(ctx: any): any {
       return;
     }
     if (confirm(`Are you absolutely sure you want to decommission Room ${num}?`)) {
+      // Tell the server this removal is deliberate (it otherwise restores rooms missing from a saved list)
+      markRoomsDeleted([id]);
       onUpdateRooms(rooms.filter(r => r.id !== id));
       if (onAddAuditLog) onAddAuditLog('Delete Room Entity', `Decommissioned Room ${num}`);
     }
