@@ -45,6 +45,7 @@ import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types
 import { deriveAllowedSidebarTabsFromRolePerm } from '../features/staff/hrm/RolePermissionsView';
 import type { HotelOwnerSubTab } from '../features/owner/HotelOwnerView';
 import { switchToProperty, useMyProperties } from '../features/settings/profile/propertyAccount';
+import { PMS_MODULES_CATALOG } from '../features/staff/staff-management/shared';
 import {
   useRbacMatrix,
   getAllowedSidebarTabsForRole,
@@ -318,12 +319,13 @@ export default function Sidebar({
       ? getAllowedSidebarTabsForRole(rbacMatrix, effectiveRoleForRbac, staffUserKey)
       : [];
 
-    // Prefer explicit HRM RolePermission matrix when configured; intersect/union cleanly with staff overrides
+    // The staff's own module list (Edit Staff) decides the modules it offers; RBAC decides every other tab.
+    // (Before, both lists were added together, so unticking a module on the staff had no effect.)
     if (tabsFromRolePerm.length > 0) {
-      const combined = new Set<string>(tabsFromRolePerm);
-      if (tabsFromStaff.length > 0) {
-        tabsFromStaff.forEach((t) => combined.add(t));
-      }
+      if (tabsFromStaff.length === 0) return new Set<string>(tabsFromRolePerm);
+      const staffChoosable = new Set<string>(PMS_MODULES_CATALOG.map((m) => m.id));
+      const combined = new Set<string>(tabsFromRolePerm.filter((t) => !staffChoosable.has(t)));
+      tabsFromStaff.forEach((t) => combined.add(t));
       return combined;
     }
     if (tabsFromStaff.length > 0) {
@@ -335,14 +337,22 @@ export default function Sidebar({
     return new Set<string>(['dashboard']);
   }, [rbacMatrix, rolePermissions, effectiveRoleForRbac, staffUserKey, matchedLoggedInStaff]);
 
+  // Sub-modules the role's RBAC switched off (Staff Roles & RBAC -> Sub-modules)
+  const deniedSubModuleIds = useMemo(() => {
+    const roleLower = String(effectiveRoleForRbac || '').trim().toLowerCase();
+    if (!roleLower || ['admin', 'owner', 'superadmin', 'hoteladmin'].includes(roleLower)) return new Set<string>();
+    const rp = rolePermissions.find((r) => String(r.roleName || '').trim().toLowerCase() === roleLower);
+    return new Set<string>(Array.isArray(rp?.deniedSubModules) ? rp!.deniedSubModules : []);
+  }, [rolePermissions, effectiveRoleForRbac]);
+
   const canAccessRbacTab = (rbacTab: string): boolean => {
     if (!allowedTabsSet) return true;
     return allowedTabsSet.has(rbacTab);
   };
 
   const visiblePmsTree = useMemo(
-    () => filterSidebarTreeByAllowedTabs(DIRECTSTAY_PMS_SIDEBAR_TREE, canAccessRbacTab),
-    [allowedTabsSet]
+    () => filterSidebarTreeByAllowedTabs(DIRECTSTAY_PMS_SIDEBAR_TREE, canAccessRbacTab, deniedSubModuleIds),
+    [allowedTabsSet, deniedSubModuleIds]
   );
 
   const navSnapshot = useMemo(

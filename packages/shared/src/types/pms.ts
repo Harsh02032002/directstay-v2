@@ -776,6 +776,8 @@ export interface RolePermission {
   canManagePolicies: boolean;
   modulePermissions?: Record<string, GranularModuleAccess>;
   allowedModules?: string[];
+  /** Sidebar sub-modules (leaf ids of the PMS sidebar) hidden from this role although its module is allowed. */
+  deniedSubModules?: string[];
 }
 
 export type Department = 'Reception' | 'Housekeeping' | 'Accounts' | 'Manager' | 'Admin' | 'Kitchen' | 'Security' | 'Maintenance' | 'Other';

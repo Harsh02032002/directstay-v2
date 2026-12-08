@@ -10,12 +10,15 @@ import {
 } from 'lucide-react';
 import { GranularModuleAccess, RolePermission, Staff } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
+import { DIRECTSTAY_PMS_SIDEBAR_TREE, type SidebarMenuNode } from '../../../app/sidebarNavigation';
 
 interface RolePermissionsViewProps {
   rolePermissions: RolePermission[];
   staff?: Staff[];
   onUpdateRolePermissions: (updated: RolePermission[]) => void;
   onAddAuditLog?: (action: string, details: string) => void;
+  /** When given, saving a role also moves staff whose modules were still that role's default to the new default. */
+  onUpdateStaff?: (updated: Staff[]) => void;
 }
 
 export interface HrmRbacModuleDef {
@@ -94,18 +97,54 @@ export function deriveAllowedSidebarTabsFromRolePerm(rp: RolePermission): string
   return Array.from(tabs);
 }
 
+export type SubModuleOption = { id: string; label: string };
+
+/** Sidebar sub-modules (leaf items) of each RBAC module; a leaf belongs to the first module that owns its tab. */
+export function subModulesByRbacModule(): Record<string, SubModuleOption[]> {
+  const ownerOfTab = new Map<string, string>();
+  for (const mod of HRM_RBAC_MODULES) {
+    for (const t of mod.sidebarTabs) if (!ownerOfTab.has(t)) ownerOfTab.set(t, mod.id);
+  }
+  const out: Record<string, SubModuleOption[]> = {};
+  const walk = (nodes: SidebarMenuNode[], parents: string[]) => {
+    for (const n of nodes) {
+      if (n.children?.length) {
+        walk(n.children, [...parents, n.label]);
+        continue;
+      }
+      // Top-level single items (Dashboard, Housekeeping) are the module itself, not a sub-module
+      if (parents.length === 0) continue;
+      const modId = ownerOfTab.get(n.rbacTab);
+      if (!modId) continue;
+      const group = [...parents.slice(1), n.sectionGroup].filter(Boolean).join(' › ');
+      (out[modId] = out[modId] || []).push({ id: n.id, label: group ? `${group} › ${n.label}` : n.label });
+    }
+  };
+  walk(DIRECTSTAY_PMS_SIDEBAR_TREE, []);
+  return out;
+}
+
+const SUB_MODULES_BY_MODULE = subModulesByRbacModule();
+
 export default function RolePermissionsView({
   rolePermissions = [],
   staff = [],
   onUpdateRolePermissions,
   onAddAuditLog,
+  onUpdateStaff,
 }: RolePermissionsViewProps) {
   const [selectedRole, setSelectedRole] = useState(rolePermissions[0]?.roleName || 'Manager');
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDesc, setNewRoleDesc] = useState('');
 
-  const currentRoleObj =
+  // Unsaved tick / untick changes per role; nothing is stored until "Save Changes"
+  const [openSubModules, setOpenSubModules] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, { role: RolePermission; notes: string[] }>>({});
+
+  const savedRoleObj =
     rolePermissions.find((r) => r.roleName === selectedRole) || rolePermissions[0];
+  const currentRoleObj = (savedRoleObj && drafts[savedRoleObj.roleName]?.role) || savedRoleObj;
+  const currentDraft = savedRoleObj ? drafts[savedRoleObj.roleName] : undefined;
 
   const isAdminRole = String(currentRoleObj?.roleName || '').trim().toLowerCase() === 'admin';
 
@@ -127,6 +166,25 @@ export default function RolePermissionsView({
   }, [staff]);
 
   const commitUpdatedRole = (nextRole: RolePermission, auditDetail: string) => {
+    setDrafts((prev) => {
+      const prevNotes = prev[nextRole.roleName]?.notes || [];
+      return { ...prev, [nextRole.roleName]: { role: nextRole, notes: [...prevNotes, auditDetail] } };
+    });
+  };
+
+  const discardDraft = () => {
+    if (!savedRoleObj) return;
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[savedRoleObj.roleName];
+      return next;
+    });
+  };
+
+  const saveDraft = () => {
+    if (!savedRoleObj || !currentDraft) return;
+    const nextRole = currentDraft.role;
+    const auditDetail = `Role "${nextRole.roleName}" saved: ${currentDraft.notes.slice(-12).join(' ')}`;
     const mp = deriveModulePermissionsFromRole(nextRole);
     const syncedAllowedModules = deriveAllowedSidebarTabsFromRolePerm({ ...nextRole, modulePermissions: mp });
     const syncedRole: RolePermission = {
@@ -147,6 +205,29 @@ export default function RolePermissionsView({
     );
     onUpdateRolePermissions(updated);
     onAddAuditLog?.('Staff Role Permissions Updated', auditDetail);
+
+    // Staff of this role still on the old role default follow the new default
+    let movedStaff = 0;
+    if (onUpdateStaff) {
+      const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+      const oldDefault = deriveAllowedSidebarTabsFromRolePerm(savedRoleObj);
+      const roleKey = String(nextRole.roleName || '').trim().toLowerCase();
+      const nextStaff = staff.map((st) => {
+        if (String(st.role || '').trim().toLowerCase() !== roleKey) return st;
+        const mods = Array.isArray(st.allowedModules) ? st.allowedModules : [];
+        if (mods.length > 0 && !sameSet(mods, oldDefault)) return st;
+        movedStaff += 1;
+        return { ...st, allowedModules: syncedAllowedModules };
+      });
+      if (movedStaff > 0) onUpdateStaff(nextStaff);
+    }
+    discardDraft();
+    showToast(
+      movedStaff > 0
+        ? `Role "${nextRole.roleName}" saved. ${movedStaff} staff on the role default were updated too.`
+        : `Role "${nextRole.roleName}" saved.`,
+      'success'
+    );
   };
 
   const handleToggleAction = (modId: string, action: keyof GranularModuleAccess) => {
@@ -191,6 +272,18 @@ export default function RolePermissionsView({
     commitUpdatedRole(
       { ...currentRoleObj, modulePermissions: nextMap },
       `Role "${currentRoleObj.roleName}": toggled entire module "${mod.label}" ${!anyOn ? 'ON' : 'OFF'}.`
+    );
+  };
+
+  const handleToggleSubModule = (sub: SubModuleOption) => {
+    if (!currentRoleObj || isAdminRole) return;
+    const denied = new Set(Array.isArray(currentRoleObj.deniedSubModules) ? currentRoleObj.deniedSubModules : []);
+    const nowDenied = !denied.has(sub.id);
+    if (nowDenied) denied.add(sub.id);
+    else denied.delete(sub.id);
+    commitUpdatedRole(
+      { ...currentRoleObj, deniedSubModules: Array.from(denied) },
+      `Role "${currentRoleObj.roleName}": sub-module "${sub.label}" ${nowDenied ? 'OFF' : 'ON'}.`
     );
   };
 
@@ -321,6 +414,9 @@ export default function RolePermissionsView({
               }`}
             >
               <span>{rp.roleName}</span>
+              {drafts[rp.roleName] && (
+                <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Unsaved changes" />
+              )}
               <span
                 className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full ${
                   isActive ? 'bg-white/15 text-luxury-gold-300' : 'bg-luxury-beige-100 text-luxury-brown-600'
@@ -348,7 +444,7 @@ export default function RolePermissionsView({
                 )}
               </h3>
               <p className="text-xs text-luxury-brown-500 mt-0.5">
-                {currentRoleObj.description || 'Toggle module-level and action-level access below. Changes persist immediately to MongoDB.'}
+                {currentRoleObj.description || 'Tick or untick access below, then press Save Changes.'}
               </p>
               <div className="flex items-center gap-1.5 text-[11px] text-luxury-brown-600 mt-1">
                 <Users className="w-3.5 h-3.5 text-luxury-gold-600" />
@@ -381,6 +477,38 @@ export default function RolePermissionsView({
             </div>
           )}
 
+          {!isAdminRole && (
+            <div
+              className={`sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-[11px] ${
+                currentDraft ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-luxury-beige-50/60 border-luxury-brown-100 text-luxury-brown-500'
+              }`}
+            >
+              <span className="font-semibold">
+                {currentDraft
+                  ? `Unsaved changes (${currentDraft.notes.length}). Press Save Changes to apply them.`
+                  : 'Tick or untick access, then press Save Changes.'}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!currentDraft}
+                  onClick={discardDraft}
+                  className="px-3 py-1.5 rounded-lg border border-luxury-brown-200 bg-white text-luxury-brown-700 font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  disabled={!currentDraft}
+                  onClick={saveDraft}
+                  className="px-4 py-1.5 rounded-lg bg-luxury-brown-950 hover:bg-luxury-brown-900 text-luxury-gold-400 font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -398,11 +526,25 @@ export default function RolePermissionsView({
                 {HRM_RBAC_MODULES.map((mod) => {
                   const access = currentModulePerms[mod.id] || {};
                   const anyEnabled = mod.actions.some((a) => Boolean(access[a]));
+                  const subs = SUB_MODULES_BY_MODULE[mod.id] || [];
+                  const deniedSubs = new Set(currentRoleObj.deniedSubModules || []);
+                  const subsOn = subs.filter((sm) => !deniedSubs.has(sm.id)).length;
+                  const subsOpen = openSubModules === mod.id;
                   return (
-                    <tr key={mod.id} className={anyEnabled ? 'bg-emerald-50/20' : 'hover:bg-luxury-beige-50/30'}>
+                    <React.Fragment key={mod.id}>
+                    <tr className={anyEnabled ? 'bg-emerald-50/20' : 'hover:bg-luxury-beige-50/30'}>
                       <td className="py-3 px-3">
                         <div className="font-bold text-luxury-brown-950">{mod.label}</div>
                         <div className="text-[10px] text-luxury-brown-500">{mod.desc}</div>
+                        {subs.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setOpenSubModules(subsOpen ? null : mod.id)}
+                            className="mt-1 text-[10px] font-mono font-bold text-luxury-gold-700 hover:underline cursor-pointer"
+                          >
+                            {subsOpen ? '▾' : '▸'} Sub-modules ({isAdminRole ? subs.length : subsOn}/{subs.length} on)
+                          </button>
+                        )}
                       </td>
                       {ALL_ACTIONS.map((a) => {
                         const supported = mod.actions.includes(a.key);
@@ -444,6 +586,40 @@ export default function RolePermissionsView({
                         </button>
                       </td>
                     </tr>
+                    {subsOpen && subs.length > 0 && (
+                      <tr className="bg-luxury-beige-50/40">
+                        <td colSpan={ALL_ACTIONS.length + 2} className="px-3 py-3">
+                          <div className="text-[10px] text-luxury-brown-500 mb-2">
+                            {anyEnabled || isAdminRole
+                              ? 'Untick a sub-module to hide it from this role. Press Save Changes to apply.'
+                              : 'Give this module View access first; sub-modules only show when the module is allowed.'}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                            {subs.map((sm) => {
+                              const on = isAdminRole || !deniedSubs.has(sm.id);
+                              return (
+                                <label
+                                  key={sm.id}
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] ${
+                                    on ? 'bg-white border-emerald-200 text-luxury-brown-900' : 'bg-white border-luxury-brown-100 text-luxury-brown-400 line-through'
+                                  } ${isAdminRole ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={on}
+                                    disabled={isAdminRole}
+                                    onChange={() => handleToggleSubModule(sm)}
+                                    className="accent-emerald-600"
+                                  />
+                                  <span className="truncate" title={sm.label}>{sm.label}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })}
               </tbody>

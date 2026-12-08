@@ -203,7 +203,7 @@ export const Part2Section: React.FC = () => {
                       const rName = e.target.value;
                       setSelectedRole(rName);
                       const rp = rolePermissions.find((item) => item.roleName === rName);
-                      if (!editingStaffId) {
+                      {
                         const roleTabs = rp ? deriveAllowedSidebarTabsFromRolePerm(rp) : [];
                         setAllowedModules(
                           roleTabs.length > 0
@@ -401,7 +401,16 @@ export const Part2Section: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setAllowedModules(getDefaultModulesForRole(selectedRole))}
+                      title="Modules this role has in Staff Roles & RBAC"
+                      onClick={() => {
+                        const rp = rolePermissions.find(
+                          (item: any) => String(item.roleName || '').trim().toLowerCase() === String(selectedRole || '').trim().toLowerCase()
+                        );
+                        const roleTabs = rp
+                          ? deriveAllowedSidebarTabsFromRolePerm(rp).filter((id) => PMS_MODULES_CATALOG.some((m) => m.id === id))
+                          : [];
+                        setAllowedModules(roleTabs.length > 0 ? roleTabs : getDefaultModulesForRole(selectedRole));
+                      }}
                       className="px-2.5 py-1 rounded-lg bg-luxury-beige-100 hover:bg-luxury-beige-200 text-luxury-brown-700 font-semibold cursor-pointer"
                     >
                       Role Default
