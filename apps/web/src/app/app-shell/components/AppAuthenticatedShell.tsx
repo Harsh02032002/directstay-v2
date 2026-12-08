@@ -308,7 +308,25 @@ export const AppAuthenticatedShell: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2 text-xs text-luxury-brown-500 font-mono font-semibold truncate">
               <span className="w-2 h-2 bg-luxury-gold-500 rounded-full shrink-0" />
-              <span className="text-luxury-brown-900 font-bold truncate">{currentPortalLabel}</span>
+              {currentRole === 'Admin' || currentRole === 'Owner' ? (
+                <button
+                  type="button"
+                  title="My properties: open another property of this account"
+                  onClick={() => {
+                    leavePublicBookingView();
+                    setProfileSection('properties');
+                    try {
+                      sessionStorage.setItem('pms_profile_section', 'properties');
+                    } catch {}
+                    setActiveTab('profile');
+                  }}
+                  className="text-luxury-brown-900 font-bold truncate hover:text-luxury-gold-700 hover:underline cursor-pointer"
+                >
+                  {currentPortalLabel}
+                </button>
+              ) : (
+                <span className="text-luxury-brown-900 font-bold truncate">{currentPortalLabel}</span>
+              )}
               <ChevronRight className="w-3.5 h-3.5 text-luxury-brown-400 shrink-0" />
               <span className="px-2.5 py-1 bg-luxury-beige-100 text-luxury-brown-900 border border-luxury-brown-200/60 rounded-lg text-[11px] font-serif font-bold tracking-wide truncate">
                 {currentSectionLabel}

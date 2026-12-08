@@ -4,10 +4,19 @@ import type { Express } from "express";
 import { normalizeInvoiceNumberingSettings, validateInvoiceNumberingSettings, formatDynamicInvoiceNumber, resolveDynamicFinancialYear, getMaxSequenceForSeries } from "@directstay/shared/billing/invoiceNumbering";
 import { getMongoDatabase, stateStorageMode, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { getStateRevision } from "../../db/statePersistence";
+import {
+  buildPropertyRequestHotel,
+  listGroupHotels,
+  propertyAccessDenial,
+  propertySwitchDenial,
+  toPropertySummary,
+  validatePropertyRequest,
+} from "./propertyGroup";
 
 export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "main") {
-    const { broadcastSseEventToAuthorized, ensureInvoiceRegistryIndex, getRegistryMaxSeqForSeries, isNotificationAuthorizedForCaller, resolveCallerIdentity, sanitizeNotificationForClient } = legacyCtx;
+    const { activeSessions, appendServerAuditLog, extractSessionToken, persistNotificationsBatch, persistSessionToMongo, broadcastSseEventToAuthorized, ensureInvoiceRegistryIndex, getRegistryMaxSeqForSeries, isNotificationAuthorizedForCaller, resolveCallerIdentity, sanitizeNotificationForClient } = legacyCtx;
     // ---- moved from legacy/server.ts line 4021
   // Read hotel-specific dynamic invoice numbering settings + safe starting minimums
   app.get("/api/hotels/:hotelId/invoice-numbering-settings", async (req, res) => {
@@ -504,6 +513,160 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
         success: false,
         error: err?.message || "Failed to submit renewal request.",
       });
+    }
+  });
+  // ---- Multi-property accounts (see ./propertyGroup.ts)
+  const readHotelsAndStaff = async () => {
+    const db = await getMongoDatabase();
+    const doc: any = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
+    const state = doc && doc.data ? doc.data : {};
+    return {
+      db,
+      state,
+      hotels: Array.isArray(state.hotels) ? state.hotels : [],
+      staff: Array.isArray(state.staff) ? state.staff : [],
+    };
+  };
+
+  // Properties of the signed-in account (approved ones can be switched to, pending ones wait for SuperAdmin)
+  app.get("/api/hotels/my-properties", async (req, res) => {
+    const caller = resolveCallerIdentity(req);
+    if (!caller.authenticated) return res.status(401).json({ success: false, error: "Unauthorized" });
+    try {
+      const { hotels, staff } = await readHotelsAndStaff();
+      const denial = propertyAccessDenial(caller, hotels, staff);
+      const list = listGroupHotels(hotels, caller.hotelId).map(toPropertySummary);
+      return res.json({
+        success: true,
+        currentHotelId: caller.hotelId,
+        canManage: !denial,
+        // Staff only ever see their own hotel
+        properties: denial ? list.filter((h: any) => h.id === caller.hotelId) : list,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: "Could not load properties." });
+    }
+  });
+
+  // A hotel admin / owner asks for another property; it is created as Pending and the SuperAdmin approves it
+  app.post("/api/hotels/property-request", async (req, res) => {
+    const caller = resolveCallerIdentity(req);
+    if (!caller.authenticated) return res.status(401).json({ success: false, error: "Unauthorized" });
+    const input = req.body || {};
+    const invalid = validatePropertyRequest(input);
+    if (invalid) return res.status(400).json({ success: false, error: invalid });
+    try {
+      const created = await withStateWriteLock(async () => {
+        const { db, state, hotels, staff } = await readHotelsAndStaff();
+        const denial = propertyAccessDenial(caller, hotels, staff);
+        if (denial) return { status: 403, body: { success: false, error: denial } };
+        const group = listGroupHotels(hotels, caller.hotelId);
+        const requester = group.find((h: any) => h.id === caller.hotelId);
+        const root = group[0];
+        const pendingCount = group.filter((h: any) => h.status === "Pending").length;
+        if (pendingCount >= 5) {
+          return { status: 429, body: { success: false, error: "You already have 5 property requests waiting for approval." } };
+        }
+        const wantedName = String(input.name || "").trim().toLowerCase();
+        if (group.some((h: any) => String(h.name || "").trim().toLowerCase() === wantedName && h.status !== "Rejected")) {
+          return { status: 409, body: { success: false, error: "A property with this name is already on your account." } };
+        }
+        const hotel = buildPropertyRequestHotel(requester, root, input, caller.username || caller.role);
+        // New revision: a SuperAdmin tab holding the older hotel list gets a conflict instead of saving it back
+        const nowIso = new Date().toISOString();
+        const nextState = {
+          ...state,
+          hotels: [...hotels, hotel],
+          _stateRevision: getStateRevision(state) + 1,
+          _stateUpdatedAt: nowIso,
+        };
+        await db.collection("pms_app_state").replaceOne(
+          { _id: "FULL_PMS_BACKUP" as any },
+          { _id: "FULL_PMS_BACKUP" as any, data: nextState, updatedAt: nowIso },
+          { upsert: true }
+        );
+        await syncAllDomainCollections(db, nextState, new Set(["hotels"]));
+        return { status: 201, body: { success: true, property: toPropertySummary(hotel) }, hotel, db, requester };
+      });
+      if (created.status === 201 && (created as any).hotel) {
+        const { hotel, db, requester } = created as any;
+        persistNotificationsBatch(db, [
+          {
+            id: `NTF-PROP-REQ-${hotel.id}`,
+            hotelId: "SUPERADMIN",
+            recipientRole: "SuperAdmin",
+            title: `New Property Request: ${hotel.name}`,
+            message: `${requester?.name || "A hotel"} asked to add "${hotel.name}" (${hotel.address}). Approve it from Pending Approval.`,
+            type: "system",
+            severity: "warning",
+            linkPath: "/superadmin/hotels",
+            entityId: hotel.id,
+            dedupeKey: `SUPERADMIN:property_req:${hotel.id}`,
+          },
+        ]).catch(() => {});
+        void appendServerAuditLog?.({
+          hotelId: caller.hotelId,
+          action: "Property Requested",
+          details: `Requested new property "${hotel.name}" (${hotel.id}); waiting for SuperAdmin approval.`,
+          caller,
+          entityType: "hotel",
+          entityId: hotel.id,
+          idPrefix: "AUD-PROP",
+        })?.catch?.(() => {});
+      }
+      return res.status(created.status).json(created.body);
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: "Could not send the property request." });
+    }
+  });
+
+  // Switch the signed-in account to another approved property of the same account (issues a new session token)
+  app.post("/api/hotels/switch-property", async (req, res) => {
+    const caller = resolveCallerIdentity(req);
+    const oldToken = extractSessionToken(req);
+    if (!caller.authenticated || !oldToken || !activeSessions.has(oldToken)) {
+      return res.status(401).json({ success: false, error: "Unauthorized" });
+    }
+    const targetHotelId = String(req.body?.hotelId || "").trim();
+    if (!targetHotelId) return res.status(400).json({ success: false, error: "hotelId is required." });
+    try {
+      const { hotels, staff } = await readHotelsAndStaff();
+      const denial = propertySwitchDenial(caller, hotels, staff, targetHotelId);
+      if (denial) return res.status(403).json({ success: false, error: denial });
+      const prev = activeSessions.get(oldToken);
+      const token = `ds_sess_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
+      const sessionObj = {
+        username: prev.username,
+        role: prev.role,
+        rawRole: prev.rawRole,
+        hotelId: targetHotelId,
+        isSuperAdmin: false,
+        issuedAt: Date.now(),
+        expiresAt: prev.expiresAt,
+      };
+      activeSessions.set(token, sessionObj);
+      const persist = persistSessionToMongo(token, sessionObj).catch(() => {});
+      await Promise.race([persist, new Promise((resolve) => setTimeout(resolve, 1500))]);
+      const target = hotels.find((h: any) => h && h.id === targetHotelId);
+      void appendServerAuditLog?.({
+        hotelId: targetHotelId,
+        action: "Property Switched",
+        details: `"${prev.username}" switched from ${caller.hotelId} to "${target?.name || targetHotelId}".`,
+        caller: { ...caller, hotelId: targetHotelId },
+        entityType: "auth_session",
+        entityId: targetHotelId,
+        idPrefix: "AUD-AUTH",
+      })?.catch?.(() => {});
+      return res.json({
+        success: true,
+        token,
+        hotelId: targetHotelId,
+        role: prev.role,
+        expiresAt: prev.expiresAt,
+        hotel: target ? toPropertySummary(target) : null,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: "Could not switch property." });
     }
   });
   }

@@ -67,15 +67,29 @@ These keep their v1 request / response shapes so the current screens keep workin
 with the conventions above when its module is refactored (docs/MIGRATION_PROGRESS.md). Since Batch 4 they also get
 request ids, rate limits, timeouts, JSON errors (`{ success:false, error:"…", code, requestId }`) and gzip.
 
-<details><summary><code>legacy/server</code> — 8 route(s)</summary>
+<details><summary><code>legacy/server</code> — 3 route(s)</summary>
+
+| Method | Path |
+|---|---|
+| GET | `/api/health` |
+| GET | `/api/media/:hash` |
+| GET | `/api/version` |
+
+</details>
+
+<details><summary><code>legacy/serverStayAndReset</code> — 1 route(s)</summary>
+
+| Method | Path |
+|---|---|
+| POST | `/api/auth/recover-password-disabled` |
+
+</details>
+
+<details><summary><code>legacy/serverWebAndCrons</code> — 4 route(s)</summary>
 
 | Method | Path |
 |---|---|
 | GET | `*` |
-| POST | `/api/auth/recover-password-disabled` |
-| GET | `/api/health` |
-| GET | `/api/media/:hash` |
-| GET | `/api/version` |
 | GET | `/assets/:filename` |
 | GET | `/robots.txt` |
 | GET | `/sitemap.xml` |
@@ -215,13 +229,16 @@ request ids, rate limits, timeouts, JSON errors (`{ success:false, error:"…", 
 
 </details>
 
-<details><summary><code>modules/hotels/hotels</code> — 3 route(s)</summary>
+<details><summary><code>modules/hotels/hotels</code> — 6 route(s)</summary>
 
 | Method | Path |
 |---|---|
 | GET | `/api/hotels/:hotelId/invoice-numbering-settings` |
 | PUT | `/api/hotels/:hotelId/invoice-numbering-settings` |
+| GET | `/api/hotels/my-properties` |
+| POST | `/api/hotels/property-request` |
 | POST | `/api/hotels/renewal-request` |
+| POST | `/api/hotels/switch-property` |
 
 </details>
 
@@ -382,4 +399,4 @@ request ids, rate limits, timeouts, JSON errors (`{ success:false, error:"…", 
 
 </details>
 
-Total: 133 v1 routes, 5 v2 routes.
+Total: 136 v1 routes, 5 v2 routes.
