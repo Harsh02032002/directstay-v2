@@ -233,8 +233,8 @@ export function CollectionLedgerTable({
                     <td className="py-2.5 px-2 border-r border-[#EFE8D8] font-bold whitespace-nowrap">
                       <DaysLeftBadge daysLeft={r.daysLeft} status={r.stayStatus} />
                     </td>
-                    <td className="py-2.5 px-2 border-r border-[#EFE8D8] text-right font-mono text-slate-500">
-                      {r.openingBalance > 0 ? `₹${r.openingBalance.toLocaleString('en-IN')}` : '—'}
+                    <td className={`py-2.5 px-2 border-r border-[#EFE8D8] text-right font-mono ${r.openingBalance > 0 ? 'font-bold text-sky-800 bg-sky-50/40' : 'text-slate-400'}`}>
+                      {r.openingBalance > 0 ? `₹${r.openingBalance.toLocaleString('en-IN')}` : '0'}
                     </td>
                     <td
                       className="py-2.5 px-2 border-r border-[#EFE8D8] text-right font-mono font-bold text-[#1F2937]"
@@ -251,7 +251,18 @@ export function CollectionLedgerTable({
                           .join(' + ') || undefined
                       }
                     >
-                      {r.roomTariff > 0 ? `₹${r.roomTariff.toLocaleString('en-IN')}` : '—'}
+                      {r.roomTariff > 0 ? (
+                        <div>
+                          <div>₹{r.roomTariff.toLocaleString('en-IN')}</div>
+                          {r.nights > 1 && r.roomRatePerNight > 0 && (
+                            <div className="text-[9px] font-normal text-slate-400">
+                              ₹{r.roomRatePerNight.toLocaleString('en-IN')}/n × {r.nights}d
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 font-normal">0</span>
+                      )}
                     </td>
                     <td className="py-2.5 px-2 border-r border-[#EFE8D8] text-right font-mono">
                       {r.gst && r.gst !== '0' && r.gst !== 0 ? (

@@ -4,6 +4,7 @@ import { useRoomManagementView } from '../context';
 
 export const RoomForStatusSection: React.FC = () => {
   const {
+    rooms,
     bookings,
     hotelSettings,
     qrModalRoom,
@@ -170,7 +171,9 @@ export const RoomForStatusSection: React.FC = () => {
         </div>
       )}
 {/* --- ROOM DETAILS & ACTIVE GUEST VIEW MODAL --- */}
-{viewRoomDetails && (
+{viewRoomDetails && (() => {
+        const liveViewRoom = rooms.find((r: any) => r.id === viewRoomDetails.id) || viewRoomDetails;
+        return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-luxury-brown-200 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
             {/* Header */}
@@ -181,19 +184,19 @@ export const RoomForStatusSection: React.FC = () => {
                     Room Overview & Inspection
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
-                    viewRoomDetails.status === 'Available' ? 'bg-emerald-100 text-emerald-800' :
-                    viewRoomDetails.status === 'Occupied' ? 'bg-rose-100 text-rose-800' :
-                    viewRoomDetails.status === 'Reserved' ? 'bg-amber-100 text-amber-800' :
+                    liveViewRoom.status === 'Available' ? 'bg-emerald-100 text-emerald-800' :
+                    liveViewRoom.status === 'Occupied' ? 'bg-rose-100 text-rose-800' :
+                    liveViewRoom.status === 'Reserved' ? 'bg-amber-100 text-amber-800' :
                     'bg-slate-100 text-slate-800'
                   }`}>
-                    {viewRoomDetails.status}
+                    {liveViewRoom.status}
                   </span>
                 </div>
                 <h3 className="text-2xl font-serif font-bold text-luxury-brown-950 mt-1">
-                  Room {viewRoomDetails.number} — {viewRoomDetails.category || (viewRoomDetails as any).type || 'Standard'}
+                  Room {liveViewRoom.number} — {liveViewRoom.category || (liveViewRoom as any).type || 'Standard'}
                 </h3>
                 <p className="text-xs text-luxury-brown-500">
-                  Floor: {viewRoomDetails.floor || '1st Floor'} • Bed: {viewRoomDetails.bedType || 'King Bed'} • Tariff: ₹{(viewRoomDetails.rate || 0).toLocaleString('en-IN')}/night
+                  Floor: {liveViewRoom.floor || '1st Floor'} • Bed: {liveViewRoom.bedType || 'King Size Bed'} • Tariff: ₹{(liveViewRoom.rate || 0).toLocaleString('en-IN')}/night
                 </p>
               </div>
               <button
@@ -206,13 +209,13 @@ export const RoomForStatusSection: React.FC = () => {
             </div>
 
             {/* Room Photo Gallery if present */}
-            {viewRoomDetails.images && viewRoomDetails.images.length > 0 && (
+            {liveViewRoom.images && liveViewRoom.images.filter(Boolean).length > 0 && (
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-luxury-brown-600">Room Photos</span>
                 <div className="grid grid-cols-3 gap-2">
-                  {viewRoomDetails.images.slice(0, 3).map((img, idx) => (
+                  {liveViewRoom.images.filter(Boolean).slice(0, 3).map((img: string, idx: number) => (
                     <div key={idx} className="h-28 rounded-xl overflow-hidden border border-luxury-brown-200 bg-slate-100">
-                      <img src={img} alt={`Room ${viewRoomDetails.number} photo ${idx + 1}`} className="w-full h-full object-cover" />
+                      <img src={img} alt={`Room ${liveViewRoom.number} photo ${idx + 1}`} className="w-full h-full object-cover" />
                     </div>
                   ))}
                 </div>
@@ -223,24 +226,24 @@ export const RoomForStatusSection: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-luxury-beige-50/60 p-4 rounded-2xl border border-luxury-beige-200">
               <div className="bg-white p-3 rounded-xl border border-luxury-brown-100 shadow-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-luxury-brown-400 block">Nightly Tariff</span>
-                <span className="text-base font-bold font-serif text-luxury-brown-900">₹{(viewRoomDetails.rate || 0).toLocaleString('en-IN')}</span>
+                <span className="text-base font-bold font-serif text-luxury-brown-900">₹{(liveViewRoom.rate || 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-luxury-brown-100 shadow-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-luxury-brown-400 block">Housekeeping</span>
-                <span className={`text-sm font-bold block ${viewRoomDetails.cleaningStatus === 'Dirty' ? 'text-amber-700' : 'text-emerald-700'}`}>
-                  {viewRoomDetails.cleaningStatus || 'Clean'}
+                <span className={`text-sm font-bold block ${liveViewRoom.cleaningStatus === 'Dirty' ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  {liveViewRoom.cleaningStatus || 'Clean'}
                 </span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-luxury-brown-100 shadow-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-luxury-brown-400 block">Occupancy</span>
                 <span className="text-sm font-bold text-luxury-brown-900">
-                  {viewRoomDetails.baseOccupancy || 2} Base / {viewRoomDetails.maxOccupancy || 3} Max
+                  {liveViewRoom.baseOccupancy || 2} Base / {liveViewRoom.maxOccupancy || 3} Max
                 </span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-luxury-brown-100 shadow-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-luxury-brown-400 block">Extra Bed</span>
-                <span className={`text-sm font-bold block ${viewRoomDetails.allowExtraBed !== false ? 'text-emerald-700' : 'text-rose-700'}`}>
-                  {viewRoomDetails.allowExtraBed !== false ? `Allowed (+₹${viewRoomDetails.extraPersonCharge || 500})` : 'Not Allowed'}
+                <span className={`text-sm font-bold block ${liveViewRoom.allowExtraBed !== false ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {liveViewRoom.allowExtraBed !== false ? `Allowed (+₹${liveViewRoom.extraPersonCharge ?? 0})` : 'Not Allowed'}
                 </span>
               </div>
             </div>
@@ -249,7 +252,7 @@ export const RoomForStatusSection: React.FC = () => {
             {(() => {
               const activeBooking = bookings?.find(b =>
                 (b.status === 'Checked-In' || b.status === 'Confirmed') &&
-                (b.roomNumber === viewRoomDetails.number || (Array.isArray((b as any).assignedRooms) && (b as any).assignedRooms.includes(viewRoomDetails.number)))
+                (b.roomNumber === liveViewRoom.number || (Array.isArray((b as any).assignedRooms) && (b as any).assignedRooms.includes(liveViewRoom.number)))
               );
 
               if (activeBooking) {
@@ -299,19 +302,19 @@ export const RoomForStatusSection: React.FC = () => {
 
               return (
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-center text-xs text-slate-500">
-                  No active stay or booking assigned to Room {viewRoomDetails.number} right now. Room is ready for assignment.
+                  No active stay or booking assigned to Room {liveViewRoom.number} right now. Room is ready for assignment.
                 </div>
               );
             })()}
 
             {/* Amenities Library */}
-            {viewRoomDetails.amenities && viewRoomDetails.amenities.length > 0 && (
+            {liveViewRoom.amenities && liveViewRoom.amenities.length > 0 && (
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-luxury-brown-600 block">
                   Configured Amenities
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {viewRoomDetails.amenities.map((am, i) => (
+                  {liveViewRoom.amenities.map((am: string, i: number) => (
                     <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-luxury-beige-100 text-luxury-brown-900 text-xs font-medium border border-luxury-brown-200">
                       <Check className="w-3 h-3 text-emerald-600" /> {am}
                     </span>
@@ -331,7 +334,7 @@ export const RoomForStatusSection: React.FC = () => {
               <div className="flex gap-2">
                 <button
                   onClick={() => {
-                    const r = viewRoomDetails;
+                    const r = liveViewRoom;
                     setViewRoomDetails(null);
                     setSelectedRoomForStatus(r);
                   }}
@@ -342,7 +345,7 @@ export const RoomForStatusSection: React.FC = () => {
                 {!isRestrictedRole && (
                   <button
                     onClick={() => {
-                      const r = viewRoomDetails;
+                      const r = liveViewRoom;
                       setViewRoomDetails(null);
                       handleEditRoomClick(r);
                     }}
@@ -355,7 +358,8 @@ export const RoomForStatusSection: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </>
   );
 };

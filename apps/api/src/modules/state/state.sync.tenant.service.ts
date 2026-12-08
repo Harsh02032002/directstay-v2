@@ -417,22 +417,84 @@ export function enforceSyncTenantAndValidation(params: {
           }
         }
 
-        // Protect rooms: ensure room sync is additive and non-destructive so client tabs with partial rooms never wipe existing rooms
+        // Compute caller privilege before room & HRM guards
+        const callerRoleLower = String(caller.rawRole || callerRole || "").trim().toLowerCase();
+        isPrivilegedAdmin =
+          isSuperAdminCaller ||
+          callerRoleLower === "admin" ||
+          callerRoleLower === "owner" ||
+          callerRoleLower === "hoteladmin" ||
+          callerRoleLower === "superadmin";
+
+        // Extract and strip transient explicit room deletion directive so it is never persisted
+        const rawExplicitDelRoomIds: string[] = Array.isArray((data as any).explicitDeletedRoomIds)
+          ? (data as any).explicitDeletedRoomIds.map((x: any) => String(x || "").trim()).filter(Boolean)
+          : [];
+        delete (data as any).explicitDeletedRoomIds;
+        changedKeys.delete("explicitDeletedRoomIds");
+
+        // Check whether caller is authorized to delete rooms for their tenant hotel
+        const fallbackRoomHotelId =
+          scopedSuperAdminHotelId ||
+          (callerHotelId && callerHotelId.toUpperCase() !== "SUPERADMIN" ? callerHotelId : "");
+        const callerCanDeleteRooms = (() => {
+          if (isPrivilegedAdmin) return true;
+          if (!fallbackRoomHotelId) return false;
+          const hotelRoles: any[] = Array.isArray(prevData.rolePermissions)
+            ? prevData.rolePermissions.filter((rp: any) => rp && (!rp.hotelId || rp.hotelId === fallbackRoomHotelId))
+            : [];
+          const matchedRole = hotelRoles.find(
+            (rp: any) => String(rp.roleName || "").trim().toLowerCase() === callerRoleLower
+          );
+          return Boolean(matchedRole?.modulePermissions?.rooms?.deleteCancel || callerRoleLower === "manager");
+        })();
+        const explicitDeletedRoomSet = new Set<string>(callerCanDeleteRooms ? rawExplicitDelRoomIds : []);
+
+        // Protect rooms: ensure room sync is additive and non-destructive so client tabs with partial rooms never wipe existing rooms,
+        // while honouring explicit tenant-scoped deletions sent in `explicitDeletedRoomIds` by authorized callers.
         if (Array.isArray(data.rooms) && Array.isArray(prevData.rooms)) {
-          const fallbackRoomHotelId =
-            scopedSuperAdminHotelId ||
-            (callerHotelId && callerHotelId.toUpperCase() !== "SUPERADMIN" ? callerHotelId : "");
+          const allowAnyHotelDelete = isSuperAdminCaller && !scopedSuperAdminHotelId;
+          const firstHotelId = Array.isArray(prevData.hotels) ? String(prevData.hotels[0]?.id || "") : "";
+          const incomingIds = new Set(
+            data.rooms
+              .filter((r: any) => r && r.id)
+              .map((r: any) => `${r.hotelId || fallbackRoomHotelId || ""}:${String(r.id).trim()}`)
+          );
           const roomMap = new Map<string, any>();
           for (const r of prevData.rooms) {
-            if (r) {
-              const hId = r.hotelId || "";
-              const num = String(r.number || r.id || "").trim();
-              if (num) roomMap.set(`${hId}:${num}`, r);
+            if (!r) continue;
+            const rawHotelId = String(r.hotelId || "").trim();
+            const hId = rawHotelId || firstHotelId || "";
+            const rId = String(r.id || "").trim();
+            const num = String(r.number || r.id || "").trim();
+            const belongsToAuthorizedHotel =
+              allowAnyHotelDelete ||
+              (Boolean(fallbackRoomHotelId) &&
+                (rawHotelId === fallbackRoomHotelId || (!rawHotelId && fallbackRoomHotelId === firstHotelId)));
+            if (
+              explicitDeletedRoomSet.size > 0 &&
+              belongsToAuthorizedHotel &&
+              ((rId && explicitDeletedRoomSet.has(rId)) || (num && explicitDeletedRoomSet.has(num)))
+            ) {
+              continue;
             }
+            // If an existing room with the same id was renamed to a new room number in data.rooms, drop the old number entry
+            if (rId && belongsToAuthorizedHotel && incomingIds.has(`${hId}:${rId}`)) {
+              const incomingSameId = data.rooms.find(
+                (nr: any) =>
+                  nr &&
+                  String(nr.id || "").trim() === rId &&
+                  (String(nr.hotelId || "").trim() || fallbackRoomHotelId || firstHotelId || "") === hId
+              );
+              if (incomingSameId && String(incomingSameId.number || "").trim() !== num) {
+                continue;
+              }
+            }
+            if (num) roomMap.set(`${hId}:${num}`, r);
           }
           for (const r of data.rooms) {
             if (r) {
-              const hId = r.hotelId || fallbackRoomHotelId || "";
+              const hId = String(r.hotelId || "").trim() || fallbackRoomHotelId || firstHotelId || "";
               const num = String(r.number || r.id || "").trim();
               if (num) {
                 const key = `${hId}:${num}`;
@@ -445,13 +507,6 @@ export function enforceSyncTenantAndValidation(params: {
         }
 
         // Backend RBAC & Last-Admin Protection for sensitive HRM/Role mutations
-        const callerRoleLower = String(caller.rawRole || callerRole || "").trim().toLowerCase();
-        isPrivilegedAdmin =
-          isSuperAdminCaller ||
-          callerRoleLower === "admin" ||
-          callerRoleLower === "owner" ||
-          callerRoleLower === "hoteladmin" ||
-          callerRoleLower === "superadmin";
 
         if (!isPrivilegedAdmin && callerHotelId) {
           const hotelRoles: any[] = Array.isArray(prevData.rolePermissions)

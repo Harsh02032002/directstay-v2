@@ -133,6 +133,31 @@ export function addDaysIst(baseYmd: string, days: number): string {
   return `${y}-${mo}-${day}`;
 }
 
+/** Extracts YYYY-MM-DD in IST when an explicit timezone/UTC ISO timestamp is provided; preserves plain calendar dates as-is. */
+function extractIstYmd(raw: string): string {
+  const s = raw.trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    const dt = new Date(s);
+    if (!Number.isNaN(dt.getTime())) {
+      return getIstDateParts(dt).ymd;
+    }
+  }
+  const ymdMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymdMatch) {
+    return `${ymdMatch[1]}-${ymdMatch[2]}-${ymdMatch[3]}`;
+  }
+  const dmyMatch = s.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
+  if (dmyMatch) {
+    return `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+  }
+  const dt = new Date(s);
+  if (!Number.isNaN(dt.getTime())) {
+    return getIstDateParts(dt).ymd;
+  }
+  return '';
+}
+
 /** Converts any date string to DD-MM-YYYY */
 export function formatDdmmyyyy(raw?: unknown): string {
   if (!raw) return '—';
@@ -142,31 +167,21 @@ export function formatDdmmyyyy(raw?: unknown): string {
   // Already DD-MM-YYYY
   if (/^\d{2}-\d{2}-\d{4}$/.test(s)) return s;
 
-  // YYYY-MM-DD or ISO timestamp
-  const ymdMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (ymdMatch) {
-    return `${ymdMatch[3]}-${ymdMatch[2]}-${ymdMatch[1]}`;
-  }
-
-  // Fallback via Date parser
-  const dt = new Date(s);
-  if (!Number.isNaN(dt.getTime())) {
-    const parts = getIstDateParts(dt);
-    return parts.dmy;
+  // Explicit UTC/offset ISO timestamp -> convert to IST before formatting
+  const istYmd = extractIstYmd(s);
+  if (istYmd && /^\d{4}-\d{2}-\d{2}$/.test(istYmd)) {
+    const [yy, mm, dd] = istYmd.split('-');
+    return `${dd}-${mm}-${yy}`;
   }
   return s;
 }
 
-/** Converts DD-MM-YYYY to YYYY-MM-DD */
+/** Converts DD-MM-YYYY or ISO timestamp to YYYY-MM-DD (IST-aware for UTC timestamps) */
 export function parseDdmmyyyyToYmd(raw?: unknown): string {
   if (!raw) return getTodayIst();
   const s = String(raw).trim();
-  const m = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-  if (m) {
-    return `${m[3]}-${m[2]}-${m[1]}`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  return getTodayIst();
+  const istYmd = extractIstYmd(s);
+  return istYmd || getTodayIst();
 }
 
 /** Computes DateRange for a given preset in Asia/Kolkata (IST) */
@@ -216,18 +231,14 @@ export function getPresetDateRange(
   }
 }
 
-/** Check if date falls in inclusive YYYY-MM-DD range */
+/** Check if date falls in inclusive YYYY-MM-DD range (IST-aware for UTC ISO timestamps) */
 export function isDateWithinRange(
   rawDate: unknown,
   fromDate: string,
   toDate: string
 ): boolean {
   if (!rawDate) return false;
-  const s = String(rawDate).trim().slice(0, 10);
-  let cmp = s;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    cmp = parseDdmmyyyyToYmd(s);
-  }
+  const cmp = extractIstYmd(String(rawDate));
   if (!cmp) return false;
   return (!fromDate || cmp >= fromDate) && (!toDate || cmp <= toDate);
 }

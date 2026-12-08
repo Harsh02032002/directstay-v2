@@ -1,6 +1,9 @@
 import { BookingRecord, OtherServiceItem, PaymentMethod, PosOrderRecord } from '@directstay/shared/types/hub';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { buildStayBill } from '@directstay/shared/billing/stayBilling';
+import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { showToast } from '@directstay/shared/lib/toast';
 import { callAuthoritativeBillingApi, generateIdempotencyKey, hasAuthSessionToken, publishAuthoritativeStatePatch } from '../../../data/billingApi';
 import { type PosOrder } from '@directstay/shared/types/pms';
@@ -161,7 +164,7 @@ export function useHubPosActions(ctx: any): any {
       ...nextAppPosOrders.filter((po) => isPosOrderDead(po)),
       ...deadPosOrders,
     ];
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getTodayIst();
     const roomStayKinds = new Set<string>([
       'room',
       'extra_bed',
@@ -195,6 +198,9 @@ export function useHubPosActions(ctx: any): any {
             }
           : linkedCheckin;
 
+      const settledFood = Array.isArray(ctx.appInvoices)
+        ? getSettledFoodInvoiceSummaryForStay(ctx.appInvoices, [b.id, linkedCheckin?.id])
+        : null;
       const { bill } = buildStayBill({
         booking: cleanedRawBkg || b,
         checkin: cleanedCheckin || null,
@@ -204,6 +210,14 @@ export function useHubPosActions(ctx: any): any {
         rooms: appRooms,
         settings: billSettings,
         gstEnabledOverride: b.gstInvoice,
+        ...(settledFood?.hasSettledFoodInvoice
+          ? {
+              excludeFoodOrderNumbers: settledFood.billedPosOrderNumbers,
+              excludeAllPriorFood: settledFood.billedPosOrderNumbers.length === 0,
+              excludeFoodSettlementPayments: true,
+              excludePaymentIds: settledFood.settledFoodPaymentIds,
+            }
+          : {}),
       });
 
       const deDupedServices: OtherServiceItem[] = bill.chargeLines
@@ -249,6 +263,7 @@ export function useHubPosActions(ctx: any): any {
         otherServicesTotal,
         taxRate: bill.headlineGstRate,
         taxAmount: bill.totalTax,
+        roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
         totalPayable: bill.grandTotal,
         amountPaid: bill.receipts,
         dueAmount: bill.balance,
@@ -362,7 +377,7 @@ export function useHubPosActions(ctx: any): any {
 
     setPosOrders((prev) => [enrichedOrder, ...prev]);
 
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getTodayIst();
     const rawOrderDt = String(enrichedOrder.dateTime || '').trim();
     const resolvedOrderDate = /^\d{4}-\d{2}-\d{2}/.test(rawOrderDt) ? rawOrderDt.slice(0, 10) : todayIso;
     const dbOrder: PosOrder = {
@@ -519,6 +534,9 @@ export function useHubPosActions(ctx: any): any {
         const linkedCheckin = appCheckins.find(
           (c) => c.id === b.id || (c as any).bookingId === b.id
         );
+        const settledFood = Array.isArray(ctx.appInvoices)
+          ? getSettledFoodInvoiceSummaryForStay(ctx.appInvoices, [b.id, linkedCheckin?.id])
+          : null;
         const { bill } = buildStayBill({
           booking: rawAppBkg || b,
           checkin: linkedCheckin || null,
@@ -528,6 +546,14 @@ export function useHubPosActions(ctx: any): any {
           rooms: appRooms,
           settings: billSettings,
           gstEnabledOverride: b.gstInvoice,
+          ...(settledFood?.hasSettledFoodInvoice
+            ? {
+                excludeFoodOrderNumbers: settledFood.billedPosOrderNumbers,
+                excludeAllPriorFood: settledFood.billedPosOrderNumbers.length === 0,
+                excludeFoodSettlementPayments: true,
+                excludePaymentIds: settledFood.settledFoodPaymentIds,
+              }
+            : {}),
         });
 
         const roomStayKinds = new Set<string>([
@@ -580,6 +606,7 @@ export function useHubPosActions(ctx: any): any {
           otherServicesTotal,
           taxRate: bill.headlineGstRate,
           taxAmount: bill.totalTax,
+          roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
           totalPayable: bill.grandTotal,
           amountPaid: bill.receipts,
           dueAmount: bill.balance,

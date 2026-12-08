@@ -178,6 +178,7 @@ export interface BookingRecord {
   discountAmount: number;
   taxRate: number;
   taxAmount: number;
+  roomTaxAmount?: number;
   totalPayable: number;
   amountPaid: number;
   dueAmount: number;

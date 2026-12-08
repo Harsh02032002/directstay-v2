@@ -136,6 +136,8 @@ export interface BillResult {
   cgst: number;
   sgst: number;
   totalTax: number;
+  /** GST attributable strictly to room-related charges (room, extra bed, extra person, early check-in, late check-out). */
+  roomTax?: number;
   grandTotal: number;
   receipts: number;
   balance: number;
@@ -384,20 +386,30 @@ export function calculateBill(input: BillInput): BillResult {
   // 3. Apply discount (room slab first)
   let remainingDiscPaise = discountPaise;
   const slabTaxablePaise = new Map<number, number>();
+  const slabCutPaise = new Map<number, number>();
   slabOrder.forEach((rate) => {
     const basePaise = slabBasePaise.get(rate) || 0;
     const cutPaise = Math.min(basePaise, remainingDiscPaise);
     remainingDiscPaise -= cutPaise;
+    slabCutPaise.set(rate, cutPaise);
     slabTaxablePaise.set(rate, Math.max(0, basePaise - cutPaise));
   });
 
   // 4. Tax per slab (inclusive room slab keeps the exact gross)
   const taxRows: BillTaxRow[] = [];
+  let roomTaxPaise = 0;
   slabOrder.forEach((rate) => {
     if (rate <= 0) return;
     const taxablePaise = slabTaxablePaise.get(rate) || 0;
     const taxable = fromPaise(taxablePaise);
     let taxPaise: number;
+    let roomSlabTaxPaise: number;
+    const roomPartPreTaxPaise = priced
+      .filter((p) => p.gstRate === rate && ROOM_KINDS.includes(p.kind))
+      .reduce((x, p) => x + toPaise(p.preTax), 0);
+    const roomDiscountInSlabPaise = Math.min(roomPartPreTaxPaise, slabCutPaise.get(rate) || 0);
+    const roomTaxableInSlabPaise = Math.max(0, roomPartPreTaxPaise - roomDiscountInSlabPaise);
+    const nonRoomTaxableInSlabPaise = Math.max(0, taxablePaise - roomTaxableInSlabPaise);
     const grossInclusivePaise =
       s.roomRateIncludesGst && rate === roomRate && discountPaise === 0
         ? priced
@@ -409,11 +421,20 @@ export function calculateBill(input: BillInput): BillResult {
       .reduce((x, p) => x + toPaise(p.preTax), 0);
     if (grossInclusivePaise > 0) {
       const inclTaxablePaise = taxablePaise - exclusivePartPaise;
+      roomSlabTaxPaise = Math.max(0, grossInclusivePaise - inclTaxablePaise);
       const exclusiveTaxPaise = toPaise((fromPaise(exclusivePartPaise) * rate) / 100);
-      taxPaise = Math.max(0, grossInclusivePaise - inclTaxablePaise + exclusiveTaxPaise);
+      taxPaise = Math.max(0, roomSlabTaxPaise + exclusiveTaxPaise);
     } else {
       taxPaise = toPaise((taxable * rate) / 100);
+      if (roomTaxableInSlabPaise <= 0) {
+        roomSlabTaxPaise = 0;
+      } else if (nonRoomTaxableInSlabPaise <= 0) {
+        roomSlabTaxPaise = taxPaise;
+      } else {
+        roomSlabTaxPaise = Math.min(taxPaise, toPaise((fromPaise(roomTaxableInSlabPaise) * rate) / 100));
+      }
     }
+    roomTaxPaise += roomSlabTaxPaise;
     const tax = fromPaise(taxPaise);
     const cgstPaise = toPaise(tax / 2);
     const sgstPaise = taxPaise - cgstPaise;
@@ -440,6 +461,7 @@ export function calculateBill(input: BillInput): BillResult {
   const sgst = fromPaise(sgstPaise);
   const totalTaxPaise = cgstPaise + sgstPaise;
   const totalTax = fromPaise(totalTaxPaise);
+  const roomTax = fromPaise(Math.min(totalTaxPaise, Math.max(0, roomTaxPaise)));
   const grandTotalPaise = netSubtotalPaise + totalTaxPaise;
   const grandTotal = fromPaise(grandTotalPaise);
 
@@ -543,6 +565,7 @@ export function calculateBill(input: BillInput): BillResult {
     cgst,
     sgst,
     totalTax,
+    roomTax,
     grandTotal,
     receipts,
     balance,

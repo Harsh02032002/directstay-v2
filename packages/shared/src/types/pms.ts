@@ -919,6 +919,7 @@ export interface Invoice {
   subtotal: number;
   gst: number; // calculated total GST
   taxAmount?: number;
+  roomTax?: number;
   roomGst?: number;
   foodGst?: number;
   otherGst?: number;

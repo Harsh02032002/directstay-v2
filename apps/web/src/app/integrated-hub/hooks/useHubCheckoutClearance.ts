@@ -3,6 +3,7 @@ import { sendGuestInvoiceEmail, sendCheckoutThankYouEmail } from '../../../featu
 import { BookingRecord, FinanceVoucherRecord, HousekeepingTask, InvoiceRecord, PaymentMethod, PaymentRecordItem, RoomAsset } from '@directstay/shared/types/hub';
 import { getLocalTodayDateStr, resolveActualCheckOutDate } from '../../../shared/lib/formatters';
 import { BillCharge, BillChargeKind, BillPayment, r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { allocateInvoiceNumber, buildInvoiceRecord, buildStayBill, formatIstTime12h } from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay, isFoodSettlementPayment } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { hasAuthSessionToken } from '../../../data/billingApi';
@@ -252,6 +253,7 @@ export function useHubCheckoutClearance(ctx: any): any {
       gstInvoice: bill.isGstInvoice,
       taxRate: bill.headlineGstRate,
       taxAmount: bill.totalTax,
+      roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
       totalPayable: bill.grandTotal,
       amountPaid: bill.receipts,
       dueAmount: bill.balance,

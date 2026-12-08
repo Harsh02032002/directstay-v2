@@ -89,51 +89,51 @@ export function useReportsViewData({
   const [auditRemarks, setAuditRemarks] = useState('');
   const [auditSuccessBanner, setAuditSuccessBanner] = useState<string | null>(null);
 
-  // --- HELPERS FOR DATES ---
-  const yesterdayOf = (dateStr: string) => {
-    const d = new Date(dateStr);
-    d.setDate(d.getDate() - 1);
-    return d.toISOString().substring(0, 10);
+  // --- HELPERS FOR DATES (pure calendar arithmetic — immune to IST->UTC midnight rollback!) ---
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const shiftCalendarYmd = (dateStr: string, deltaDays: number): string => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    if (!m) return dateStr;
+    const utc = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + deltaDays));
+    return `${utc.getUTCFullYear()}-${pad2(utc.getUTCMonth() + 1)}-${pad2(utc.getUTCDate())}`;
   };
+
+  const yesterdayOf = (dateStr: string) => shiftCalendarYmd(dateStr, -1);
 
   const startOfWeekOf = (dateStr: string) => {
-    const d = new Date(dateStr);
-    const day = d.getDay(); // 0: Sun, 1: Mon, ..., 6: Sat
-    // We adjust so Monday is start of the week.
-    // If Sunday (0), go back 6 days. If Monday (1) to Saturday (6), go back (day - 1) days.
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-    const mon = new Date(d.setDate(diff));
-    return mon.toISOString().substring(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    if (!m) return dateStr;
+    const utc = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    const day = utc.getUTCDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    return shiftCalendarYmd(dateStr, diff);
   };
 
-  const endOfWeekOf = (dateStr: string) => {
-    const d = new Date(startOfWeekOf(dateStr));
-    d.setDate(d.getDate() + 6);
-    return d.toISOString().substring(0, 10);
-  };
+  const endOfWeekOf = (dateStr: string) => shiftCalendarYmd(startOfWeekOf(dateStr), 6);
 
   const startOfMonthOf = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().substring(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    return m ? `${m[1]}-${m[2]}-01` : dateStr;
   };
 
   const endOfMonthOf = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().substring(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    if (!m) return dateStr;
+    const lastDay = new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();
+    return `${m[1]}-${m[2]}-${pad2(lastDay)}`;
   };
 
   const getDatesBetween = (startStr: string, endStr: string): string[] => {
     const dates: string[] = [];
-    const start = new Date(startStr);
-    const end = new Date(endStr);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      return [startStr];
-    }
-    const current = new Date(start);
+    const ms = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(startStr || '').trim());
+    const me = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(endStr || '').trim());
+    if (!ms || !me) return [startStr];
+    let cur = `${ms[1]}-${ms[2]}-${ms[3]}`;
+    const end = `${me[1]}-${me[2]}-${me[3]}`;
     let limit = 0;
-    while (current <= end && limit < 3660) { // Safety limit: max 10 years
-      dates.push(current.toISOString().substring(0, 10));
-      current.setDate(current.getDate() + 1);
+    while (cur <= end && limit < 3660) {
+      dates.push(cur);
+      cur = shiftCalendarYmd(cur, 1);
       limit++;
     }
     return dates;

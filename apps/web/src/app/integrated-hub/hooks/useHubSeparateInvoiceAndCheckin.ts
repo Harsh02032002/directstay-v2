@@ -2,6 +2,7 @@ import { isValidEmailAddress } from '../../../features/notifications/bookingEmai
 import { sendCheckInWelcomeEmail } from '../../../features/notifications/pmsEmailDispatcher';
 import { BookingRecord, GuestPerson, InvoiceRecord, InvoiceScope, PaymentMethod, PaymentRecordItem, RoomAsset } from '@directstay/shared/types/hub';
 import { BillCharge, r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { allocateInvoiceNumber, buildInvoiceRecord, buildStayBill, reconcileScopedStayInvoice, ROOM_ONLY_CHARGE_KINDS } from '@directstay/shared/billing/stayBilling';
 import { extractDetailedFoodLinesForStay } from '@directstay/shared/print/pdfDownload';
 import { showToast } from '@directstay/shared/lib/toast';
@@ -560,6 +561,7 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
         gstInvoice: effectiveGstEnabled,
         taxRate: bill.headlineGstRate,
         taxAmount: bill.totalTax,
+        roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
         totalPayable: bill.grandTotal,
         dueAmount: bill.balance,
         paymentStatus: bill.paymentStatus === 'Paid' ? 'Fully Paid' : bill.paymentStatus,

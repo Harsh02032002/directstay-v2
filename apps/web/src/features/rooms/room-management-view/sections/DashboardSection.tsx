@@ -125,7 +125,8 @@ export const DashboardSection: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-luxury-brown-100">
                     {categories.map(cat => {
-                      const catRooms = rooms.filter(r => r.category === cat.name);
+                      const catTarget = String(cat.name || '').trim().toLowerCase();
+                      const catRooms = rooms.filter(r => String(r.category || '').trim().toLowerCase() === catTarget);
                       const catTotal = catRooms.length;
                       const catAvail = catRooms.filter(r => r.status === 'Available').length;
                       const catOcc = catRooms.filter(r => r.status === 'Occupied').length;
@@ -329,6 +330,12 @@ export const DashboardSection: React.FC = () => {
                       <span className="text-luxury-brown-500">TARIFF:</span>
                       <strong className="text-luxury-gold-700">
                         ₹{Number(room.rate || 0).toLocaleString()}/N
+                      </strong>
+                    </div>
+                    <div className="flex justify-between text-[10px] font-mono">
+                      <span className="text-luxury-brown-500">BED TYPE:</span>
+                      <strong className="text-luxury-brown-800">
+                        {room.bedType || 'King Size Bed'}
                       </strong>
                     </div>
                     <div className="flex justify-between text-[10px] font-mono">

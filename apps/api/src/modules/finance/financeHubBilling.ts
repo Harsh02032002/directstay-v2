@@ -296,7 +296,6 @@ export function computeFinanceHubBillingSummary(params: {
   };
 
   const effectiveInvoiceDate = (inv: InvoiceRecord, booking?: BookingRecord) => {
-    if (inv.revisedAt) return inv.revisedAt;
     const issued = normalizePaymentDateYmd(inv.createdAt);
     const checkout = normalizePaymentDateYmd(inv.checkOutDateTime || booking?.checkOutDate);
     const checkin = normalizePaymentDateYmd(inv.checkInDateTime || booking?.checkInDate);
@@ -379,7 +378,7 @@ export function computeFinanceHubBillingSummary(params: {
     const services = Math.max(0, Number(b.otherServicesTotal) || 0);
     const discount = Math.max(0, Number(b.discountAmount) || 0);
     const preTax = Math.max(0, r2(room + services - discount));
-    const tax = b.gstInvoice ? r2(Number(b.taxAmount) || 0) : 0;
+    const tax = r2(Number(b.taxAmount) || 0);
     if (inRange) {
       const roomNet = Math.min(preTax, Math.max(0, room - discount));
       roomPreTax = r2(roomPreTax + roomNet);
@@ -425,10 +424,24 @@ export function computeFinanceHubBillingSummary(params: {
   const stayBillingGross = r2((roomPreTax + roomAddOnsPreTax) + outputCgst + outputSgst);
 
 
-  // Counter-paid POS ONLY (exclude Room Charge so room-billed POS is never double-counted)
+  // Counter-paid POS ONLY (exclude Room Charge & cancelled/voided/held orders so room-billed POS is never double-counted)
   let counterPosPreTax = 0;
   posOrders.forEach((po) => {
-    if (!inSelectedRange(po.dateTime || (po as any).date || (po as any).createdAt)) return;
+    const rawPo = po as any;
+    const poStatus = String(rawPo.status || '').toLowerCase();
+    const kotStatus = String(rawPo.kotStatus || '').toLowerCase();
+    if (
+      poStatus === 'cancelled' ||
+      poStatus === 'voided' ||
+      poStatus === 'held' ||
+      kotStatus === 'cancelled' ||
+      Boolean(rawPo.voidedAt) ||
+      Boolean(rawPo.isHeld) ||
+      rawPo.postToRoomBill === true
+    ) {
+      return;
+    }
+    if (!inSelectedRange(po.dateTime || rawPo.date || rawPo.createdAt)) return;
     if (po.paymentStatus === 'Paid' && po.paymentMethod !== 'Room Charge') {
       const sub = Number(po.subtotal) || 0;
       const disc = Number(po.discount) || 0;

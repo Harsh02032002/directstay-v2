@@ -21,6 +21,7 @@ import {
   isMirroredCheckoutOrAdvanceProjection,
   normalizePaymentDateYmd,
 } from './canonicalPayments';
+import { getTodayIst } from '../dates/reportingDates';
 
 export type PaymentMethodBucket = 'Cash' | 'UPI' | 'Card' | 'Bank Transfer' | 'Cheque' | 'Petty Cash' | 'Other';
 
@@ -187,6 +188,7 @@ export interface HotelFinancialSummary {
     bankClosing: number; // UPI + Card + Bank Transfer + Cheque
     totalLiquidFunds: number; // Physical Cash + Bank Closing
     byMethod: Record<PaymentMethodBucket, { inflow: number; outflow: number; net: number }>;
+    operatingByMethod?: Record<PaymentMethodBucket, { inflow: number; outflow: number; net: number }>;
     reconciliationDiscrepancies: Array<{
       accountId: string;
       accountName: string;
@@ -578,7 +580,7 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
     }
     const reconciledPaidAmt =
       !isSeparateFoodOnlyInv && linkedStayPays.length > 0
-        ? Math.min(finalAmt, Math.max(0, linkedStayPaidSum))
+        ? Math.min(finalAmt, Math.max(paidAmt, linkedStayPaidSum))
         : paidAmt;
 
     const outstandingAmt = Math.max(0, Number((finalAmt - reconciledPaidAmt).toFixed(2)));
@@ -1203,9 +1205,19 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
       }
     }
 
-    const posPayRows: any[] = Array.isArray((order as any).payments)
-      ? (order as any).payments.filter((p: any) => p && Number(p.amount) > 0 && !String(p.method || '').toLowerCase().includes('room'))
-      : [];
+    const rawPosPayList: any[] =
+      Array.isArray((order as any).payments) && (order as any).payments.length > 0
+        ? (order as any).payments
+        : Array.isArray((order as any).splitPayments)
+        ? (order as any).splitPayments
+        : [];
+    const posPayRows: any[] = rawPosPayList.filter(
+      (p: any) =>
+        p &&
+        Number(p.amount) > 0 &&
+        !String(p.method || p.paymentMethod || '').toLowerCase().includes('room') &&
+        !String(p.method || p.paymentMethod || '').toLowerCase().includes('advance')
+    );
     const rowsPaidSum = Number(posPayRows.reduce((s, p) => s + Number(p.amount || 0), 0).toFixed(2));
     const explicitPaid =
       rowsPaidSum > 0
@@ -1669,16 +1681,21 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
     ...inventoryPurchases.map((p) => p.purchaseNumber || ''),
   ]);
 
-  const standalonePaymentVouchers = vouchers.filter(
-    (v) =>
+  const standalonePaymentVouchers = vouchers.filter((v) => {
+    const srcType = String((v as any).sourceType || '');
+    return (
       v.voucherType === 'Payment Voucher' &&
       v.status === 'Issued' &&
-      v.sourceType !== 'expense' &&
-      v.sourceType !== 'inventory_purchase' &&
-      v.sourceType !== 'owner_equity' &&
+      srcType !== 'expense' &&
+      srcType !== 'inventory_purchase' &&
+      srcType !== 'owner_equity' &&
+      srcType !== 'reimbursement' &&
+      srcType !== 'vendor_bill' &&
+      srcType !== 'salary_disbursement' &&
       (!v.sourceId || !expenseAndPurchaseIds.has(v.sourceId)) &&
       (!v.referenceNo || !expenseAndPurchaseIds.has(v.referenceNo))
-  );
+    );
+  });
 
   for (const vnd of vendors) {
     const openBal = Math.max(0, Number(vnd.openingBalance || 0));
@@ -1699,8 +1716,8 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
       vendorId: vnd.id,
       vendorName: vnd.name,
       category: vnd.category || 'Vendor Opening Balance',
-      date: new Date().toISOString().slice(0, 10),
-      dueDate: new Date().toISOString().slice(0, 10),
+      date: getTodayIst(),
+      dueDate: getTodayIst(),
       originalAmount: openBal,
       amountPaid: paidAgainstOpening,
       outstandingAmount: remOpening,
@@ -1744,6 +1761,8 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
     (pc) =>
       pc.type === 'Outflow' &&
       pc.sourceType !== 'expense' &&
+      !String(pc.id || '').startsWith('PC-EXP-') &&
+      !/^Expense\s+#/i.test(String(pc.notes || '').trim()) &&
       !expenses.some((e) => e.id === pc.sourceId || e.description === pc.notes)
   );
   const pettyCashDirectOutflowSum = pettyCashDirectOutflows.reduce(
@@ -1767,7 +1786,16 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
   let ownerDrawingsTotal = 0;
   const resolvedOwnerEntries: Array<OwnerDirectorPayment & { resolvedCategory: 'Capital Contribution' | 'Owner Drawing' }> = [];
 
-  // Capture operating cash inflows/outflows BEFORE adding owner equity cash movements
+  // Capture operating cash inflows/outflows AND per-method operating snapshot BEFORE adding owner equity cash movements
+  const operatingByMethod: Record<PaymentMethodBucket, { inflow: number; outflow: number; net: number }> = {
+    Cash: { ...byMethod.Cash },
+    UPI: { ...byMethod.UPI },
+    Card: { ...byMethod.Card },
+    'Bank Transfer': { ...byMethod['Bank Transfer'] },
+    Cheque: { ...byMethod.Cheque },
+    'Petty Cash': { ...byMethod['Petty Cash'] },
+    Other: { ...byMethod.Other },
+  };
   const totalOperatingCashInflow =
     byMethod.Cash.inflow +
     byMethod.UPI.inflow +
@@ -1990,6 +2018,7 @@ export function computeHotelFinancialSummary(input: ComputeFinanceInput): HotelF
       bankClosing: Number(bankClosing.toFixed(2)),
       totalLiquidFunds: Number((physicalCashClosing + bankClosing).toFixed(2)),
       byMethod,
+      operatingByMethod,
       reconciliationDiscrepancies,
     },
     taxes: {

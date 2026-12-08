@@ -16,7 +16,17 @@ export interface RoomManagementViewProps {
   activeSubTab?: string;
   onSubTabChange?: (sub: string) => void;
 }
-export const PREFERRED_CATEGORY_ORDER = ['Deluxe', 'Executive', 'Family Room', 'Family', 'Standard', 'Premium Standard'];
+export const PREFERRED_CATEGORY_ORDER = ['Deluxe', 'Super Deluxe', 'Executive', 'Executive Suite', 'Family Room', 'Family', 'Standard', 'Premium Standard'];
+export const STANDARD_BED_TYPES = [
+  'King Size Bed',
+  'Queen Size Bed',
+  'Double Bed',
+  'Twin Beds',
+  'Single Bed',
+  'Suite Bedding',
+] as const;
+export const getHotelCategoriesStorageKey = (hotelId?: string): string =>
+  `directstay_room_categories:${String(hotelId || 'hotel-1').trim() || 'hotel-1'}`;
 export interface CategoryConfig {
   name: string;
   rate: number;

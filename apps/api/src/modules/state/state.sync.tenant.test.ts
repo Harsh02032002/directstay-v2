@@ -286,3 +286,132 @@ test('portal SuperAdmin sync (x-hotel-id=SUPERADMIN) keeps full global save beha
   assert.equal(data.hotels[0].status, 'Suspended');
   assert.equal(data.hotels[0].password, 'sha256:alpha-admin-hash');
 });
+
+test('explicitDeletedRoomIds permanently deletes authorized hotel rooms while preserving additive guard, tenant isolation, and RBAC', () => {
+  // 1. Additive protection WITHOUT explicitDeletedRoomIds still keeps omitted room
+  const prev1 = makeMultiHotelPrevData();
+  prev1.rooms.push({ id: 'r-702', hotelId: 'hotel-7', number: '702', rate: 6000, status: 'Available' });
+  const data1: Record<string, any> = {
+    rooms: [{ id: 'r-701', hotelId: 'hotel-7', number: '701', rate: 5000, status: 'Available' }],
+  };
+  const out1 = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'Admin', 'x-hotel-id': 'hotel-7' } } as any,
+    data: data1,
+    prevData: prev1,
+    changedKeys: new Set(['rooms']),
+    caller: { authenticated: true, username: 'admin7', role: 'Admin', rawRole: 'Admin', hotelId: 'hotel-7', isSuperAdmin: false },
+    callerRole: 'Admin',
+    callerHotelId: 'hotel-7',
+    legacyCtx,
+  });
+  assert.equal(out1.errorResponse, undefined);
+  assert.deepEqual(
+    data1.rooms.filter((r: any) => r.hotelId === 'hotel-7').map((r: any) => r.id).sort(),
+    ['r-701', 'r-702']
+  );
+
+  // 2. Hotel Admin WITH explicitDeletedRoomIds deletes own room r-702, cannot delete hotel-1's r-101, and strips transient key
+  const prev2 = makeMultiHotelPrevData();
+  prev2.rooms.push({ id: 'r-702', hotelId: 'hotel-7', number: '702', rate: 6000, status: 'Available' });
+  const data2: Record<string, any> = {
+    rooms: [{ id: 'r-701', hotelId: 'hotel-7', number: '701', rate: 5000, status: 'Available' }],
+    explicitDeletedRoomIds: ['r-702', 'r-101'],
+  };
+  const keys2 = new Set(['rooms', 'explicitDeletedRoomIds']);
+  const out2 = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'Admin', 'x-hotel-id': 'hotel-7' } } as any,
+    data: data2,
+    prevData: prev2,
+    changedKeys: keys2,
+    caller: { authenticated: true, username: 'admin7', role: 'Admin', rawRole: 'Admin', hotelId: 'hotel-7', isSuperAdmin: false },
+    callerRole: 'Admin',
+    callerHotelId: 'hotel-7',
+    legacyCtx,
+  });
+  assert.equal(out2.errorResponse, undefined);
+  assert.equal('explicitDeletedRoomIds' in data2, false);
+  assert.equal(keys2.has('explicitDeletedRoomIds'), false);
+  assert.deepEqual(
+    data2.rooms.filter((r: any) => r.hotelId === 'hotel-7').map((r: any) => r.id),
+    ['r-701']
+  );
+  assert.deepEqual(
+    data2.rooms.filter((r: any) => r.hotelId === 'hotel-1').map((r: any) => r.id),
+    ['r-101'],
+    'hotel-7 admin must never delete hotel-1 room via explicitDeletedRoomIds'
+  );
+
+  // 3. Unauthorized role (Reception without rooms.deleteCancel) cannot delete rooms
+  const prev3 = makeMultiHotelPrevData();
+  prev3.rooms.push({ id: 'r-702', hotelId: 'hotel-7', number: '702', rate: 6000, status: 'Available' });
+  const data3: Record<string, any> = {
+    rooms: [{ id: 'r-701', hotelId: 'hotel-7', number: '701', rate: 5000, status: 'Available' }],
+    explicitDeletedRoomIds: ['r-702'],
+  };
+  const out3 = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'Reception', 'x-hotel-id': 'hotel-7' } } as any,
+    data: data3,
+    prevData: prev3,
+    changedKeys: new Set(['rooms', 'explicitDeletedRoomIds']),
+    caller: { authenticated: true, username: 'rec7', role: 'Reception', rawRole: 'Reception', hotelId: 'hotel-7', isSuperAdmin: false },
+    callerRole: 'Reception',
+    callerHotelId: 'hotel-7',
+    legacyCtx,
+  });
+  assert.equal(out3.errorResponse, undefined);
+  assert.deepEqual(
+    data3.rooms.filter((r: any) => r.hotelId === 'hotel-7').map((r: any) => r.id).sort(),
+    ['r-701', 'r-702'],
+    'Reception without rooms.deleteCancel must not delete rooms'
+  );
+
+  // 4. Scoped SuperAdmin View-mode can delete room for the viewed hotel only
+  const prev4 = makeMultiHotelPrevData();
+  prev4.rooms.push({ id: 'r-702', hotelId: 'hotel-7', number: '702', rate: 6000, status: 'Available' });
+  const data4: Record<string, any> = {
+    rooms: [{ id: 'r-701', hotelId: 'hotel-7', number: '701A', rate: 5000, status: 'Available' }],
+    explicitDeletedRoomIds: ['r-702'],
+  };
+  const out4 = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'SuperAdmin', 'x-hotel-id': 'hotel-7' } } as any,
+    data: data4,
+    prevData: prev4,
+    changedKeys: new Set(['rooms', 'explicitDeletedRoomIds']),
+    caller: { authenticated: true, username: 'superadmin', role: 'SuperAdmin', rawRole: 'SuperAdmin', hotelId: 'SUPERADMIN', isSuperAdmin: true },
+    callerRole: 'SuperAdmin',
+    callerHotelId: 'SUPERADMIN',
+    legacyCtx,
+  });
+  assert.equal(out4.errorResponse, undefined);
+  const h7Rooms4 = data4.rooms.filter((r: any) => r.hotelId === 'hotel-7');
+  assert.equal(h7Rooms4.length, 1, 'r-702 deleted and r-701 renamed to 701A without duplicating 701');
+  assert.equal(h7Rooms4[0].number, '701A');
+
+  // 5. Editing a legacy hotels[0] room (missing hotelId) with new category & bedType deduplicates cleanly without resurrecting stale values
+  const prev5 = makeMultiHotelPrevData();
+  prev5.rooms = [
+    { id: 'legacy-101', number: '101', category: 'Standard', bedType: 'King Bed', rate: 1800, status: 'Available' } as any,
+    { id: 'r-701', hotelId: 'hotel-7', number: '701', category: 'Deluxe', bedType: 'King Size Bed', rate: 5000, status: 'Available' },
+  ];
+  const data5: Record<string, any> = {
+    rooms: [
+      { id: 'legacy-101', hotelId: 'hotel-1', number: '101', category: 'Super Deluxe', bedType: 'Twin Beds', rate: 3200, status: 'Available' },
+    ],
+  };
+  const out5 = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'Admin', 'x-hotel-id': 'hotel-1' } } as any,
+    data: data5,
+    prevData: prev5,
+    changedKeys: new Set(['rooms']),
+    caller: { authenticated: true, username: 'admin1', role: 'Admin', rawRole: 'Admin', hotelId: 'hotel-1', isSuperAdmin: false },
+    callerRole: 'Admin',
+    callerHotelId: 'hotel-1',
+    legacyCtx,
+  });
+  assert.equal(out5.errorResponse, undefined);
+  const h1Rooms5 = data5.rooms.filter((r: any) => !r.hotelId || r.hotelId === 'hotel-1');
+  assert.equal(h1Rooms5.length, 1, 'Legacy room without hotelId must merge into single hotel-1 room rather than duplicating');
+  assert.equal(h1Rooms5[0].category, 'Super Deluxe');
+  assert.equal(h1Rooms5[0].bedType, 'Twin Beds');
+  assert.equal(h1Rooms5[0].rate, 3200);
+});

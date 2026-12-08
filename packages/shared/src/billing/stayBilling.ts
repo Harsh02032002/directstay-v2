@@ -222,6 +222,9 @@ export function buildInvoiceRecord(params: {
     cgst: b.cgst,
     sgst: b.sgst,
     taxAmount: b.totalTax,
+    ...(b.roomTax !== undefined && b.roomTax !== null && Number.isFinite(Number(b.roomTax))
+      ? { roomTax: r2(Math.max(0, Number(b.roomTax))) }
+      : {}),
     taxRows: b.taxRows,
     isWithoutGst: !b.isGstInvoice,
     invoiceType: b.isGstInvoice ? 'Tax Invoice' : 'Bill of Supply',

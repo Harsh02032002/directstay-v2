@@ -170,6 +170,28 @@ export function usePosViewOrderActions(ctx: any): any {
 
       if (isRoomBilled && activeStayForRoom) {
         syncPosOrderToGuestFolio(savedOrderObj, activeStayForRoom);
+      } else if (!isRoomBilled && typeof ctx.onUpdateCheckins === 'function' && Array.isArray(checkins)) {
+        // Remove stale EC-POS-${activeOrderId} folio charge when switching a saved Room Charge order to counter payment
+        const staleChargeId = existing?.folioChargeId || `EC-POS-${activeOrderId}`;
+        const hasStale = checkins.some(
+          (c: any) =>
+            Array.isArray(c.extraCharges) &&
+            c.extraCharges.some((ec: any) => ec && (ec.id === staleChargeId || ec.id === `EC-POS-${activeOrderId}`))
+        );
+        if (hasStale) {
+          ctx.onUpdateCheckins(
+            checkins.map((c: any) =>
+              Array.isArray(c.extraCharges)
+                ? {
+                    ...c,
+                    extraCharges: c.extraCharges.filter(
+                      (ec: any) => ec && ec.id !== staleChargeId && ec.id !== `EC-POS-${activeOrderId}`
+                    ),
+                  }
+                : c
+            )
+          );
+        }
       }
 
       const updatedOrders = orders.map(o => (o.id === activeOrderId ? savedOrderObj : o));

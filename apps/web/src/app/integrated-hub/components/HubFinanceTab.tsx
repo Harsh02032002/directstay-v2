@@ -101,10 +101,15 @@ export const HubFinanceTab: React.FC = () => {
                 category: exp.category,
                 amount: exp.amount,
                 gstAmount: exp.gstAmount,
+                taxAmount: exp.gstAmount,
                 date: exp.date,
                 description: exp.description,
                 vendorName: exp.vendorName,
                 paymentMethod: exp.paymentMethod,
+                paymentStatus: (exp.paymentStatus === 'Pending / Payable' ? 'Unpaid' : 'Paid') as any,
+                amountPaid: exp.paymentStatus === 'Pending / Payable' ? 0 : exp.amount,
+                outstandingAmount: exp.paymentStatus === 'Pending / Payable' ? exp.amount : 0,
+                paidDate: exp.paymentStatus === 'Pending / Payable' ? undefined : exp.paidDate || exp.date,
                 approvalStatus: 'Approved',
                 createdBy: exp.recordedBy,
               };
@@ -151,7 +156,9 @@ export const HubFinanceTab: React.FC = () => {
                 notes: entry.notes,
                 amount: entry.amount,
                 handler: entry.handler,
-              };
+                ...((entry as any).sourceType ? { sourceType: (entry as any).sourceType } : {}),
+                ...((entry as any).sourceId ? { sourceId: (entry as any).sourceId } : {}),
+              } as any;
               onUpdatePettyCash([dbPc, ...appPettyCash]);
             }
             logAudit(
@@ -297,6 +304,8 @@ export const HubFinanceTab: React.FC = () => {
                 pettyCashOutflow: 0,
                 expectedClosingCash: entry.expectedClosing,
                 physicalCashCounted: entry.physicalCounted,
+                closingCashSystem: entry.expectedClosing,
+                closingCashActual: entry.physicalCounted,
                 discrepancy: entry.discrepancy,
                 upiCollected: 0,
                 cardCollected: 0,
@@ -362,9 +371,10 @@ export const HubFinanceTab: React.FC = () => {
           onPayVendorBill={(billId, payment) => {
             const nextBills = vendorBills.map((b: any) => {
               if (b.id !== billId) return b;
-              const paidSoFar = (b.paidAmount || 0) + payment.amount;
-              const remaining = Math.max(0, b.totalAmount - paidSoFar);
-              const newStatus: 'Paid' | 'Partially Paid' = remaining === 0 ? 'Paid' : 'Partially Paid';
+              const billTotal = Number(b.invoiceAmount ?? b.totalAmount ?? 0) || 0;
+              const paidSoFar = (Number(b.paidAmount) || 0) + (Number(payment.amount) || 0);
+              const remaining = Math.max(0, billTotal - paidSoFar);
+              const newStatus: 'Paid' | 'Partially Paid' = remaining <= 0.01 ? 'Paid' : 'Partially Paid';
               const newHistory = [
                 ...(b.paymentHistory || []),
                 {

@@ -36,7 +36,19 @@ export function createBookingInvoiceActions(model: ReturnType<typeof createSaveI
       setNewInvExtraBedCount(ck.extraBedCount || 1);
       setNewInvExtraBedRate(ck.extraBedRate || 500);
       setNewInvExtraPersonCharges(ck.isGroupCheckIn ? 0 : Number(ck.extraPersonChargeApplied || 0));
-      const totalPrepaid = (ck.advanceAmount || 0) + (ck.cashAmountPaid || 0) + (ck.onlineAmountPaid || 0);
+      const structuredPrepaid =
+        Array.isArray(ck.payments) && ck.payments.length > 0
+          ? ck.payments.reduce((s, p) => s + (Number((p as any)?.amount) || 0), 0)
+          : null;
+      const scalarSplit = Number(ck.cashAmountPaid || 0) + Number(ck.onlineAmountPaid || 0);
+      const totalPrepaid = Math.max(
+        0,
+        structuredPrepaid !== null
+          ? structuredPrepaid
+          : scalarSplit > 0
+          ? scalarSplit
+          : Number(ck.advanceAmount || 0)
+      );
       setNewInvAdvancePaid(totalPrepaid);
       setNewInvPaymentMethod((ck.paymentMethod as any) || 'UPI');
       setNewInvDiscount(ck.discount || 0);

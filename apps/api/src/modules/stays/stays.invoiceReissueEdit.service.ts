@@ -447,6 +447,42 @@ export async function runEditInvoiceReissue(args: {
           const aggDue = Math.max(0, r2(aggGrand - aggPaid));
           const aggTax = r2(allActiveStayInvs.reduce((s, inv) => s + r2(inv.taxAmount ?? inv.gst ?? 0), 0));
 
+          const syncedInvPayments: AnyRec[] = [];
+          const seenSyncPayIds = new Set<string>();
+          for (const inv of allActiveStayInvs) {
+            const phList = Array.isArray(inv.paymentHistory) ? inv.paymentHistory : [];
+            for (const ph of phList) {
+              if (!ph) continue;
+              const amt = r2(ph.amount);
+              if (Math.abs(amt) <= 0.005) continue;
+              const pid = String(ph.id || `pay-rei-${inv.id}-${syncedInvPayments.length}`);
+              if (seenSyncPayIds.has(pid)) continue;
+              seenSyncPayIds.add(pid);
+              const mode = String(ph.paymentMethod || ph.method || inv.paymentMethod || 'Cash');
+              syncedInvPayments.push({
+                id: pid,
+                amount: amt,
+                paymentMethod: mode,
+                paymentType: amt < 0 ? 'Refund' : String(ph.paymentType || ph.notes || '').toLowerCase().includes('advance') ? 'Advance Deposit' : 'Settle Balance',
+                dateTime: String(ph.dateTime || ph.date || checkOutDate || keepDate),
+                date: String(ph.date || ph.dateTime || checkOutDate || keepDate).slice(0, 10),
+                referenceNo: ph.referenceNo || ph.reference,
+                notes: ph.notes || ph.note || `Invoice ${inv.invoiceNumber} payment`,
+              });
+            }
+          }
+          const syncedCashSum = r2(
+            syncedInvPayments
+              .filter((p) => String(p.paymentMethod || '').toLowerCase() === 'cash')
+              .reduce((s, p) => s + r2(p.amount), 0)
+          );
+          const syncedOnlineSum = r2(
+            syncedInvPayments
+              .filter((p) => String(p.paymentMethod || '').toLowerCase() !== 'cash')
+              .reduce((s, p) => s + r2(p.amount), 0)
+          );
+          const shouldSyncStayGst = tab !== 'food';
+
           const dbBooking = bookingsList.find((b) => b && (b.hotelId || 'hotel-1') === hotelId && stayKeySet.has(String(b.id))) || null;
           if (dbBooking) {
             const updBkg = stampEntityVersion(
@@ -459,15 +495,20 @@ export async function runEditInvoiceReissue(args: {
                 nights,
                 discount: discountAmt,
                 discountAmount: discountAmt,
-                isWithoutGst: !created[0].isWithoutGst ? false : true,
-                gstInvoice: !created[0].isWithoutGst,
-                gstRate: created[0].gstRate,
+                ...(shouldSyncStayGst
+                  ? {
+                      isWithoutGst: !created[0].isWithoutGst ? false : true,
+                      gstInvoice: !created[0].isWithoutGst,
+                      gstRate: created[0].gstRate,
+                    }
+                  : {}),
                 taxAmount: aggTax,
                 gstAmount: aggTax,
                 totalPayable: aggGrand,
                 totalAmount: aggGrand,
                 amountPaid: aggPaid,
                 dueAmount: aggDue,
+                ...(syncedInvPayments.length > 0 ? { payments: syncedInvPayments } : {}),
                 paymentStatus: aggDue <= 0 ? 'Paid' : aggPaid > 0 ? 'Partially Paid' : 'Unpaid',
               },
               dbBooking,
@@ -495,11 +536,22 @@ export async function runEditInvoiceReissue(args: {
                 nights,
                 discount: discountAmt,
                 discountAmount: discountAmt,
-                isWithoutGst: created[0].isWithoutGst,
-                gstRate: created[0].gstRate,
+                ...(shouldSyncStayGst
+                  ? {
+                      isWithoutGst: created[0].isWithoutGst,
+                      gstRate: created[0].gstRate,
+                    }
+                  : {}),
                 gstAmount: aggTax,
                 totalAmount: aggGrand,
                 pendingAmount: aggDue,
+                ...(syncedInvPayments.length > 0
+                  ? {
+                      payments: syncedInvPayments,
+                      cashAmountPaid: Math.max(0, syncedCashSum),
+                      onlineAmountPaid: Math.max(0, syncedOnlineSum),
+                    }
+                  : {}),
               },
               dbCheckin,
               ctx.nowIso,

@@ -673,6 +673,7 @@ export const savePmsData = (
     leaveRequests?: StaffLeaveRequest[];
     explicitDeletedInvoiceIds?: string[];
     explicitDeletedBookingIds?: string[];
+    explicitDeletedRoomIds?: string[];
   },
   skipCloudSync = false
 ) => {

@@ -339,7 +339,11 @@ export function useFinanceModuleMetrics(ctx: any): any {
   ]);
 
   const zeroMode = { inflow: 0, outflow: 0 };
-  const serverMethods = authHubStatus === 'ready' ? authHub?.financialSummary?.cashAndBank?.byMethod : null;
+  const serverMethods =
+    authHubStatus === 'ready'
+      ? authHub?.financialSummary?.cashAndBank?.operatingByMethod ||
+        authHub?.financialSummary?.cashAndBank?.byMethod
+      : null;
   const modeBreakdown = serverMethods
     ? {
         Cash: serverMethods.Cash || zeroMode,
@@ -478,7 +482,17 @@ export function useFinanceModuleMetrics(ctx: any): any {
       .filter((e) => e.date === dcDate && e.paymentStatus !== 'Pending / Payable' && e.paymentMethod.toLowerCase() === 'cash')
       .reduce((s, e) => s + Number(e.amount || 0), 0);
     const pettyCashDisbursed = localPettyCash
-      .filter((p) => p.date === dcDate && p.type === 'Outflow')
+      .filter((p) => {
+        if (p.date !== dcDate || p.type !== 'Outflow') return false;
+        const id = String(p.id || '');
+        const notes = String(p.notes || '');
+        const srcType = String((p as any).sourceType || '');
+        // Exclude auto-mirrored expense outflows so cash expenses are not double-deducted
+        if (srcType === 'expense' || id.startsWith('PC-EXP-') || /^Expense\s+#/i.test(notes)) {
+          return false;
+        }
+        return true;
+      })
       .reduce((s, p) => s + Number(p.amount || 0), 0);
     return { refundsCash, expensesCash, pettyCashDisbursed, total: refundsCash + expensesCash + pettyCashDisbursed };
   }, [allIncomeTransactions, localExpenses, localPettyCash, dcDate]);

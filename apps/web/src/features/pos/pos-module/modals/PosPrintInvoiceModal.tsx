@@ -132,19 +132,23 @@ export const PosPrintInvoiceModal: React.FC = () => {
             ${
               printingFoodOrder.isWithoutGst
                 ? `<div style="display:flex;justify-content:space-between;"><span>GST</span><span class="mono">₹0.00</span></div>`
-                : `<div style="display:flex;justify-content:space-between;"><span>CGST (${halfGstPct}%)</span><span class="mono">₹${r2(printingFoodOrder.taxAmount / 2).toFixed(2)}</span></div>
-                   <div style="display:flex;justify-content:space-between;"><span>SGST (${halfGstPct}%)</span><span class="mono">₹${r2(printingFoodOrder.taxAmount / 2).toFixed(2)}</span></div>`
-            }
-            ${
-              (printingFoodOrder.advanceDepositApplied || 0) > 0
-                ? `<div style="display:flex;justify-content:space-between;"><span>Less Advance Deposit</span><span class="mono">− ₹${r2(printingFoodOrder.advanceDepositApplied || 0).toFixed(2)}</span></div>`
-                : ''
+                : (() => {
+                    const cgstVal = r2((printingFoodOrder.taxAmount || 0) / 2);
+                    const sgstVal = r2((printingFoodOrder.taxAmount || 0) - cgstVal);
+                    return `<div style="display:flex;justify-content:space-between;"><span>CGST (${halfGstPct}%)</span><span class="mono">₹${cgstVal.toFixed(2)}</span></div>
+                   <div style="display:flex;justify-content:space-between;"><span>SGST (${halfGstPct}%)</span><span class="mono">₹${sgstVal.toFixed(2)}</span></div>`;
+                  })()
             }
             <div class="solid-divider"></div>
             <div style="display:flex;justify-content:space-between;font-size:12.5px;" class="xbold">
               <span>GRAND TOTAL</span>
               <span class="mono">₹${r2(printingFoodOrder.grandTotal).toFixed(2)}</span>
             </div>
+            ${
+              (printingFoodOrder.advanceDepositApplied || 0) > 0
+                ? `<div style="display:flex;justify-content:space-between;margin-top:2px;"><span>Less Advance Deposit</span><span class="mono">− ₹${r2(printingFoodOrder.advanceDepositApplied || 0).toFixed(2)}</span></div>`
+                : ''
+            }
             ${paymentsHtml}
             ${
               (printingFoodOrder.balanceDue ?? 0) > 0

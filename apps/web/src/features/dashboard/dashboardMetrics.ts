@@ -1,5 +1,9 @@
 import type { Booking, GuestCheckIn, Invoice, PosOrder, Room } from '@directstay/shared/types/pms';
-import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { addDaysIst, getIstDateParts, getTodayIst } from '@directstay/shared/dates/reportingDates';
+import {
+  findPrimaryFinalizedInvoiceForStay,
+  resolveDashboardRoomTax,
+} from '@directstay/shared/billing/dashboardRoomTax';
 import type {
   BookingRecord,
   HousekeepingTask,
@@ -126,19 +130,10 @@ export interface DashboardMetricsInput {
 }
 
 function shiftIsoDate(isoDate: string, deltaDays: number): string {
-  const base = /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
-    ? new Date(`${isoDate}T00:00:00`)
-    : new Date();
-  if (Number.isNaN(base.getTime())) {
-    const fallback = new Date();
-    fallback.setDate(fallback.getDate() + deltaDays);
-    return fallback.toISOString().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    return addDaysIst(isoDate, deltaDays);
   }
-  base.setDate(base.getDate() + deltaDays);
-  const y = base.getFullYear();
-  const m = String(base.getMonth() + 1).padStart(2, '0');
-  const d = String(base.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return addDaysIst(getTodayIst(), deltaDays);
 }
 
 export function formatDashboardHeaderDate(isoDate: string, todayIso?: string): string {
@@ -175,16 +170,20 @@ function buildDelta(todayVal: number, yesterdayVal: number): KpiDeltaSummary {
 function normalizeDatePrefix(raw?: string | null): string {
   if (!raw) return '';
   const trimmed = String(raw).trim();
+  // Explicit UTC/offset ISO timestamp -> convert to IST calendar date
+  if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)) {
+    const parsedUtc = new Date(trimmed);
+    if (!Number.isNaN(parsedUtc.getTime())) {
+      return getIstDateParts(parsedUtc).ymd;
+    }
+  }
   if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
   // Handle DD/MM/YYYY or DD-MM-YYYY
   const dmy = trimmed.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
   if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
   const parsed = new Date(trimmed);
   if (!Number.isNaN(parsed.getTime())) {
-    const y = parsed.getFullYear();
-    const m = String(parsed.getMonth() + 1).padStart(2, '0');
-    const d = String(parsed.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return getIstDateParts(parsed).ymd;
   }
   return '';
 }
@@ -283,7 +282,8 @@ function isFoodOtherService(srv: { serviceType?: string; description?: string })
 function computeDayRevenueBreakdown(
   targetIso: string,
   bookings: BookingRecord[],
-  appPosOrders: PosOrder[]
+  appPosOrders: PosOrder[],
+  appInvoices: Invoice[] = []
 ): {
   roomRevenue: number;
   fnbRevenue: number;
@@ -296,35 +296,49 @@ function computeDayRevenueBreakdown(
   let roomRevenue = 0;
   let folioOtherRevenue = 0;
   let occupiedRoomsForAdr = 0;
-  // Track POS order IDs whose GST is already included inside a staying booking's b.taxAmount
-  const gstIncludedRoomPosIds = new Set<string>();
+
+  const posByStayKey = new Map<string, PosOrder[]>();
+  for (const ord of appPosOrders) {
+    if (!ord) continue;
+    const anyOrd = ord as any;
+    const keys = [anyOrd.bookingId, anyOrd.checkInId, anyOrd.checkinId].filter(Boolean).map(String);
+    for (const key of new Set(keys)) {
+      const list = posByStayKey.get(key) || [];
+      list.push(ord);
+      posByStayKey.set(key, list);
+    }
+  }
 
   for (const b of stayingBookings) {
     const nights = Math.max(1, Number(b.nights) || 1);
     const roomsCount = Math.max(1, b.roomNumbers.filter(Boolean).length || 1);
     occupiedRoomsForAdr += roomsCount;
 
-    // Room subtotal + stay GST (counted ONCE) prorated per stay night
-    const totalTaxAmt =
-      Number(b.taxAmount) ||
-      (Number((b as any).cgst) || 0) +
-        (Number((b as any).sgst) || 0) +
-        (Number((b as any).igst) || 0);
-    const totalDiscAmt = Number(b.discountAmount ?? (b as any).discount ?? 0) || 0;
-    const totalRoomSide = Math.max(
-      0,
-      (Number(b.roomSubtotal) || 0) + totalTaxAmt - totalDiscAmt
+    // Room subtotal + strictly room-only GST (counted ONCE) prorated per stay night
+    const stayKeys = [b.id, b.bookingNo].filter(Boolean).map(String);
+    const linkedInvoice = findPrimaryFinalizedInvoiceForStay(appInvoices as any[], stayKeys);
+    const linkedPosOrders = Array.from(
+      new Set(stayKeys.flatMap((k) => posByStayKey.get(k) || []))
     );
+    const roomTaxRes = resolveDashboardRoomTax({
+      booking: b,
+      linkedInvoice,
+      linkedPosOrders,
+    });
+    const roomSubtotalAmt = Math.max(0, Number(b.roomSubtotal) || 0);
+    const totalDiscAmt = Number(b.discountAmount ?? (b as any).discount ?? 0) || 0;
+    const roomDiscAmt = Math.min(roomSubtotalAmt, totalDiscAmt);
+    const roomNetBase =
+      roomTaxRes.roomNetSubtotalOverride !== undefined
+        ? roomTaxRes.roomNetSubtotalOverride
+        : Math.max(0, roomSubtotalAmt - roomDiscAmt);
+    const totalRoomSide = Math.max(0, roomNetBase + roomTaxRes.roomTax);
     roomRevenue += totalRoomSide / nights;
 
     // Non-POS other services (Water Bottle, Laundry, Other Services, Fine) recorded on targetIso (or prorated if undated)
     if (Array.isArray(b.otherServices) && b.otherServices.length > 0) {
       for (const srv of b.otherServices) {
         if (isFoodOtherService(srv)) {
-          if (b.gstInvoice && totalTaxAmt > 0) {
-            if (srv.id) gstIncludedRoomPosIds.add(String(srv.id).replace(/^EC-POS-/i, ''));
-            if (srv.orderNumber) gstIncludedRoomPosIds.add(String(srv.orderNumber));
-          }
           continue;
         }
         const srvDate = normalizeDatePrefix(srv.dateTime);
@@ -353,9 +367,12 @@ function computeDayRevenueBreakdown(
 
   let fnbRevenue = 0;
   const countedPosIds = new Set<string>();
+  const deadPosIds = new Set<string>();
   for (const ord of appPosOrders) {
     const st = String(ord.status || '').toLowerCase();
     const kotSt = String((ord as any).kotStatus || '').toLowerCase();
+    const ordIdStr = String(ord.id || '');
+    const ordNumStr = String(ord.orderNumber || '');
     if (
       st === 'cancelled' ||
       st === 'voided' ||
@@ -364,22 +381,18 @@ function computeDayRevenueBreakdown(
       Boolean((ord as any).voidedAt) ||
       Boolean((ord as any).isHeld)
     ) {
+      if (ordIdStr) deadPosIds.add(ordIdStr);
+      if (ordNumStr) deadPosIds.add(ordNumStr);
       continue;
     }
     const rawOrdDate =
       normalizeDatePrefix(ord.date) || normalizeDatePrefix((ord as any).createdAt);
-    const linkedStay = (ord as any).bookingId ? stayByKey.get(String((ord as any).bookingId)) : undefined;
+    const stayKey = (ord as any).bookingId || (ord as any).checkInId || (ord as any).checkinId;
+    const linkedStay = stayKey ? stayByKey.get(String(stayKey)) : undefined;
     const ordDate = resolveStayChargeDate(rawOrdDate, linkedStay);
     if (ordDate === targetIso) {
       const gross = Number(ord.grandTotal ?? (ord as any).totalAmount ?? 0) || 0;
-      const ordTax = Number(ord.taxAmount ?? (ord as any).gstAmount ?? 0) || 0;
-      const ordIdStr = String(ord.id || '');
-      const ordNumStr = String(ord.orderNumber || '');
-      const taxAlreadyInStay =
-        (ordIdStr && gstIncludedRoomPosIds.has(ordIdStr)) ||
-        (ordNumStr && gstIncludedRoomPosIds.has(ordNumStr));
-      const revenueAmt = taxAlreadyInStay ? Math.max(0, gross - ordTax) : Math.max(0, gross);
-      fnbRevenue += revenueAmt;
+      fnbRevenue += Math.max(0, gross);
       if (ordIdStr) countedPosIds.add(ordIdStr);
       if (ordNumStr) countedPosIds.add(ordNumStr);
     }
@@ -392,7 +405,12 @@ function computeDayRevenueBreakdown(
       if (!isFoodOtherService(srv)) continue;
       const cleanId = String(srv.id || '').replace(/^EC-POS-/i, '');
       const ordNo = String(srv.orderNumber || '');
-      if ((cleanId && countedPosIds.has(cleanId)) || (ordNo && countedPosIds.has(ordNo))) continue;
+      if (
+        (cleanId && (countedPosIds.has(cleanId) || deadPosIds.has(cleanId))) ||
+        (ordNo && (countedPosIds.has(ordNo) || deadPosIds.has(ordNo)))
+      ) {
+        continue;
+      }
       const srvDate = resolveStayChargeDate(normalizeDatePrefix(srv.dateTime), b);
       if (srvDate === targetIso) {
         fnbRevenue += (Number(srv.amount) || 0) + (Number(srv.taxAmount) || 0);
@@ -423,6 +441,7 @@ export function computeDashboardMetrics(input: DashboardMetricsInput): Dashboard
     appBookings = [],
     appCheckins = [],
     appPosOrders = [],
+    appInvoices = [],
     roomBlocks = [],
     standardCheckInTime = '12:00 PM',
     standardCheckOutTime = '11:00 AM',
@@ -547,8 +566,8 @@ export function computeDashboardMetrics(input: DashboardMetricsInput): Dashboard
   const sellableRooms = Math.max(0, totalRooms - outOfOrderCount);
 
   // Revenue, ADR & RevPAR (Today vs Yesterday)
-  const todayRev = computeDayRevenueBreakdown(effectiveDate, bookings, appPosOrders);
-  const yesterdayRev = computeDayRevenueBreakdown(yesterdayDate, bookings, appPosOrders);
+  const todayRev = computeDayRevenueBreakdown(effectiveDate, bookings, appPosOrders, appInvoices);
+  const yesterdayRev = computeDayRevenueBreakdown(yesterdayDate, bookings, appPosOrders, appInvoices);
 
   const adrToday =
     todayRev.occupiedRoomsForAdr > 0

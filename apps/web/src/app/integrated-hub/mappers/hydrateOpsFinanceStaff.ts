@@ -308,6 +308,23 @@ export function hydrateOpsFinanceStaff(ctx: any) {
         amount: Number(e.amount) || 0,
         gstAmount: Number(e.gstAmount ?? e.taxAmount) || 0,
         paymentMethod: (e.paymentMethod as any) || 'Cash',
+        paymentStatus:
+          (e as any).paymentStatus === 'Unpaid' || (e as any).paymentStatus === 'Pending / Payable'
+            ? 'Pending / Payable'
+            : 'Paid',
+        amountPaid:
+          (e as any).amountPaid !== undefined
+            ? Number((e as any).amountPaid) || 0
+            : (e as any).paymentStatus === 'Unpaid' || (e as any).paymentStatus === 'Pending / Payable'
+            ? 0
+            : Number(e.amount) || 0,
+        outstandingAmount:
+          (e as any).outstandingAmount !== undefined
+            ? Number((e as any).outstandingAmount) || 0
+            : (e as any).paymentStatus === 'Unpaid' || (e as any).paymentStatus === 'Pending / Payable'
+            ? Number(e.amount) || 0
+            : 0,
+        paidDate: (e as any).paidDate,
         approvalStatus: (e.approvalStatus as any) || 'Approved',
         recordedBy: e.createdBy || (e as any).recordedBy || 'Admin',
       }))
@@ -363,6 +380,8 @@ export function hydrateOpsFinanceStaff(ctx: any) {
         amount: Number(pc.amount) || 0,
         handler: pc.handler || (pc as any).handledBy || 'Front Desk',
         notes: pc.notes || (pc as any).description || '',
+        ...((pc as any).sourceType ? { sourceType: (pc as any).sourceType } : {}),
+        ...((pc as any).sourceId ? { sourceId: (pc as any).sourceId } : {}),
       }))
     );
     setOwnerPayments(

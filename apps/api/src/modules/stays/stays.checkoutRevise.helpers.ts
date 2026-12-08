@@ -199,6 +199,15 @@ export function prepareCheckoutRevisionCalculation(args: {
                 }
               : {};
 
+          const updatedBookedRooms = (rawList: any) =>
+            Array.isArray(rawList) && rawList.length > 0 && payload.roomRate !== undefined && Number.isFinite(Number(payload.roomRate))
+              ? rawList.map((br: AnyRec, idx: number) =>
+                  rawList.length === 1 || String(br?.roomNumber || '') === roomNumPrimary || idx === 0
+                    ? { ...br, rate: finalRoomRate, roomRate: finalRoomRate }
+                    : br
+                )
+              : rawList;
+
           const tempCheckin = dbCheckin
             ? {
                 ...dbCheckin,
@@ -209,6 +218,7 @@ export function prepareCheckoutRevisionCalculation(args: {
                 checkInDate: finalCheckInDate,
                 checkOutDate: finalCheckOutDate,
                 roomRate: finalRoomRate,
+                ...(Array.isArray(dbCheckin.bookedRooms) ? { bookedRooms: updatedBookedRooms(dbCheckin.bookedRooms) } : {}),
                 roomRateIncludesGst,
                 isWithoutGst: editGstMode === 'non_gst',
                 gstRate: resolvedGstRate,
@@ -231,6 +241,7 @@ export function prepareCheckoutRevisionCalculation(args: {
                 checkInDate: finalCheckInDate,
                 checkOutDate: finalCheckOutDate,
                 roomRate: finalRoomRate,
+                ...(Array.isArray(dbBooking.bookedRooms) ? { bookedRooms: updatedBookedRooms(dbBooking.bookedRooms) } : {}),
                 roomRateIncludesGst,
                 isWithoutGst: editGstMode === 'non_gst',
                 gstRate: resolvedGstRate,
@@ -276,27 +287,34 @@ export function prepareCheckoutRevisionCalculation(args: {
             ? dbCheckin!.payments
             : [];
           const normalizedPayments = rawPaymentRows
-            .filter((p) => p && n(p.amount) > 0)
-            .map((p, idx) => ({
-              id: String(p.id || `PAY-REV-${stayId}-${Date.now()}-${idx + 1}`),
-              amount: r2(p.amount),
-              paymentMethod: normalizePayMode(p.method || p.paymentMethod),
-              paymentType:
-                p.paymentType === 'Advance Deposit'
-                  ? 'Advance Deposit'
-                  : p.paymentType === 'Room Service'
-                  ? 'Room Service'
-                  : 'Settle Balance',
-              dateTime: String(p.date || p.dateTime || finalCheckOutDate).slice(0, 10),
-              date: String(p.date || p.dateTime || finalCheckOutDate).slice(0, 10),
-              referenceId: p.referenceId || p.referenceNo || p.reference || (p.notes ? String(p.notes) : undefined),
-              referenceNo: p.referenceNo || p.reference || undefined,
-              notes:
-                String(p.notes || p.note || '').trim() ||
-                (p.paymentType === 'Advance Deposit'
-                  ? `Advance Payment (${normalizePayMode(p.method || p.paymentMethod)})`
-                  : `Checkout Settlement (${normalizePayMode(p.method || p.paymentMethod)})`),
-            }));
+            .filter((p) => p && Math.abs(n(p.amount)) > 0.005)
+            .map((p, idx) => {
+              const amt = r2(p.amount);
+              return {
+                id: String(p.id || `PAY-REV-${stayId}-${Date.now()}-${idx + 1}`),
+                amount: amt,
+                paymentMethod: normalizePayMode(p.method || p.paymentMethod),
+                paymentType:
+                  amt < 0
+                    ? 'Refund'
+                    : p.paymentType === 'Advance Deposit'
+                    ? 'Advance Deposit'
+                    : p.paymentType === 'Room Service'
+                    ? 'Room Service'
+                    : 'Settle Balance',
+                dateTime: String(p.date || p.dateTime || finalCheckOutDate).slice(0, 10),
+                date: String(p.date || p.dateTime || finalCheckOutDate).slice(0, 10),
+                referenceId: p.referenceId || p.referenceNo || p.reference || (p.notes ? String(p.notes) : undefined),
+                referenceNo: p.referenceNo || p.reference || undefined,
+                notes:
+                  String(p.notes || p.note || '').trim() ||
+                  (amt < 0
+                    ? `Guest Refund (${normalizePayMode(p.method || p.paymentMethod)})`
+                    : p.paymentType === 'Advance Deposit'
+                    ? `Advance Payment (${normalizePayMode(p.method || p.paymentMethod)})`
+                    : `Checkout Settlement (${normalizePayMode(p.method || p.paymentMethod)})`),
+              };
+            });
 
           const billPayments: BillPayment[] = normalizedPayments.map((p) => ({
             id: p.id,

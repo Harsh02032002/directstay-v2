@@ -247,7 +247,7 @@ export async function executeAuthoritativePaymentRecord(
           const prevIds = new Set(prevPays.map((p) => String(p?.id || '')).filter(Boolean));
           const addedPays = newPaymentItems.filter((np) => !prevIds.has(np.id));
           const mergedPays = [...addedPays, ...prevPays];
-          const prevPaidSum = Number(dbBooking.amountPaid ?? 0);
+          const prevPaidSum = Number(dbBooking.amountPaid ?? dbBooking.advanceAmount ?? 0);
           const nextPaid = r2(prevPaidSum + addedPays.reduce((s, p) => s + p.amount, 0));
           const grandRef = r2(Number(dbBooking.totalPayable ?? dbBooking.totalAmount ?? updatedInv?.totalAmount ?? 0));
           const nextDue = grandRef > 0 ? Math.max(0, r2(grandRef - nextPaid)) : Math.max(0, r2(Number(dbBooking.dueAmount || 0) - totalNew));

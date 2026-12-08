@@ -7,7 +7,7 @@ export const FinanceClosingAndPlTabs: React.FC = () => {
     effectiveSubTab,
     filteredDailyClosings,
     totalPaidExpensesOutflow,
-    pettyCashSpends,
+    directPettyCashSpendsOnly,
     totalPaidReimbursements,
     operatingRevenueBreakdown,
     totalOperatingRevenue,
@@ -297,7 +297,7 @@ export const FinanceClosingAndPlTabs: React.FC = () => {
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-600">Petty Cash Daily Outflows</span>
-                <span className="font-bold text-rose-700">-₹{pettyCashSpends.toLocaleString('en-IN')}</span>
+                <span className="font-bold text-rose-700">-₹{directPettyCashSpendsOnly.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-600">Settled Staff Reimbursements</span>

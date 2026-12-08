@@ -39,6 +39,10 @@ export function useRoomManagementData(ctx: any): any {
     setFloor,
     bedType,
     setBedType,
+    bedTypeTouched,
+    setBedTypeTouched,
+    rateTouched,
+    setRateTouched,
     allowExtraBed,
     setAllowExtraBed,
     selectedRoomAmenities,
@@ -86,16 +90,18 @@ export function useRoomManagementData(ctx: any): any {
     setFormMode('edit');
     setIsCustomCategoryMode(false);
     setRoomId(room.id);
-    setRoomNumber(room.number);
-    setCategory(room.category);
+    setRoomNumber(String(room.number || '').trim());
+    setCategory(String(room.category || '').trim());
     setRate(room.rate);
     setStatus(room.status);
     setCleaningStatus(room.cleaningStatus || 'Clean');
     setBaseOccupancy(room.baseOccupancy ?? 2);
     setMaxOccupancy(room.maxOccupancy ?? 3);
     setExtraPersonCharge(room.extraPersonCharge ?? 0);
-    setFloor(room.floor || '1st Floor');
-    setBedType(room.bedType || 'King Size Bed');
+    setFloor(String(room.floor || '').trim() || '1st Floor');
+    setBedType(String(room.bedType || '').trim() || 'King Size Bed');
+    setBedTypeTouched(true);
+    setRateTouched(true);
     setAllowExtraBed(room.allowExtraBed !== false);
     setSelectedRoomAmenities(room.amenities || []);
     setRoomImages(room.images?.[0] || '');
@@ -116,18 +122,23 @@ export function useRoomManagementData(ctx: any): any {
     setRoomId('');
     setRoomNumber('');
     setAllowExtraBed(true);
+    setBedTypeTouched(false);
+    setRateTouched(false);
 
     const defaultCat = categories[0]?.name || '';
     setCategory(defaultCat);
 
-    const catConfig = categories.find(c => c.name === defaultCat);
+    const catConfig = categories.find(
+      c => String(c.name || '').trim().toLowerCase() === String(defaultCat || '').trim().toLowerCase()
+    );
     const initRate = catConfig ? catConfig.rate : 2000;
+    const initBedType = String(catConfig?.bedType || '').trim() || 'King Size Bed';
     if (catConfig) {
       setRate(catConfig.rate);
       setBaseOccupancy(catConfig.baseOcc);
       setMaxOccupancy(catConfig.maxOcc);
       setExtraPersonCharge(catConfig.extra);
-      setBedType(catConfig.bedType || 'King Size Bed');
+      setBedType(initBedType);
       setSelectedRoomAmenities(catConfig.defaultAmenities || []);
     } else {
       setRate(2000);
@@ -146,7 +157,7 @@ export function useRoomManagementData(ctx: any): any {
     setFormError('');
 
     if (initialMode === 'range') {
-      generateRangeDraftRows(rangeStartNum, rangeEndNum, '1st Floor', defaultCat || 'Standard', initRate);
+      generateRangeDraftRows(rangeStartNum, rangeEndNum, '1st Floor', defaultCat || 'Standard', initRate, initBedType);
     } else if (initialMode === 'bulk') {
       generateMultiFloorDraftRows(
         bulkStartRoomNum,
@@ -155,7 +166,8 @@ export function useRoomManagementData(ctx: any): any {
         bulkStartFloorNum,
         bulkNumberingPattern,
         defaultCat || 'Standard',
-        initRate
+        initRate,
+        initBedType
       );
     } else {
       setBulkDraftRows([]);
@@ -235,6 +247,7 @@ export function useRoomManagementData(ctx: any): any {
         }
         const rowCat = (row.category || category || 'Standard').trim();
         const rowRate = Number(row.rate) > 0 ? Number(row.rate) : Number(rate) || 0;
+        const rowBedType = String(row.bedType || bedType || '').trim() || 'King Size Bed';
         if (!rowCat) {
           setFormError(`Room ${cleanNum} is missing a Category / Type.`);
           return;
@@ -255,7 +268,7 @@ export function useRoomManagementData(ctx: any): any {
           maxOccupancy,
           extraPersonCharge,
           floor: rowFloor,
-          bedType,
+          bedType: rowBedType,
           allowExtraBed,
           amenities: selectedRoomAmenities,
           images: roomImages ? [roomImages] : [],
@@ -323,53 +336,60 @@ export function useRoomManagementData(ctx: any): any {
       return;
     }
 
-    const duplicate = rooms.find(r => r.number === roomNumber && r.id !== roomId);
+    const cleanRoomNumber = roomNumber.trim();
+    const cleanFloor = floor.trim();
+    const cleanCategory = category.trim();
+    const cleanBedType = String(bedType || '').trim() || 'King Size Bed';
+
+    const duplicate = rooms.find(r => String(r.number || '').trim() === cleanRoomNumber && r.id !== roomId);
     if (duplicate) {
-      setFormError(`Room number ${roomNumber} is already occupied in the registry.`);
+      setFormError(`Room number ${cleanRoomNumber} is already occupied in the registry.`);
       return;
     }
 
     if (formMode === 'add') {
       const newRoom: Room = {
-        id: `${activeHotelId}-${roomNumber}`,
+        id: `${activeHotelId}-${cleanRoomNumber}`,
         hotelId: activeHotelId,
-        number: roomNumber,
-        category,
+        number: cleanRoomNumber,
+        category: cleanCategory,
         rate,
         status,
         cleaningStatus,
         baseOccupancy,
         maxOccupancy,
         extraPersonCharge,
-        floor,
-        bedType,
+        floor: cleanFloor,
+        bedType: cleanBedType,
         allowExtraBed,
         amenities: selectedRoomAmenities,
-        images: [roomImages],
+        images: roomImages ? [roomImages] : [],
         outOfOrderReason: status === 'Out of Order' || status === 'Maintenance' || status === 'Blocked' ? outOfOrderReason : ''
       };
       onUpdateRooms([...rooms, newRoom]);
-      if (onAddAuditLog) onAddAuditLog('Add Room Entity', `Registered Room ${roomNumber} (${category})`);
+      if (onAddAuditLog) onAddAuditLog('Add Room Entity', `Registered Room ${cleanRoomNumber} (${cleanCategory})`);
     } else {
       const updatedList = rooms.map(r => r.id === roomId ? { 
         ...r, 
-        number: roomNumber, 
-        category, 
-        rate, 
+        number: cleanRoomNumber, 
+        category: cleanCategory,
+        ...(r.type !== undefined ? { type: cleanCategory } : {}),
+        rate,
+        ...(r.price !== undefined ? { price: rate } : {}),
         status,
         cleaningStatus,
         baseOccupancy,
         maxOccupancy,
         extraPersonCharge,
-        floor,
-        bedType,
+        floor: cleanFloor,
+        bedType: cleanBedType,
         allowExtraBed,
         amenities: selectedRoomAmenities,
-        images: [roomImages],
+        images: roomImages ? [roomImages] : [],
         outOfOrderReason: status === 'Out of Order' || status === 'Maintenance' ? outOfOrderReason : r.outOfOrderReason
       } : r);
       onUpdateRooms(updatedList);
-      if (onAddAuditLog) onAddAuditLog('Update Room Entity', `Modified settings for Room ${roomNumber}`);
+      if (onAddAuditLog) onAddAuditLog('Update Room Entity', `Modified settings for Room ${cleanRoomNumber}`);
     }
 
     setIsFormOpen(false);
@@ -417,16 +437,65 @@ export function useRoomManagementData(ctx: any): any {
   };
 
   // --- Category Handlers ---
+  const syncNonCustomBulkRows = (patch: { category?: string; rate?: number; bedType?: string }) => {
+    if (formMode !== 'add' || (addCreationMode !== 'range' && addCreationMode !== 'bulk')) return;
+    setBulkDraftRows((prev: any[]) =>
+      prev.map((row) => ({
+        ...row,
+        ...(patch.category !== undefined && !row.customCategory ? { category: patch.category } : {}),
+        ...(patch.rate !== undefined && patch.rate > 0 && !row.customRate ? { rate: patch.rate } : {}),
+        ...(patch.bedType !== undefined && patch.bedType && !row.customBedType ? { bedType: patch.bedType } : {}),
+      }))
+    );
+  };
+
   const handleCategoryChangeInForm = (catName: string) => {
     setCategory(catName);
-    const catConfig = categories.find(c => c.name === catName);
-    if (catConfig) {
-      setRate(catConfig.rate);
+    const catConfig = categories.find(
+      c => String(c.name || '').trim().toLowerCase() === String(catName || '').trim().toLowerCase()
+    );
+    let resolvedBulkRate: number | undefined;
+    let resolvedBulkBed: string | undefined;
+    // Only prefill defaults in Add mode, and never overwrite Bed Type or Rate once the user explicitly selected them.
+    if (formMode === 'add' && catConfig) {
+      if (!rateTouched && catConfig.rate > 0) {
+        setRate(catConfig.rate);
+        resolvedBulkRate = catConfig.rate;
+      }
       setBaseOccupancy(catConfig.baseOcc);
       setMaxOccupancy(catConfig.maxOcc);
       setExtraPersonCharge(catConfig.extra);
-      if (catConfig.bedType) setBedType(catConfig.bedType);
+      if (!bedTypeTouched && catConfig.bedType) {
+        setBedType(catConfig.bedType);
+        resolvedBulkBed = catConfig.bedType;
+      }
       if (catConfig.defaultAmenities) setSelectedRoomAmenities(catConfig.defaultAmenities);
+    }
+    syncNonCustomBulkRows({
+      category: catName.trim() || undefined,
+      rate: resolvedBulkRate,
+      bedType: resolvedBulkBed,
+    });
+  };
+
+  const handleCustomCategoryInputInForm = (catName: string) => {
+    setCategory(catName);
+    if (catName.trim()) {
+      syncNonCustomBulkRows({ category: catName.trim() });
+    }
+  };
+
+  const handleBedTypeChangeInForm = (nextBed: string) => {
+    setBedType(nextBed);
+    setBedTypeTouched(true);
+    syncNonCustomBulkRows({ bedType: nextBed });
+  };
+
+  const handleRateChangeInForm = (nextRate: number) => {
+    setRate(nextRate);
+    setRateTouched(true);
+    if (nextRate > 0) {
+      syncNonCustomBulkRows({ rate: nextRate });
     }
   };
 
@@ -480,24 +549,26 @@ export function useRoomManagementData(ctx: any): any {
   };
 
   const handleDeleteCategory = (catName: string) => {
-    const roomsInCat = rooms.filter(r => r.category === catName).length;
+    const cleanTarget = String(catName || '').trim().toLowerCase();
+    const roomsInCat = rooms.filter(r => String(r.category || '').trim().toLowerCase() === cleanTarget).length;
     if (roomsInCat > 0) {
       showToast(`Cannot delete category "${catName}" because ${roomsInCat} rooms are currently mapped to it.`, 'error');
       return;
     }
     if (confirm(`Delete category "${catName}"?`)) {
       setDeletedCategoryNames(prev => [...prev, catName]);
-      const updated = customCategories.filter(c => c.name !== catName);
+      const updated = customCategories.filter(c => String(c.name || '').trim().toLowerCase() !== cleanTarget);
       saveCustomCategoriesToStore(updated);
     }
   };
 
   const handleApplyCategoryToRooms = (catName: string) => {
-    const catConfig = categories.find(c => c.name === catName);
+    const cleanTarget = String(catName || '').trim().toLowerCase();
+    const catConfig = categories.find(c => String(c.name || '').trim().toLowerCase() === cleanTarget);
     if (!catConfig) return;
 
     if (confirm(`Do you want to update standard pricing, occupancies and extra charges for all existing registered rooms belonging to the "${catName}" category?`)) {
-      const updatedRooms = rooms.map(r => r.category === catName ? {
+      const updatedRooms = rooms.map(r => String(r.category || '').trim().toLowerCase() === cleanTarget ? {
         ...r,
         rate: catConfig.rate,
         baseOccupancy: catConfig.baseOcc,
@@ -520,6 +591,9 @@ export function useRoomManagementData(ctx: any): any {
     handleDeleteRoom,
     handleUpdateRoomStatusDirect,
     handleCategoryChangeInForm,
+    handleCustomCategoryInputInForm,
+    handleBedTypeChangeInForm,
+    handleRateChangeInForm,
     handleCreateCategory,
     handleUpdateCategoryPricing,
     handleDeleteCategory,

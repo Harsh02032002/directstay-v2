@@ -1,5 +1,6 @@
 import { BookingRecord, GuestPerson, OtherServiceItem, PaymentRecordItem } from '@directstay/shared/types/hub';
 import { BillSettings, r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { buildStayBill } from '@directstay/shared/billing/stayBilling';
 import { type Room, type Booking, type GuestCheckIn } from '@directstay/shared/types/pms';
 import { classifyExtraChargeServiceType, normalizeDocType } from './roomAndDocMappers';
@@ -73,6 +74,7 @@ export function mapAppBookingToRecord(
   const discountAmount = stay.bill.discount;
   const taxRate = stay.bill.headlineGstRate;
   const taxAmount = stay.bill.totalTax;
+  const roomTaxAmount = extractExplicitRoomTax(stay.bill.roomTax);
   const totalPayable = stay.bill.grandTotal;
   const amountPaid = stay.bill.receipts;
   const dueAmount =
@@ -399,6 +401,7 @@ export function mapAppBookingToRecord(
     discountAmount,
     taxRate,
     taxAmount,
+    roomTaxAmount,
     totalPayable,
     amountPaid,
     dueAmount,

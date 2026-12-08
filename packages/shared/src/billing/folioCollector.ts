@@ -662,11 +662,16 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
         note: p.notes,
       })
     );
-    // Include any check-in payments not already represented in booking.payments (deduped by ID / exact advance mirror)
+    // Include any check-in payments not already represented in booking.payments (deduped by ID / exact or split advance mirror)
+    const checkinAdvSum = r2(
+      allCheckinPosPays
+        .filter((p: AnyRec) => p?.paymentType === 'Advance Deposit')
+        .reduce((s: number, p: AnyRec) => s + n(p.amount), 0)
+    );
     allCheckinPosPays.forEach((p: AnyRec, i: number) => {
       if (p.paymentType === 'Advance Deposit' && hubHasAdvance) {
-        // Only suppress when mirrored Advance Deposit matches the advance sum in booking.payments (not unrelated equal settlements)
-        if (Math.abs(hubAdvSum - n(p.amount)) < 0.01) return;
+        // Suppress mirrored Advance Deposit whether single or split hybrid (sum of checkin advances matches hubAdvSum)
+        if (Math.abs(hubAdvSum - n(p.amount)) < 0.01 || Math.abs(hubAdvSum - checkinAdvSum) < 0.01) return;
       }
       addPay({
         id: String(p.id || `cp-${i}`),

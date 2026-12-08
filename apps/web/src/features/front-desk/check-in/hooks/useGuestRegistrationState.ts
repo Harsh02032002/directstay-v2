@@ -445,7 +445,12 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     let catBase = 0;
     let catMax = 0;
     try {
-      const storedCats = typeof window !== 'undefined' ? localStorage.getItem('directstay_room_categories') : null;
+      const catHotelId = String(selectedRoom.hotelId || rooms[0]?.hotelId || 'hotel-1').trim() || 'hotel-1';
+      const storedCats =
+        typeof window !== 'undefined'
+          ? localStorage.getItem(`directstay_room_categories:${catHotelId}`) ||
+            localStorage.getItem('directstay_room_categories')
+          : null;
       if (storedCats) {
         const parsed = JSON.parse(storedCats);
         if (Array.isArray(parsed)) {
@@ -918,7 +923,13 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
       return Number(activeSelectedRoomObj?.maxOccupancy);
     }
     try {
-      const storedCats = typeof window !== 'undefined' ? localStorage.getItem('directstay_room_categories') : null;
+      const catHotelId =
+        String(activeSelectedRoomObj?.hotelId || rooms[0]?.hotelId || 'hotel-1').trim() || 'hotel-1';
+      const storedCats =
+        typeof window !== 'undefined'
+          ? localStorage.getItem(`directstay_room_categories:${catHotelId}`) ||
+            localStorage.getItem('directstay_room_categories')
+          : null;
       if (storedCats && activeSelectedRoomObj?.category) {
         const parsed = JSON.parse(storedCats);
         if (Array.isArray(parsed)) {

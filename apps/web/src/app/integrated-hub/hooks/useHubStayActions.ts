@@ -1,9 +1,10 @@
-import { BookingRecord, FinanceExpenseRecord, FinanceVoucherRecord, PaymentRecordItem, RoomAsset } from '@directstay/shared/types/hub';
+import { BookingRecord, FinanceVoucherRecord, PaymentRecordItem, RoomAsset } from '@directstay/shared/types/hub';
 import { addDaysStr, getLocalTodayDateStr, hasBookingDateOverlap } from '../../../shared/lib/formatters';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { buildStayBill } from '@directstay/shared/billing/stayBilling';
 import { showToast } from '@directstay/shared/lib/toast';
-import { type Expense, type FinanceVoucher } from '@directstay/shared/types/pms';
+import { type FinanceVoucher } from '@directstay/shared/types/pms';
 
 export function useHubStayActions(ctx: any): any {
   const {
@@ -12,18 +13,15 @@ export function useHubStayActions(ctx: any): any {
     appRooms,
     appBookings,
     appCheckins,
-    appExpenses,
     appWaterBottles,
     appPosOrders,
     appVouchers,
     appLaundryOrders,
     onUpdateCheckins,
-    onUpdateExpenses,
     onUpdateVouchers,
     billSettings,
     bookings,
     rooms,
-    setExpenses,
     setVouchers,
     selectedBookingForDrawer,
     setSelectedBookingForDrawer,
@@ -155,6 +153,7 @@ export function useHubStayActions(ctx: any): any {
         otherServicesTotal: computedServicesTotal,
         taxRate: bill.headlineGstRate,
         taxAmount: bill.totalTax,
+        roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
         totalPayable: bill.grandTotal,
         amountPaid: bill.receipts,
         dueAmount: bill.balance,
@@ -173,7 +172,13 @@ export function useHubStayActions(ctx: any): any {
         onUpdateCheckins(
           appCheckins.map((c) =>
             c.id === bookingId || (c as any).bookingId === bookingId
-              ? { ...c, checkOutDate: updatedTarget.checkOutDate }
+              ? {
+                  ...c,
+                  checkOutDate: updatedTarget.checkOutDate,
+                  nights: updatedTarget.nights,
+                  ...(c.hasExtraBed && (c as any).extraBedNights ? { extraBedNights: updatedTarget.nights } : {}),
+                  ...(c.hasExtraPerson && (c as any).extraPersonNights ? { extraPersonNights: updatedTarget.nights } : {}),
+                }
               : c
           )
         );
@@ -262,13 +267,14 @@ export function useHubStayActions(ctx: any): any {
     const nextBookings = bookings.map((b) => {
       if (b.id !== bookingId) return b;
       releasedRooms = b.roomNumbers;
+      const origMethod = (b.payments?.find((p) => Number(p.amount) > 0)?.paymentMethod || 'UPI') as PaymentRecordItem['paymentMethod'];
       const refundPaymentItem: PaymentRecordItem | null =
         refundAmount > 0
           ? {
               id: `pay-ref-${b.id}`,
               bookingId: b.id,
               amount: -refundAmount,
-              paymentMethod: 'UPI',
+              paymentMethod: origMethod,
               transactionId: `REF-${b.id}`,
               date: todayStr,
               time: nowTimeStr,
@@ -295,9 +301,11 @@ export function useHubStayActions(ctx: any): any {
       setSelectedBookingForDrawer(cancelledTarget);
     }
 
-    // Automatically record Refund Voucher & Expense in Finance Hub when refundAmount > 0
+    // Automatically record Refund Payment Voucher in Finance Hub when refundAmount > 0
+    // (Do NOT create a duplicate EXP-REF-* operating expense; the negative booking refund payment already reduces collections.)
     if (refundAmount > 0 && cancelledTarget) {
       const targetRef = cancelledTarget as BookingRecord;
+      const refundMethod = (targetRef.payments?.find((p) => Number(p.amount) > 0)?.paymentMethod || 'UPI') as FinanceVoucherRecord['paymentMethod'];
       const newVchId = `VCH-REF-${Date.now()}`;
       const vchNo = `PV-REF-${targetRef.bookingNo}`;
       const newVch: FinanceVoucherRecord = {
@@ -307,7 +315,7 @@ export function useHubStayActions(ctx: any): any {
         date: todayStr,
         partyName: `${targetRef.customerName} (Booking #${targetRef.bookingNo})`,
         category: 'Guest Refund',
-        paymentMethod: 'UPI',
+        paymentMethod: refundMethod,
         referenceNo: `REF-${targetRef.bookingNo}`,
         amount: refundAmount,
         narration: `Booking Cancellation Refund for #${targetRef.bookingNo} (${reason})`,
@@ -324,49 +332,13 @@ export function useHubStayActions(ctx: any): any {
           partyName: newVch.partyName,
           category: 'Guest Refund',
           referenceNo: newVch.referenceNo,
-          paymentMethod: 'UPI',
+          paymentMethod: refundMethod,
           amount: refundAmount,
           narration: newVch.narration,
           preparedBy: newVch.preparedBy,
           status: 'Issued',
         };
         onUpdateVouchers([dbVch, ...appVouchers]);
-      }
-
-      const newExpId = `EXP-REF-${Date.now()}`;
-      const expNo = `EXP-REF-${targetRef.bookingNo}`;
-      const newExp: FinanceExpenseRecord = {
-        id: newExpId,
-        expenseNo: expNo,
-        date: todayStr,
-        category: 'Guest Refund',
-        department: 'Front Desk',
-        vendorName: targetRef.customerName,
-        description: `Advance Booking Cancellation Refund (#${targetRef.bookingNo}) — ${reason}`,
-        amount: refundAmount,
-        gstAmount: 0,
-        paymentMethod: 'UPI',
-        approvalStatus: 'Approved',
-        recordedBy: loggedInUser || 'Front Desk',
-      };
-      setExpenses((prev) => [newExp, ...prev]);
-      if (onUpdateExpenses) {
-        const dbExp: Expense = {
-          id: newExpId,
-          hotelId: selectedHotelId,
-          expenseNo: expNo,
-          department: 'Front Desk',
-          category: 'Guest Refund',
-          amount: refundAmount,
-          gstAmount: 0,
-          date: todayStr,
-          description: newExp.description,
-          vendorName: targetRef.customerName,
-          paymentMethod: 'UPI',
-          approvalStatus: 'Approved',
-          createdBy: newExp.recordedBy,
-        };
-        onUpdateExpenses([dbExp, ...appExpenses]);
       }
     }
 

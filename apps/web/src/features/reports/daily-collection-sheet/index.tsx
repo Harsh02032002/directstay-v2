@@ -75,6 +75,10 @@ export default function DailyCollectionSheet({
   checkins = [],
   invoices = [],
   expenses = [],
+  posOrders = [],
+  posAdvanceBookings = [],
+  handovers = [],
+  ownerPayments = [],
   dailyClosings = [],
   hotelSettings,
   externalFromDate,
@@ -129,7 +133,7 @@ export default function DailyCollectionSheet({
   const [reloadTick, setReloadTick] = useState(0);
 
   // Stable primitive fingerprint so background polling with unchanged arrays does not re-trigger layout-shifting refetches
-  const dataFingerprint = `${invoices.length}:${checkins.length}:${bookings.length}:${expenses.length}:${dailyClosings.length}`;
+  const dataFingerprint = `${invoices.length}:${checkins.length}:${bookings.length}:${expenses.length}:${dailyClosings.length}:${posOrders.length}:${posAdvanceBookings.length}:${handovers.length}:${ownerPayments.length}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -269,8 +273,12 @@ export default function DailyCollectionSheet({
     } catch {}
   }, [closingCacheKey, openingBalance, finalClosingBalance]);
 
-  // Save counter balance to localStorage
+  // Save counter balance to server (single-day mode only — never overwrite single-day closing with multi-day sum)
   const handleSaveCounterState = async () => {
+    if (dateMode === 'range' && activeFromDate !== activeToDate) {
+      showToast('Switch to Single Day view before saving a daily cash closing.', 'warning');
+      return;
+    }
     const hotelId = (hotelSettings as any)?.id || (hotelSettings as any)?.hotelId;
     try {
       const saved = await callAuthoritativeBillingApi<any>('/api/reports/daily-closing', {

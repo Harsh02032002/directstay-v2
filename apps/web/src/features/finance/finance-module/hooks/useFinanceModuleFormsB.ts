@@ -8,7 +8,6 @@ export function useFinanceModuleFormsB(ctx: any): any {
     onAddOwnerPayment,
     onAddReimbursement,
     onUpdateReimbursementStatus,
-    onAddDailyClosing,
     onAddVendorBill,
     onPayVendorBill,
     hotelId,
@@ -399,9 +398,6 @@ export function useFinanceModuleFormsB(ctx: any): any {
       status: closingStatus,
     };
 
-    setLocalDailyClosings((prev) => [newClosing, ...prev]);
-    if (onAddDailyClosing) onAddDailyClosing(newClosing);
-
     callAuthoritativeBillingApi('/api/reports/daily-closing', {
       hotelId,
       date: newClosing.date,
@@ -413,12 +409,28 @@ export function useFinanceModuleFormsB(ctx: any): any {
     })
       .then((saved: any) => {
         if (Array.isArray(saved?.dailyClosings)) {
+          const mappedClosings: DailyClosingEntry[] = saved.dailyClosings.map((c: any) => ({
+            id: c.id || `DC-${Date.now()}`,
+            date: c.date || newClosing.date,
+            openingCash: Number(c.openingCash || 0),
+            roomCashIn: Number(c.roomCashIn ?? c.cashIn ?? newClosing.roomCashIn),
+            posCashIn: Number(c.posCashIn ?? newClosing.posCashIn),
+            cashExpensesOut: Number(c.cashExpensesOut ?? c.cashOut ?? newClosing.cashExpensesOut),
+            expectedClosing: Number(c.expectedClosing ?? c.closingCashSystem ?? newClosing.expectedClosing),
+            physicalCounted: Number(c.physicalCounted ?? c.closingCashActual ?? actualCounted),
+            discrepancy: Number(c.discrepancy ?? c.variance ?? diff),
+            closedBy: c.closedBy || newClosing.closedBy,
+            status: (Math.abs(Number(c.discrepancy ?? c.variance ?? 0)) <= 0.01 ? 'Balanced' : 'Discrepancy Logged') as DailyClosingEntry['status'],
+          }));
+          setLocalDailyClosings(mappedClosings);
           publishAuthoritativeStatePatch({
             hotelId: saved.hotelId || hotelId,
             stateRevision: saved.stateRevision,
             dailyClosings: saved.dailyClosings,
             auditLogs: saved.auditLogs,
           });
+        } else {
+          setLocalDailyClosings((prev) => [newClosing, ...prev]);
         }
         setAuthReload((n) => n + 1);
         triggerToast(

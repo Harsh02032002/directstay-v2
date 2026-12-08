@@ -182,7 +182,14 @@ export function useInvoiceEditing(model: ReturnType<typeof useInvoiceCheckout>) 
     setEditInvExtraBedCharges(Number(inv.extraBedCharges || 0));
     setEditInvExtraPersonCharges(Number(inv.extraPersonCharges || 0));
     setEditInvFoodCharges(Number(inv.foodCharges || 0));
-    setEditInvServiceCharges(Number(inv.waterCharges || 0) + Number(inv.otherCharges || 0));
+    setEditInvServiceCharges(
+      Number(inv.waterCharges || 0) +
+        Number(inv.otherCharges || 0) +
+        Number((inv as any).laundryCharges || 0) +
+        Number((inv as any).serviceCharges || 0) +
+        Number((inv as any).earlyCheckInCharges || 0) +
+        Number((inv as any).lateCheckOutCharges || 0)
+    );
     setEditInvDiscount(Number(inv.discount || 0));
     setEditInvGstRate(inv.gstRate ?? (inv.gst > 0 ? configuredDefaultGst : 0));
     setEditInvAdvancePaid(Number(inv.advancePaid ?? (inv.isPaid ? inv.finalAmount : 0)));

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { canRoleApproveExpense } from "@directstay/shared/billing/financeEngine";
+import { getTodayIst } from "@directstay/shared/dates/reportingDates";
 import { claimIdempotencyKey, completeIdempotencyKey, getStateRevision, releaseIdempotencyKey, IdempotencyConflictError } from "../../db/statePersistence";
 import { buildAuthoritativeHubSummary } from "./finance.service";
 import { IS_LOCAL_READONLY_SANDBOX, getMongoDatabase, rawMongoDb, setMemStateDoc, syncCollectionDocs, withStateWriteLock } from "../../legacy/core";
@@ -172,7 +173,7 @@ export function createFinanceExpensesController(legacyCtx: LegacyRouteContext) {
         if (dedupeKey) processedFinanceIdempotencyKeys.add(dedupeKey);
 
         const nowIso = new Date().toISOString();
-        const todayStr = nowIso.slice(0, 10);
+        const todayStr = getTodayIst();
         const canApprove = canRoleApproveExpense(auth.caller.role);
 
         // Phase 5 Rule: Recording an expense defaults to Pending Approval & Unpaid unless caller is an approver who explicitly approved/paid it
@@ -323,7 +324,7 @@ export function createFinanceExpensesController(legacyCtx: LegacyRouteContext) {
         }
 
         const nowIso = new Date().toISOString();
-        const todayStr = nowIso.slice(0, 10);
+        const todayStr = getTodayIst();
 
         const prevPayStatus = targetExp.paymentStatus || "Unpaid";
         const totalAmt = Number(targetExp.amount || 0);
@@ -489,7 +490,7 @@ export function createFinanceExpensesController(legacyCtx: LegacyRouteContext) {
         if (dedupeKey) processedFinanceIdempotencyKeys.add(dedupeKey);
 
         const nowIso = new Date().toISOString();
-        const todayStr = nowIso.slice(0, 10);
+        const todayStr = getTodayIst();
         const newPaid = Number((prevPaid + payAmt).toFixed(2));
         const newOutstanding = Math.max(0, Number((totalAmt - newPaid).toFixed(2)));
         const newPayStatus = newOutstanding <= 0.01 ? "Paid" : "Partially Paid";

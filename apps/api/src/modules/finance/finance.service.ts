@@ -3,6 +3,11 @@
  */
 import { Db } from 'mongodb';
 import { r2, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
+import {
+  extractExplicitRoomTax,
+  findPrimaryFinalizedInvoiceForStay,
+  resolveDashboardRoomTax,
+} from '@directstay/shared/billing/dashboardRoomTax';
 import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
@@ -184,6 +189,7 @@ function projectHubBookings(params: {
       otherServicesTotal,
       discountAmount: r2(bill.discount || rawB.discount || rawB.discountAmount || 0),
       taxAmount: r2(bill.totalTax || 0),
+      roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
       gstInvoice: !(rawB.isWithoutGst === true || linkedCi?.isWithoutGst === true || rawB.gstInvoice === false),
       totalPayable: r2(bill.grandTotal || 0),
       amountPaid: r2(bill.receipts || 0),
@@ -219,13 +225,18 @@ function loadHotelSlice(stateData: AnyRec, hotelId: string) {
     posAdvanceBookings: filterByHotel(stateData.posAdvanceBookings, hotelId),
     laundryOrders: filterByHotel(stateData.laundryOrders, hotelId),
     waterBottles: filterByHotel(stateData.waterBottles, hotelId),
+    roomBlocks: filterByHotel(stateData.roomBlocks, hotelId),
   };
 }
 
+type HotelFinanceSlice = Omit<ReturnType<typeof loadHotelSlice>, 'roomBlocks'> & {
+  roomBlocks?: AnyRec[];
+};
+
 const hubSummaryCache = new Map<string, { revision: number; payload: any }>();
 
-function computeAuthoritativeNightlyDayKpis(
-  slice: ReturnType<typeof loadHotelSlice>,
+export function computeAuthoritativeNightlyDayKpis(
+  slice: HotelFinanceSlice,
   hubBookings: BookingRecord[],
   targetDate: string
 ) {
@@ -279,11 +290,20 @@ function computeAuthoritativeNightlyDayKpis(
   let roomRev = 0;
   let otherRev = 0;
   let occupiedRoomsForAdr = 0;
-  const gstIncludedRoomPosIds = new Set<string>();
   const stayByKey = new Map<string, BookingRecord>();
   for (const b of hubBookings) {
     if (b.id) stayByKey.set(String(b.id), b);
     if (b.bookingNo) stayByKey.set(String(b.bookingNo), b);
+  }
+  const posByStayKey = new Map<string, AnyRec[]>();
+  for (const ord of slice.posOrders) {
+    if (!ord) continue;
+    const keys = [ord.bookingId, ord.checkInId, ord.checkinId].filter(Boolean).map(String);
+    for (const key of new Set(keys)) {
+      const list = posByStayKey.get(key) || [];
+      list.push(ord);
+      posByStayKey.set(key, list);
+    }
   }
   const resolveStayEffectiveChargeDate = (rawDate: unknown, stay?: BookingRecord): string => {
     const d = normYmd(rawDate);
@@ -309,22 +329,29 @@ function computeAuthoritativeNightlyDayKpis(
     );
     occupiedRoomsForAdr += roomCount;
 
-    const totalTaxAmt =
-      Number(b.taxAmount) ||
-      (Number((b as any).cgst) || 0) +
-        (Number((b as any).sgst) || 0) +
-        (Number((b as any).igst) || 0);
+    const stayKeys = [b.id, b.bookingNo].filter(Boolean).map(String);
+    const linkedInvoice = findPrimaryFinalizedInvoiceForStay(slice.invoices, stayKeys);
+    const linkedPosOrders = Array.from(
+      new Set(stayKeys.flatMap((k) => posByStayKey.get(k) || []))
+    );
+    const roomTaxRes = resolveDashboardRoomTax({
+      booking: b,
+      linkedInvoice,
+      linkedPosOrders,
+    });
     const totalDiscAmt = Number(b.discountAmount ?? (b as any).discount ?? 0) || 0;
-    const totalRoomSide = Math.max(0, (Number(b.roomSubtotal) || 0) + totalTaxAmt - totalDiscAmt);
+    const roomSubtotalAmt = Math.max(0, Number(b.roomSubtotal) || 0);
+    const roomDiscAmt = Math.min(roomSubtotalAmt, totalDiscAmt);
+    const roomNetBase =
+      roomTaxRes.roomNetSubtotalOverride !== undefined
+        ? roomTaxRes.roomNetSubtotalOverride
+        : Math.max(0, roomSubtotalAmt - roomDiscAmt);
+    const totalRoomSide = Math.max(0, roomNetBase + roomTaxRes.roomTax);
     roomRev += totalRoomSide / nights;
 
     if (Array.isArray(b.otherServices) && b.otherServices.length > 0) {
       for (const srv of b.otherServices) {
         if (isFoodSvc(srv)) {
-          if (b.gstInvoice && totalTaxAmt > 0) {
-            if (srv.id) gstIncludedRoomPosIds.add(String(srv.id).replace(/^EC-POS-/i, ''));
-            if (srv.orderNumber) gstIncludedRoomPosIds.add(String(srv.orderNumber));
-          }
           continue;
         }
         const srvDate = resolveStayEffectiveChargeDate(srv.dateTime || (srv as any).date, b);
@@ -339,9 +366,12 @@ function computeAuthoritativeNightlyDayKpis(
 
   let fnbRev = 0;
   const countedPosIds = new Set<string>();
+  const deadPosIds = new Set<string>();
   for (const ord of slice.posOrders) {
     const st = String(ord?.status || '').toLowerCase();
     const kotSt = String(ord?.kotStatus || ord?.kitchenStatus || '').toLowerCase();
+    const ordIdStr = String(ord?.id || '');
+    const ordNumStr = String(ord?.orderNumber || '');
     if (
       st === 'cancelled' ||
       st === 'voided' ||
@@ -350,19 +380,16 @@ function computeAuthoritativeNightlyDayKpis(
       Boolean(ord?.voidedAt) ||
       Boolean(ord?.isHeld)
     ) {
+      if (ordIdStr) deadPosIds.add(ordIdStr);
+      if (ordNumStr) deadPosIds.add(ordNumStr);
       continue;
     }
-    const linkedStay = ord?.bookingId ? stayByKey.get(String(ord.bookingId)) : undefined;
+    const stayKey = ord?.bookingId || ord?.checkInId || ord?.checkinId;
+    const linkedStay = stayKey ? stayByKey.get(String(stayKey)) : undefined;
     const ordDate = resolveStayEffectiveChargeDate(ord?.date || ord?.dateTime || ord?.createdAt, linkedStay);
     if (ordDate !== targetDate) continue;
     const gross = Number(ord.grandTotal ?? ord.totalAmount ?? 0) || 0;
-    const ordTax = Number(ord.taxAmount ?? ord.gstAmount ?? 0) || 0;
-    const ordIdStr = String(ord.id || '');
-    const ordNumStr = String(ord.orderNumber || '');
-    const taxAlreadyInStay =
-      (ordIdStr && gstIncludedRoomPosIds.has(ordIdStr)) ||
-      (ordNumStr && gstIncludedRoomPosIds.has(ordNumStr));
-    fnbRev += taxAlreadyInStay ? Math.max(0, gross - ordTax) : Math.max(0, gross);
+    fnbRev += Math.max(0, gross);
     if (ordIdStr) countedPosIds.add(ordIdStr);
     if (ordNumStr) countedPosIds.add(ordNumStr);
   }
@@ -373,7 +400,12 @@ function computeAuthoritativeNightlyDayKpis(
       if (!isFoodSvc(srv)) continue;
       const cleanId = String(srv.id || '').replace(/^EC-POS-/i, '');
       const ordNo = String(srv.orderNumber || '');
-      if ((cleanId && countedPosIds.has(cleanId)) || (ordNo && countedPosIds.has(ordNo))) continue;
+      if (
+        (cleanId && (countedPosIds.has(cleanId) || deadPosIds.has(cleanId))) ||
+        (ordNo && (countedPosIds.has(ordNo) || deadPosIds.has(ordNo)))
+      ) {
+        continue;
+      }
       const srvDate = resolveStayEffectiveChargeDate(srv.dateTime || (srv as any).date, b);
       if (srvDate === targetDate) {
         fnbRev += (Number(srv.amount) || 0) + (Number(srv.taxAmount) || 0);
@@ -382,8 +414,20 @@ function computeAuthoritativeNightlyDayKpis(
   }
 
   const totalRooms = slice.rooms.length;
+  const blockedRoomNumbers = new Set<string>();
+  for (const blk of (slice as any).roomBlocks || []) {
+    if (!blk) continue;
+    const bStart = normYmd(blk.startDate);
+    const bEnd = normYmd(blk.endDate);
+    if (bStart && bEnd && targetDate >= bStart && targetDate <= bEnd && blk.roomNumber) {
+      blockedRoomNumbers.add(String(blk.roomNumber));
+    }
+  }
   const outOfOrderRooms = slice.rooms.filter(
-    (r) => String(r?.status || '').toLowerCase() === 'maintenance' || String(r?.status || '').toLowerCase() === 'out of service'
+    (r) =>
+      String(r?.status || '').toLowerCase() === 'maintenance' ||
+      String(r?.status || '').toLowerCase() === 'out of service' ||
+      (r?.number && blockedRoomNumbers.has(String(r.number)))
   ).length;
   const sellableRooms = Math.max(0, totalRooms - outOfOrderRooms) || totalRooms;
 
@@ -407,7 +451,7 @@ function computeAuthoritativeNightlyDayKpis(
 }
 
 function dayFinancialsFor(
-  slice: ReturnType<typeof loadHotelSlice>,
+  slice: HotelFinanceSlice,
   hotel: AnyRec | null,
   dailyClosings: AnyRec[],
   hubBookings: BookingRecord[],
@@ -435,6 +479,7 @@ function dayFinancialsFor(
     checkins: slice.checkins as any,
     invoices: slice.invoices as any,
     posOrders: slice.posOrders as any,
+    posAdvanceBookings: slice.posAdvanceBookings as any,
     expenses: slice.expenses as any,
     handovers: slice.handovers as any,
     ownerPayments: slice.ownerPayments as any,
@@ -489,7 +534,7 @@ function dayFinancialsFor(
 async function loadAuthoritativeHotelFinanceInputs(db: Db, hotelId: string): Promise<{
   stateRevision: number;
   hotel: AnyRec | null;
-  slice: ReturnType<typeof loadHotelSlice>;
+  slice: HotelFinanceSlice;
   dailyClosings: AnyRec[];
 }> {
   const pool = mysqlPoolFromDb(db);
@@ -529,10 +574,11 @@ export async function buildAuthoritativeHubSummary(
   }
 ) {
   const { hotelId } = params;
+  const todayIst = params.date ? normYmd(params.date) || getTodayIst() : getTodayIst();
   const cacheKey = [
     hotelId,
     params.lite ? 'day' : 'full',
-    params.date || '',
+    todayIst,
     params.fromDate || '',
     params.toDate || '',
     params.includePreviousDay ? 'prev' : '',
@@ -551,7 +597,6 @@ export async function buildAuthoritativeHubSummary(
   const cached = hubSummaryCache.get(cacheKey);
   if (cached && cached.revision === stateRevision) return cached.payload;
 
-  const todayIst = params.date ? normYmd(params.date) || getTodayIst() : getTodayIst();
   const fromDate = params.fromDate ? normYmd(params.fromDate) : undefined;
   const toDate = params.toDate ? normYmd(params.toDate) : undefined;
   const inSelectedRange = (raw?: unknown): boolean => {
@@ -645,8 +690,8 @@ export async function buildAuthoritativeHubSummary(
         o.createdAt,
         ...collectPayDates(o.payments),
       ]) as any,
-      expenses: filterArrRange(slice.expenses, (e) => [e.date]) as any,
-      inventoryPurchases: filterArrRange(slice.inventoryPurchases, (p) => [p.date]) as any,
+      expenses: filterArrRange(slice.expenses, (e) => [e.date, e.paidDate]) as any,
+      inventoryPurchases: filterArrRange(slice.inventoryPurchases, (p) => [p.date, p.paidDate]) as any,
       inventorySuppliers: slice.inventorySuppliers as any,
       pettyCash: filterArrRange(slice.pettyCash, (p) => [p.date]) as any,
       cashBankAccounts: slice.cashBankAccounts as any,
@@ -727,6 +772,7 @@ export async function buildAuthoritativeDailyCollectionReport(
     checkins: slice.checkins as any,
     invoices: slice.invoices as any,
     posOrders: slice.posOrders as any,
+    posAdvanceBookings: slice.posAdvanceBookings as any,
     expenses: slice.expenses as any,
     handovers: slice.handovers as any,
     ownerPayments: slice.ownerPayments as any,

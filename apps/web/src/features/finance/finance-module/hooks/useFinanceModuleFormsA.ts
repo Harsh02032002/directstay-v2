@@ -18,9 +18,16 @@ export function useFinanceModuleFormsA(ctx: any): any {
     setLocalVouchers,
     setLocalAccounts,
     setLocalMiscIncome,
+    setAuthReload,
     triggerToast,
     effectiveAccounts,
   } = ctx;
+
+  const scheduleAuthReload = () => {
+    if (typeof setAuthReload === 'function') {
+      setTimeout(() => setAuthReload((c: number) => c + 1), 600);
+    }
+  };
 
   // ===========================================================================
   // FORM STATES & ACTION HANDLERS
@@ -92,6 +99,7 @@ export function useFinanceModuleFormsA(ctx: any): any {
     };
     setLocalVouchers((prev) => [newVoucher, ...prev]);
     if (onAddVoucher) onAddVoucher(newVoucher);
+    scheduleAuthReload();
 
     setMiscForm({
       incomeCategory: MISC_INCOME_CATEGORIES[0],
@@ -194,26 +202,37 @@ export function useFinanceModuleFormsA(ctx: any): any {
       setLocalVouchers((prev) => [newVch, ...prev]);
       if (onAddVoucher) onAddVoucher(newVch);
 
-      // Automatically deduct Expense from Petty Cash Drawer ("exprense hamerh petty cash se aaye")
-      const newPcOutflow: PettyCashRecord = {
-        id: `PC-EXP-${Date.now()}`,
-        date: newExp.date,
-        type: 'Outflow',
-        isReplenishment: false,
-        category: newExp.category,
-        amount: newExp.amount,
-        paidTo: newExp.vendorName,
-        handler: newExp.recordedBy,
-        receiptReference: newExp.expenseNo,
-        notes: `Expense #${newExp.expenseNo}: ${newExp.description}`,
-      };
-      setLocalPettyCash((prev) => [newPcOutflow, ...prev]);
-      if (onAddPettyCash) onAddPettyCash(newPcOutflow);
+      // Deduct from Petty Cash Drawer ONLY when actually paid via Cash / Petty Cash (never Bank/UPI/Card!)
+      const expMethodLower = String(newExp.paymentMethod || '').toLowerCase();
+      const isCashExpense = expMethodLower === 'cash' || expMethodLower === 'petty cash';
+      if (isCashExpense) {
+        const newPcOutflow: PettyCashRecord = {
+          id: `PC-EXP-${Date.now()}`,
+          date: newExp.date,
+          type: 'Outflow',
+          isReplenishment: false,
+          category: newExp.category,
+          amount: newExp.amount,
+          paidTo: newExp.vendorName,
+          handler: newExp.recordedBy,
+          receiptReference: newExp.expenseNo,
+          notes: `Expense #${newExp.expenseNo}: ${newExp.description}`,
+          sourceType: 'expense',
+          sourceId: newExp.id,
+        };
+        setLocalPettyCash((prev) => [newPcOutflow, ...prev]);
+        if (onAddPettyCash) onAddPettyCash(newPcOutflow);
+      }
 
-      triggerToast(`Expense ₹${Number(newExp.amount || 0).toLocaleString('en-IN')} deducted from Petty Cash & Payment Voucher ${vchNo} issued!`);
+      triggerToast(
+        isCashExpense
+          ? `Expense ₹${Number(newExp.amount || 0).toLocaleString('en-IN')} deducted from Petty Cash & Payment Voucher ${vchNo} issued!`
+          : `Expense ₹${Number(newExp.amount || 0).toLocaleString('en-IN')} recorded (${newExp.paymentMethod}) & Payment Voucher ${vchNo} issued!`
+      );
     } else {
-      triggerToast(`Recorded payable expense ₹${Number(newExp.amount || 0).toLocaleString('en-IN')} under ${newExp.vendorName}. Petty Cash will deduct upon settlement.`);
+      triggerToast(`Recorded payable expense ₹${Number(newExp.amount || 0).toLocaleString('en-IN')} under ${newExp.vendorName}.`);
     }
+    scheduleAuthReload();
 
     setExpForm({
       category: EXPENSE_CATEGORIES[0],
@@ -267,23 +286,34 @@ export function useFinanceModuleFormsA(ctx: any): any {
     setLocalVouchers((prev) => [newVch, ...prev]);
     if (onAddVoucher) onAddVoucher(newVch);
 
-    // Deduct settled expense from Petty Cash Drawer
-    const newPcOutflow: PettyCashRecord = {
-      id: `PC-EXP-${Date.now()}`,
-      date: todayStr,
-      type: 'Outflow',
-      isReplenishment: false,
-      category: exp.category,
-      amount: payAmt,
-      paidTo: exp.vendorName,
-      handler: 'Accounts',
-      receiptReference: exp.expenseNo,
-      notes: `Expense #${exp.expenseNo}: ${exp.description}`,
-    };
-    setLocalPettyCash((prev) => [newPcOutflow, ...prev]);
-    if (onAddPettyCash) onAddPettyCash(newPcOutflow);
+    // Deduct settled expense from Petty Cash Drawer ONLY when paid via Cash / Petty Cash
+    const settleMethodLower = String(exp.paymentMethod || 'Bank Transfer').toLowerCase();
+    const isCashSettlement = settleMethodLower === 'cash' || settleMethodLower === 'petty cash';
+    if (isCashSettlement) {
+      const newPcOutflow: PettyCashRecord = {
+        id: `PC-EXP-${Date.now()}`,
+        date: todayStr,
+        type: 'Outflow',
+        isReplenishment: false,
+        category: exp.category,
+        amount: payAmt,
+        paidTo: exp.vendorName,
+        handler: 'Accounts',
+        receiptReference: exp.expenseNo,
+        notes: `Expense #${exp.expenseNo}: ${exp.description}`,
+        sourceType: 'expense',
+        sourceId: exp.id,
+      };
+      setLocalPettyCash((prev) => [newPcOutflow, ...prev]);
+      if (onAddPettyCash) onAddPettyCash(newPcOutflow);
+    }
+    scheduleAuthReload();
 
-    triggerToast(`Settled ₹${payAmt.toLocaleString('en-IN')} from Petty Cash for ${exp.vendorName} & issued Payment Voucher ${vchNo}!`);
+    triggerToast(
+      isCashSettlement
+        ? `Settled ₹${payAmt.toLocaleString('en-IN')} from Petty Cash for ${exp.vendorName} & issued Payment Voucher ${vchNo}!`
+        : `Settled ₹${payAmt.toLocaleString('en-IN')} (${exp.paymentMethod || 'Bank Transfer'}) for ${exp.vendorName} & issued Payment Voucher ${vchNo}!`
+    );
   };
 
   // Form 3: Petty Cash Drawer (Replenishment vs Spend)

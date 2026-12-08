@@ -19,6 +19,7 @@ export function useHubBookingSync(ctx: any): any {
     loggedInUser,
     onAddAuditLog,
     setSelectedBookingForCheckin,
+    appRooms,
     appBookings,
     appCheckins,
     appPosOrders,
@@ -111,7 +112,18 @@ export function useHubBookingSync(ctx: any): any {
   const syncRoomsToDb = (nextRooms: RoomAsset[]) => {
     setRooms(nextRooms);
     if (onUpdateRooms) {
-      onUpdateRooms(nextRooms.map((rm) => mapAssetToAppRoom(rm, selectedHotelId)));
+      const existingRoomsList = Array.isArray(appRooms) ? appRooms : [];
+      onUpdateRooms(
+        nextRooms.map((rm) => {
+          const existingRoom = existingRoomsList.find(
+            (er: any) =>
+              er &&
+              ((rm.id && String(er.id || '').trim() === String(rm.id).trim()) ||
+                (rm.number && String(er.number || '').trim() === String(rm.number).trim()))
+          );
+          return mapAssetToAppRoom(rm, selectedHotelId, existingRoom);
+        })
+      );
     }
   };
 
@@ -240,12 +252,28 @@ export function useHubBookingSync(ctx: any): any {
             category: cat,
             description: sv.description || sv.itemsSummary || sv.serviceType || 'Extra Service',
             amount: svAmt,
+            amountIncludesGst: false,
             dateTime: sv.dateTime || new Date().toISOString(),
           });
         });
 
+        const syncedRoomNumbers =
+          Array.isArray(matchedBkg.roomNumbers) && matchedBkg.roomNumbers.length > 0
+            ? matchedBkg.roomNumbers.map((rn) => String(rn).trim()).filter(Boolean)
+            : [];
+        const nextPrimaryRoom = syncedRoomNumbers[0] || c.roomNumber;
+        const nextBookedRooms =
+          syncedRoomNumbers.length > 0 && Array.isArray((c as any).bookedRooms) && (c as any).bookedRooms.length > 0
+            ? (c as any).bookedRooms.map((br: any, idx: number) => ({
+                ...br,
+                roomNumber: syncedRoomNumbers[idx] || br.roomNumber,
+              }))
+            : (c as any).bookedRooms;
+
         return {
           ...c,
+          roomNumber: nextPrimaryRoom,
+          ...(nextBookedRooms ? { bookedRooms: nextBookedRooms } : {}),
           status: matchedBkg.isCheckedOut ? ('Checked Out' as const) : c.status,
           checkOutDate: matchedBkg.checkOutDate || c.checkOutDate,
           checkedOutDateTime: matchedBkg.isCheckedOut

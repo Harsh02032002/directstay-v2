@@ -58,12 +58,28 @@ export function useAppCoreDataHandlers(ctx: any): any {
   // Sync state helpers
   const handleUpdateRooms = (updated: Room[]) => {
     const targetHotel = effectiveTenantHotelId || selectedHotelId;
+    const isTargetHotelRoom = (r: Room) =>
+      r.hotelId === targetHotel || (!r.hotelId && targetHotel === hotels[0]?.id);
+    const prevTargetRooms = rawRooms.filter(isTargetHotelRoom);
+    const nextIds = new Set(updated.map((r) => String(r.id || '').trim()).filter(Boolean));
+    const nextNums = new Set(updated.map((r) => String(r.number || '').trim()).filter(Boolean));
+    const removedRoomIds = prevTargetRooms
+      .filter((r) => {
+        const rid = String(r.id || '').trim();
+        const rnum = String(r.number || '').trim();
+        return (rid && !nextIds.has(rid)) || (!rid && rnum && !nextNums.has(rnum));
+      })
+      .map((r) => String(r.id || r.number || '').trim())
+      .filter(Boolean);
     const merged = [
-      ...rawRooms.filter(r => r.hotelId !== targetHotel),
-      ...updated.map(r => ({ ...r, hotelId: targetHotel }))
+      ...rawRooms.filter((r) => !isTargetHotelRoom(r)),
+      ...updated.map((r) => ({ ...r, hotelId: targetHotel })),
     ];
     setRawRooms(merged);
-    savePmsData({ rooms: merged });
+    savePmsData({
+      rooms: merged,
+      ...(removedRoomIds.length > 0 ? { explicitDeletedRoomIds: removedRoomIds } : {}),
+    });
   };
 
   const handleUpdateBookings = (updated: Booking[]) => {

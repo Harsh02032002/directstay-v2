@@ -1,5 +1,6 @@
 import { BookingRecord, HousekeepingTask, InvoiceRecord, RoomAsset } from '@directstay/shared/types/hub';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { showToast } from '@directstay/shared/lib/toast';
 import { callAuthoritativeBillingApi, generateIdempotencyKey, publishAuthoritativeStatePatch } from '../../../data/billingApi';
 
@@ -94,6 +95,7 @@ export async function runAuthoritativeCheckoutClearance(ctx: any): Promise<boole
           discountAmount: srvBill.discount,
           taxRate: srvBill.headlineGstRate ?? updatedBooking.taxRate,
           taxAmount: srvBill.totalTax,
+          roomTaxAmount: extractExplicitRoomTax(srvBill.roomTax),
           totalPayable: srvBill.grandTotal,
           amountPaid: srvBill.receipts,
           dueAmount: srvBill.balance,

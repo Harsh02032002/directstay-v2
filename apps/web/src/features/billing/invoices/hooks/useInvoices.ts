@@ -251,7 +251,19 @@ export function useInvoices({
       });
 
       if (evalResult.allowed && evalResult.invoice && !evalResult.duplicatePrevented) {
-        const totalPaidNow = Number(c.advanceAmount || 0) + Number(c.cashAmountPaid || 0) + Number(c.onlineAmountPaid || 0);
+        const structuredPaid =
+          Array.isArray(c.payments) && c.payments.length > 0
+            ? c.payments.reduce((s, p) => s + (Number((p as any)?.amount) || 0), 0)
+            : null;
+        const scalarSplit = Number(c.cashAmountPaid || 0) + Number(c.onlineAmountPaid || 0);
+        const totalPaidNow = Math.max(
+          0,
+          structuredPaid !== null
+            ? structuredPaid
+            : scalarSplit > 0
+            ? scalarSplit
+            : Number(c.advanceAmount || 0)
+        );
         const invWithPayment: Invoice = {
           ...evalResult.invoice,
           hotelId: c.hotelId || hotelSettings?.id,

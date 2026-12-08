@@ -428,7 +428,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
           extraPersonChargeApplied: editExtraPersonApplied,
           roomSubtotal: roomRentTotal,
           bookingAmount: roomRentTotal,
-          ...({ discount: discountVal } as any),
+          ...({ discount: discountVal, discountAmount: discountVal } as any),
           roomRateIncludesGst: isInclusive,
           isWithoutGst: editGuestGstMode === 'non_gst',
           gstRate: dynamicGstPercent,

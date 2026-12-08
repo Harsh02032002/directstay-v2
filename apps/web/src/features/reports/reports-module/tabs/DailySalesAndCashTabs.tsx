@@ -208,9 +208,12 @@ export const DailySalesAndCashTabs: React.FC = () => {
 
       {/* 1. DAILY CASH BOOK (PAYMENT TRANSACTIONS BY MODE) */}
       {currentTab === 'daily_cash' && (() => {
-        const cashOnlyList = filteredPayments.filter((p) => p.paymentMethod === 'Cash');
-        const upiOnlyList = filteredPayments.filter((p) => p.paymentMethod === 'UPI');
-        const cardOnlyList = filteredPayments.filter((p) => p.paymentMethod === 'Card' || p.paymentMethod === 'Bank');
+        const cashOnlyList = filteredPayments.filter((p) => String(p.paymentMethod || '').toLowerCase().includes('cash'));
+        const upiOnlyList = filteredPayments.filter((p) => String(p.paymentMethod || '').toLowerCase().includes('upi'));
+        const cardOnlyList = filteredPayments.filter((p) => {
+          const m = String(p.paymentMethod || '').toLowerCase();
+          return m.includes('card') || m.includes('bank') || m.includes('icici') || m.includes('cheque') || m.includes('online') || m.includes('neft') || m.includes('imps');
+        });
         const displayedPayments =
           cashBookModeFilter === 'Cash'
             ? cashOnlyList

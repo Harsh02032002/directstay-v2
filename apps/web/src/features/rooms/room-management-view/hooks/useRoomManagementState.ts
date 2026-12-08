@@ -3,6 +3,7 @@ import { Room, RoomStatus, CleaningStatus } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { useRbacMatrix, getRoleModulePermission } from '../../../../app/rbacPermissions';
 import type { RoomManagementViewProps, CategoryConfig, AmenityItem, RoomCreationMode } from '../shared';
+import { getHotelCategoriesStorageKey } from '../shared';
 
 export function useRoomManagementState({ 
   rooms = [], 
@@ -56,6 +57,8 @@ export function useRoomManagementState({
   const [extraPersonCharge, setExtraPersonCharge] = useState<number>(500);
   const [floor, setFloor] = useState<string>('1st Floor');
   const [bedType, setBedType] = useState<string>('King Size Bed');
+  const [bedTypeTouched, setBedTypeTouched] = useState<boolean>(false);
+  const [rateTouched, setRateTouched] = useState<boolean>(false);
   const [allowExtraBed, setAllowExtraBed] = useState<boolean>(true);
   const [selectedRoomAmenities, setSelectedRoomAmenities] = useState<string[]>([]);
   const [roomImages, setRoomImages] = useState<string>('');
@@ -69,6 +72,10 @@ export function useRoomManagementState({
     floor: string;
     category: string;
     rate: number;
+    bedType?: string;
+    customCategory?: boolean;
+    customRate?: boolean;
+    customBedType?: boolean;
   }
   const [addCreationMode, setAddCreationMode] = useState<RoomCreationMode>('single');
   const [rangeStartNum, setRangeStartNum] = useState<string>('101');
@@ -148,7 +155,8 @@ export function useRoomManagementState({
     endStr = rangeEndNum,
     floorLabel = floor,
     catLabel = category,
-    rateVal = rate
+    rateVal = rate,
+    bedVal = bedType
   ) => {
     const s = parseInt(startStr.replace(/\D/g, ''), 10);
     const e = parseInt(endStr.replace(/\D/g, ''), 10);
@@ -165,6 +173,7 @@ export function useRoomManagementState({
     const resolvedFloor = floorLabel.trim() || '1st Floor';
     const resolvedCat = catLabel.trim() || categories[0]?.name || 'Standard';
     const resolvedRate = Number(rateVal) || categories[0]?.rate || 2000;
+    const resolvedBed = String(bedVal || '').trim() || 'King Size Bed';
     const rows: BulkDraftRoomRow[] = [];
     for (let n = s; n <= e; n++) {
       rows.push({
@@ -173,6 +182,7 @@ export function useRoomManagementState({
         floor: resolvedFloor,
         category: resolvedCat,
         rate: resolvedRate,
+        bedType: resolvedBed,
       });
     }
     setBulkDraftRows(rows);
@@ -185,7 +195,8 @@ export function useRoomManagementState({
     startFloorStr = bulkStartFloorNum,
     pattern = bulkNumberingPattern,
     catLabel = category,
-    rateVal = rate
+    rateVal = rate,
+    bedVal = bedType
   ) => {
     const baseRoom = parseInt(startRoomStr.replace(/\D/g, ''), 10);
     const numFloors = parseInt(floorsCountStr.replace(/\D/g, ''), 10);
@@ -211,6 +222,7 @@ export function useRoomManagementState({
     const safeStartFloor = Number.isNaN(startFloor) ? 1 : startFloor;
     const resolvedCat = catLabel.trim() || categories[0]?.name || 'Standard';
     const resolvedRate = Number(rateVal) || categories[0]?.rate || 2000;
+    const resolvedBed = String(bedVal || '').trim() || 'King Size Bed';
     const rows: BulkDraftRoomRow[] = [];
     let seqCursor = baseRoom;
     for (let f = 0; f < numFloors; f++) {
@@ -228,14 +240,15 @@ export function useRoomManagementState({
           floor: floorLabel,
           category: resolvedCat,
           rate: resolvedRate,
+          bedType: resolvedBed,
         });
       }
     }
     setBulkDraftRows(rows);
   };
 
-  // Extract Hotel ID for isolated persistence
-  const activeHotelId = rooms[0]?.hotelId || hotelSettings?.id || 'hotel-1';
+  // Extract Hotel ID for isolated persistence (prefer explicit hotelSettings.id so switching hotels is immediate even when rooms is empty)
+  const activeHotelId = hotelSettings?.id || rooms[0]?.hotelId || 'hotel-1';
 
   // Master Amenities Library State (starts empty; derived from hotel rooms or added by admin)
   const [customAmenities, setCustomAmenities] = useState<AmenityItem[]>([]);
@@ -268,16 +281,29 @@ export function useRoomManagementState({
   const [newAmenityCategory, setNewAmenityCategory] = useState('Comfort');
   const [newAmenityDesc, setNewAmenityDesc] = useState('');
 
-  // Dynamic Room Categories (zero static categories; derived strictly from actual hotel rooms + user-created categories)
-  const [customCategories, setCustomCategories] = useState<CategoryConfig[]>(() => {
+  // Dynamic Room Categories (hotel-scoped in localStorage so categories/bed types never leak across properties)
+  const loadHotelCategories = (hotelId: string): CategoryConfig[] => {
     try {
-      const stored = typeof window !== 'undefined' ? localStorage.getItem('directstay_room_categories') : null;
-      return stored ? JSON.parse(stored) : [];
+      if (typeof window === 'undefined') return [];
+      const scoped = localStorage.getItem(getHotelCategoriesStorageKey(hotelId));
+      if (scoped) {
+        const parsed = JSON.parse(scoped);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+      return [];
     } catch {
       return [];
     }
-  });
+  };
+  const [customCategories, setCustomCategories] = useState<CategoryConfig[]>(() =>
+    loadHotelCategories(activeHotelId)
+  );
   const [deletedCategoryNames, setDeletedCategoryNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    setCustomCategories(loadHotelCategories(activeHotelId));
+    setDeletedCategoryNames([]);
+  }, [activeHotelId]);
 
   const categories = React.useMemo<CategoryConfig[]>(() => {
     const list: CategoryConfig[] = [...customCategories];
@@ -285,8 +311,8 @@ export function useRoomManagementState({
       const catName = String(r.category || '').trim();
       if (
         catName &&
-        !deletedCategoryNames.includes(catName) &&
-        !list.some(b => String(b.name || '').toLowerCase() === catName.toLowerCase())
+        !deletedCategoryNames.some(dn => dn.toLowerCase() === catName.toLowerCase()) &&
+        !list.some(b => String(b.name || '').trim().toLowerCase() === catName.toLowerCase())
       ) {
         list.push({
           name: catName,
@@ -294,7 +320,7 @@ export function useRoomManagementState({
           baseOcc: Number(r.baseOccupancy || 2),
           maxOcc: Number(r.maxOccupancy || 3),
           extra: Number(r.extraPersonCharge || 0),
-          bedType: r.bedType || 'King Size Bed',
+          bedType: String(r.bedType || '').trim() || 'King Size Bed',
           defaultAmenities: Array.isArray(r.amenities) ? r.amenities : []
         });
       }
@@ -351,12 +377,12 @@ export function useRoomManagementState({
   const [selectedRoomForStatus, setSelectedRoomForStatus] = useState<Room | null>(null);
   const [blockReasonInput, setBlockReasonInput] = useState('');
 
-  // Persist categories helper
+  // Persist categories helper (strictly scoped per hotel)
   const saveCustomCategoriesToStore = (updatedList: CategoryConfig[]) => {
     setCustomCategories(updatedList);
     try {
       if (typeof window !== 'undefined') {
-        localStorage.setItem('directstay_room_categories', JSON.stringify(updatedList));
+        localStorage.setItem(getHotelCategoriesStorageKey(activeHotelId), JSON.stringify(updatedList));
       }
     } catch {}
   };
@@ -460,6 +486,10 @@ export function useRoomManagementState({
     setFloor,
     bedType,
     setBedType,
+    bedTypeTouched,
+    setBedTypeTouched,
+    rateTouched,
+    setRateTouched,
     allowExtraBed,
     setAllowExtraBed,
     selectedRoomAmenities,

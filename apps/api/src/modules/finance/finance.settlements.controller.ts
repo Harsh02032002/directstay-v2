@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { isCapitalContributionType } from "@directstay/shared/billing/financeEngine";
+import { getTodayIst } from "@directstay/shared/dates/reportingDates";
 import { claimIdempotencyKey, completeIdempotencyKey, getStateRevision, releaseIdempotencyKey, IdempotencyConflictError } from "../../db/statePersistence";
 import { buildLedgerDocsFromStayPayments, upsertPaymentLedgerEntries } from "../payments/payments.service";
 import { IS_LOCAL_READONLY_SANDBOX, getMongoDatabase, rawMongoDb, setMemStateDoc, syncCollectionDocs, withStateWriteLock } from "../../legacy/core";
@@ -113,7 +114,7 @@ export function createFinanceSettlementsController(legacyCtx: LegacyRouteContext
         if (dedupeKey) processedFinanceIdempotencyKeys.add(dedupeKey);
 
         const nowIso = new Date().toISOString();
-        const todayStr = nowIso.slice(0, 10);
+        const todayStr = getTodayIst();
         const newPaid = Number((prevPaid + payAmt).toFixed(2));
         const newOutstanding = Math.max(0, Number((finalAmt - newPaid).toFixed(2)));
         const isNowFullyPaid = newOutstanding <= 0.01;
@@ -306,7 +307,7 @@ export function createFinanceSettlementsController(legacyCtx: LegacyRouteContext
         if (dedupeKey) processedFinanceIdempotencyKeys.add(dedupeKey);
 
         const nowIso = new Date().toISOString();
-        const todayStr = nowIso.slice(0, 10);
+        const todayStr = getTodayIst();
         const newPaid = Number((prevPaid + payAmt).toFixed(2));
         const newOutstanding = Math.max(0, Number((grandTotal - newPaid).toFixed(2)));
         const newStatus = newOutstanding <= 0.01 ? "Paid" : "Partially Paid";
@@ -428,7 +429,7 @@ export function createFinanceSettlementsController(legacyCtx: LegacyRouteContext
         if (dedupeKey) processedFinanceIdempotencyKeys.add(dedupeKey);
 
         const nowIso = new Date().toISOString();
-        const todayStr = nowIso.slice(0, 10);
+        const todayStr = getTodayIst();
         const isCapital = isCapitalContributionType(cleanType, category);
         const resolvedCat = isCapital ? "Capital Contribution" : "Owner Drawing";
 

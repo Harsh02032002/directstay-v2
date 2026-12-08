@@ -147,6 +147,7 @@ export const CategoriesSection: React.FC = () => {
                       <option value="Queen Size Bed">Queen Size Bed</option>
                       <option value="Double Bed">Double Bed</option>
                       <option value="Twin Beds">Twin Beds</option>
+                      <option value="Single Bed">Single Bed</option>
                       <option value="Suite Bedding">Suite Bedding</option>
                     </select>
                   </div>
@@ -181,7 +182,8 @@ export const CategoriesSection: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-luxury-brown-100">
                     {categories.map((cat) => {
-                      const roomsInCat = rooms.filter(r => r.category === cat.name).length;
+                      const catTarget = String(cat.name || '').trim().toLowerCase();
+                      const roomsInCat = rooms.filter(r => String(r.category || '').trim().toLowerCase() === catTarget).length;
                       return (
                         <tr key={cat.name} className="hover:bg-luxury-beige-50/30 font-mono text-luxury-brown-900">
                           <td className="p-3 font-serif font-bold text-luxury-brown-950 text-sm">{cat.name}</td>

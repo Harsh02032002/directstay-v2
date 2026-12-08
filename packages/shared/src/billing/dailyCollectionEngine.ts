@@ -128,7 +128,7 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
   const makeRowKey = (roomNum: any, guest: any) =>
     `${String(roomNum || '').trim()}_${String(guest || '').trim().toLowerCase()}`;
 
-  // 1. Check-ins with actual activity inside [startYmd, endYmd] (check-in, scheduled checkout, actual checkout, or payment)
+  // 1. Check-ins with activity inside [startYmd, endYmd], currently in-house on startYmd, or carrying forward an unpaid balance
   void todayYmdOverride;
   checkins.forEach((c) => {
     const inDate = toLocalYmd(c.checkInDate);
@@ -137,12 +137,25 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     const hasPaymentInRange = Array.isArray(c.payments)
       ? c.payments.some((p: any) => inRange(toLocalYmd(p?.dateTime || p?.date)))
       : false;
+    const isInHouseOnStart = Boolean(
+      inDate &&
+        inDate < startYmd &&
+        (!checkedOutLocal || checkedOutLocal >= startYmd) &&
+        (!outDate || outDate >= startYmd)
+    );
+    const hasUnpaidCarryForward = Boolean(
+      inDate &&
+        inDate < startYmd &&
+        (Number(c.pendingAmount || 0) > 0.01 || (!checkedOutLocal && !(c as any).isCheckedOut))
+    );
 
     const isActiveOnDate =
       inRange(inDate) ||
       inRange(outDate) ||
       inRange(checkedOutLocal) ||
-      hasPaymentInRange;
+      hasPaymentInRange ||
+      isInHouseOnStart ||
+      hasUnpaidCarryForward;
 
     if (isActiveOnDate) {
       const key = makeRowKey(c.roomNumber, c.guestName);
@@ -187,14 +200,21 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       ? inv.paymentHistory.some((p: any) => inRange(toLocalYmd(p?.date || p?.dateTime)))
       : false;
 
+    const key = makeRowKey(inv.roomNumber, inv.guestName);
+    const hasPriorUnpaidInv = Boolean(
+      (inDate || invDate) &&
+        (inDate || invDate) < startYmd &&
+        Number(inv.pendingAmount || 0) > 0.01
+    );
     const isMatch =
+      rowsMap.has(key) ||
       inRange(invDate) ||
       inRange(inDate) ||
       inRange(outDate) ||
-      hasPayInRange;
+      hasPayInRange ||
+      hasPriorUnpaidInv;
 
     if (isMatch) {
-      const key = makeRowKey(inv.roomNumber, inv.guestName);
       const existing = rowsMap.get(key) || {
         source: 'invoice',
         guestName: inv.guestName,
@@ -233,10 +253,23 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     const hasBookingPayInRange = Array.isArray((b as any).payments)
       ? (b as any).payments.some((p: any) => inRange(toLocalYmd(p?.date || p?.dateTime)))
       : false;
+    const key = makeRowKey(b.roomNumber, b.guestName);
+    const isInHouseBookingOnStart = Boolean(
+      inDate &&
+        inDate < startYmd &&
+        !(b as any).isCheckedOut &&
+        (!outDate || outDate >= startYmd)
+    );
+    const hasPriorUnpaidBooking = Boolean(
+      inDate && inDate < startYmd && Number((b as any).dueAmount || 0) > 0.01
+    );
     const isActive =
+      rowsMap.has(key) ||
       inRange(inDate) ||
       inRange(outDate) ||
       hasBookingPayInRange ||
+      isInHouseBookingOnStart ||
+      hasPriorUnpaidBooking ||
       (inRange(bookedOn) && Number(b.advanceAmount || 0) > 0);
 
     const stLower = String(b.status || '').toLowerCase().trim();
@@ -248,7 +281,6 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       stLower === 'no-show';
 
     if (isActive && !isNonBillableStatus) {
-      const key = makeRowKey(b.roomNumber, b.guestName);
       const existing = rowsMap.get(key);
       if (existing) {
         existing.booking = b;
@@ -301,7 +333,16 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     const cleanSplitRooms = splitRoomNums.map(cleanNum).filter(Boolean);
 
     // Match POS orders on selectedDate belonging to this room/stay
+    // Guard same-day room turnover: reject orders explicitly tied to a DIFFERENT stay's bookingId/checkinId
+    const rowStayIds = new Set([c?.id, (c as any)?.bookingId, b?.id, inv?.id].filter(Boolean).map(String));
+    const orderBelongsToDifferentStay = (o: PosOrder): boolean => {
+      const explicitIds = [(o as any).bookingId, o.checkinId, (o as any).checkInId].filter(Boolean).map(String);
+      if (explicitIds.length === 0 || rowStayIds.size === 0) return false;
+      return !explicitIds.some((eid) => rowStayIds.has(eid));
+    };
+
     const roomOrders = ordersOnDate.filter((o) => {
+      if (orderBelongsToDifferentStay(o)) return false;
       const oRoomClean = cleanNum(o.roomNumber);
       const oGuest = String(o.guestName || '').toLowerCase().trim();
       const rGuest = String(guestName || '').toLowerCase().trim();
@@ -341,12 +382,17 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
         const preTax = r2(Math.max(0, gross - taxAmt));
         counterPaidFoodPreTax = r2(counterPaidFoodPreTax + preTax);
         counterPaidFoodTax = r2(counterPaidFoodTax + taxAmt);
-        const orderSplits = Array.isArray((o as any).payments) ? (o as any).payments : [];
+        const orderSplits = Array.isArray((o as any).payments) && (o as any).payments.length > 0
+          ? (o as any).payments
+          : Array.isArray((o as any).splitPayments)
+          ? (o as any).splitPayments
+          : [];
         if (orderSplits.length > 0) {
           orderSplits.forEach((sp: any) => {
             const amt = r2(Number(sp?.amount || 0));
             if (amt <= 0) return;
-            const m = String(sp?.method || '').toLowerCase();
+            const m = String(sp?.method || sp?.paymentMethod || '').toLowerCase();
+            if (m.includes('advance')) return; // Advance Deposit was already collected on booking/advance date
             if (m.includes('cash')) kitchenCash = r2(kitchenCash + amt);
             else if (m.includes('card') || m.includes('bank') || m.includes('icici')) kitchenIcici = r2(kitchenIcici + amt);
             else kitchenUpi = r2(kitchenUpi + amt);
@@ -361,6 +407,64 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     });
 
     const openingBalance = r2(Number((c as any)?.openingBalance || (b as any)?.openingBalance || 0));
+
+    const checkInYmdForRow = toLocalYmd(row.checkInDate);
+    const isCarryForwardDay = Boolean(checkInYmdForRow && checkInYmdForRow < startYmd);
+    const isDateBefore = (raw: unknown, cutoff: string, inclusive: boolean): boolean => {
+      const d = toLocalYmd(String(raw || '')) || checkInYmdForRow;
+      if (!d) return true;
+      return inclusive ? d <= cutoff : d < cutoff;
+    };
+
+    const buildFilteredBillAtCutoff = (cutoffYmd: string, inclusive: boolean) => {
+      const filteredPos = posOrders.filter((o) => {
+        if (!o) return false;
+        const st = String(o.status || '').toLowerCase();
+        const kotSt = String((o as any).kotStatus || '').toLowerCase();
+        if (st === 'cancelled' || st === 'voided' || st === 'held' || kotSt === 'cancelled' || (o as any).isHeld) return false;
+        if (orderBelongsToDifferentStay(o)) return false;
+        const pm = String(o.paymentMethod || '').toLowerCase();
+        const toRoom = (o as any).postToRoomBill === true || pm.includes('room');
+        if (!toRoom) return false;
+        const oDate = (o as any).date || (o as any).createdAt || (o as any).orderTime || (o as any).timestamp || '';
+        return isDateBefore(oDate, cutoffYmd, inclusive);
+      });
+      const filteredWater = waterBottles.filter((w: any) =>
+        isDateBefore(w?.date || w?.dateTime || w?.createdAt, cutoffYmd, inclusive)
+      );
+      const filteredLaundry = laundryOrders.filter((l: any) =>
+        isDateBefore(l?.date || l?.dateTime || l?.createdAt, cutoffYmd, inclusive)
+      );
+      const filteredCheckin = c
+        ? {
+            ...c,
+            extraCharges: Array.isArray(c.extraCharges)
+              ? c.extraCharges.filter((ec: any) =>
+                  isDateBefore(ec?.dateTime || ec?.date || ec?.createdAt, cutoffYmd, inclusive)
+                )
+              : c.extraCharges,
+          }
+        : null;
+      const filteredBooking = b
+        ? {
+            ...b,
+            otherServices: Array.isArray((b as any).otherServices)
+              ? (b as any).otherServices.filter((sv: any) =>
+                  isDateBefore(sv?.dateTime || sv?.date || sv?.createdAt, cutoffYmd, inclusive)
+                )
+              : (b as any).otherServices,
+          }
+        : null;
+      return buildStayBill({
+        booking: filteredBooking,
+        checkin: filteredCheckin,
+        posOrders: filteredPos,
+        waterBottles: filteredWater,
+        laundryOrders: filteredLaundry,
+        rooms,
+        settings: billSettings,
+      });
+    };
 
     let nights = row.nights || 1;
     let baseRoomTariff = 0;
@@ -472,15 +576,7 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
         }
       }
     } else {
-      const stay = buildStayBill({
-        booking: b || null,
-        checkin: c || null,
-        posOrders: roomBilledOrders,
-        waterBottles,
-        laundryOrders,
-        rooms,
-        settings: billSettings,
-      });
+      const stay = buildFilteredBillAtCutoff(endYmd, true);
 
       nights = stay.folio.nights || nights;
       baseRoomTariff = stay.bill.totalsByKind.room;
@@ -522,7 +618,8 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     let cashPay = 0;
     let upiPay = 0;
     let iciciPay = 0; // Card / Bank / Online (selectedDate inflow only)
-    let cumulativeRoomPaid = 0; // Cumulative stay receipts on or before selectedDate
+    let priorRoomPaidBeforeStart = 0; // Cumulative stay receipts strictly BEFORE startYmd (for Carry-Forward Opening Balance)
+    let cumulativeRoomPaid = 0; // Cumulative stay receipts on or before endYmd
 
     const fallbackPayDate = toLocalYmd(
       c?.checkInDate || b?.bookingDate || b?.checkInDate || inv?.dateCreated || ''
@@ -535,6 +632,9 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       const amt = r2(Number(amtRaw) || 0);
       if (amt === 0) return;
       const pYmd = toLocalYmd(payDateRaw || '') || fallbackPayDate;
+      if (pYmd && pYmd < startYmd) {
+        priorRoomPaidBeforeStart = r2(priorRoomPaidBeforeStart + amt);
+      }
       // Cumulative stay payment includes any payment (or explicit refund) made on or before selectedDate
       if (!pYmd || pYmd <= endYmd) {
         cumulativeRoomPaid = r2(cumulativeRoomPaid + amt);
@@ -588,7 +688,105 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     const payIcici = r2(iciciPay + kitchenIcici);
     const totalPayment = r2(payCash + payUpi + payIcici);
     const cumulativeTotalPaid = r2(cumulativeRoomPaid + kitchenCash + kitchenUpi + kitchenIcici);
-    const balanceDue = Math.max(0, r2(grandTotal - cumulativeTotalPaid));
+
+    // Running Carry-Forward Ledger:
+    // On Day 2+ (checkInDate < startYmd), Room Tariff + prior days' extras are NOT re-billed;
+    // yesterday's exact Balance Due carries forward into Column 6 (Opening Balance),
+    // and only NEW extra services / payments recorded on [startYmd, endYmd] appear in today's columns.
+    let effOpeningBalance = openingBalance;
+    let effRoomTariff = roomTariffNum;
+    let effGstNum = gstNum;
+    let effGstDisplay: number | string = gstDisplay;
+    let effFood = foodAmt;
+    let effWater = waterBottleAmt;
+    let effLaundry = laundryAmt;
+    let effAnyOthers = anyOthersAmt;
+    let effTotalRoom = totalRoom;
+    let effTotalExtra = totalExtra;
+    let effGrandTotal = grandTotal;
+    let effTaxableSubtotal = taxableSubtotal;
+    let effBalanceDue = Math.max(0, r2(grandTotal - cumulativeTotalPaid));
+
+    if (isCarryForwardDay) {
+      if (!isImmutableFinalInvoice) {
+        const billBeforeStart = buildFilteredBillAtCutoff(startYmd, false);
+        const billUpToEnd = buildFilteredBillAtCutoff(endYmd, true);
+        const priorGross = r2(openingBalance + billBeforeStart.bill.grandTotal);
+        const upToEndGross = r2(openingBalance + billUpToEnd.bill.grandTotal);
+
+        effOpeningBalance = Math.max(0, r2(priorGross - priorRoomPaidBeforeStart));
+        effRoomTariff = 0;
+
+        const newFoodRoomBilled = Math.max(0, r2(billUpToEnd.bill.totalsByKind.food - billBeforeStart.bill.totalsByKind.food));
+        const newWater = Math.max(0, r2(billUpToEnd.bill.totalsByKind.water - billBeforeStart.bill.totalsByKind.water));
+        const newLaundry = Math.max(0, r2(billUpToEnd.bill.totalsByKind.laundry - billBeforeStart.bill.totalsByKind.laundry));
+        const priorOthers = r2(
+          billBeforeStart.bill.totalsByKind.service +
+            billBeforeStart.bill.totalsByKind.other +
+            billBeforeStart.bill.totalsByKind.fine
+        );
+        const endOthers = r2(
+          billUpToEnd.bill.totalsByKind.service +
+            billUpToEnd.bill.totalsByKind.other +
+            billUpToEnd.bill.totalsByKind.fine
+        );
+        const newOthers = Math.max(0, r2(endOthers - priorOthers));
+        const newRoomBilledExtrasPreTax = r2(newFoodRoomBilled + newWater + newLaundry + newOthers);
+        const newRoomBilledTax = Math.max(0, r2((upToEndGross - priorGross) - newRoomBilledExtrasPreTax));
+
+        effFood = r2(newFoodRoomBilled + counterPaidFoodPreTax);
+        effWater = newWater;
+        effLaundry = newLaundry;
+        effAnyOthers = newOthers;
+        effGstNum = r2(newRoomBilledTax + counterPaidFoodTax);
+        effGstDisplay = effGstNum;
+      } else {
+        const todayCounterFoodGross = r2(counterPaidFoodPreTax + counterPaidFoodTax);
+        const priorGross = Math.max(0, r2(grandTotal - todayCounterFoodGross));
+        effOpeningBalance = Math.max(0, r2(priorGross - priorRoomPaidBeforeStart));
+        effRoomTariff = 0;
+        effFood = counterPaidFoodPreTax;
+        effWater = 0;
+        effLaundry = 0;
+        effAnyOthers = 0;
+        effGstNum = counterPaidFoodTax;
+        effGstDisplay = effGstNum;
+      }
+      effTotalRoom = r2(effOpeningBalance + effRoomTariff + effGstNum);
+      effTotalExtra = r2(effFood + effWater + effLaundry + effAnyOthers);
+      effGrandTotal = r2(effTotalRoom + effTotalExtra);
+      effTaxableSubtotal = r2(effRoomTariff + effTotalExtra);
+      effBalanceDue = Math.max(0, r2(effGrandTotal - totalPayment));
+    }
+
+    const bookingStatus = String(b?.status || '').toLowerCase().replace(/[\s_-]/g, '');
+    const checkedOutYmd =
+      toLocalYmd(c?.checkedOutDateTime) ||
+      (c?.checkedOutBy ? toLocalYmd(row.checkOutDate) : '') ||
+      (!c && (bookingStatus === 'checkedout' || bookingStatus === 'completed' || inv)
+        ? toLocalYmd(inv?.dateCreated) || toLocalYmd(row.checkOutDate)
+        : '');
+    const stayDays = computeStayDaysLeft({
+      reportYmd: endYmd,
+      checkInYmd: toLocalYmd(row.checkInDate),
+      checkOutYmd: toLocalYmd(row.checkOutDate),
+      checkedOutYmd,
+    });
+
+    // Exclude fully-settled historical stays on carry-forward days (0 opening, 0 new charges, 0 payments, not staying)
+    const isStillStaying = stayDays.status === 'staying';
+    if (
+      isCarryForwardDay &&
+      effOpeningBalance <= 0.01 &&
+      effRoomTariff === 0 &&
+      effGstNum === 0 &&
+      effTotalExtra === 0 &&
+      totalPayment === 0 &&
+      !isStillStaying &&
+      !inRange(checkedOutYmd)
+    ) {
+      return null;
+    }
 
     const checkinTarget: GuestCheckIn | null =
       c ||
@@ -608,25 +806,11 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
             advanceAmount: Number(b.advanceAmount) || 0,
             paymentMethod: b.paymentMethod || 'Cash',
             discount,
-            totalAmount: grandTotal,
-            pendingAmount: balanceDue,
+            totalAmount: effGrandTotal,
+            pendingAmount: effBalanceDue,
             checkedOutDateTime: inv?.dateCreated || b.checkOutDate,
           } as GuestCheckIn)
         : null);
-
-    const bookingStatus = String(b?.status || '').toLowerCase().replace(/[\s_-]/g, '');
-    const checkedOutYmd =
-      toLocalYmd(c?.checkedOutDateTime) ||
-      (c?.checkedOutBy ? toLocalYmd(row.checkOutDate) : '') ||
-      (!c && (bookingStatus === 'checkedout' || bookingStatus === 'completed' || inv)
-        ? toLocalYmd(inv?.dateCreated) || toLocalYmd(row.checkOutDate)
-        : '');
-    const stayDays = computeStayDaysLeft({
-      reportYmd: endYmd,
-      checkInYmd: toLocalYmd(row.checkInDate),
-      checkOutYmd: toLocalYmd(row.checkOutDate),
-      checkedOutYmd,
-    });
 
     return {
       no: idx + 1,
@@ -635,36 +819,37 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       nights,
       daysLeft: stayDays.daysLeft as number | null,
       stayStatus: stayDays.status as StayDaysLeftStatus | null,
-      openingBalance,
-      roomTariff: roomTariffNum,
-      gst: gstDisplay,
-      totalRoom,
-      food: foodAmt,
-      waterBottle: waterBottleAmt,
-      laundry: laundryAmt,
-      anyOthers: anyOthersAmt,
-      totalExtra,
-      grandTotal,
+      openingBalance: effOpeningBalance,
+      roomTariff: effRoomTariff,
+      roomRatePerNight: effRoomTariff > 0 ? r2(effRoomTariff / Math.max(1, nights)) : 0,
+      gst: effGstDisplay,
+      totalRoom: effTotalRoom,
+      food: effFood,
+      waterBottle: effWater,
+      laundry: effLaundry,
+      anyOthers: effAnyOthers,
+      totalExtra: effTotalExtra,
+      grandTotal: effGrandTotal,
       cash: payCash,
       upi: payUpi,
       icici: payIcici,
       totalPayment,
-      balanceDue,
+      balanceDue: effBalanceDue,
       // Detailed components for audit transparency & tooltips
-      baseRoomTariff,
-      extraBed,
-      extraPerson,
-      earlyCheckIn,
-      lateCheckOut,
-      discount,
-      taxableSubtotal,
+      baseRoomTariff: isCarryForwardDay ? 0 : baseRoomTariff,
+      extraBed: isCarryForwardDay ? 0 : extraBed,
+      extraPerson: isCarryForwardDay ? 0 : extraPerson,
+      earlyCheckIn: isCarryForwardDay ? 0 : earlyCheckIn,
+      lateCheckOut: isCarryForwardDay ? 0 : lateCheckOut,
+      discount: isCarryForwardDay ? 0 : discount,
+      taxableSubtotal: effTaxableSubtotal,
       kitchenUpi,
       kitchenCash,
       kitchenDue,
-      totalFoodAmt: foodAmt,
+      totalFoodAmt: effFood,
       checkinTarget,
     };
-  });
+  }).filter((r): r is NonNullable<typeof r> => r !== null);
 
   // 5. Append any walk-in / non-room food orders on the selected date so no food sales are omitted
   const unallocatedOrders = ordersOnDate.filter(
@@ -684,14 +869,19 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     let kCash = 0;
     let kIcici = 0;
     let kDue = 0;
-    const orderSplits = Array.isArray((o as any).payments) ? (o as any).payments : [];
+    const orderSplits = Array.isArray((o as any).payments) && (o as any).payments.length > 0
+      ? (o as any).payments
+      : Array.isArray((o as any).splitPayments)
+      ? (o as any).splitPayments
+      : [];
     if (!isPaid || pMethod.includes('due') || pMethod.includes('room') || pMethod.includes('credit')) {
       kDue = grossAmt;
     } else if (orderSplits.length > 0) {
       orderSplits.forEach((sp: any) => {
         const amt = r2(Number(sp?.amount || 0));
         if (amt <= 0) return;
-        const m = String(sp?.method || '').toLowerCase();
+        const m = String(sp?.method || sp?.paymentMethod || '').toLowerCase();
+        if (m.includes('advance')) return; // Do not misclassify Advance Deposit as UPI
         if (m.includes('cash')) kCash = r2(kCash + amt);
         else if (m.includes('card') || m.includes('bank') || m.includes('icici')) kIcici = r2(kIcici + amt);
         else kUpi = r2(kUpi + amt);
@@ -713,6 +903,7 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       stayStatus: null as StayDaysLeftStatus | null,
       openingBalance: 0,
       roomTariff: 0,
+      roomRatePerNight: 0,
       gst: taxAmt,
       totalRoom: taxAmt,
       food: foodPreTax,
@@ -742,8 +933,9 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
   });
 
   // 5B. Append POS Advance Food Booking hybrid payments collected on selectedDate
+  // Skip bookings already converted to a POS Order to prevent double-counting with Section 5!
   (posAdvanceBookings || []).forEach((adv) => {
-    if (!adv || adv.status === 'Cancelled') return;
+    if (!adv || adv.status === 'Cancelled' || adv.convertedPosOrderId || String(adv.status || '').toLowerCase() === 'converted') return;
     const rawSplits = Array.isArray(adv.payments) && adv.payments.length > 0
       ? adv.payments
       : Number(adv.advanceAmount || 0) > 0
@@ -772,10 +964,13 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
     const collectedToday = r2(advCash + advUpi + advIcici);
     if (collectedToday <= 0) return;
 
-    const totalAdvVal = r2(Number(adv.totalAmount || collectedToday));
-    const gstAmt = r2(Number(adv.gstAmount || 0));
+    // Avoid repeating full totalAmount/gstAmount across multi-day installment dates
+    const primaryBookingYmd = toLocalYmd(adv.bookingDate || adv.eventDate || '');
+    const isPrimaryDate = !primaryBookingYmd || inRange(primaryBookingYmd);
+    const totalAdvVal = isPrimaryDate ? r2(Number(adv.totalAmount || collectedToday)) : collectedToday;
+    const gstAmt = isPrimaryDate ? r2(Number(adv.gstAmount || 0)) : 0;
     const foodPreTax = r2(Math.max(0, totalAdvVal - gstAmt));
-    const balDue = r2(Number(adv.balanceAmount || 0));
+    const balDue = isPrimaryDate ? r2(Number(adv.balanceAmount || 0)) : 0;
 
     processed.push({
       no: processed.length + 1,
@@ -786,6 +981,7 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
       stayStatus: null as StayDaysLeftStatus | null,
       openingBalance: 0,
       roomTariff: 0,
+      roomRatePerNight: 0,
       gst: gstAmt,
       totalRoom: gstAmt,
       food: foodPreTax,
@@ -826,11 +1022,13 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
         return r.guestName.toLowerCase().includes(term) || String(r.roomNumber).toLowerCase().includes(term);
       });
 
-  // Cash Expenses on selected date (only physical cash / petty cash leaves the drawer)
+  // Cash Expenses on selected date (only PAID physical cash / petty cash leaves the drawer)
   const dailyExpenses = expenses.filter((e) => {
-    const eDate = toLocalYmd(e.date || (e as any).createdAt || '');
+    const eDate = toLocalYmd((e as any).paidDate || e.date || (e as any).createdAt || '');
     if (!inRange(eDate)) return false;
     if (String((e as any).approvalStatus || (e as any).status || '').toLowerCase() === 'rejected') return false;
+    const paySt = String((e as any).paymentStatus || '').toLowerCase();
+    if (paySt === 'unpaid' || paySt === 'pending / payable') return false;
     return isCashModeStr((e as any).paymentMethod || (e as any).paymentMode || (e as any).paymentSource);
   });
 
@@ -958,6 +1156,7 @@ export function computeAuthoritativeOpeningCash(params: {
   checkins?: GuestCheckIn[];
   invoices?: Invoice[];
   posOrders?: PosOrder[];
+  posAdvanceBookings?: FoodAdvanceBooking[];
   expenses?: Expense[];
   handovers?: CashHandover[];
   ownerPayments?: OwnerDirectorPayment[];
@@ -1118,11 +1317,16 @@ export function computeAuthoritativeOpeningCash(params: {
     const ps = String(o?.paymentStatus || '').toLowerCase();
     const toRoom = (o as any)?.postToRoomBill === true || pm.includes('room');
     if (toRoom || !((o as any)?.isPaid === true || ps === 'paid')) return;
-    const orderSplits = Array.isArray((o as any).payments) ? (o as any).payments : [];
+    const orderSplits = Array.isArray((o as any).payments) && (o as any).payments.length > 0
+      ? (o as any).payments
+      : Array.isArray((o as any).splitPayments)
+      ? (o as any).splitPayments
+      : [];
     if (orderSplits.length > 0) {
       orderSplits.forEach((sp: any, idx: number) => {
-        if (isCashModeStr(sp?.method)) {
-          recordRolledCash(sp?.id || `pos-${o.id}-sp-${idx}`, sp.method, sp.amount, (o as any).date || (o as any).createdAt);
+        const m = String(sp?.method || sp?.paymentMethod || '');
+        if (isCashModeStr(m)) {
+          recordRolledCash(sp?.id || `pos-${o.id}-sp-${idx}`, m, sp.amount, (o as any).date || (o as any).createdAt);
         }
       });
     } else if (pm.includes('cash')) {
@@ -1131,13 +1335,30 @@ export function computeAuthoritativeOpeningCash(params: {
     }
   });
 
+  // Food Advance Bookings cash deposits (non-converted, non-cancelled)
+  (params.posAdvanceBookings || []).forEach((adv) => {
+    if (!adv || adv.status === 'Cancelled' || adv.convertedPosOrderId || String(adv.status || '').toLowerCase() === 'converted') return;
+    const rawSplits = Array.isArray(adv.payments) && adv.payments.length > 0
+      ? adv.payments
+      : Number(adv.advanceAmount || 0) > 0
+      ? [{ id: `adv-cash-${adv.id}`, method: adv.paymentMethod || 'Cash', amount: r2(Number(adv.advanceAmount || 0)), date: adv.bookingDate || adv.eventDate || '' }]
+      : [];
+    rawSplits.forEach((sp: any, idx: number) => {
+      if (isCashModeStr(sp?.method)) {
+        recordRolledCash(sp?.id || `adv-${adv.id}-${idx}`, sp.method, sp.amount, sp.date || adv.bookingDate);
+      }
+    });
+  });
+
   // 3. Roll forward strictly physical Cash outflows (Cash expenses + Cash handovers + Cash owner withdrawals)
   let rolledCashOut = 0;
 
   (expenses || []).forEach((e) => {
-    const ymd = toLocalYmd(e?.date || (e as any)?.createdAt || '');
+    const ymd = toLocalYmd((e as any)?.paidDate || e?.date || (e as any)?.createdAt || '');
     if (!inRollWindow(ymd)) return;
     if (String((e as any).approvalStatus || (e as any).status || '').toLowerCase() === 'rejected') return;
+    const paySt = String((e as any).paymentStatus || '').toLowerCase();
+    if (paySt === 'unpaid' || paySt === 'pending / payable') return;
     if (!isCashModeStr((e as any).paymentMethod || (e as any).paymentMode || (e as any).paymentSource)) return;
     rolledCashOut = r2(rolledCashOut + (Number(e.amount) || 0));
   });

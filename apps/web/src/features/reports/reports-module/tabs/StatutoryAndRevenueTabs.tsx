@@ -47,11 +47,8 @@ export const StatutoryAndRevenueTabs: React.FC = () => {
                 const matchingRangeBookings = rangeBookings.filter(
                   (b) => b.source && b.source.toLowerCase().includes(ch.name.toLowerCase().slice(0, 4))
                 );
-                const periodGmv =
-                  matchingRangeBookings.length > 0
-                    ? matchingRangeBookings.reduce((s, b) => s + b.totalPayable, 0)
-                    : ch.revenueGenerated;
-                const bkgCount = matchingRangeBookings.length || ch.bookingsCount;
+                const periodGmv = matchingRangeBookings.reduce((s, b) => s + b.totalPayable, 0);
+                const bkgCount = matchingRangeBookings.length;
                 const comm = Math.round((periodGmv * ch.commissionPercent) / 100);
                 const tds = Math.round(periodGmv * 0.01);
                 const netPayout = periodGmv - comm - tds;
@@ -85,7 +82,14 @@ export const StatutoryAndRevenueTabs: React.FC = () => {
             </h3>
             <span className="text-xs font-bold text-emerald-700">
               Total GST Output in Period:{' '}
-              {formatCurrency(rangeBookings.reduce((s, b) => s + b.taxAmount, 0))}
+              {formatCurrency(
+                rangeBookings
+                  .filter((b) => {
+                    const st = String(b.status || '').toLowerCase();
+                    return st !== 'cancelled' && st !== 'no-show' && st !== 'draft' && Number(b.taxAmount || 0) > 0;
+                  })
+                  .reduce((s, b) => s + Number(b.taxAmount || 0), 0)
+              )}
             </span>
           </div>
           <div className="overflow-x-auto w-full"><table className="w-full text-left text-xs">
@@ -101,14 +105,21 @@ export const StatutoryAndRevenueTabs: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rangeBookings.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500">
-                    No tax invoices generated between {formatDate(fromDate)} and {formatDate(toDate)}.
-                  </td>
-                </tr>
-              ) : (
-                rangeBookings.map((b) => {
+              {(() => {
+                const gstRows = rangeBookings.filter((b) => {
+                  const st = String(b.status || '').toLowerCase();
+                  return st !== 'cancelled' && st !== 'no-show' && st !== 'draft' && Number(b.taxAmount || 0) > 0;
+                });
+                if (gstRows.length === 0) {
+                  return (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                        No tax invoices generated between {formatDate(fromDate)} and {formatDate(toDate)}.
+                      </td>
+                    </tr>
+                  );
+                }
+                return gstRows.map((b) => {
                   const taxable = Math.max(
                     0,
                     b.roomSubtotal + b.otherServicesTotal - b.discountAmount
@@ -117,10 +128,7 @@ export const StatutoryAndRevenueTabs: React.FC = () => {
                     configuredRoomGst > 0
                       ? Math.round(b.taxAmount * (taxSettings.roomCgst / configuredRoomGst) * 100) / 100
                       : Math.round((b.taxAmount / 2) * 100) / 100;
-                  const sgstVal =
-                    configuredRoomGst > 0
-                      ? Math.round(b.taxAmount * (taxSettings.roomSgst / configuredRoomGst) * 100) / 100
-                      : Math.round((b.taxAmount / 2) * 100) / 100;
+                  const sgstVal = Math.round((b.taxAmount - cgstVal) * 100) / 100;
                   return (
                     <tr key={b.id}>
                       <td className="py-3 px-4 font-mono font-bold">
@@ -148,8 +156,8 @@ export const StatutoryAndRevenueTabs: React.FC = () => {
                       </td>
                     </tr>
                   );
-                })
-              )}
+                });
+              })()}
             </tbody>
           </table></div>
         </div>

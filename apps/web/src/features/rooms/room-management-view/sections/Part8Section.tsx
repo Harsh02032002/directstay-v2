@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { useRoomManagementView } from '../context';
+import { STANDARD_BED_TYPES } from '../shared';
 
 export const Part8Section: React.FC = () => {
   const {
@@ -11,7 +12,6 @@ export const Part8Section: React.FC = () => {
     category,
     setCategory,
     rate,
-    setRate,
     baseOccupancy,
     setBaseOccupancy,
     maxOccupancy,
@@ -20,7 +20,6 @@ export const Part8Section: React.FC = () => {
     setExtraPersonCharge,
     floor,
     bedType,
-    setBedType,
     allowExtraBed,
     setAllowExtraBed,
     addCreationMode,
@@ -30,6 +29,9 @@ export const Part8Section: React.FC = () => {
     categories,
     isRestrictedRole,
     handleCategoryChangeInForm,
+    handleCustomCategoryInputInForm,
+    handleBedTypeChangeInForm,
+    handleRateChangeInForm,
   } = useRoomManagementView();
   return (
     <>
@@ -112,11 +114,15 @@ export const Part8Section: React.FC = () => {
                                 floor: addCreationMode === 'range' && floor.trim() ? floor.trim() : r.floor,
                                 category: category.trim() || r.category,
                                 rate: Number(rate) > 0 ? Number(rate) : r.rate,
+                                bedType: String(bedType || '').trim() || r.bedType || 'King Size Bed',
+                                customCategory: false,
+                                customRate: false,
+                                customBedType: false,
                               }))
                             )
                           }
                           className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FDF6E3] border border-[#DFC07A] text-[#7A5915] text-[10.5px] font-bold cursor-pointer"
-                          title="Explicitly apply default Category, Base Price (and Floor in Range mode) to all preview rows"
+                          title="Explicitly apply default Category, Bed Type, Base Price (and Floor in Range mode) to all preview rows"
                         >
                           Apply Defaults to All
                         </button>
@@ -133,6 +139,7 @@ export const Part8Section: React.FC = () => {
                                 floor: last?.floor || floor || knownFloorOptions[0] || '1st Floor',
                                 category: category.trim() || categories[0]?.name || 'Standard',
                                 rate: Number(rate) || categories[0]?.rate || 2000,
+                                bedType: String(bedType || '').trim() || 'King Size Bed',
                               },
                             ]);
                           }}
@@ -151,9 +158,10 @@ export const Part8Section: React.FC = () => {
                       <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
                         <div className="grid grid-cols-12 gap-2 px-3 py-1.5 bg-slate-50 text-[10px] font-mono font-bold uppercase text-slate-500 sticky top-0 z-10 border-b border-slate-200">
                           <span className="col-span-2">Room No.</span>
-                          <span className="col-span-3">Floor</span>
-                          <span className="col-span-3">Category / Type</span>
-                          <span className="col-span-3 text-right">Base Price (₹)</span>
+                          <span className="col-span-2">Floor</span>
+                          <span className="col-span-3">Category</span>
+                          <span className="col-span-2">Bed Type</span>
+                          <span className="col-span-2 text-right">Price (₹)</span>
                           <span className="col-span-1 text-center">Del</span>
                         </div>
                         {bulkDraftRows.map(row => {
@@ -161,6 +169,7 @@ export const Part8Section: React.FC = () => {
                           const isExistingDup = Boolean(cleanN && existingNums.has(cleanN));
                           const isBatchDup = Boolean(cleanN && (batchCounts.get(cleanN) || 0) > 1);
                           const isInvalidRow = !isExistingDup && (!cleanN || !String(row.floor || '').trim() || !String(row.category || '').trim() || Number(row.rate) <= 0);
+                          const rowBedVal = String(row.bedType || bedType || '').trim() || 'King Size Bed';
                           return (
                             <div
                               key={row.draftId}
@@ -208,7 +217,7 @@ export const Part8Section: React.FC = () => {
                                   </span>
                                 )}
                               </div>
-                              <div className="col-span-3">
+                              <div className="col-span-2">
                                 <input
                                   type="text"
                                   list="directstay-floor-presets"
@@ -232,14 +241,18 @@ export const Part8Section: React.FC = () => {
                                   value={row.category}
                                   onChange={e => {
                                     const nextCat = e.target.value;
-                                    const matchedCat = categories.find(c => c.name === nextCat);
+                                    const matchedCat = categories.find(
+                                      c => String(c.name || '').trim().toLowerCase() === nextCat.trim().toLowerCase()
+                                    );
                                     setBulkDraftRows(prev =>
                                       prev.map(item =>
                                         item.draftId === row.draftId
                                           ? {
                                               ...item,
                                               category: nextCat,
-                                              rate: matchedCat && matchedCat.rate > 0 ? matchedCat.rate : item.rate,
+                                              customCategory: true,
+                                              rate: !item.customRate && matchedCat && matchedCat.rate > 0 ? matchedCat.rate : item.rate,
+                                              bedType: !item.customBedType && matchedCat?.bedType ? matchedCat.bedType : item.bedType,
                                             }
                                           : item
                                       )
@@ -254,7 +267,30 @@ export const Part8Section: React.FC = () => {
                                   ))}
                                 </select>
                               </div>
-                              <div className="col-span-3">
+                              <div className="col-span-2">
+                                <select
+                                  value={rowBedVal}
+                                  onChange={e => {
+                                    const nextBed = e.target.value;
+                                    setBulkDraftRows(prev =>
+                                      prev.map(item =>
+                                        item.draftId === row.draftId
+                                          ? { ...item, bedType: nextBed, customBedType: true }
+                                          : item
+                                      )
+                                    );
+                                  }}
+                                  className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-[11px] bg-white text-[#1F2937]"
+                                >
+                                  {!(STANDARD_BED_TYPES as readonly string[]).includes(rowBedVal) && (
+                                    <option value={rowBedVal}>{rowBedVal}</option>
+                                  )}
+                                  {STANDARD_BED_TYPES.map(bt => (
+                                    <option key={bt} value={bt}>{bt}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="col-span-2">
                                 <input
                                   type="text"
                                   inputMode="numeric"
@@ -265,7 +301,7 @@ export const Part8Section: React.FC = () => {
                                     setBulkDraftRows(prev =>
                                       prev.map(item =>
                                         item.draftId === row.draftId
-                                          ? { ...item, rate: d === '' ? 0 : parseInt(d, 10) }
+                                          ? { ...item, rate: d === '' ? 0 : parseInt(d, 10), customRate: true }
                                           : item
                                       )
                                     );
@@ -350,7 +386,7 @@ export const Part8Section: React.FC = () => {
                       required={formMode === 'edit' || addCreationMode === 'single'}
                       disabled={isRestrictedRole}
                       value={category}
-                      onChange={(e) => handleCategoryChangeInForm(e.target.value)}
+                      onChange={(e) => handleCustomCategoryInputInForm(e.target.value)}
                       placeholder="Type new category name (e.g. Royal Suite)"
                       className="w-full px-3 py-2 border border-luxury-brown-200 rounded-xl text-xs focus:outline-none focus:border-luxury-gold-500 bg-white text-luxury-brown-950 font-semibold"
                     />
@@ -362,14 +398,15 @@ export const Part8Section: React.FC = () => {
                   <select
                     disabled={isRestrictedRole}
                     value={bedType}
-                    onChange={e => setBedType(e.target.value)}
+                    onChange={e => handleBedTypeChangeInForm(e.target.value)}
                     className="w-full px-3 py-2 border border-luxury-brown-200 rounded-xl text-xs focus:outline-none focus:border-luxury-gold-500 bg-white text-luxury-brown-950"
                   >
-                    <option value="King Size Bed">King Size Bed</option>
-                    <option value="Queen Size Bed">Queen Size Bed</option>
-                    <option value="Double Bed">Double Bed</option>
-                    <option value="Twin Beds">Twin Beds</option>
-                    <option value="Suite Bedding">Suite Bedding</option>
+                    {bedType && !(STANDARD_BED_TYPES as readonly string[]).includes(bedType) && (
+                      <option value={bedType}>{bedType}</option>
+                    )}
+                    {STANDARD_BED_TYPES.map(bt => (
+                      <option key={bt} value={bt}>{bt}</option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -382,7 +419,7 @@ export const Part8Section: React.FC = () => {
                   onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => {
                     const d = e.target.value.replace(/[^0-9]/g, '');
-                    setRate(d === '' ? 0 : parseInt(d, 10));
+                    handleRateChangeInForm(d === '' ? 0 : parseInt(d, 10));
                   }}
                   className="w-full px-3 py-2 border border-luxury-brown-200 rounded-xl text-xs focus:outline-none focus:border-luxury-gold-500 text-luxury-brown-950 font-mono font-bold"
                 />

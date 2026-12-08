@@ -194,8 +194,6 @@ export async function executeAuthoritativeCheckoutFinalize(
                       note: p.note || p.notes || 'Food Bill Settlement',
                     }))
                 : [];
-            const hasExplicitAdditionalPays =
-              Array.isArray(payload.additionalPayments) && payload.additionalPayments.length > 0;
             const explicitRoomIds = new Set(mappedExplicitRoom.map((p) => p.id));
             const explicitFoodIds = new Set(mappedExplicitFood.map((p) => p.id));
             const priorRoomItems = bill.paymentItems.filter(
@@ -205,7 +203,6 @@ export async function executeAuthoritativeCheckoutFinalize(
             const priorRoomItemsSum = r2(priorRoomItems.reduce((s, p) => s + p.amount, 0));
             const shouldPrependPriorToSplitRoom =
               mappedExplicitRoom.length > 0 &&
-              !hasExplicitAdditionalPays &&
               priorRoomItems.length > 0 &&
               r2(priorRoomItemsSum + explicitRoomSum) <= r2(roomBillPrePay.grandTotal) + 0.01;
             const roomPays: BillPayment[] =
@@ -396,7 +393,11 @@ export async function executeAuthoritativeCheckoutFinalize(
                 advanceAmount: Number(dbCheckin.advanceAmount || 0),
                 totalAmount: dbCheckin.totalAmount,
                 gstAmount: dbCheckin.gstAmount,
+                gstRate: dbCheckin.gstRate,
+                isWithoutGst: dbCheckin.isWithoutGst,
+                roomRateIncludesGst: dbCheckin.roomRateIncludesGst,
                 discount: dbCheckin.discount,
+                discountAmount: dbCheckin.discountAmount,
                 pendingAmount: dbCheckin.pendingAmount,
               },
               rooms: roomsList
@@ -414,6 +415,11 @@ export async function executeAuthoritativeCheckoutFinalize(
                     dueAmount: dbBooking.dueAmount,
                     paymentStatus: dbBooking.paymentStatus,
                     totalAmount: dbBooking.totalAmount,
+                    discount: dbBooking.discount,
+                    discountAmount: dbBooking.discountAmount,
+                    gstRate: dbBooking.gstRate,
+                    isWithoutGst: dbBooking.isWithoutGst,
+                    roomRateIncludesGst: dbBooking.roomRateIncludesGst,
                   }
                 : null,
               hadInvoice: Boolean(existingPrimaryInv),
@@ -494,7 +500,7 @@ export async function executeAuthoritativeCheckoutFinalize(
                 gstInvoice: !mainInvoice.isWithoutGst,
                 roomRateIncludesGst: preview.gstMode === 'including_gst',
                 amountPaid: Math.max(bill.receipts, effectiveStayPaidTotal),
-                dueAmount: Math.max(0, r2(bill.grandTotal - Math.max(bill.receipts, effectiveStayPaidTotal) - (foodInvoice ? r2(foodInvoice.amountPaid || foodInvoice.paidAmount || 0) : 0))),
+                dueAmount: Math.max(0, r2(bill.grandTotal - Math.max(bill.receipts, effectiveStayPaidTotal))),
                 payments: formattedPays,
                 status: 'CheckedOut',
                 isCheckedIn: false,

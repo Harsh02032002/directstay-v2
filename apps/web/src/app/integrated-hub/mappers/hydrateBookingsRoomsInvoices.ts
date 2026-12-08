@@ -1,5 +1,6 @@
 import { AssetGroup, BookingRecord, InvoiceRecord, OtherServiceItem } from '@directstay/shared/types/hub';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
 import { buildStayBill, resolveConsistentInvoiceTotals, resolveInvoiceScope } from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { type Booking, type GuestCheckIn } from '@directstay/shared/types/pms';
@@ -148,6 +149,7 @@ export function hydrateBookingsRoomsInvoices(ctx: any) {
         discountAmount: bill.discount,
         taxRate: bill.headlineGstRate,
         taxAmount: bill.totalTax,
+        roomTaxAmount: extractExplicitRoomTax(bill.roomTax),
         totalPayable: bill.grandTotal,
         amountPaid: bill.receipts,
         dueAmount,

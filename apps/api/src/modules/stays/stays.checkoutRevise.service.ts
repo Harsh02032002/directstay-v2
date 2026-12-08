@@ -417,6 +417,15 @@ export async function executeAuthoritativeCheckoutRevise(
                 checkOutDate: finalCheckOutDate,
                 nights: nightsCount,
                 roomRate: finalRoomRate,
+                ...(Array.isArray(dbCheckin.bookedRooms) && payload.roomRate !== undefined
+                  ? {
+                      bookedRooms: dbCheckin.bookedRooms.map((br: AnyRec, idx: number) =>
+                        dbCheckin.bookedRooms.length === 1 || String(br?.roomNumber || '') === roomNumPrimary || idx === 0
+                          ? { ...br, rate: finalRoomRate, roomRate: finalRoomRate }
+                          : br
+                      ),
+                    }
+                  : {}),
                 roomRateIncludesGst,
                 isWithoutGst: revisedInvoice.isWithoutGst,
                 gstRate: revisedInvoice.gstRate,
@@ -460,6 +469,15 @@ export async function executeAuthoritativeCheckoutRevise(
                 checkOutDate: finalCheckOutDate,
                 nights: nightsCount,
                 roomRate: finalRoomRate,
+                ...(Array.isArray(dbCheckin.bookedRooms) && payload.roomRate !== undefined
+                  ? {
+                      bookedRooms: dbCheckin.bookedRooms.map((br: AnyRec, idx: number) =>
+                        dbCheckin.bookedRooms.length === 1 || String(br?.roomNumber || '') === roomNumPrimary || idx === 0
+                          ? { ...br, rate: finalRoomRate, roomRate: finalRoomRate }
+                          : br
+                      ),
+                    }
+                  : {}),
                 roomRateIncludesGst,
                 isWithoutGst: revisedInvoice.isWithoutGst,
                 gstInvoice: !revisedInvoice.isWithoutGst,
@@ -474,7 +492,7 @@ export async function executeAuthoritativeCheckoutRevise(
                 bookingAmount: finalBill.netSubtotal,
                 totalPayable: finalBill.grandTotal,
                 totalAmount: finalBill.grandTotal,
-                advanceAmount: advSum > 0 ? advSum : dbBooking.advanceAmount,
+                advanceAmount: advSum,
                 amountPaid: totalPaidNow,
                 dueAmount: finalBill.balance,
                 isCheckedIn: false,

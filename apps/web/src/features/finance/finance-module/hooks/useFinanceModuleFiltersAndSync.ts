@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useMemo, useState } from 'react';
-import { getTodayIst, getPresetDateRange } from '@directstay/shared/dates/reportingDates';
+import { getTodayIst, getPresetDateRange, getIstDateParts } from '@directstay/shared/dates/reportingDates';
 import { normalizePaymentDateYmd } from '@directstay/shared/billing/canonicalPayments';
 import { CashBankAccountRecord, DailyClosingEntry, FinanceExpenseRecord, FinanceVoucherRecord, MiscellaneousIncomeRecord, OwnerPaymentRecord, PettyCashRecord, StaffReimbursementRecord, VendorBillRecord } from '@directstay/shared/types/hub';
 import { fetchAuthoritativeBillingApi, hasAuthSessionToken, subscribeAuthoritativeStatePatch } from '../../../../data/billingApi';
@@ -69,14 +69,21 @@ export function useFinanceModuleFiltersAndSync({
   const normalizeFinanceDate = (val?: unknown): string => {
     if (!val) return '';
     const s = String(val).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/^\d{4}-\d{2}-\d{2}[T\s]/.test(s)) {
+      if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+        const dt = new Date(s);
+        if (!Number.isNaN(dt.getTime())) return getIstDateParts(dt).ymd;
+      }
+      return s.slice(0, 10);
+    }
     if (/^\d{2}[/-]\d{2}[/-]\d{4}/.test(s)) {
       const [d, m, y] = s.slice(0, 10).split(/[/-]/);
       return `${y}-${m}-${d}`;
     }
     const parsed = new Date(s);
-    if (!isNaN(parsed.getTime())) {
-      return parsed.toISOString().slice(0, 10);
+    if (!Number.isNaN(parsed.getTime())) {
+      return getIstDateParts(parsed).ymd;
     }
     return '';
   };
@@ -101,7 +108,7 @@ export function useFinanceModuleFiltersAndSync({
       setFromDate(range.from);
       setToDate(range.to);
     } else if (preset === 'this_week') {
-      const range = getPresetDateRange('last7days');
+      const range = getPresetDateRange('thisWeek');
       setFromDate(range.from);
       setToDate(range.to);
     } else if (preset === 'this_month') {
@@ -364,8 +371,22 @@ export function useFinanceModuleFiltersAndSync({
       }
     });
 
-    // B. POS Restaurant Paid Orders (exclude 'Room Charge' / Room Folio to prevent double counting!)
+    // B. POS Restaurant Paid Orders (exclude 'Room Charge' / Room Folio and cancelled/voided/held orders!)
     posOrders.forEach((po) => {
+      const rawPo = po as any;
+      const poStatus = String(rawPo.status || '').toLowerCase();
+      const kotStatus = String(rawPo.kotStatus || '').toLowerCase();
+      if (
+        poStatus === 'cancelled' ||
+        poStatus === 'voided' ||
+        poStatus === 'held' ||
+        kotStatus === 'cancelled' ||
+        Boolean(rawPo.voidedAt) ||
+        Boolean(rawPo.isHeld) ||
+        rawPo.postToRoomBill === true
+      ) {
+        return;
+      }
       if (
         po.paymentStatus === 'Paid' &&
         po.paymentMethod !== 'Room Charge' &&

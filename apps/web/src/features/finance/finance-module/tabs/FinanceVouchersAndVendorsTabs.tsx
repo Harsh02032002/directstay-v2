@@ -334,7 +334,7 @@ export const FinanceVouchersAndVendorsTabs: React.FC = () => {
                   value={finHybridActive.vendor ? '__HYBRID__' : vendorBillForm.paymentMethod}
                   onChange={(e) => {
                     if (e.target.value === '__HYBRID__') {
-                      const rows = createInitialHybridRows(Number(vendorBillForm.amount) || 0);
+                      const rows = createInitialHybridRows(Number(vendorBillForm.invoiceAmount) || 0);
                       setFinHybridActive((p) => ({ ...p, vendor: true }));
                       setFinHybridRows((p) => ({ ...p, vendor: rows }));
                       setVendorBillForm({ ...vendorBillForm, paymentMethod: formatHybridLabel(rows) as PaymentMethod });
@@ -355,12 +355,12 @@ export const FinanceVouchersAndVendorsTabs: React.FC = () => {
             </div>
             {finHybridActive.vendor && (
               <HybridSplitPaymentBox
-                rows={finHybridRows.vendor || createInitialHybridRows(Number(vendorBillForm.amount) || 0)}
+                rows={finHybridRows.vendor || createInitialHybridRows(Number(vendorBillForm.invoiceAmount) || 0)}
                 onChange={(rows) => {
                   setFinHybridRows((p) => ({ ...p, vendor: rows }));
                   setVendorBillForm({ ...vendorBillForm, paymentMethod: formatHybridLabel(rows) as PaymentMethod });
                 }}
-                targetAmount={Number(vendorBillForm.amount) || 0}
+                targetAmount={Number(vendorBillForm.invoiceAmount) || 0}
                 compact
               />
             )}

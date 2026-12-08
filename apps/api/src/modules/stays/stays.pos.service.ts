@@ -77,7 +77,9 @@ export async function executeAuthoritativePosOrder(
               orderDiscountValue: orderInput.discountMeta?.value ?? orderInput.orderDiscountValue ?? orderInput.discount ?? 0,
               applyGst: orderInput.isWithoutGst === true ? false : payload.applyGst ?? hotel?.isGstEnabled !== false,
               gstRate: orderInput.gstRate,
-              settlementEnabled: Boolean(orderInput.settlement?.enabled),
+              settlementEnabled: Boolean(
+                orderInput.settlement?.enabled ?? (orderInput.settlement?.finalAmount !== undefined)
+              ),
               settlementFinalAmount: orderInput.settlement?.finalAmount,
               payments: Array.isArray(orderInput.payments) ? orderInput.payments : [],
               date: String(orderInput.date || getTodayIst()).slice(0, 10),
@@ -91,9 +93,11 @@ export async function executeAuthoritativePosOrder(
             notes: p.notes,
           }));
           const isPostToRoom =
-            orderInput.postToRoomBill === true ||
-            orderInput.paymentMethod === 'Room Charge' ||
-            String(orderInput.orderType || '').toLowerCase() === 'room service';
+            orderInput.postToRoomBill === false
+              ? false
+              : orderInput.postToRoomBill === true ||
+                orderInput.paymentMethod === 'Room Charge' ||
+                (String(orderInput.orderType || '').toLowerCase() === 'room service' && payRows.length === 0);
           const paidSum = isPostToRoom ? 0 : sumPayRows(payRows);
           const payStatus = isPostToRoom ? 'Unpaid' : resolvePayStatus(authPos.bill.grandTotal, paidSum);
           const balanceDue = isPostToRoom
@@ -287,6 +291,29 @@ export async function executeAuthoritativePosOrder(
             }
           }
 
+          // Record upfront counter-paid walk-in POS payments into canonical payment_ledger
+          if (!isPostToRoom && payRows.length > 0) {
+            const upfrontLedger = buildLedgerDocsFromStayPayments({
+              hotelId,
+              stayKey: String(savedOrder.bookingId || savedOrder.id),
+              bookingId: savedOrder.bookingId,
+              posOrderId: savedOrder.id,
+              defaultEntryType: 'pos_settlement',
+              recordedBy: caller.username || caller.role || 'POS',
+              nowIso: ctx.nowIso,
+              payments: payRows.map((pr, idx) => ({
+                id: `PAY-POS-SAVE-${savedOrder.id}-${idx + 1}`,
+                amount: pr.amount,
+                method: pr.method,
+                paymentMethod: pr.method,
+                date: String(savedOrder.date || getTodayIst()).slice(0, 10),
+                reference: pr.reference,
+                notes: pr.notes,
+              })),
+            });
+            await upsertPaymentLedgerEntries(deps.db, upfrontLedger);
+          }
+
           return {
             result: {
               status: 200,
@@ -403,7 +430,7 @@ export async function executeAuthoritativePosSettle(
                 balanceDue,
                 paymentStatus: status,
                 paymentMethod: dominantMethod(combinedRows as any, String(o.paymentMethod || 'Cash')),
-                isOpenCheck: false,
+                isOpenCheck: balanceDue > 0.5,
               },
               o,
               ctx.nowIso,

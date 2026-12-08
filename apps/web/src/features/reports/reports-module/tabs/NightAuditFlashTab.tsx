@@ -41,6 +41,8 @@ export const NightAuditFlashTab: React.FC = () => {
 
         // Night Audit: Room Tariff & Food Price Deviation (fixed catalog vs actually charged)
         const naStays = appCheckins.filter((c) => {
+          const st = String((c as any).status || '').toLowerCase();
+          if (st === 'cancelled' || st === 'no-show' || st === 'draft') return false;
           const ci = normalizeDateStr(c.checkInDate);
           const co = normalizeDateStr(c.checkedOutDateTime || c.checkOutDate) || ci;
           if (!ci) return false;

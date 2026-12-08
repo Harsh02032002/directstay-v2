@@ -156,7 +156,7 @@ export function useDashboardState({
     const pct = Math.round(((t - y) / y) * 100);
     return {
       yesterdayValue: y,
-      pctChange: pct,
+      pctChange: Math.abs(pct),
       direction: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat',
     };
   };

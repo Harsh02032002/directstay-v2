@@ -1,6 +1,5 @@
 import { BookingRecord, GuestPerson, InvoiceRecord, OtherServiceItem, RoomAsset } from '@directstay/shared/types/hub';
 import { type Room, type Booking, type Invoice } from '@directstay/shared/types/pms';
-import { normalizeCategory } from '../../../shared/lib/roomCategory';
 
 export function classifyExtraChargeServiceType(ec: {
   category?: string;
@@ -114,23 +113,31 @@ export function mapAppRoomToAsset(r: Room, bookings: BookingRecord[]): RoomAsset
     status = 'Dirty';
   }
 
+  const preservedCategory = String(r.category || '').trim() || 'Standard';
+  const preservedBedType = String(r.bedType || '').trim() || 'King Size Bed';
+  const hasExplicitExtraPax =
+    r.extraPersonCharge !== undefined &&
+    r.extraPersonCharge !== null &&
+    Number.isFinite(Number(r.extraPersonCharge));
+
   return {
     id: r.id,
     number: r.number,
     name: `Room ${r.number}`,
-    groupId: `grp-${(r.category || 'standard').toLowerCase().replace(/\s+/g, '-')}`,
-    category: normalizeCategory(r.category) || 'Standard',
+    groupId: `grp-${preservedCategory.toLowerCase().replace(/\s+/g, '-')}`,
+    category: preservedCategory,
     rate: Number(r.rate) || 2000,
     mealsRate: (Number(r.rate) || 2000) + 500,
     status,
     cleaningStatus: normalizedCleanSt,
     floor: r.floor || '1st Floor',
-    bedType: r.bedType || 'King Bed',
+    bedType: preservedBedType,
     maxOccupancy: r.maxOccupancy ?? 3,
     baseOccupancy: r.baseOccupancy ?? 2,
-    extraPersonCharge: Number(r.extraPersonCharge) > 0 ? Number(r.extraPersonCharge) : 500,
+    extraPersonCharge: hasExplicitExtraPax ? Number(r.extraPersonCharge) : 500,
+    allowExtraBed: r.allowExtraBed,
     isLive: true,
-    amenities: Array.isArray(r.amenities) && r.amenities.length > 0 ? r.amenities : ['AC', 'Wi-Fi', 'TV'],
+    amenities: Array.isArray(r.amenities) ? r.amenities : [],
     images: Array.isArray(r.images) ? r.images : undefined,
     currentBookingId: activeBkg?.id,
     currentGuestName: activeBkg?.customerName,
@@ -145,7 +152,7 @@ export function mapAppRoomToAsset(r: Room, bookings: BookingRecord[]): RoomAsset
   };
 }
 
-export function mapAssetToAppRoom(rm: RoomAsset, hotelId: string): Room {
+export function mapAssetToAppRoom(rm: RoomAsset, hotelId: string, existingRoom?: Room): Room {
   let status: Room['status'] = 'Available';
   if (rm.status === 'Occupied') status = 'Occupied';
   else if (rm.status === 'Confirmed') status = 'Reserved';
@@ -161,11 +168,16 @@ export function mapAssetToAppRoom(rm: RoomAsset, hotelId: string): Room {
       ? 'Dirty'
       : 'Clean';
 
+  const resolvedCategory = String(rm.category || existingRoom?.category || '').trim() || 'Standard';
+  const resolvedBedType = String(rm.bedType || existingRoom?.bedType || '').trim() || 'King Size Bed';
+
   return {
+    ...(existingRoom || {}),
     id: rm.id,
     hotelId,
     number: rm.number,
-    category: rm.category,
+    category: resolvedCategory,
+    ...(existingRoom?.type !== undefined ? { type: resolvedCategory } : {}),
     rate: rm.rate,
     status,
     cleaningStatus: mappedCleaning,
@@ -175,13 +187,14 @@ export function mapAssetToAppRoom(rm: RoomAsset, hotelId: string): Room {
     housekeepingPriority: rm.housekeepingPriority,
     housekeepingNotes: rm.housekeepingNotes,
     cleaningCompletedAt: rm.cleaningCompletedAt,
-    floor: rm.floor,
-    bedType: rm.bedType,
-    maxOccupancy: rm.maxOccupancy,
-    baseOccupancy: rm.baseOccupancy,
-    extraPersonCharge: rm.extraPersonCharge,
-    amenities: rm.amenities,
-    images: rm.images,
+    floor: rm.floor || existingRoom?.floor || '1st Floor',
+    bedType: resolvedBedType,
+    maxOccupancy: rm.maxOccupancy ?? existingRoom?.maxOccupancy,
+    baseOccupancy: rm.baseOccupancy ?? existingRoom?.baseOccupancy,
+    extraPersonCharge: rm.extraPersonCharge ?? existingRoom?.extraPersonCharge,
+    allowExtraBed: rm.allowExtraBed !== undefined ? rm.allowExtraBed : existingRoom?.allowExtraBed,
+    amenities: Array.isArray(rm.amenities) ? rm.amenities : existingRoom?.amenities,
+    images: rm.images !== undefined ? rm.images : existingRoom?.images,
     outOfOrderReason: rm.blockedReason,
   };
 }

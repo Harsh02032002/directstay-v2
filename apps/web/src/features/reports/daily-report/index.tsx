@@ -56,29 +56,36 @@ export default function DailyReportView({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // Helper date calculations
-  const startOfWeek = (dateStr: string) => {
-    const d = new Date(dateStr);
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday as start of week
-    const mon = new Date(d.setDate(diff));
-    return mon.toISOString().substring(0, 10);
+  // Helper date calculations (pure calendar arithmetic — immune to IST->UTC midnight rollback!)
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const shiftCalendarYmd = (dateStr: string, deltaDays: number): string => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    if (!m) return dateStr;
+    const utc = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + deltaDays));
+    return `${utc.getUTCFullYear()}-${pad2(utc.getUTCMonth() + 1)}-${pad2(utc.getUTCDate())}`;
   };
 
-  const endOfWeek = (dateStr: string) => {
-    const d = new Date(startOfWeek(dateStr));
-    d.setDate(d.getDate() + 6);
-    return d.toISOString().substring(0, 10);
+  const startOfWeek = (dateStr: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    if (!m) return dateStr;
+    const utc = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    const day = utc.getUTCDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    return shiftCalendarYmd(dateStr, diff);
   };
+
+  const endOfWeek = (dateStr: string) => shiftCalendarYmd(startOfWeek(dateStr), 6);
 
   const startOfMonth = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().substring(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    return m ? `${m[1]}-${m[2]}-01` : dateStr;
   };
 
   const endOfMonth = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().substring(0, 10);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
+    if (!m) return dateStr;
+    const lastDay = new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();
+    return `${m[1]}-${m[2]}-${pad2(lastDay)}`;
   };
 
   // Determine active date range based on preset

@@ -220,7 +220,8 @@ async function postSyncPayload(payload: Record<string, any>): Promise<{ success:
         k !== 'packages' &&
         k !== 'registeredHotels' &&
         k !== 'explicitDeletedInvoiceIds' &&
-        k !== 'explicitDeletedBookingIds'
+        k !== 'explicitDeletedBookingIds' &&
+        k !== 'explicitDeletedRoomIds'
       ) {
         sanitizedPayload[k] = v
           .filter((item: any) => item && (!item.hotelId || item.hotelId === callerHotelId || (item.hotelId === 'hotel-1' && !item._preserveHotel1)))
@@ -275,7 +276,16 @@ export async function syncAllToSupabase(
       error: 'Skipped sync: Database state has not been loaded in this session yet'
     };
   }
-  pendingCoalescedData = { ...(pendingCoalescedData || {}), ...data };
+  const prevCoalesced = pendingCoalescedData || {};
+  const mergedCoalesced: Record<string, any> = { ...prevCoalesced, ...data };
+  for (const delKey of ['explicitDeletedInvoiceIds', 'explicitDeletedBookingIds', 'explicitDeletedRoomIds'] as const) {
+    const prevIds = Array.isArray(prevCoalesced[delKey]) ? prevCoalesced[delKey] : [];
+    const nextIds = Array.isArray(data[delKey]) ? data[delKey] : [];
+    if (prevIds.length > 0 || nextIds.length > 0) {
+      mergedCoalesced[delKey] = Array.from(new Set([...prevIds, ...nextIds]));
+    }
+  }
+  pendingCoalescedData = mergedCoalesced;
   if (pendingDrainPromise) {
     return pendingDrainPromise;
   }

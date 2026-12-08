@@ -128,6 +128,9 @@ export async function executeAuthoritativeUndoCheckout(
         const totalRetained = r2(restoredCash + restoredOnline);
 
         const undoSettledFood = getSettledFoodInvoiceSummaryForStay(hotelInvoices, [guest.id, guest.bookingId, matchedUndoBooking?.id]);
+        const hotelLaundry = (Array.isArray(stateData.laundryOrders) ? stateData.laundryOrders : []).filter(
+          (l: AnyRec) => l && (l.hotelId || 'hotel-1') === hotelId
+        );
         const restoredDraftCheckin: AnyRec = {
           ...rest,
           checkOutDate: snap?.guest?.checkOutDate || rest.checkOutDate,
@@ -137,6 +140,9 @@ export async function executeAuthoritativeUndoCheckout(
           extraCharges: restoredExtraCharges,
           discount: restoredDiscount,
           discountAmount: restoredDiscount,
+          ...(snap?.guest?.gstRate !== undefined ? { gstRate: snap.guest.gstRate } : {}),
+          ...(snap?.guest?.isWithoutGst !== undefined ? { isWithoutGst: snap.guest.isWithoutGst } : {}),
+          ...(snap?.guest?.roomRateIncludesGst !== undefined ? { roomRateIncludesGst: snap.guest.roomRateIncludesGst } : {}),
           advanceAmount: restoredAdvance > 0 ? restoredAdvance : totalRetained,
           cashAmountPaid: restoredCash,
           onlineAmountPaid: restoredOnline,
@@ -150,6 +156,7 @@ export async function executeAuthoritativeUndoCheckout(
           checkin: restoredDraftCheckin as any,
           posOrders: hotelPos as any,
           waterBottles: hotelWater as any,
+          laundryOrders: hotelLaundry as any,
           rooms: hotelRooms as any,
           settings: restoredSettings,
           discountOverride: restoredDiscount,
@@ -235,6 +242,11 @@ export async function executeAuthoritativeUndoCheckout(
               })),
               advanceAmount: totalRetained,
               amountPaid: totalRetained,
+              discount: restoredDiscount,
+              discountAmount: restoredDiscount,
+              ...(pb?.gstRate !== undefined ? { gstRate: pb.gstRate } : {}),
+              ...(pb?.isWithoutGst !== undefined ? { isWithoutGst: pb.isWithoutGst, gstInvoice: !pb.isWithoutGst } : {}),
+              ...(pb?.roomRateIncludesGst !== undefined ? { roomRateIncludesGst: pb.roomRateIncludesGst } : {}),
               dueAmount: restoredStayBill.bill.balance,
               totalPayable: restoredStayBill.bill.grandTotal,
               totalAmount: restoredStayBill.bill.grandTotal,

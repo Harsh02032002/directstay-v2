@@ -1,15 +1,22 @@
-/** Room category names as the app shows them ("delux" → "Deluxe", "family suite" → "Family Room", else Title Case). One copy for every screen. */
+/**
+ * Clean up room category labels for display/grouping without collapsing distinct user categories.
+ * Only normalizes common typos ("delux" → "Deluxe", "super dilux" → "Super Deluxe", "familyroom" → "Family Room")
+ * and redundant whitespace, while preserving distinct names like "Super Deluxe", "Executive Suite",
+ * "Family Suite", and uppercase acronyms like "AC Deluxe" or "VIP Suite".
+ */
 export const normalizeCategory = (cat?: string): string => {
   if (!cat) return 'Standard';
-  const trimmed = cat.trim();
+  const trimmed = cat.trim().replace(/\s+/g, ' ');
+  if (!trimmed) return 'Standard';
   const lower = trimmed.toLowerCase();
-  if (lower === 'delux' || lower === 'deluxe' || lower === 'super dilux' || lower === 'super deluxe') return 'Deluxe';
-  if (lower === 'premium standard' || lower === 'premium standard room') return 'Premium Standard';
-  if (lower === 'executive' || lower === 'executive room' || lower === 'executive suite') return 'Executive';
-  if (lower === 'standard' || lower === 'standard room') return 'Standard';
-  if (lower === 'family' || lower === 'family room' || lower === 'family suite' || lower === 'familyroom') return 'Family Room';
-  return trimmed
-    .split(/\s+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
+  if (lower === 'delux' || lower === 'deluxe') return 'Deluxe';
+  if (lower === 'super dilux' || lower === 'super delux' || lower === 'super deluxe') return 'Super Deluxe';
+  if (lower === 'familyroom') return 'Family Room';
+  if (trimmed === lower) {
+    return trimmed
+      .split(' ')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+  }
+  return trimmed;
 };
