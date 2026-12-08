@@ -840,9 +840,10 @@ ${BASE_CSS}
     <div class="mm-hotel-center">
       <div class="mm-hotel-name">${esc(String(hotelDisplayName).toUpperCase())}</div>
       ${addressLinesHtml}
-      ${h.phone ? `<div>Phone: ${esc(h.phone)}</div>` : ''}
-      ${h.email ? `<div>Email: ${esc(h.email)}</div>` : ''}
-      ${h.website ? `<div>Website: ${esc(h.website)}</div>` : ''}
+      ${h.phone ? `<div>Phone No. :- ${esc(h.phone)}</div>` : ''}
+      ${isTax && hotelGstin ? `<div>GST No.:- ${esc(hotelGstin)}</div>` : ''}
+      ${h.email ? `<div>Email :- ${esc(h.email)}</div>` : ''}
+      ${h.website ? `<div>Website :- ${esc(h.website)}</div>` : ''}
     </div>
     <div class="mm-logo-spacer"></div>
   </div>
@@ -851,7 +852,6 @@ ${BASE_CSS}
   <table class="mm-title-bar">
     <tr>
       <td style="width:36%;line-height:1.55;">
-        ${isTax && hotelGstin ? `<div>GST : ${esc(hotelGstin)}</div>` : ''}
         ${derivedPan ? `<div>PAN : ${esc(derivedPan)}</div>` : ''}
       </td>
       <td style="width:28%;text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.3px;color:${isCreditNote ? '#991B1B' : '#000'};">
