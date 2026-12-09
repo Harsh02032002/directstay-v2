@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, LogIn, LogOut, FileText, Trash2, CheckCircle2, Utensils, Edit3, ArrowRightLeft, CalendarPlus, Printer } from 'lucide-react';
+import { Eye, LogIn, LogOut, FileText, Trash2, CheckCircle2, Utensils, Edit3, ArrowRightLeft, CalendarPlus, Printer, CreditCard } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../../../shared/lib/formatters';
 import type { ScreenModel } from '../types';
 import BookingDateFilters from '../components/BookingDateFilters';
@@ -14,7 +14,7 @@ export default function BookingList({ model }: { model: ScreenModel }) {
     setCancelModalBooking, setCancelMode, setCancelRefundAmt, setCancelReason, onOpenCheckIn,
     onExtendStay, setLifecycleBanner, setRoomShiftModalBooking, setShiftTargetRoom, availableCleanRooms,
     onOpenRoomOrder, onQuickCheckOut, onDeleteGuestRecord, setDeleteGuestTarget, onPrintGrc,
-    onOpenInvoice, setFdPageSize, setFdPage,
+    onOpenInvoice, setFdPageSize, setFdPage, onOpenRecordPayment,
   } = model;
 
   return (
@@ -256,9 +256,20 @@ export default function BookingList({ model }: { model: ScreenModel }) {
                               </span>
                             )}
 
-                            {/* In-House Guest Operations: Shift, Extend (+1 Day), POS */}
+                            {/* In-House Guest Operations: Settle Now (same as Settlement Pending), Shift, Extend (+1 Day), POS */}
                             {booking.isCheckedIn && !booking.isCheckedOut && (
                               <>
+                                {booking.dueAmount > 0 && booking.status !== 'Cancelled' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenRecordPayment(booking)}
+                                    className="px-2 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                                    title={`Settle Now: record payment of ${formatCurrency(booking.dueAmount)} due`}
+                                  >
+                                    <CreditCard className="w-3 h-3 shrink-0" />
+                                    <span>Settle Now</span>
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {
