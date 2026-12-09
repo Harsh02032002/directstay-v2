@@ -1,3 +1,4 @@
+import { getTodayIst } from '../dates/reportingDates';
 import {
   Booking,
   ExtraCharge,
@@ -492,7 +493,7 @@ export function evaluateAndBuildInvoice(rawInput: EvaluateInvoiceInput): Evaluat
   // CALCULATE STAY CHARGES & CONDITION 8: TAX CALCULATION CONDITION
   // (Single Source of Truth: buildStayBill / calculateBill + buildInvoiceRecord)
   // =========================================================================
-  const todayIso = new Date().toISOString().split('T')[0];
+  const todayIso = getTodayIst();
   const checkInDate =
     input.overrideCheckInDate || checkin?.checkInDate || booking?.checkInDate || todayIso;
   const checkOutDate =

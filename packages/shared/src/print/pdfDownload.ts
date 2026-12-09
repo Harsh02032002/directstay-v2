@@ -1,3 +1,4 @@
+import { getTodayIst } from '../dates/reportingDates';
 import { Booking, Invoice, GuestCheckIn, HotelSettings, SubscriptionInvoice } from '../types/pms';
 import {
   amountToIndianWords,
@@ -1300,7 +1301,7 @@ export function invoiceRecordToPrintHtml(
     hotel: effectivePrintHotel,
     invoiceNumber: String(invoice.invoiceNumber || invoice.id || ''),
     invoiceDate: formatDateLabel(
-      invoice.dateCreated || (invoice as any).date || new Date().toISOString().slice(0, 10)
+      invoice.dateCreated || (invoice as any).date || getTodayIst()
     ),
     reservationNo: String(
       (bookingRecord as any)?.bookingNo ||

@@ -4,6 +4,7 @@
  * buildInvoiceRecord()=> legacy `Invoice` shaped object (saved to DB) from a BillResult
  * toInvoicePrintData()/toGrcPrintData() => data for the PDF-replica print templates
  */
+import { getTodayIst } from '../dates/reportingDates';
 import {
   BillCharge,
   BillChargeKind,
@@ -183,7 +184,7 @@ export function buildInvoiceRecord(params: {
   extra?: AnyRec;
 }): AnyRec {
   const b = params.bill;
-  const today = params.dateCreated || new Date().toISOString().slice(0, 10);
+  const today = params.dateCreated || getTodayIst();
   return {
     id: params.id,
     invoiceNumber: params.invoiceNumber,
@@ -643,7 +644,7 @@ export function toInvoicePrintData(params: {
   return {
     hotel: effectivePrintHotel,
     invoiceNumber: params.invoiceNumber,
-    invoiceDate: formatDateLabel(params.invoiceDate || new Date().toISOString().slice(0, 10)),
+    invoiceDate: formatDateLabel(params.invoiceDate || getTodayIst()),
     reservationNo: String(b.bookingNo || b.id || c.bookingId || c.id || ''),
     guestName: String(c.guestName || b.guestName || b.customerName || inv.guestName || inv.customerName || 'Guest'),
     guestMobile: String(c.mobile || c.phone || b.mobile || inv.guestMobile || inv.mobile || ''),
@@ -938,7 +939,7 @@ export function toGrcPrintData(params: {
   return {
     hotel: hotelToPrintHotel(h),
     regNo: params.regNo,
-    date: ddmmyyyy(c.checkInDate || b.checkInDate || new Date().toISOString().slice(0, 10)),
+    date: ddmmyyyy(c.checkInDate || b.checkInDate || getTodayIst()),
     guestName: String(c.guestName || b.customerName || b.guestName || ''),
     address: String(c.address || b.address || ''),
     city: String(c.city || b.city || ''),
@@ -1519,12 +1520,12 @@ export function buildMergedCombinedInvoice(params: {
     companyName: baseInv.companyName || booking?.companyName || checkin?.companyName,
     guestGstNumber: baseInv.guestGstNumber || baseInv.gstNumber || booking?.guestGstNumber,
     roomNumbers: resolvedRooms,
-    checkInDate: String(baseInv.checkInDate || checkin?.checkInDate || booking?.checkInDate || new Date().toISOString().slice(0, 10)),
-    checkOutDate: String(baseInv.checkOutDate || checkin?.checkOutDate || booking?.checkOutDate || new Date().toISOString().slice(0, 10)),
+    checkInDate: String(baseInv.checkInDate || checkin?.checkInDate || booking?.checkInDate || getTodayIst()),
+    checkOutDate: String(baseInv.checkOutDate || checkin?.checkOutDate || booking?.checkOutDate || getTodayIst()),
     nights: Math.max(1, Number(roomInv?.nights || folio?.nights || booking?.nights || 1)),
     bill,
     paymentMethod: (roomInv?.paymentMethod || foodInv?.paymentMethod || 'UPI') as any,
-    dateCreated: String(roomInv?.dateCreated || foodInv?.dateCreated || new Date().toISOString().slice(0, 10)),
+    dateCreated: String(roomInv?.dateCreated || foodInv?.dateCreated || getTodayIst()),
     invoiceStatus: 'Finalized',
     extra: {
       bookingNo: baseInv.bookingNo || booking?.bookingNo,
