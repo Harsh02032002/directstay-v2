@@ -269,7 +269,7 @@ export const Part8Section: React.FC = () => {
           <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#9E8D78] text-center md:text-left">
             <div className="space-y-1.5">
               <p className="font-mono text-[11px] sm:text-xs text-[#B7A691]">
-                {`© 2026 DirectStay Luxury Cloud PMS. Powered by DirectStay SaaS. • Software Version 2.0 • Email: ${systemWebsite.supportEmail || 'contact@directstay.online'} • Support: ${formattedSupportPhone}`}
+                {`© 2026 DirectStay Luxury Cloud PMS. Powered by DirectStay SaaS. • Software Version 3.0 • Email: ${systemWebsite.supportEmail || 'contact@directstay.online'} • Support: ${formattedSupportPhone}`}
               </p>
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 text-[11px] text-[#C7B9A5]">
                 <a

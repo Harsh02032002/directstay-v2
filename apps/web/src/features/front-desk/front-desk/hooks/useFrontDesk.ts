@@ -52,6 +52,7 @@ export function useFrontDesk({
   lostAndFoundItems = [],
   onUpdateLostAndFoundItems,
   onCascadeDeleteGuest,
+  onSettleNow,
 }: FrontDeskViewProps) {
   const [deleteGuestTarget, setDeleteGuestTarget] = useState<GuestDeleteModalTarget | null>(null);
   const checkins: GuestCheckIn[] = React.useMemo(() => {
@@ -381,7 +382,7 @@ export function useFrontDesk({
     onUpdateInventoryMovements, inventoryStockMovements, onUpdateHotelSettings, onUpdateWaterBottles,
     setSelectedBookingForCheckin, inHouseSearch, matchesInHouseDate, checkoutSearch, matchesCheckoutDate,
     docSearch, docCategoryFilter, staff, onMoveToDeletedFolder, setPrefillForReservation, roomSubView,
-    setRoomSubView, prefillForReservation, travelAgents, onUpdateTravelAgents, onCascadeDeleteGuest,
+    setRoomSubView, prefillForReservation, travelAgents, onUpdateTravelAgents, onCascadeDeleteGuest, onSettleNow,
     selfServiceFilterTab, preArrivalSearch, preArrivalDateFilter, setSelfServiceFilterTab,
     setPreArrivalSearch, setViewingGuestIdDoc, viewingGuestIdDoc, selectedBookingForCheckin,
     checkInFormTargetGuest, checkInFormReadOnly, setCheckInFormTargetGuest, setCheckInFormReadOnly,

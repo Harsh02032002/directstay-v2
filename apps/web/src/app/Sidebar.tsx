@@ -1233,7 +1233,7 @@ export default function Sidebar({
           </div>
           {!isCollapsed && (
             <div className="mt-1.5 text-center text-[10px] text-[#8C7355] font-mono tracking-wide select-none">
-              DirectStay Luxury Cloud PMS • v2.0
+              DirectStay Luxury Cloud PMS
             </div>
           )}
         </div>
@@ -1443,7 +1443,7 @@ export default function Sidebar({
                 </button>
               </div>
               <div className="mt-2 text-center text-[10px] text-[#8C7355] font-mono tracking-wide select-none">
-                DirectStay Luxury Cloud PMS • v2.0
+                DirectStay Luxury Cloud PMS
               </div>
             </div>
           </div>

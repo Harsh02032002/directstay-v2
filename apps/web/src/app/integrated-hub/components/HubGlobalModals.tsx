@@ -10,6 +10,8 @@ import AddRoomOrderModal from '../../../features/pos/AddRoomOrderModal';
 import CheckoutClearanceModal from '../../../features/front-desk/CheckoutClearanceModal';
 import EditInvoiceModal from '../../../features/billing/EditInvoiceModal';
 import { hasAuthSessionToken } from '../../../data/billingApi';
+import { clearSettleNowRequest, peekSettleNowRequest } from '../../../features/billing/settleNowHandoff';
+import { showToast } from '@directstay/shared/lib/toast';
 import { type LostAndFoundItem } from '@directstay/shared/types/pms';
 import { useIntegratedHub } from '../context';
 
@@ -84,7 +86,48 @@ export const HubGlobalModals: React.FC = () => {
     handlePrintGrc,
     liveDrawerBooking,
     liveCheckoutClearanceBooking,
+    activeTab,
   } = useIntegratedHub();
+
+  // "Settle Now" from In House Guest: open the same Record Payment drawer as Settlement Pending for that stay,
+  // then go back to In House Guest when the drawer closes (unless the payment flow moved on, e.g. to the invoice).
+  const settleReturnRef = React.useRef<string | null>(null);
+  const [settleRecheck, setSettleRecheck] = React.useState(0);
+  React.useEffect(() => {
+    const req = peekSettleNowRequest();
+    if (!req) return;
+    const list: any[] = Array.isArray(bookings) ? bookings : [];
+    const found = req.bookingIds.map((id) => list.find((b) => b && b.id === id)).find(Boolean);
+    if (found) {
+      clearSettleNowRequest();
+      settleReturnRef.current = req.returnTo || null;
+      setPaymentBooking(found);
+      return;
+    }
+    // Bookings may still be loading: look again shortly, give up after a few seconds
+    if (Date.now() - req.at < 8000) {
+      const t = window.setTimeout(() => setSettleRecheck((n) => n + 1), 1000);
+      return () => window.clearTimeout(t);
+    }
+    clearSettleNowRequest();
+    showToast('This stay was not found in Settlement Pending. Please settle it from the list.', 'warning');
+  }, [bookings, settleRecheck, setPaymentBooking]);
+  const hadPaymentDrawerRef = React.useRef(false);
+  React.useEffect(() => {
+    if (paymentBooking) {
+      hadPaymentDrawerRef.current = true;
+      return;
+    }
+    if (!hadPaymentDrawerRef.current) return;
+    hadPaymentDrawerRef.current = false;
+    const returnTo = settleReturnRef.current;
+    settleReturnRef.current = null;
+    if (returnTo === 'inhouse' && activeTab === 'reports') {
+      setFrontDeskSubTab('inhouse');
+      setActiveTab('frontDesk');
+    }
+  }, [paymentBooking, activeTab, setActiveTab, setFrontDeskSubTab]);
+
   return (
     <>
       {/* SHARED GLOBAL MODALS & RIGHT-SIDE DRAWERS */}

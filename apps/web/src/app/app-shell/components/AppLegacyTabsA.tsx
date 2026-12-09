@@ -1,6 +1,7 @@
 import React from 'react';
 import { DashboardView, TodayBookingsView, RoomManagementView, CalendarBookingView, ReservationView, CheckInFormView, InvoiceView, ReportsView, DailyReportView, PolicyManager, ExpenseView, CashHandoverView, StaffManagementView, GuestUserListView, SuperAdminHub, HotelOwnerView, InventoryView, PosView, FrontDeskView, HousekeepingView } from '../lazyScreens';
 import { useAppShell } from '../context';
+import { requestSettleNow } from '../../../features/billing/settleNowHandoff';
 
 export const AppLegacyTabsA: React.FC = () => {
   const {
@@ -277,6 +278,11 @@ export const AppLegacyTabsA: React.FC = () => {
             lostAndFoundItems={lostAndFoundItems}
             onUpdateLostAndFoundItems={handleUpdateLostAndFoundItems}
             onCascadeDeleteGuest={handleCascadeDeleteGuest}
+            onSettleNow={(ids) => {
+              requestSettleNow(ids, 'inhouse');
+              setReportsSubTab('pending_dues');
+              setActiveTab('reports');
+            }}
           />
         );
       case 'dashboard':

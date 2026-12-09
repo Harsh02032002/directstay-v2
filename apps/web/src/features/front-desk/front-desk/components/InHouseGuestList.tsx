@@ -1,6 +1,6 @@
 import React from 'react';
 import { Booking } from '@directstay/shared/types/pms';
-import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft } from 'lucide-react';
+import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft, CreditCard } from 'lucide-react';
 import type { ScreenModel } from '../types';
 
 export default function InHouseGuestList({ model }: { model: ScreenModel }) {
@@ -11,7 +11,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
     setInHouseToDate, activeInHouseGuests, computeConfirmGuestFinancials, bookings, todayStr,
     handleOpenGuestOnCheckInForm, handleOpenEditInHouseGuest, setSelectedBookingForInvoice,
     onSelectSubTab, setViewingGrc, handlePrintGuestGrc, handleOpenCheckoutConfirmModal,
-    onCascadeDeleteGuest, setDeleteGuestTarget,
+    onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow,
   } = model;
 
   return (
@@ -314,6 +314,22 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                               >
                                 <Printer className="w-3.5 h-3.5 text-[#C49A3A]" /> Print GRC
                               </button>
+                              {onSettleNow && Number(liveGuestCalc.balanceDue) > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onSettleNow([
+                                      associatedBooking?.id || '',
+                                      guest.id,
+                                      String((guest as any).bookingId || ''),
+                                    ])
+                                  }
+                                  title={`Settle Now: record payment (₹${Number(liveGuestCalc.balanceDue).toLocaleString('en-IN')} due), same as Settlement Pending`}
+                                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                                >
+                                  <CreditCard className="w-3.5 h-3.5" /> Settle Now
+                                </button>
+                              )}
                               <button
                                 onClick={() => handleOpenCheckoutConfirmModal(guest)}
                                 title="Open Check-Out Confirmation & Room Damage / Fine Inspection Box"

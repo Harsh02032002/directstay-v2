@@ -49,6 +49,8 @@ export interface FrontDeskViewProps {
   lostAndFoundItems?: LostAndFoundItem[];
   onUpdateLostAndFoundItems?: (items: LostAndFoundItem[]) => void;
   onCascadeDeleteGuest?: (target: CascadeDeleteTarget) => void;
+  /** Opens the Settlement Pending "Settle Now" payment drawer for this stay (ids: booking and/or check-in id). */
+  onSettleNow?: (bookingIds: string[]) => void;
 }
 
 export type ScreenModel = ReturnType<typeof import('./utils/selectFrontDeskGuests').selectFrontDeskGuests>;

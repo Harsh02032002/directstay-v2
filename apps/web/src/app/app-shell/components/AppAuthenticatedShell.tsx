@@ -396,44 +396,60 @@ export const AppAuthenticatedShell: React.FC = () => {
             </div>
           )}
 
-          {/* DirectStay Unified Backend Footer */}
-          <div className="max-w-7xl mx-auto mt-12 pt-6 border-t border-luxury-brown-100 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#8C7355] no-print">
-            <div className="flex items-center gap-2.5">
-              {systemWebsite.logoUrl ? (
-                <img src={systemWebsite.logoUrl} alt="SaaS Logo" className="w-5 h-5 object-cover rounded shadow-xs" />
-              ) : (
-                <span className="p-1 bg-luxury-gold-500 text-luxury-brown-950 rounded font-bold text-[9px] shrink-0">DS</span>
+          {/* DirectStay Unified Backend Footer: one aligned line (wraps on small screens); right padding keeps it
+              clear of the floating WhatsApp Support button */}
+          <footer className="max-w-7xl mx-auto mt-10 pt-4 pb-2 border-t border-luxury-brown-100 text-[11px] text-[#8C7355] no-print lg:pr-56">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-3 gap-y-1.5 leading-none">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                {systemWebsite.logoUrl ? (
+                  <img src={systemWebsite.logoUrl} alt="" className="w-4 h-4 object-cover rounded shrink-0" />
+                ) : (
+                  <span className="px-1 py-0.5 bg-luxury-gold-500 text-luxury-brown-950 rounded font-bold text-[8px] shrink-0">DS</span>
+                )}
+                <span className="font-serif font-bold text-luxury-brown-950">
+                  {systemWebsite.businessName || 'DirectStay Luxury Cloud PMS'}
+                </span>
+              </span>
+              <span className="font-mono font-semibold px-1.5 py-0.5 rounded-full bg-luxury-gold-500/10 border border-luxury-gold-500/30 text-luxury-brown-700 whitespace-nowrap">
+                Software Version 3.0
+              </span>
+              <span className="text-luxury-brown-300" aria-hidden="true">•</span>
+              <a
+                href={`mailto:${systemWebsite.supportEmail || 'contact@directstay.online'}`}
+                className="hover:text-luxury-brown-900 transition-colors whitespace-nowrap"
+              >
+                ✉ {systemWebsite.supportEmail || 'contact@directstay.online'}
+              </a>
+              {systemWebsite.supportPhone && (
+                <>
+                  <span className="text-luxury-brown-300" aria-hidden="true">•</span>
+                  <a href={`tel:${systemWebsite.supportPhone}`} className="hover:text-luxury-brown-900 transition-colors whitespace-nowrap">
+                    📞 {systemWebsite.supportPhone}
+                  </a>
+                </>
               )}
-              <span className="font-serif font-bold text-luxury-brown-950">{systemWebsite.businessName || 'DirectStay'}</span>
-              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-luxury-gold-500/10 border border-luxury-gold-500/30 text-luxury-brown-700">Software Version 2.0</span>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-              <a href={`mailto:${systemWebsite.supportEmail || 'contact@directstay.online'}`} className="hover:text-luxury-brown-900 transition-colors flex items-center gap-1">
-                <span>✉ {systemWebsite.supportEmail || 'contact@directstay.online'}</span>
-              </a>
-              <a href={`tel:${systemWebsite.supportPhone}`} className="hover:text-luxury-brown-900 transition-colors flex items-center gap-1">
-                <span>📞 {systemWebsite.supportPhone}</span>
-              </a>
               {systemWebsite.hasWhatsapp !== false && (
-                <a 
-                  href={buildDirectStayWhatsappUrl({
-                    phone: systemWebsite.whatsappNumber || systemWebsite.supportPhone || DEFAULT_WHATSAPP_NUMBER,
-                    context: 'dashboard',
-                    hotelName: activeHotel?.name,
-                    packageName: activeHotel?.subscriptionPlan,
-                  })} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="hover:text-emerald-700 font-bold transition-colors flex items-center gap-1 text-emerald-600"
-                >
-                  <span>💬 WhatsApp Chat ({systemWebsite.whatsappNumber || DEFAULT_WHATSAPP_NUMBER})</span>
-                </a>
+                <>
+                  <span className="text-luxury-brown-300" aria-hidden="true">•</span>
+                  <a
+                    href={buildDirectStayWhatsappUrl({
+                      phone: systemWebsite.whatsappNumber || systemWebsite.supportPhone || DEFAULT_WHATSAPP_NUMBER,
+                      context: 'dashboard',
+                      hotelName: activeHotel?.name,
+                      packageName: activeHotel?.subscriptionPlan,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-emerald-600 hover:text-emerald-700 transition-colors whitespace-nowrap"
+                  >
+                    💬 WhatsApp ({systemWebsite.whatsappNumber || DEFAULT_WHATSAPP_NUMBER})
+                  </a>
+                </>
               )}
+              <span className="text-luxury-brown-300" aria-hidden="true">•</span>
+              <span className="text-luxury-brown-400 whitespace-nowrap">© 2026 DirectStay. All rights reserved.</span>
             </div>
-            <div className="flex flex-col sm:flex-row items-center gap-1.5 text-luxury-brown-400 text-center md:text-right">
-              <span>© 2026 DirectStay Luxury Cloud PMS. Powered by DirectStay SaaS.</span>
-            </div>
-          </div>
+          </footer>
         </main>
 
         {/* Customer Dashboard Floating WhatsApp Support (+91 7978563771) */}

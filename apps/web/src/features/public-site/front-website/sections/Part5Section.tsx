@@ -444,7 +444,7 @@ export const Part5Section: React.FC = () => {
           {/* Bottom Legal & Tax Disclaimer Bar */}
           <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#9E8D78] text-center md:text-left">
             <p className="font-mono text-[11px] sm:text-xs text-[#B7A691]">
-              {`© 2026 DirectStay Luxury Cloud PMS. Powered by DirectStay SaaS. • Software Version 2.0 • Email: ${systemWebsite.supportEmail || 'contact@directstay.online'} • Support: ${formattedSupportPhone}`}
+              {`© 2026 DirectStay Luxury Cloud PMS. Powered by DirectStay SaaS. • Software Version 3.0 • Email: ${systemWebsite.supportEmail || 'contact@directstay.online'} • Support: ${formattedSupportPhone}`}
             </p>
             <p className="text-[11px] text-[#9E8D78]">
               {systemWebsite.footerGstDisclaimer ||
