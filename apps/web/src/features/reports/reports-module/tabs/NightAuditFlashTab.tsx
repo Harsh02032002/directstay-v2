@@ -225,11 +225,11 @@ export const NightAuditFlashTab: React.FC = () => {
                 <div className="text-[11px] text-slate-400 mt-0.5">Posted to Room Folios</div>
               </div>
               <div className="bg-slate-900 p-4 rounded-2xl text-white">
-                <div className="text-xs text-amber-400 font-semibold">5% GST Tax Liability</div>
+                <div className="text-xs text-amber-400 font-semibold">GST Tax Liability</div>
                 <div className="text-2xl font-extrabold text-white mt-1">
                   {formatCurrency(rangeBookings.reduce((s, b) => s + b.taxAmount, 0))}
                 </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">2.5% CGST + 2.5% SGST</div>
+                <div className="text-[11px] text-slate-300 mt-0.5">CGST + SGST (room &amp; food at their own rates)</div>
               </div>
             </div>
 
