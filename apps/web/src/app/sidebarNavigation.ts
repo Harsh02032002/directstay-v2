@@ -98,7 +98,7 @@ export const DIRECTSTAY_PMS_SIDEBAR_TREE: SidebarMenuNode[] = [
         id: 'fo-rates-inventory',
         label: 'Inventory Management',
         iconKey: 'inventory',
-        rbacTab: 'frontDesk',
+        rbacTab: 'inventory',
         sectionGroup: 'Reservations',
         target: { activeTab: 'inventory', inventorySubTab: 'products' },
       },
