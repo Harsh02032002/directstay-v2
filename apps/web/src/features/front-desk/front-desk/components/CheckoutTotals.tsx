@@ -2,6 +2,8 @@ import React from 'react';
 import type { ScreenModel } from '../types';
 
 export default function CheckoutTotals({ model, calc, halfGstRate, halfGstAmt, effectiveAlreadyPaidPreview, effectiveBalanceBeforeSettle, activeCollectAmount, liveCoModeLabel, remainingDueAfterCollect }: { model: ScreenModel; calc: ReturnType<ScreenModel['computeConfirmGuestFinancials']>; halfGstRate: string; halfGstAmt: number; effectiveAlreadyPaidPreview: number; effectiveBalanceBeforeSettle: number; activeCollectAmount: number; liveCoModeLabel: string; remainingDueAfterCollect: number }) {
+  // Room and food/services can carry different GST rates (e.g. 12% room, 5% food): then a single % label is wrong.
+  const mixedGstRates = Math.abs(calc.gstAmount - (calc.subtotal * calc.gstRate) / 100) > 0.5;
   const {
     checkoutConfirmGuest,
   } = model;
@@ -64,17 +66,19 @@ export default function CheckoutTotals({ model, calc, halfGstRate, halfGstAmt, e
                     {calc.gstAmount > 0 ? (
                       <>
                         <div className="flex justify-between text-[#3E5068] font-semibold">
-                          <span>Add: CGST ({halfGstRate}%):</span>
+                          <span>Add: CGST{mixedGstRates ? '' : ` (${halfGstRate}%)`}:</span>
                           <span className="text-[#17120F] font-bold">₹{halfGstAmt.toLocaleString('en-IN')}</span>
                         </div>
                         <div className="flex justify-between text-[#3E5068] font-semibold">
-                          <span>Add: SGST ({halfGstRate}%):</span>
+                          <span>Add: SGST{mixedGstRates ? '' : ` (${halfGstRate}%)`}:</span>
                           <span className="text-[#17120F] font-bold">₹{halfGstAmt.toLocaleString('en-IN')}</span>
                         </div>
                         <div className="flex justify-between text-[#8B691E] font-bold">
                           <span>
                             {calc.roomGstRate <= 0
                               ? `Food/Service GST (${calc.gstRate}% — Room 0% Non-GST):`
+                              : mixedGstRates
+                              ? `Total GST (Room ${calc.gstRate}% + Food/Services at their own rate):`
                               : `Total GST (${calc.gstRate}% = CGST + SGST):`}
                           </span>
                           <span>₹{calc.gstAmount.toLocaleString('en-IN')}</span>
