@@ -676,7 +676,7 @@ export function registerAuthRoutes(app: Express, legacyCtx: LegacyRouteContext, 
           eventType: "password_changed_confirmation",
           recipientEmail: rec.email,
           subject: "✅ DirectStay PMS Password Updated Successfully",
-          textBody: `Hello ${rec.displayName},\n\nYour DirectStay PMS password for account "${rec.username}" was successfully updated on ${new Date().toLocaleString("en-IN")}.\n\nIf you did not perform this change, contact support immediately at mail@directstay.online or WhatsApp +91 7978563771.`,
+          textBody: `Hello ${rec.displayName},\n\nYour DirectStay PMS password for account "${rec.username}" was successfully updated on ${new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}.\n\nIf you did not perform this change, contact support immediately at mail@directstay.online or WhatsApp +91 7978563771.`,
           forceResend: true,
         });
       }

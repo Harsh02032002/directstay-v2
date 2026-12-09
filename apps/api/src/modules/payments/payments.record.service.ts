@@ -225,7 +225,7 @@ export async function executeAuthoritativePaymentRecord(
           stateData.invoices = invoicesList.map((i) => (i && i.id === targetInv.id ? updatedInv! : i));
         }
 
-        const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const timeLabel = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
         const newPaymentItems = validEntries.map((e, idx) => ({
           id: e.id,
           bookingId: dbBooking?.id || stayKey,
