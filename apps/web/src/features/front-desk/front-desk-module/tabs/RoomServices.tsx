@@ -3,6 +3,7 @@ import { Droplets } from 'lucide-react';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function RoomServices({ model }: { model: ScreenModel }) {
   const {
@@ -200,7 +201,7 @@ export default function RoomServices({ model }: { model: ScreenModel }) {
                 <button
                   type="button"
                   onClick={() => {
-                    const nowIso = new Date().toISOString().slice(0, 10);
+                    const nowIso = getTodayIst();
                     const nowDateTime = new Date().toLocaleString('en-IN', {
                       day: '2-digit',
                       month: 'short',

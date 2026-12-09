@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { InventoryItemRecord, InventoryPurchaseRecord, InventorySupplierRecord } from '@directstay/shared/types/hub';
 import type { InventoryModuleProps } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInventoryState({
   activeSubTab,
@@ -123,7 +124,7 @@ export function useInventoryState({
       poNumber: `PO-${Date.now().toString().slice(-5)}`,
       supplierName: poSupplier.trim(),
       itemsSummary: poItemsSummary.trim(),
-      date: new Date().toISOString().slice(0, 10),
+      date: getTodayIst(),
       totalAmount: poAmount,
       paymentStatus: poPaymentStatus,
       status: 'Received',

@@ -5,6 +5,7 @@ import { normalizeInvoiceConditions } from '@directstay/shared/billing/invoiceCo
 import { Booking, GuestCheckIn, Invoice, Staff, AuditLog, RoomVerification, HotelSettings, Hotel, SystemWebsiteConfig, RolePermission, PosCategory, PosTableRecord, LaundryItemMaster, LaundryOrder, LostAndFoundItem, HousekeepingCleaningLog, AppNotification, DeletedItemRecord, TravelAgent, AgentCommissionPayment, FoodAdvanceBooking, StaffLeaveRequest } from '@directstay/shared/types/pms';
 import { filterNotificationsForRoleAndHotel } from '../../../features/notifications/NotificationBellAndDrawer';
 import { type LoginPortalMode } from '../../../features/auth/LoginView';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useAppSecondaryHandlers(ctx: any): any {
   const {
@@ -444,7 +445,7 @@ export function useAppSecondaryHandlers(ctx: any): any {
       } else {
         savePmsData({ bookings: [restoredBooking, ...rawBookings.filter(b => b.id !== restoredBooking.id)] });
       }
-      if (restoredBooking.roomNumber && restoredBooking.checkInDate === new Date().toISOString().split('T')[0]) {
+      if (restoredBooking.roomNumber && restoredBooking.checkInDate === getTodayIst()) {
         const updatedRooms = rooms.map(r => r.number === restoredBooking.roomNumber && r.status === 'Available' ? { ...r, status: 'Reserved' as const } : r);
         handleUpdateRooms(updatedRooms);
       }

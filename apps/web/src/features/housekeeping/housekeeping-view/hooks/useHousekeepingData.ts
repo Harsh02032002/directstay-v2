@@ -1,5 +1,6 @@
 import { Room, LaundryItemMaster, LaundryOrder, LostAndFoundItem, HousekeepingCleaningLog, GuestCheckIn } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHousekeepingData(ctx: any): any {
   const {
@@ -364,7 +365,7 @@ export function useHousekeepingData(ctx: any): any {
       totalAmount,
       paymentStatus: newLaundryOrder.paymentStatus,
       deliveryStatus: newLaundryOrder.deliveryStatus,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       notes: newLaundryOrder.notes,
       handledBy: newLaundryOrder.handledBy
     };
@@ -479,7 +480,7 @@ export function useHousekeepingData(ctx: any): any {
       roomNumber: newLostItem.roomNumber,
       locationFound: newLostItem.locationFound,
       foundByStaff: newLostItem.foundByStaff || loggedInUser,
-      dateFound: new Date().toISOString().split('T')[0],
+      dateFound: getTodayIst(),
       status: 'Registered',
       description: newLostItem.description,
       imagePath: newLostItem.imagePath,
@@ -514,7 +515,7 @@ export function useHousekeepingData(ctx: any): any {
           status: 'Claimed' as const,
           claimedByGuest: claimGuestName,
           claimGuestMobile: claimGuestMobile,
-          claimDate: new Date().toISOString().split('T')[0],
+          claimDate: getTodayIst(),
           returnNotes: claimNotes
         };
       }

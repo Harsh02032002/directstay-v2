@@ -6,6 +6,7 @@ import { calculateNights, getDayName, getLocalTodayDateStr, hasBookingDateOverla
 import { useHotelTaxSettings } from '../../../../shared/lib/taxSettings';
 import { normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
 import { FrontDeskModuleProps } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useFrontDeskModule({
   activeSubTab,
@@ -52,7 +53,7 @@ export function useFrontDeskModule({
     try {
       return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
     } catch {
-      return new Date().toISOString().slice(0, 10);
+      return getTodayIst();
     }
   }, []);
 
@@ -104,7 +105,7 @@ export function useFrontDeskModule({
   useEffect(() => {
     setGstSlab(configuredRoomGst);
   }, [configuredRoomGst, editingId]);
-  const [checkInDate, setCheckInDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [checkInDate, setCheckInDate] = useState(() => getTodayIst());
   const [checkOutDate, setCheckOutDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);

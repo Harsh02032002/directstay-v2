@@ -7,6 +7,7 @@ import { syncAllToSupabase } from '../../../../data/supabaseClient';
 import { PublicSeoPageKey } from '../../../public-site/seoManager';
 import type { SuperAdminHubProps } from '../types';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useSuperAdminStateAndPages({
   hotels,
@@ -113,7 +114,7 @@ export function useSuperAdminStateAndPages({
       const autoLeadId = `LEAD-HTL-${h.id}`;
       if (!byHotelId.has(h.id) && !deletedSet.has(autoLeadId)) {
         const isTrial = h.subscriptionPlan === 'Trial';
-        const endStr = h.subscriptionEndDate || new Date().toISOString().split('T')[0];
+        const endStr = h.subscriptionEndDate || getTodayIst();
         const isExpired = new Date(endStr + 'T23:59:59').getTime() < Date.now();
         combined.push({
           id: autoLeadId,
@@ -124,8 +125,8 @@ export function useSuperAdminStateAndPages({
           phone: h.phoneNumber || '',
           city: (h.address || '').split(',').slice(-2)[0]?.trim() || 'India',
           roomsCount: h.roomTierLimit || '10-20',
-          registrationDate: h.trialStartDate || new Date().toISOString().split('T')[0],
-          trialStartDate: h.trialStartDate || new Date().toISOString().split('T')[0],
+          registrationDate: h.trialStartDate || getTodayIst(),
+          trialStartDate: h.trialStartDate || getTodayIst(),
           trialExpiryDate: endStr,
           lastActivityDate: new Date().toISOString(),
           demoBookingDateTime: '',
@@ -356,7 +357,7 @@ export function useSuperAdminStateAndPages({
       .map((t) => t.trim())
       .filter(Boolean);
     const isLivePublished = pageStatus === 'published';
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
 
     const pageFields: Partial<CustomPage> = {
       title: pageTitle.trim(),

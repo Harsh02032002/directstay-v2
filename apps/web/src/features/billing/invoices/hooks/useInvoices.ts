@@ -5,6 +5,7 @@ import { evaluateAndBuildInvoice, normalizeInvoiceConditions, deduplicateInvoice
 import { BillCharge, BillSettings, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
 import { buildInvoiceRecord, buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { InvoiceViewProps } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInvoices({
   invoices,
@@ -77,8 +78,8 @@ export function useInvoices({
   const [newInvNotes, setNewInvNotes] = useState('');
   const [invoiceCategoryFilter, setInvoiceCategoryFilter] = useState<'All' | 'Booking' | 'Checkout' | 'Due' | 'Superseded'>('All');
   const [dateFilterType, setDateFilterType] = useState<'All' | 'Today' | 'Yesterday' | 'This Month' | 'Range'>('All');
-  const [filterStartDate, setFilterStartDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [filterEndDate, setFilterEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [filterStartDate, setFilterStartDate] = useState(() => getTodayIst());
+  const [filterEndDate, setFilterEndDate] = useState(() => getTodayIst());
 
   // Sync dynamic hotel GST defaults whenever hotelSettings changes
   useEffect(() => {

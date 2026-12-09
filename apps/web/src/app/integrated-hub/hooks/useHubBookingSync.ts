@@ -6,6 +6,7 @@ import { r2 } from '@directstay/shared/billing/billCalculator';
 import { isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { type Booking } from '@directstay/shared/types/pms';
 import { mapAssetToAppRoom, mapRecordToAppBooking } from '../mappers/roomAndDocMappers';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHubBookingSync(ctx: any): any {
   const {
@@ -212,7 +213,7 @@ export function useHubBookingSync(ctx: any): any {
             paymentMethod: (mp.paymentMethod as any) || 'Cash',
             paymentType: (matchedBkg.isCheckedOut ? 'Final Settlement' : 'Partial Payment') as any,
             dateTime: mp.date ? `${mp.date}T12:00:00` : new Date().toISOString(),
-            date: String(mp.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+            date: String(mp.date || getTodayIst()).slice(0, 10),
             notes: mp.notes || (matchedBkg.isCheckedOut ? 'Checkout Settlement' : 'Payment Recorded'),
           } as any);
         });

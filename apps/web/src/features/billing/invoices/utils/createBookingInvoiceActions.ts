@@ -4,6 +4,7 @@ import { Booking } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { evaluateAndBuildInvoice, normalizeInvoiceConditions, deduplicateInvoicesByBooking } from '@directstay/shared/billing/invoiceConditions';
 import type { createSaveInvoice } from '../utils/createSaveInvoice';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function createBookingInvoiceActions(model: ReturnType<typeof createSaveInvoice>) {
   const {
@@ -129,8 +130,8 @@ export function createBookingInvoiceActions(model: ReturnType<typeof createSaveI
         bookingSource: 'Direct',
         roomType: 'Deluxe',
         roomNumber: newInvRoomNumber || 'N/A',
-        checkInDate: newInvCheckInDate || new Date().toISOString().split('T')[0],
-        checkOutDate: newInvCheckOutDate || new Date().toISOString().split('T')[0],
+        checkInDate: newInvCheckInDate || getTodayIst(),
+        checkOutDate: newInvCheckOutDate || getTodayIst(),
         nights,
         bookingAmount: newInvRoomCharges,
         advanceAmount: newInvAdvancePaid,

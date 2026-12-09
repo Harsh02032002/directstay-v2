@@ -4,6 +4,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import CalendarBookingView from '../.././CalendarBookingView';
 import { normalizeCategory, PREFERRED_CATEGORY_ORDER } from '../utils/roomCategories';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function RoomMatrix({ model }: { model: ScreenModel }) {
   const {
@@ -195,8 +196,8 @@ export default function RoomMatrix({ model }: { model: ScreenModel }) {
                                     mobile: '',
                                     roomNumber: room.number,
                                     roomType: room.category,
-                                    checkInDate: new Date().toISOString().split('T')[0],
-                                    checkOutDate: new Date().toISOString().split('T')[0],
+                                    checkInDate: getTodayIst(),
+                                    checkOutDate: getTodayIst(),
                                     bookingAmount: room.rate || 2000,
                                     advanceAmount: 0,
                                     bookingSource: 'Walk-in' as any,

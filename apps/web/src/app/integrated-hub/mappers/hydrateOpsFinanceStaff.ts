@@ -1,5 +1,6 @@
 import { HousekeepingTask, PosOrderRecord } from '@directstay/shared/types/hub';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function hydrateOpsFinanceStaff(ctx: any) {
   const { mappedRooms, currentRole, appExpenses, appStaff, appAuditLogs, appWaterBottles, appPosItems, appPosOrders, appInventoryProducts, appInventorySuppliers, appInventoryPurchases, appInventoryStockMovements, appPettyCash, appCashBankAccounts, appVouchers, appOwnerPayments, appReimbursements, appDailyClosings, appLaundryOrders, appLostAndFoundItems, appCleaningLogs, billSettings, setTasks, setLaundryOrders, setLostFound, setPosMenu, setPosOrders, setInventoryItems, setSuppliers, setPurchases, setStockMovements, setExpenses, setVouchers, setAccounts, setPettyCash, setOwnerPayments, setReimbursements, setDailyClosings, setStaff, setWaterLogs, setAuditLogs } = ctx;
@@ -255,7 +256,7 @@ export function hydrateOpsFinanceStaff(ctx: any) {
             ? Number((ip as any).minStockLevel)
             : 5,
         supplierName: (ip as any).supplierName || 'Vendor',
-        lastUpdated: ip.lastUpdated || new Date().toISOString().slice(0, 10),
+        lastUpdated: ip.lastUpdated || getTodayIst(),
       }))
     );
     setSuppliers(

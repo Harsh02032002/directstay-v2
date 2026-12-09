@@ -41,11 +41,11 @@ export function useFinanceViewState({
 
   // --- GLOBAL DATE FILTER STATE (Default: Today Only) ---
   const [refTodayDate, setRefTodayDate] = useState(() => {
-    return new Date().toISOString().substring(0, 10);
+    return getTodayIst();
   });
   const [dateFilterPreset, setDateFilterPreset] = useState<'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'all' | 'custom'>('today');
-  const [customStartDate, setCustomStartDate] = useState(() => new Date().toISOString().substring(0, 10));
-  const [customEndDate, setCustomEndDate] = useState(() => new Date().toISOString().substring(0, 10));
+  const [customStartDate, setCustomStartDate] = useState(() => getTodayIst());
+  const [customEndDate, setCustomEndDate] = useState(() => getTodayIst());
 
   const yesterdayOf = (dateStr: string) => {
     const d = new Date(dateStr);
@@ -199,7 +199,7 @@ export function useFinanceViewState({
     subcategory: 'Electricity Bill',
     vendorName: '',
     vendorId: '',
-    date: new Date().toISOString().split('T')[0],
+    date: getTodayIst(),
     description: '',
     baseAmount: 0,
     taxRate: 18,

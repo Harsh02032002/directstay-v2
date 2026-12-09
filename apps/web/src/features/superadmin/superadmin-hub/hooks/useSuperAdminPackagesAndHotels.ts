@@ -7,6 +7,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { sendHotelActivatedEmail } from '../../../notifications/pmsEmailDispatcher';
 import { syncAllToSupabase } from '../../../../data/supabaseClient';
 import type { HotelAdminUser } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useSuperAdminPackagesAndHotels(ctx: any): any {
   const {
@@ -465,7 +466,7 @@ export function useSuperAdminPackagesAndHotels(ctx: any): any {
       'Daily Financial & Occupancy Reports',
       'Direct Booking Website CMS',
     ],
-    validFrom: new Date().toISOString().split('T')[0],
+    validFrom: getTodayIst(),
     validUntil: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
     baseAmount: 14000,
     gstRate: 18,
@@ -477,7 +478,7 @@ export function useSuperAdminPackagesAndHotels(ctx: any): any {
     transactionReference: 'UTR62849102948',
     paymentStatus: 'Paid',
     approvedBy: 'Super Admin (DirectStay SaaS)',
-    createdAt: new Date().toISOString().split('T')[0],
+    createdAt: getTodayIst(),
     notes: 'Annual Enterprise SaaS License verified & activated by Super Admin.',
   };
 

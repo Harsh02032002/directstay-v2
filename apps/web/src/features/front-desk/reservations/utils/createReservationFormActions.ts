@@ -3,6 +3,7 @@ import { getCurrentTimeStr } from '@directstay/shared/dates/stayTimeUtils';
 import { showToast } from '@directstay/shared/lib/toast';
 import { getFutureDateStr, getTodayDateStr } from '../utils/reservationDates';
 import type { createReservationInvoiceActions } from '../utils/createReservationInvoiceActions';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function createReservationFormActions(model: ReturnType<typeof createReservationInvoiceActions>) {
   const {
@@ -81,7 +82,7 @@ export function createReservationFormActions(model: ReturnType<typeof createRese
       commissionType: quickAgentCommType,
       commissionValue: Math.max(0, Number(quickAgentCommVal) || 0),
       status: 'Active',
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: getTodayIst(),
     };
     if (onUpdateTravelAgents) {
       onUpdateTravelAgents([newAgent, ...travelAgents]);

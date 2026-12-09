@@ -1,3 +1,4 @@
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 export const DIRECTSTAY_DOMAIN = 'https://directstay.online';
 
 export const DEFAULT_HERO_BG_IMAGE_URL = '/hero-resort.webp';
@@ -575,8 +576,8 @@ export function buildStructuredDataJsonLd(
       headline: bp.title,
       description: bp.summary || '',
       image: bp.imageUrl || `${DIRECTSTAY_DOMAIN}/hero-resort.jpg`,
-      datePublished: bp.publishedAt || new Date().toISOString().split('T')[0],
-      dateModified: bp.publishedAt || new Date().toISOString().split('T')[0],
+      datePublished: bp.publishedAt || getTodayIst(),
+      dateModified: bp.publishedAt || getTodayIst(),
       author: {
         '@type': 'Person',
         name: bp.author || 'DirectStay Editorial Desk',

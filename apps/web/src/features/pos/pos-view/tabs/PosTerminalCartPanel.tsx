@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShoppingBag, Trash2, Calendar, Receipt, RotateCcw, ChefHat, CheckSquare, Pause } from 'lucide-react';
 import { usePosView } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const PosTerminalCartPanel: React.FC = () => {
   const {
@@ -157,7 +158,7 @@ export const PosTerminalCartPanel: React.FC = () => {
                     <span className="font-extrabold text-slate-700 uppercase tracking-wider text-[10px] flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-amber-600" /> Bill / Order Date & Time (Back-Date Allowed)
                     </span>
-                    {orderDateInput !== new Date().toISOString().split('T')[0] && (
+                    {orderDateInput !== getTodayIst() && (
                       <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-[9px] font-bold border border-amber-300">
                         Back-Dated Entry
                       </span>

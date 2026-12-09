@@ -8,6 +8,7 @@ import { useHotelPaymentModes, buildPaymentOptions } from '../../../billing/Paym
 import { HybridSplitRow, createInitialHybridRows, getValidHybridSplits, getHybridTotal } from '../../../billing/HybridSplitPaymentBox';
 import type { CheckoutClearanceModalProps } from '../types';
 import { serviceToChargeKind } from '../utils/serviceToChargeKind';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useCheckoutClearance({
   booking,
@@ -42,8 +43,8 @@ export function useCheckoutClearance({
   const guestName = booking.customerName || (booking as any).guestName || 'Guest';
   const bookingNo = booking.bookingNo || (booking as any).id || 'BK-101';
   const guestMobile = booking.mobile || (booking as any).phone || '';
-  const checkInDate = booking.checkInDate || new Date().toISOString().slice(0, 10);
-  const checkOutDate = booking.checkOutDate || new Date().toISOString().slice(0, 10);
+  const checkInDate = booking.checkInDate || getTodayIst();
+  const checkOutDate = booking.checkOutDate || getTodayIst();
 
   // Pre-departure inspection checklist
   const [coRoomInspected, setCoRoomInspected] = useState(true);
@@ -196,7 +197,7 @@ export function useCheckoutClearance({
         kind: serviceToChargeKind(s.serviceType, s.description),
         description: s.description,
         amount: r2(s.amount),
-        date: new Date().toISOString().slice(0, 10),
+        date: getTodayIst(),
         roomNumber: s.roomNumber || safeRoomNumbers[0] || '',
         sourceKey: `chk:${s.id}`,
       })),
@@ -330,7 +331,7 @@ export function useCheckoutClearance({
       quantity: 1,
       amount: finalAmt,
       taxAmount: 0,
-      dateTime: new Date().toISOString().slice(0, 10),
+      dateTime: getTodayIst(),
       isPaid: false,
     };
 

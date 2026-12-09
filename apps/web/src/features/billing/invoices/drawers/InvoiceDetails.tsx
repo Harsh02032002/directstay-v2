@@ -8,6 +8,7 @@ import { resolveConsistentInvoiceTotals } from '@directstay/shared/billing/stayB
 import { Plus, Mail, Phone, Printer, Download, Trash2, Check, CreditCard, Receipt, X, Edit, UtensilsCrossed } from 'lucide-react';
 import { resolveSplitInvoicePrintTargets } from '../utils/printTargets';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function InvoiceDetails({ model }: { model: ScreenModel }) {
   const {
@@ -278,7 +279,7 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                               quickPayMode === 'Other'
                                 ? quickPayCustomMode.trim() || 'Other'
                                 : quickPayMode;
-                            const dt = quickPayDate || new Date().toISOString().slice(0, 10);
+                            const dt = quickPayDate || getTodayIst();
                             const newEntry = {
                               id: `PAY-INV-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                               date: dt,

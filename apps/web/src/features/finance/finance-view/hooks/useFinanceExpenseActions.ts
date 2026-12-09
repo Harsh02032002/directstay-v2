@@ -1,5 +1,6 @@
 import React from 'react';
 import { Expense, PettyCashTransaction } from '@directstay/shared/types/pms';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useFinanceExpenseActions(ctx: any): any {
   const {
@@ -36,7 +37,7 @@ export function useFinanceExpenseActions(ctx: any): any {
       subcategory: 'Electricity Bill',
       vendorName: '',
       vendorId: '',
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       description: '',
       baseAmount: 0,
       taxRate: 18,
@@ -67,7 +68,7 @@ export function useFinanceExpenseActions(ctx: any): any {
       subcategory: exp.subcategory || '',
       vendorName: exp.vendorName || '',
       vendorId: exp.vendorId || '',
-      date: exp.date || new Date().toISOString().split('T')[0],
+      date: exp.date || getTodayIst(),
       description: exp.description || '',
       baseAmount: exp.baseAmount || exp.amount || 0,
       taxRate: exp.taxRate || 0,
@@ -117,7 +118,7 @@ export function useFinanceExpenseActions(ctx: any): any {
       paymentStatus: expenseForm.paymentStatus,
       approvalStatus: finalApproval,
       approvedBy: finalApproval === 'Approved' ? currentRole : undefined,
-      approvedDate: finalApproval === 'Approved' ? new Date().toISOString().split('T')[0] : undefined,
+      approvedDate: finalApproval === 'Approved' ? getTodayIst() : undefined,
       billFileName: expenseForm.billFileName,
       billFileData: expenseForm.billFileData,
       isRecurring: expenseForm.isRecurring,
@@ -164,7 +165,7 @@ export function useFinanceExpenseActions(ctx: any): any {
   // Bulk Approve / Reject
   const handleBulkApprove = () => {
     if (selectedExpIds.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayIst();
     const newPettyEntries: PettyCashTransaction[] = [];
 
     const updated = expenses.map(item => {
@@ -201,7 +202,7 @@ export function useFinanceExpenseActions(ctx: any): any {
 
   const handleBulkReject = () => {
     if (selectedExpIds.length === 0) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayIst();
 
     const updated = expenses.map(item => {
       if (selectedExpIds.includes(item.id)) {
@@ -267,7 +268,7 @@ export function useFinanceExpenseActions(ctx: any): any {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    const rangeSuffix = expDateFrom || expDateTo ? `${expDateFrom || 'start'}_to_${expDateTo || 'end'}` : new Date().toISOString().split('T')[0];
+    const rangeSuffix = expDateFrom || expDateTo ? `${expDateFrom || 'start'}_to_${expDateTo || 'end'}` : getTodayIst();
     link.setAttribute('download', `Hotel_Expense_Ledger_${rangeSuffix}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -276,7 +277,7 @@ export function useFinanceExpenseActions(ctx: any): any {
 
   // Generate Due Recurring Expenses
   const handleGenerateDueRecurring = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getTodayIst();
     const _dueDay = new Date().getDate();
     void _dueDay;
     let count = 0;

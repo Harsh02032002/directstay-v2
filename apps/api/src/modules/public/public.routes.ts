@@ -7,6 +7,7 @@ import { IdempotencyConflictError } from "../../db/statePersistence";
 import { executeAuthoritativeDigitalMenuOrder, executeAuthoritativePublicBooking } from "../stays/stays.service";
 import { getMongoDatabase, sanitizeHotelForLoginResponse, sanitizeHotelForPublicBooking, sanitizeSystemWebsiteForResponse, syncAllDomainCollections } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "early") {
@@ -54,7 +55,7 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
         Boolean(
           targetHotel.subscriptionEndDate &&
             new Date(targetHotel.subscriptionEndDate) <
-              new Date(new Date().toISOString().split("T")[0])
+              new Date(getTodayIst())
         );
 
       return res.json({

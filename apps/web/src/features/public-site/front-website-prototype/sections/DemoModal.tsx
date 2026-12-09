@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, CheckCircle, X, Calendar } from 'lucide-react';
 import { PUBLIC_SEO_PAGES, SEO_HOTELIER_GUIDES } from '../../seoManager';
 import { useFrontWebsitePrototype } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const DemoModal: React.FC = () => {
   const {
@@ -207,7 +208,7 @@ export const DemoModal: React.FC = () => {
                     <input
                       type="date"
                       required
-                      min={new Date().toISOString().substring(0, 10)}
+                      min={getTodayIst()}
                       value={demoDate}
                       onChange={(e) => setDemoDate(e.target.value)}
                       className="w-full text-sm bg-black/40 border border-[#C9A65B]/30 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-[#E5C687] focus:outline-none"

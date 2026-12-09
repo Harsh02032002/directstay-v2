@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Room, LaundryItemMaster, LaundryOrder, LostAndFoundItem, HousekeepingCleaningLog, GuestCheckIn, InventoryProduct, InventoryStockMovement, ExtraCharge, AllocatedGuestService } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import type { HousekeepingViewProps } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHousekeepingState({
   rooms,
@@ -360,7 +361,7 @@ export function useHousekeepingState({
           id: chargeId,
           description: `Laundry Order #${order.orderNumber} (${itemsSummary})`,
           amount,
-          date: order.date || new Date().toISOString().split('T')[0],
+          date: order.date || getTodayIst(),
           dateTime: nowTimeStr,
           addedBy: order.handledBy || loggedInUser,
           sourceType: 'laundry_order',

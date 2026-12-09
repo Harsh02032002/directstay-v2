@@ -134,7 +134,7 @@ export function useFinanceLedgerActions(ctx: any): any {
     if (pettyForm.amount <= 0) return;
     const newTx: PettyCashTransaction = {
       id: `PC-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       type: pettyForm.type,
       category: pettyForm.category,
       amount: Number(pettyForm.amount),
@@ -175,7 +175,7 @@ export function useFinanceLedgerActions(ctx: any): any {
       id: `vch-${Date.now()}`,
       voucherNumber: `${prefix}-2026-${Math.floor(100 + Math.random() * 900)}`,
       voucherType: voucherForm.voucherType,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       partyName: voucherForm.partyName,
       paymentMethod: voucherForm.paymentMethod,
       accountName: voucherForm.accountName,
@@ -231,7 +231,7 @@ export function useFinanceLedgerActions(ctx: any): any {
     if (directorForm.amount <= 0) return;
     const newDp: OwnerDirectorPayment = {
       id: `dir-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       directorName: directorForm.directorName,
       type: directorForm.type,
       amount: Number(directorForm.amount),
@@ -252,7 +252,7 @@ export function useFinanceLedgerActions(ctx: any): any {
     if (!reimbForm.staffName || reimbForm.amount <= 0) return;
     const newRb: StaffReimbursement = {
       id: `reimb-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       staffName: reimbForm.staffName,
       staffRole: reimbForm.staffRole,
       expenseTitle: reimbForm.expenseTitle,
@@ -267,7 +267,7 @@ export function useFinanceLedgerActions(ctx: any): any {
   };
 
   const handleApproveReimbursement = (id: string) => {
-    const updated = reimbursements.map(r => r.id === id ? { ...r, status: 'Paid' as const, approvedBy: currentRole, paidDate: new Date().toISOString().split('T')[0] } : r);
+    const updated = reimbursements.map(r => r.id === id ? { ...r, status: 'Paid' as const, approvedBy: currentRole, paidDate: getTodayIst() } : r);
     onUpdateReimbursements(updated);
   };
 

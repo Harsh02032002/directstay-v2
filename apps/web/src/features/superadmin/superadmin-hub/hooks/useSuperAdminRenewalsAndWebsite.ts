@@ -3,6 +3,7 @@ import { Hotel, SystemWebsiteConfig, WebsiteBlogPost, SubscriptionInvoice, SeoMe
 import { INITIAL_SYSTEM_WEBSITE } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { sendRenewalReceiptEmail } from '../../../notifications/pmsEmailDispatcher';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   const {
@@ -80,7 +81,7 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     e.preventDefault();
     if (!renewalModalHotel) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
     const currentEnd = renewalModalHotel.subscriptionEndDate
       ? new Date(renewalModalHotel.subscriptionEndDate)
       : new Date();
@@ -376,7 +377,7 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   const [blogTitle, setBlogTitle] = useState('');
   const [blogCategory, setBlogCategory] = useState('Hospitality & PMS');
   const [blogAuthor, setBlogAuthor] = useState('DirectStay Editorial Desk');
-  const [blogPublishedAt, setBlogPublishedAt] = useState(() => new Date().toISOString().split('T')[0]);
+  const [blogPublishedAt, setBlogPublishedAt] = useState(() => getTodayIst());
   const [blogReadTime, setBlogReadTime] = useState('4 min read');
   const [blogImageUrl, setBlogImageUrl] = useState('');
   const [blogSummary, setBlogSummary] = useState('');

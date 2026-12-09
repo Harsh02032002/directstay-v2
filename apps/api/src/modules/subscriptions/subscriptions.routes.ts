@@ -3,6 +3,7 @@
 import type { Express } from "express";
 import { getMongoDatabase, syncCollectionDocs } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "main") {
@@ -106,7 +107,7 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
         id: `SUB-PAY-${Date.now()}`,
         hotelId: targetHotelId,
         hotelName: targetHotel?.name || targetHotelId,
-        date: new Date().toISOString().split("T")[0],
+        date: getTodayIst(),
         directorName: targetHotel?.ownerName || caller.username || "Property Owner",
         type: "Subscription Renewal",
         plan: normalizedPlan,

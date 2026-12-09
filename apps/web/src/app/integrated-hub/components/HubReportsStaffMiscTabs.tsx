@@ -5,6 +5,7 @@ import { FinanceExpenseRecord, FinanceVoucherRecord } from '@directstay/shared/t
 import { type Staff } from '@directstay/shared/types/pms';
 import { ReportsModule, StaffModule, ServerAuditLogsPanel, PublicBookingModule } from '../lazyModules';
 import { useIntegratedHub } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const HubReportsStaffMiscTabs: React.FC = () => {
   const {
@@ -200,7 +201,7 @@ export const HubReportsStaffMiscTabs: React.FC = () => {
             }
           }}
           onDisburseSalary={({ staffId, staffName, role, month, netAmount, paymentMethod, splits }) => {
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = getTodayIst();
             const baseTs = Date.now();
             const effectiveSplits =
               Array.isArray(splits) && splits.length > 0

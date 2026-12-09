@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, X, Check, Utensils } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function FoodBill({ model }: { model: ScreenModel }) {
   const {
@@ -77,7 +78,7 @@ export default function FoodBill({ model }: { model: ScreenModel }) {
                     <Calendar className="w-3.5 h-3.5 text-amber-600" />
                     Bill Date &amp; Time (Back-Date Allowed)
                   </span>
-                  {foodBillDate !== new Date().toISOString().split('T')[0] && (
+                  {foodBillDate !== getTodayIst() && (
                     <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                       Back-Dated
                     </span>

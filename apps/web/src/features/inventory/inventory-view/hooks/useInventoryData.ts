@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { InventoryPurchase, InventoryStockMovement, InventoryPurchaseItem } from '@directstay/shared/types/pms';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInventoryData(ctx: any): any {
   const {
@@ -34,7 +35,7 @@ export function useInventoryData(ctx: any): any {
   const [viewingPurchase, setViewingPurchase] = useState<InventoryPurchase | null>(null);
 
   const [purSupplierId, setPurSupplierId] = useState('');
-  const [purDate, setPurDate] = useState(new Date().toISOString().split('T')[0]);
+  const [purDate, setPurDate] = useState(getTodayIst());
   const [purNotes, setPurNotes] = useState('');
   const [purItems, setPurItems] = useState<{
     productId: string;
@@ -44,7 +45,7 @@ export function useInventoryData(ctx: any): any {
 
   const handleOpenAddPurchase = () => {
     setPurSupplierId(suppliers[0]?.id || '');
-    setPurDate(new Date().toISOString().split('T')[0]);
+    setPurDate(getTodayIst());
     setPurNotes('');
     setPurItems([{ 
       productId: products[0]?.id || '', 
@@ -201,14 +202,14 @@ export function useInventoryData(ctx: any): any {
   const [showStockInModal, setShowStockInModal] = useState(false);
   const [inProdId, setInProdId] = useState(products[0]?.id || '');
   const [inQty, setInQty] = useState<number>(1);
-  const [inDate, setInDate] = useState(new Date().toISOString().split('T')[0]);
+  const [inDate, setInDate] = useState(getTodayIst());
   const [inReason, setInReason] = useState('Manual Stock In');
   const [inNotes, setInNotes] = useState('');
 
   const handleOpenStockIn = () => {
     setInProdId(products[0]?.id || '');
     setInQty(1);
-    setInDate(new Date().toISOString().split('T')[0]);
+    setInDate(getTodayIst());
     setInReason('Manual Stock In');
     setInNotes('');
     setShowStockInModal(true);
@@ -271,14 +272,14 @@ export function useInventoryData(ctx: any): any {
   const [showStockOutModal, setShowStockOutModal] = useState(false);
   const [outProdId, setOutProdId] = useState(products[0]?.id || '');
   const [outQty, setOutQty] = useState<number>(1);
-  const [outDate, setOutDate] = useState(new Date().toISOString().split('T')[0]);
+  const [outDate, setOutDate] = useState(getTodayIst());
   const [outReason, setOutReason] = useState('Housekeeping Usage');
   const [outNotes, setOutNotes] = useState('');
 
   const handleOpenStockOut = () => {
     setOutProdId(products[0]?.id || '');
     setOutQty(1);
-    setOutDate(new Date().toISOString().split('T')[0]);
+    setOutDate(getTodayIst());
     setOutReason('Housekeeping Usage');
     setOutNotes('');
     setShowStockOutModal(true);

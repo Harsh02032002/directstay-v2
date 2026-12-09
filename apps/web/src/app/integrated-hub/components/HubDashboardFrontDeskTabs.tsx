@@ -5,6 +5,7 @@ import { type WaterBottleRecord } from '@directstay/shared/types/pms';
 import { DashboardModule, FrontDeskModule, InvoiceModule, CalendarBookingView, RoomManagementView } from '../lazyModules';
 import { useIntegratedHub } from '../context';
 import { isDbStateHydrated } from '../../../data/supabaseClient';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 /** Shown instead of a dashboard full of zeros while the hotel's data is still on its way from the server. */
 const DashboardDataPending: React.FC = () => (
@@ -175,7 +176,7 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
           onOpenQuickAddBooking={(rm, mode = 'checkin') => {
             setPreselectedRoom(rm || null);
             if (mode) {
-              const today = new Date().toISOString().slice(0, 10);
+              const today = getTodayIst();
               const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
               setDraftBookingSeed({
                 checkInDate: today,
@@ -325,7 +326,7 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
           }
           onAddWaterLog={(entry) => {
             const newId = `WB-${Date.now()}`;
-            const todayIso = new Date().toISOString().slice(0, 10);
+            const todayIso = getTodayIst();
             const totalQty = Math.max(1, Number(entry.qty) || 1);
             const chgQty =
               entry.extraChargeableCount !== undefined

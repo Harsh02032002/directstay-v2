@@ -4,6 +4,7 @@ import { savePmsData } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { syncAllToSupabase } from '../../../../data/supabaseClient';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
   const {
@@ -98,7 +99,7 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
     setBlogSlug('');
     setBlogCategory('Hospitality & PMS');
     setBlogAuthor('DirectStay Editorial Desk');
-    setBlogPublishedAt(new Date().toISOString().split('T')[0]);
+    setBlogPublishedAt(getTodayIst());
     setBlogReadTime('4 min read');
     setBlogImageUrl('');
     setBlogFeaturedImageAlt('');
@@ -127,7 +128,7 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
     setBlogSlug(b.slug || '');
     setBlogCategory(b.category || 'Hospitality & PMS');
     setBlogAuthor(b.author || 'DirectStay Editorial Desk');
-    setBlogPublishedAt(b.publishedAt || new Date().toISOString().split('T')[0]);
+    setBlogPublishedAt(b.publishedAt || getTodayIst());
     setBlogReadTime(b.readTime || '4 min read');
     setBlogImageUrl(b.imageUrl || '');
     setBlogFeaturedImageAlt(b.featuredImageAlt || b.seo?.imageAlt || '');
@@ -168,7 +169,7 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
     const plainContent = blogContent.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const summaryText = blogSummary.trim() || plainContent.slice(0, 160);
     const isLivePublished = blogStatus === 'published';
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
 
     const blogPayload: Partial<WebsiteBlogPost> = {
       title: blogTitle.trim(),
@@ -324,7 +325,7 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
           : status === 'Suspended' || status === 'Rejected'
           ? `Property status set to ${status}`
           : `Active on ${h.subscriptionPlan} package (Room Cap: ${h.roomTierLimit || '1-10'})`,
-      date: h.trialStartDate || new Date().toISOString().split('T')[0],
+      date: h.trialStartDate || getTodayIst(),
       time: '12:00',
       amount: h.subscriptionPrice ? `₹${Number(h.subscriptionPrice || 0).toLocaleString('en-IN')}` : undefined
     };
@@ -386,7 +387,7 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
       subscriptionPlan: selectedPlan,
       subscriptionStatus: 'Active',
       subscriptionPrice: planPrice,
-      trialStartDate: new Date().toISOString().split('T')[0],
+      trialStartDate: getTodayIst(),
       subscriptionEndDate: calculateEndDate(selectedPlan),
       roomTierLimit: roomTier,
       username: adminUser,

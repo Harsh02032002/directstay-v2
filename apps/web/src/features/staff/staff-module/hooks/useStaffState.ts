@@ -4,6 +4,7 @@ import { PaymentMethod, StaffMemberRecord } from '@directstay/shared/types/hub';
 import { DEFAULT_RBAC_MATRIX, PermissionRule, RbacMatrix, useRbacMatrix } from '../../../../app/rbacPermissions';
 import type { StaffModuleProps, PayrollAdjustment } from '../shared';
 import { SUB_TABS } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useStaffState({
   activeSubTab,
@@ -119,7 +120,7 @@ export function useStaffState({
       password: derivedPassword,
       shift,
       salary,
-      joiningDate: new Date().toISOString().slice(0, 10),
+      joiningDate: getTodayIst(),
       status: 'Active',
       checkInsHandled: 0,
       roomsCleaned: 0,

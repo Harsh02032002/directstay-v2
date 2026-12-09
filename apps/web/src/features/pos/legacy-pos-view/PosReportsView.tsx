@@ -12,6 +12,7 @@ import {
   Download,
   Printer
 } from 'lucide-react';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface PosReportsViewProps {
   orders: PosOrder[];
@@ -20,7 +21,7 @@ interface PosReportsViewProps {
 export default function PosReportsView({ orders }: PosReportsViewProps) {
   const [dateRange, setDateRange] = useState<'today' | '7days' | 'month'>('today');
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayIst();
 
   // Date filtering logic
   const filteredOrders = orders.filter(o => {

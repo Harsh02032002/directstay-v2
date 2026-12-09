@@ -4,6 +4,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { Plus, Search, Tag, Wallet, FileText, UploadCloud, Check } from 'lucide-react';
 import { readFileAsCompressedDataUrl } from '../../shared/lib/imageCompression';
 import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface ExpenseViewProps {
   expenses: Expense[];
@@ -19,7 +20,7 @@ export default function ExpenseView({ expenses, currentRole, onUpdateExpenses, o
 
   // Form fields
   const [category, setCategory] = useState<ExpenseCategory>('Food Expense');
-  const [date, setDate] = useState(() => new Date().toISOString().substring(0, 10));
+  const [date, setDate] = useState(() => getTodayIst());
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState(100);
   const [billFileName, setBillFileName] = useState('');

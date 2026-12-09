@@ -3,6 +3,7 @@ import { Booking } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { UserCheck, Users, Search, Plus, Calendar, Eye, Check, Clock, X, Smartphone, Share2, Copy, ExternalLink, QrCode } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function PreArrival({ model }: { model: ScreenModel }) {
   const {
@@ -18,7 +19,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
           try {
             return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
           } catch {
-            return new Date().toISOString().split('T')[0];
+            return getTodayIst();
           }
         })();
 

@@ -3,6 +3,7 @@ import { PosItem, PosOrder, PosOrderItem, GuestCheckIn, ExtraCharge, InventoryPr
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { showToast } from '@directstay/shared/lib/toast';
 import type { ExtendedCartItem } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function usePosViewInventoryAndCart(state: any): any {
   const {
@@ -92,7 +93,7 @@ export function usePosViewInventoryAndCart(state: any): any {
     }
     const updatedProds = [...inventoryProducts];
     const newMovements: InventoryStockMovement[] = [];
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
     let stockDeductedCount = 0;
 
     for (const orderItem of orderObj.items) {
@@ -442,7 +443,7 @@ export function usePosViewInventoryAndCart(state: any): any {
     setCustomerPhone('');
     setDeliveryAddress('');
     setOrderNotes('');
-    setOrderDateInput(new Date().toISOString().split('T')[0]);
+    setOrderDateInput(getTodayIst());
     const d = new Date();
     setOrderTimeInput(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
   };

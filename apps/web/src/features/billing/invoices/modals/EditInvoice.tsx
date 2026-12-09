@@ -2,6 +2,7 @@ import React from 'react';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { Plus, Trash2, X } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function EditInvoice({ model }: { model: ScreenModel }) {
   const {
@@ -207,7 +208,7 @@ export default function EditInvoice({ model }: { model: ScreenModel }) {
                         ...editInvPaymentRows,
                         {
                           id: `pay-row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                          date: new Date().toISOString().slice(0, 10),
+                          date: getTodayIst(),
                           paymentMethod: 'Cash',
                           amount: '' as number | '',
                           referenceNo: '',

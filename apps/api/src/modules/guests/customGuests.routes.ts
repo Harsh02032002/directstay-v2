@@ -5,6 +5,7 @@ import { offloadAndPersist } from "../media/media.repository";
 import { listCustomGuests, upsertCustomGuests, updateCustomGuest, deleteCustomGuest } from "./customGuests.repository";
 import { getMongoDatabase } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function registerCustomGuestsRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "main") {
@@ -40,7 +41,7 @@ export function registerCustomGuestsRoutes(app: Express, legacyCtx: LegacyRouteC
       const saved = await upsertCustomGuests(
         db,
         ctx.effectiveHotelId,
-        withMediaUrls.map((g: any) => ({ createdAt: new Date().toISOString().slice(0, 10), ...g })),
+        withMediaUrls.map((g: any) => ({ createdAt: getTodayIst(), ...g })),
         "replace"
       );
       return res.status(201).json({ success: true, guests: saved, guest: saved[0] || null });

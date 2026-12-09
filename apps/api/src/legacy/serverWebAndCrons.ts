@@ -15,6 +15,7 @@ import {
   stateStorageMode,
   warmStateReadPath,
 } from "./core";
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export async function registerServerWebAndCrons(
   app: express.Express,
@@ -73,7 +74,7 @@ export async function registerServerWebAndCrons(
       const rawData = doc?.data || {};
       const seoSettings = rawData?.systemWebsite?.seoSettings || {};
       const siteUrl = String(seoSettings?.siteUrl || "https://directstay.online").replace(/\/+$/, "");
-      const today = new Date().toISOString().split("T")[0];
+      const today = getTodayIst();
       const nowMs = Date.now();
 
       const escapeXml = (s: string) =>
@@ -354,7 +355,7 @@ export async function registerServerWebAndCrons(
       const db = await getMongoDatabase();
       const doc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
       const hotelsList: any[] = Array.isArray(doc?.data?.hotels) ? doc!.data.hotels : [];
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getTodayIst();
       const todayMs = new Date(`${todayIso}T00:00:00Z`).getTime();
 
       for (const h of hotelsList) {

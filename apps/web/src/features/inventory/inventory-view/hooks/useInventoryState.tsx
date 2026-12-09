@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { InventoryProduct, InventoryCategory, InventorySupplier, InventoryStockMovement } from '@directstay/shared/types/pms';
 import { showToast as triggerGlobalToast, ToastSeverity } from '@directstay/shared/lib/toast';
 import type { InventoryViewProps } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInventoryState({
   products,
@@ -207,7 +208,7 @@ export function useInventoryState({
       return;
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
     const status = calculateStatus(prodStock, prodMinStock);
 
     if (editingProdId) {

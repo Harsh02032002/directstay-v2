@@ -8,6 +8,7 @@ import { SAMPLE_AADHAAR_SVG_URL } from '../../data/initialData';
 import { useHotelTaxSettings } from '../../shared/lib/taxSettings';
 import { BillSettings, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
 import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface QuickCheckInModalProps {
   booking: BookingRecord | null;
@@ -52,7 +53,7 @@ export default function QuickCheckInModal({
   const [guests, setGuests] = useState<GuestPerson[]>([]);
   const [fillCustomerInfo, setFillCustomerInfo] = useState(true);
   const [checkInDateInput, setCheckInDateInput] = useState(
-    () => new Date().toISOString().slice(0, 10)
+    () => getTodayIst()
   );
   const [checkInTimeInput, setCheckInTimeInput] = useState(() => getCurrentHHMM());
   const [withGst, setWithGst] = useState<boolean>(true);
@@ -65,7 +66,7 @@ export default function QuickCheckInModal({
 
   useEffect(() => {
     if (!booking) return;
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getTodayIst();
     setCheckInDateInput(booking.isCheckedIn ? booking.checkInDate || todayIso : todayIso);
     if (booking.isCheckedIn && booking.checkInTime) {
       const m = booking.checkInTime.match(/(\d{1,2}):(\d{2})/);
@@ -216,7 +217,7 @@ export default function QuickCheckInModal({
       }
     }
 
-    const datePart = checkInDateInput || new Date().toISOString().slice(0, 10);
+    const datePart = checkInDateInput || getTodayIst();
     const timePart = checkInTimeInput || getCurrentHHMM();
     const formattedTime = `${datePart}, ${timePart}`;
     onConfirmCheckIn(booking.id, normalizedGuests, formattedTime, withGst, effectiveGstRate);
@@ -299,11 +300,11 @@ export default function QuickCheckInModal({
                 </label>
                 <input
                   type="date"
-                  min={!allowBackDatedCheckIn ? new Date().toISOString().slice(0, 10) : undefined}
+                  min={!allowBackDatedCheckIn ? getTodayIst() : undefined}
                   value={checkInDateInput}
                   onChange={(e) => {
                     const nextVal = e.target.value;
-                    const todayStr = new Date().toISOString().slice(0, 10);
+                    const todayStr = getTodayIst();
                     if (!allowBackDatedCheckIn && nextVal < todayStr) {
                       showToast('Past arrival date blocked. Enable back-dated check-in in Property Setup.', 'warning');
                       return;
@@ -323,7 +324,7 @@ export default function QuickCheckInModal({
                   value={checkInTimeInput}
                   onChange={(e) => {
                     const nextVal = e.target.value;
-                    const todayStr = new Date().toISOString().slice(0, 10);
+                    const todayStr = getTodayIst();
                     const nowHhmm = getCurrentHHMM();
                     if (!allowBackDatedCheckIn && checkInDateInput === todayStr && nextVal < nowHhmm) {
                       showToast('Past arrival time blocked. Enable back-dated check-in in Property Setup.', 'warning');

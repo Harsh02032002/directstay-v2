@@ -1,3 +1,4 @@
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 export const BUILTIN_COUPONS: { code: string; type: 'percent' | 'fixed'; value: number; minSubtotal: number }[] = [
   { code: 'WELCOME10', type: 'percent', value: 10, minSubtotal: 200 },
   { code: 'FESTIVE15', type: 'percent', value: 15, minSubtotal: 500 },
@@ -18,7 +19,7 @@ export const getIstTodayStr = (): string => {
     const d = parts.find((p) => p.type === 'day')?.value;
     if (y && m && d) return `${y}-${m}-${d}`;
   } catch {}
-  return new Date().toISOString().slice(0, 10);
+  return getTodayIst();
 };
 
 export const getIstDateTimeStr = (): string => {

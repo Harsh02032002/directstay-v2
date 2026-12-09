@@ -31,6 +31,7 @@ import {
   BookOpen,
   TrendingUp,
 } from 'lucide-react';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface TravelAgentManagerViewProps {
   travelAgents: TravelAgent[];
@@ -110,7 +111,7 @@ export default function TravelAgentManagerView({
   const [isPayHybrid, setIsPayHybrid] = useState<boolean>(false);
   const [payHybridRows, setPayHybridRows] = useState<HybridSplitRow[]>(() => createInitialHybridRows(0));
   const [payRef, setPayRef] = useState<string>('');
-  const [payDate, setPayDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [payDate, setPayDate] = useState<string>(() => getTodayIst());
   const [payNotes, setPayNotes] = useState<string>('');
 
   const agentStatsMap = useMemo(() => {
@@ -270,7 +271,7 @@ export default function TravelAgentManagerView({
         commissionValue: parsedComm,
         status,
         notes: notes.trim() || undefined,
-        createdAt: new Date().toISOString().split('T')[0],
+        createdAt: getTodayIst(),
       };
       onUpdateTravelAgents([newAgent, ...travelAgents]);
       onAddAuditLog?.(
@@ -297,7 +298,7 @@ export default function TravelAgentManagerView({
     setPayAmount(String(st?.pendingCommission || 0));
     setPayMethod('UPI');
     setPayRef('');
-    setPayDate(new Date().toISOString().split('T')[0]);
+    setPayDate(getTodayIst());
     setPayNotes('');
   };
 
@@ -322,7 +323,7 @@ export default function TravelAgentManagerView({
         amount: sp.amount,
         paymentMethod: sp.method,
         referenceNo: payRef.trim() || undefined,
-        date: payDate || new Date().toISOString().split('T')[0],
+        date: payDate || getTodayIst(),
         notes: payNotes.trim()
           ? `${payNotes.trim()} (Hybrid split ${sp.method})`
           : `Hybrid split payout (${sp.method})`,
@@ -355,7 +356,7 @@ export default function TravelAgentManagerView({
       amount: Math.round(amt * 100) / 100,
       paymentMethod: payMethod,
       referenceNo: payRef.trim() || undefined,
-      date: payDate || new Date().toISOString().split('T')[0],
+      date: payDate || getTodayIst(),
       notes: payNotes.trim() || undefined,
       recordedBy: loggedInUser || 'Admin',
     };

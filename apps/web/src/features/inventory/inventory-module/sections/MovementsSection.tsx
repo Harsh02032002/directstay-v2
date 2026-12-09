@@ -4,6 +4,7 @@ import { InventoryItemRecord } from '@directstay/shared/types/hub';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { useInventoryModule } from '../context';
 import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const MovementsSection: React.FC = () => {
   const {
@@ -70,7 +71,7 @@ export const MovementsSection: React.FC = () => {
                       currentStock: Math.max(0, Number(newSkuStock) || 0),
                       minStock: Math.max(0, Number(newSkuMin) || 0),
                       supplierName: newSkuSupplier.trim() || existing?.supplierName || localSuppliers[0]?.name || 'Direct Vendor',
-                      lastUpdated: new Date().toISOString().slice(0, 10),
+                      lastUpdated: getTodayIst(),
                     };
                     onUpdateInventoryItem(updatedItem);
                     resetSkuForm();
@@ -87,7 +88,7 @@ export const MovementsSection: React.FC = () => {
                       currentStock: Math.max(0, Number(newSkuStock) || 0),
                       minStock: Math.max(0, Number(newSkuMin) || 0),
                       supplierName: newSkuSupplier.trim() || localSuppliers[0]?.name || 'Direct Vendor',
-                      lastUpdated: new Date().toISOString().slice(0, 10),
+                      lastUpdated: getTodayIst(),
                     };
                     onAddInventoryItem(newItem);
                     setSelectedItemId(newItem.id);

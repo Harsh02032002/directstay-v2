@@ -5,6 +5,7 @@ import {
   renderSummaryTable,
   wrapEmailShell,
 } from './email.templates.shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 // 10. New Staff Login Credentials Email (To New Staff Member)
 export function getStaffLoginCredentialsEmail(data: {
@@ -68,7 +69,7 @@ export function getStaffSalaryPayslipEmail(data: {
   paidDate?: string;
 }): { subject: string; text: string; html: string } {
   const subject = `Monthly Salary Statement (${data.month}) — ${data.hotelName}`;
-  const text = `Hello ${data.staffName},\n\nYour salary for ${data.month} has been disbursed by ${data.hotelName}.\n\nRole: ${data.role}\n${data.baseSalary !== undefined ? `Base Pay: ${fmtInr(data.baseSalary)}\n` : ''}${Number(data.allowances || 0) > 0 ? `Bonus / Allowances: +${fmtInr(data.allowances)}\n` : ''}${Number(data.deductions || 0) > 0 ? `Deductions: -${fmtInr(data.deductions)}\n` : ''}Net Salary Paid: ${fmtInr(data.netAmount)}\nPayment Mode: ${data.paymentMethod}\nPaid On: ${data.paidDate || new Date().toISOString().slice(0, 10)}\n\nThank you for your hard work!`;
+  const text = `Hello ${data.staffName},\n\nYour salary for ${data.month} has been disbursed by ${data.hotelName}.\n\nRole: ${data.role}\n${data.baseSalary !== undefined ? `Base Pay: ${fmtInr(data.baseSalary)}\n` : ''}${Number(data.allowances || 0) > 0 ? `Bonus / Allowances: +${fmtInr(data.allowances)}\n` : ''}${Number(data.deductions || 0) > 0 ? `Deductions: -${fmtInr(data.deductions)}\n` : ''}Net Salary Paid: ${fmtInr(data.netAmount)}\nPayment Mode: ${data.paymentMethod}\nPaid On: ${data.paidDate || getTodayIst()}\n\nThank you for your hard work!`;
 
   const rows: EmailDetailRow[] = [{ label: 'Pay Period', value: data.month }];
   if (data.baseSalary !== undefined) {
@@ -100,7 +101,7 @@ export function getStaffSalaryPayslipEmail(data: {
     topBorder: true,
   });
   rows.push({ label: 'Payment Mode', value: data.paymentMethod });
-  rows.push({ label: 'Disbursement Date', value: data.paidDate || new Date().toISOString().slice(0, 10) });
+  rows.push({ label: 'Disbursement Date', value: data.paidDate || getTodayIst() });
 
   const html = wrapEmailShell({
     brandTitle: data.hotelName,

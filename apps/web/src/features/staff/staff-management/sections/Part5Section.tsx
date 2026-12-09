@@ -1,6 +1,7 @@
 import React from 'react';
 import { Staff } from '@directstay/shared/types/pms';
 import { useStaffManagement } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const Part5Section: React.FC = () => {
   const {
@@ -32,7 +33,7 @@ export const Part5Section: React.FC = () => {
 
         const handleToggleSalaryPaid = (member: Staff) => {
           const nextSt: 'Paid' | 'Pending' = getPayStatus(member) === 'Paid' ? 'Pending' : 'Paid';
-          const todayStr = new Date().toISOString().substring(0, 10);
+          const todayStr = getTodayIst();
           const updated = staff.map(s =>
             s.id === member.id
               ? { ...s, salary: getSalary(s), salaryStatus: nextSt, lastSalaryPaidDate: nextSt === 'Paid' ? todayStr : s.lastSalaryPaidDate }

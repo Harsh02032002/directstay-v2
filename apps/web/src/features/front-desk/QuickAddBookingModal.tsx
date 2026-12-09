@@ -4,6 +4,7 @@ import { AssetGroup, BookedCategoryRequirement, BookingRecord, MealPlanType, Roo
 import { calculateNights, formatINR, getDayName, getLocalTodayDateStr, hasBookingDateOverlap } from '../../shared/lib/formatters';
 import { useHotelTaxSettings } from '../../shared/lib/taxSettings';
 import { BillSettings, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface QuickAddBookingModalProps {
   isOpen: boolean;
@@ -50,7 +51,7 @@ export default function QuickAddBookingModal({
   const configuredRoomGst = settings.roomGstRate;
 
   const [bookingMode, setBookingMode] = useState<'reservations' | 'walkin'>(initialBookingMode);
-  const [checkInDate, setCheckInDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [checkInDate, setCheckInDate] = useState(() => getTodayIst());
   const [checkOutDate, setCheckOutDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -333,7 +334,7 @@ export default function QuickAddBookingModal({
                 type="button"
                 onClick={() => {
                   setBookingMode('walkin');
-                  const today = new Date().toISOString().slice(0, 10);
+                  const today = getTodayIst();
                   setCheckInDate(today);
                   if (checkOutDate <= today) {
                     const d = new Date(`${today}T00:00:00`);
@@ -381,11 +382,11 @@ export default function QuickAddBookingModal({
                 </div>
                 <input
                   type="date"
-                  min={allowBackDatedCheckIn ? undefined : new Date().toISOString().slice(0, 10)}
+                  min={allowBackDatedCheckIn ? undefined : getTodayIst()}
                   value={checkInDate}
                   onChange={(e) => {
                     const val = e.target.value;
-                    const todayIso = new Date().toISOString().slice(0, 10);
+                    const todayIso = getTodayIst();
                     if (!allowBackDatedCheckIn && val && val < todayIso) {
                       setCheckInDate(todayIso);
                       return;

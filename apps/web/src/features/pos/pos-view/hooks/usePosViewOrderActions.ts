@@ -3,6 +3,7 @@ import { PosOrder, PosOrderItem } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { createPrintKotTicket } from '../utils/printKotTicket';
 import type { ExtendedCartItem } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function usePosViewOrderActions(ctx: any): any {
   const {
@@ -163,7 +164,7 @@ export function usePosViewOrderActions(ctx: any): any {
         isHeld: false,
         status: existing?.kotSent ? existing.status : 'Saved',
         kitchenStatus: existing?.kitchenStatus || 'Pending',
-        date: orderDateInput || existing?.date || new Date().toISOString().split('T')[0],
+        date: orderDateInput || existing?.date || getTodayIst(),
         time: orderTimeInput || existing?.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         notes: orderNotes
       };
@@ -228,7 +229,7 @@ export function usePosViewOrderActions(ctx: any): any {
         paymentMethod: isRoomBilled ? 'Room Charge' : paymentMethod,
         paymentStatus: (isRoomBilled ? 'Posted to Room' : 'Unpaid') as any,
         status: 'Saved',
-        date: orderDateInput || new Date().toISOString().split('T')[0],
+        date: orderDateInput || getTodayIst(),
         time: orderTimeInput || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         hotelId: selectedHotelId,
         isSaved: true,
@@ -360,7 +361,7 @@ export function usePosViewOrderActions(ctx: any): any {
       paymentMethod,
       paymentStatus: 'Unpaid',
       status: 'Held',
-      date: orderDateInput || new Date().toISOString().split('T')[0],
+      date: orderDateInput || getTodayIst(),
       time: orderTimeInput || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       hotelId: selectedHotelId,
       isHeld: true,
@@ -507,7 +508,7 @@ export function usePosViewOrderActions(ctx: any): any {
       settledAt: new Date().toISOString(),
       invoiceGenerated: true,
       invoiceNumber: generatedInvNo,
-      invoiceDate: settlingOrder.date || orderDateInput || new Date().toISOString().split('T')[0],
+      invoiceDate: settlingOrder.date || orderDateInput || getTodayIst(),
       isClosed: true,
       inventoryUpdated: true
     };

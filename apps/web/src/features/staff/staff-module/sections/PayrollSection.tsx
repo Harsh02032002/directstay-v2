@@ -4,6 +4,7 @@ import { IndianRupee, Printer } from 'lucide-react';
 import { PaymentMethod } from '@directstay/shared/types/hub';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { useStaffModule } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const PayrollSection: React.FC = () => {
   const {
@@ -248,7 +249,7 @@ export const PayrollSection: React.FC = () => {
                                     : salaryPaymentMode;
                                 updateAdjustment(m.id, {
                                   paidStatus: 'Paid',
-                                  paidDate: new Date().toISOString().slice(0, 10),
+                                  paidDate: getTodayIst(),
                                   paidMode: modeLabel,
                                 });
                                 if (onDisburseSalary) {

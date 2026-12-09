@@ -3,6 +3,7 @@ import { ExtraCharge } from '@directstay/shared/types/pms';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { SplitMode } from '../utils/paymentTypes';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function GuestEditBilling({ model }: { model: ScreenModel }) {
   const {
@@ -203,7 +204,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                             category: editNewSvcCategory,
                             description: editNewSvcDesc.trim() || editNewSvcCategory,
                             amount: amt,
-                            dateTime: editGuestCheckInDate || new Date().toISOString().slice(0, 10),
+                            dateTime: editGuestCheckInDate || getTodayIst(),
                           },
                         ]);
                         setEditNewSvcDesc('');

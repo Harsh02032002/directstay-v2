@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { getConversionEventsLog } from '../../../public-site/seoManager';
 import { useSuperAdminHub } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const SuperAdminLeadsTab: React.FC<any> = () => {
   const {
@@ -447,7 +448,7 @@ export const SuperAdminLeadsTab: React.FC<any> = () => {
                                     onClick={() => {
                                       setEditingLeadId(lead.id);
                                       setLeadNoteDraft(lead.salespersonNotes || '');
-                                      setLeadNextFollowUpDraft(lead.nextFollowUpDate || new Date().toISOString().split('T')[0]);
+                                      setLeadNextFollowUpDraft(lead.nextFollowUpDate || getTodayIst());
                                     }}
                                     className="text-[11px] font-mono text-luxury-gold-700 hover:underline font-bold cursor-pointer"
                                   >

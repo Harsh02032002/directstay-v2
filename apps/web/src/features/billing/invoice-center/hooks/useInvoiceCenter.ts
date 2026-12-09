@@ -7,6 +7,7 @@ import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/
 import { extractDetailedFoodLinesForStay } from '@directstay/shared/print/pdfDownload';
 import type { InvoiceModuleProps } from '../types';
 import { normalizeIsoDate } from '../utils/invoiceRows';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInvoiceCenter({
   activeSubTab,
@@ -34,7 +35,7 @@ export function useInvoiceCenter({
   // Normalize sub-tab ('settings' was removed -> belong ONLY in Profile Settings)
   const effectiveSubTab = activeSubTab === 'settings' ? 'all' : activeSubTab || 'all';
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getTodayIst();
   const [datePreset, setDatePreset] = useState<'all' | 'today' | 'yesterday' | 'this_week' | 'this_month' | 'custom'>('all');
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');

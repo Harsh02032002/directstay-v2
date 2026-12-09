@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Booking, GuestCheckIn, Invoice } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import type { RegisteredGuest } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useGuestUserListData(ctx: any): any {
   const {
@@ -224,7 +225,7 @@ export function useGuestUserListData(ctx: any): any {
       currentStatus: 'Registered',
       idVerified: Boolean(newGuestForm.aadhaarNumber.length >= 8 || newGuestForm.passportNumber),
       history: [],
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: getTodayIst()
     };
 
     handleSaveCustomGuests([newGuest, ...customGuests]);
@@ -275,7 +276,7 @@ export function useGuestUserListData(ctx: any): any {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `DirectStay_Guests_Directory_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `DirectStay_Guests_Directory_${getTodayIst()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

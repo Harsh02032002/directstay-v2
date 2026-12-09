@@ -4,6 +4,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { normalizeCategory } from '../../../../shared/lib/roomCategory';
 import type { HkStage, HkPriority, RoomHousekeepingPatch, HousekeepingModuleProps } from '../shared';
 import { PREFERRED_CATEGORY_ORDER, resolveRoomHkStage } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHousekeepingState({
   activeSubTab,
@@ -47,7 +48,7 @@ export function useHousekeepingState({
     try {
       return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
     } catch {
-      return new Date().toISOString().slice(0, 10);
+      return getTodayIst();
     }
   }, []);
 

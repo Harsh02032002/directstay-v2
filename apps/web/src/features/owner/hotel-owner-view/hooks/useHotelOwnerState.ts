@@ -6,6 +6,7 @@ import { fetchAuthoritativeBillingApi, hasAuthSessionToken } from '../../../../d
 import { showToast as triggerGlobalToast } from '@directstay/shared/lib/toast';
 import type { HotelOwnerSubTab, HotelOwnerViewProps } from '../shared';
 import { zeroDisplayedFinance } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHotelOwnerState({
   activeSubTab,
@@ -190,7 +191,7 @@ export function useHotelOwnerState({
     const target = expenses.find((e) => e.id === expenseId);
     if (!target) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
     const nowDisplay = new Date().toISOString().replace('T', ' ').slice(0, 19);
     const prevPayStatus = target.paymentStatus || 'Unpaid';
     const paidAmt = prevPayStatus === 'Paid' ? target.amount : Number(target.amountPaid || 0);
@@ -246,7 +247,7 @@ export function useHotelOwnerState({
     const newRecord: OwnerDirectorPayment = {
       id: `own-pay-${Date.now()}`,
       hotelId: hotel.id,
-      date: new Date().toISOString().split('T')[0],
+      date: getTodayIst(),
       directorName: hotel.ownerName || 'Property Owner',
       category: isCapital ? 'Capital Contribution' : 'Owner Drawing',
       type: drawingType,

@@ -5,6 +5,7 @@ import { callAuthoritativeBillingApi, generateIdempotencyKey, hasAuthSessionToke
 import { type HousekeepingCleaningLog } from '@directstay/shared/types/pms';
 import { type RoomHousekeepingPatch } from '../../../features/housekeeping/HousekeepingModule';
 import { findActiveFinalizedInvoiceForBooking } from '../mappers/roomAndDocMappers';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHubPaymentAndHkActions(ctx: any): any {
   const {
@@ -75,7 +76,7 @@ export function useHubPaymentAndHkActions(ctx: any): any {
       paymentIntentRef.current = intent;
     }
     const baseTs = intent.timestamp;
-    const payDatePart = dateStr.split(' ')[0] || new Date().toISOString().slice(0, 10);
+    const payDatePart = dateStr.split(' ')[0] || getTodayIst();
     const payTimePart = dateStr.split(' ').slice(1).join(' ') || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     const targetBkg = bookings.find((b) => b.id === bookingId);
 
@@ -150,7 +151,7 @@ export function useHubPaymentAndHkActions(ctx: any): any {
         }
 
         if (targetBkg) {
-          const todayIso = new Date().toISOString().slice(0, 10);
+          const todayIso = getTodayIst();
           const srvVchs: any[] = Array.isArray(authRes.vouchers) ? authRes.vouchers : [];
           const newVchs: FinanceVoucherRecord[] = effectiveEntries.map((entry, idx) => {
             const matchedSrvVch = srvVchs.find((sv) => sv && sv.id === `VCH-PAY-${baseTs}-${idx}`);
@@ -216,7 +217,7 @@ export function useHubPaymentAndHkActions(ctx: any): any {
     }
 
     if (targetBkg) {
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getTodayIst();
       const newVchs: FinanceVoucherRecord[] = effectiveEntries.map((entry, idx) => ({
         id: `VCH-${baseTs}-${idx}`,
         voucherNo: `RV-${String(baseTs + idx).slice(-5)}`,

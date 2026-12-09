@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MealPlanType, RoomAsset } from '@directstay/shared/types/hub';
 import type { RoomManagementModuleProps } from '../shared';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useRoomManagementState({
   activeSubTab,
@@ -101,7 +102,7 @@ export function useRoomManagementState({
 
   // Block Asset Form
   const [blockRoomNumber, setBlockRoomNumber] = useState(() => rooms[0]?.number || '');
-  const [blockStart, setBlockStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [blockStart, setBlockStart] = useState(() => getTodayIst());
   const [blockEnd, setBlockEnd] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 2);
@@ -113,7 +114,7 @@ export function useRoomManagementState({
   const [bulkGroupId, setBulkGroupId] = useState(() => assetGroups[0]?.id || '');
   const [bulkPlan, setBulkPlan] = useState<MealPlanType>('Only Rooms');
   const [bulkPrice, setBulkPrice] = useState(2000);
-  const [bulkStart, setBulkStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [bulkStart, setBulkStart] = useState(() => getTodayIst());
   const [bulkEnd, setBulkEnd] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);

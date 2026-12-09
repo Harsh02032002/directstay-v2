@@ -18,6 +18,7 @@ import {
 import { LostFoundRecord, RoomAsset, StaffMemberRecord } from '@directstay/shared/types/hub';
 import { showToast } from '@directstay/shared/lib/toast';
 import { CustomizableSelect } from '../../shared/ui/CustomizableSelect';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface LostAndFoundWorkspaceProps {
   items: LostFoundRecord[];
@@ -95,7 +96,7 @@ export default function LostAndFoundWorkspace({
   onUpdateItem,
   onUpdateAllItems,
 }: LostAndFoundWorkspaceProps) {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getTodayIst();
 
   // Filter tabs & search
   const [activeTab, setActiveTab] = useState<'all' | 'lost' | 'found' | 'matched' | 'returned' | 'closed'>('all');

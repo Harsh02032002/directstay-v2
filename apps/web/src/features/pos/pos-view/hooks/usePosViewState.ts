@@ -143,7 +143,7 @@ export function usePosViewState({
   const [applyGstOnOrder, setApplyGstOnOrder] = useState<boolean>(true);
 
   // Back-Dated Food Order Date & Time State
-  const [orderDateInput, setOrderDateInput] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [orderDateInput, setOrderDateInput] = useState<string>(() => getTodayIst());
   const [orderTimeInput, setOrderTimeInput] = useState<string>(() => {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -251,7 +251,7 @@ export function usePosViewState({
         } as unknown as GuestCheckIn;
       });
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getTodayIst();
     const recentWalkIns = checkins.filter(c => {
       if (!c.roomNumber) return false;
       const rmKey = String(c.roomNumber).trim();

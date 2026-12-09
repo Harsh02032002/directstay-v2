@@ -3,6 +3,7 @@ import { HybridSplitRow, createInitialHybridRows } from '../../../billing/Hybrid
 import { Booking, GuestCheckIn, Room, Invoice, RoomStatus } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { TodayBookingsViewProps } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useTodayBookings({
   rooms,
@@ -206,7 +207,7 @@ export function useTodayBookings({
   } | null>(null);
   const [foodBillItemDesc, setFoodBillItemDesc] = useState('');
   const [foodBillBaseAmount, setFoodBillBaseAmount] = useState<number>(0);
-  const [foodBillDate, setFoodBillDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [foodBillDate, setFoodBillDate] = useState<string>(() => getTodayIst());
   const [foodBillTime, setFoodBillTime] = useState<string>(() => {
     const d = new Date();
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -223,7 +224,7 @@ export function useTodayBookings({
   const [overrideUpgradeCharge, setOverrideUpgradeCharge] = useState<string>('');
   const [upgradeSuccessToast, setUpgradeSuccessToast] = useState<string | null>(null);
 
-  const todayStr = new Date().toISOString().substring(0, 10); // dynamic reference clock date
+  const todayStr = getTodayIst(); // dynamic reference clock date
 
   // Helper helper helpers to identify statuses
   const isBookingCheckedOut = (b: Booking) => {

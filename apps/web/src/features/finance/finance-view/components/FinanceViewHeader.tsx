@@ -1,6 +1,7 @@
 import React from 'react';
 import { Landmark, Plus, RefreshCw, Calendar } from 'lucide-react';
 import { useFinanceView } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const FinanceViewHeader: React.FC = () => {
   const {
@@ -161,7 +162,7 @@ export const FinanceViewHeader: React.FC = () => {
               type="button"
               onClick={() => {
                 setDateFilterPreset('today');
-                setRefTodayDate(new Date().toISOString().substring(0, 10));
+                setRefTodayDate(getTodayIst());
               }}
               className="px-3 py-1.5 bg-luxury-brown-900 hover:bg-luxury-brown-800 text-luxury-gold-300 hover:text-white text-xs font-semibold rounded-xl border border-luxury-gold-500/30 transition-all flex items-center gap-1 cursor-pointer"
               title="Reset date filter back to today"

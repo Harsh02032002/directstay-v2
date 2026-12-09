@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CashHandover, UserRole } from '@directstay/shared/types/pms';
 import { Plus, Handshake, Search, Printer, Check, ClipboardCopy } from 'lucide-react';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface CashHandoverViewProps {
   handovers: CashHandover[];
@@ -15,7 +16,7 @@ export default function CashHandoverView({ handovers, currentRole, onUpdateHando
   const [selectedHandoverPrint, setSelectedHandoverPrint] = useState<CashHandover | null>(null);
 
   // Form Fields
-  const [date, setDate] = useState(() => new Date().toISOString().substring(0, 10));
+  const [date, setDate] = useState(() => getTodayIst());
   const [amount, setAmount] = useState(0);
   const [receivedBy, setReceivedBy] = useState('');
   const [notes, setNotes] = useState('');

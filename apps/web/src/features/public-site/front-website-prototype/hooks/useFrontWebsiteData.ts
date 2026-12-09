@@ -5,6 +5,7 @@ import { sha256 } from '@directstay/shared/lib/crypto';
 import { showToast } from '@directstay/shared/lib/toast';
 import { PUBLIC_SEO_PAGES, trackSeoConversionEvent, detectLeadSource } from '../../seoManager';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useFrontWebsiteData(ctx: any): any {
   const {
@@ -235,7 +236,7 @@ export function useFrontWebsiteData(ctx: any): any {
     const hotelId = `hotel-${Date.now()}`;
     const defaultLogo = 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?w=150&auto=format&fit=crop&q=60';
     
-    const trialStartStr = new Date().toISOString().split('T')[0];
+    const trialStartStr = getTodayIst();
     const subscriptionEndStr = calculateEndDate(selectedPlan);
     const fullAddress = [hotelAddress.trim(), hotelCity.trim(), hotelCountry.trim()].filter(Boolean).join(', ') || 'India';
 
@@ -440,7 +441,7 @@ export function useFrontWebsiteData(ctx: any): any {
         city: demoCity.trim(),
         country: 'India',
         roomsCount: demoRoomsCount,
-        registrationDate: new Date().toISOString().split('T')[0],
+        registrationDate: getTodayIst(),
         trialStartDate: '',
         trialExpiryDate: '',
         lastActivityDate: new Date().toISOString(),

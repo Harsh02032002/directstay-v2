@@ -4,6 +4,7 @@ import { Save } from 'lucide-react';
 import { showToast } from '@directstay/shared/lib/toast';
 import { runSiteSeoAudit, DIRECTSTAY_DOMAIN, PUBLIC_SEO_PAGES, PublicSeoPageKey } from '../../../public-site/seoManager';
 import { useSuperAdminHub } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const WebsiteCmsSeoPanel: React.FC<any> = ({ handleSaveWebsiteCms }: any) => {
   const {
@@ -505,7 +506,7 @@ export const WebsiteCmsSeoPanel: React.FC<any> = ({ handleSaveWebsiteCms }: any)
                             toPath: newRedirectTo.trim(),
                             statusCode: newRedirectCode,
                             isActive: true,
-                            createdAt: new Date().toISOString().split('T')[0],
+                            createdAt: getTodayIst(),
                           };
                           updateSeo({ redirects: [rule, ...redirectsList] });
                           setNewRedirectFrom('');

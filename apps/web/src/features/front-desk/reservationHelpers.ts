@@ -1,6 +1,7 @@
 import { Booking, GuestCheckIn, Invoice, PosOrder, Room, UserRole, WaterBottleRecord } from '@directstay/shared/types/pms';
 import { BillCharge, BillSettings, r2 } from '@directstay/shared/billing/billCalculator';
 import { buildStayBill, StayBill } from '@directstay/shared/billing/stayBilling';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export type CanonicalReservationStatus =
   | 'Draft'
@@ -157,7 +158,7 @@ export function resolveCanonicalStatus(
   linkedCheckin?: GuestCheckIn,
   todayStr?: string
 ): CanonicalReservationStatus {
-  const effectiveToday = todayStr || new Date().toISOString().slice(0, 10);
+  const effectiveToday = todayStr || getTodayIst();
   const raw = String(bk.status || '').trim().toLowerCase();
 
   if (raw === 'cancelled') return 'Cancelled';
@@ -520,7 +521,7 @@ export function validateRoomAllocationForDates(params: {
     rooms,
     bookings,
     checkins = [],
-    todayStr = new Date().toISOString().slice(0, 10),
+    todayStr = getTodayIst(),
   } = params;
 
   const cleanTargets = Array.from(

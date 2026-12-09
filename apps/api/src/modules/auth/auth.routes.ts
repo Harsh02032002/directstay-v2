@@ -6,6 +6,7 @@ import { getPasswordResetOtpEmail } from "../email/email.service";
 import { sha256 } from "@directstay/shared/lib/crypto";
 import { PasswordResetOtpRecord, getMongoDatabase, sanitizeHotelForLoginResponse, sanitizeStaffForResponse, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function registerAuthRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "main") {
@@ -248,7 +249,7 @@ export function registerAuthRoutes(app: Express, legacyCtx: LegacyRouteContext, 
             matchedHotel.subscriptionStatus === "Expired" ||
             (matchedHotel.subscriptionEndDate &&
               new Date(matchedHotel.subscriptionEndDate) <
-                new Date(new Date().toISOString().split("T")[0]));
+                new Date(getTodayIst()));
 
           if (matchedHotel.status === "Suspended") {
             return res.status(403).json({

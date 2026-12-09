@@ -6,6 +6,7 @@ import { awaitPendingStateFlush } from "../../db/statePersistence";
 import { mysqlPoolFromDb, queryBookingsPageSql } from "../../db/mysql/mysqlReadRepositories";
 import { getMongoDatabase } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function registerBookingsRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "main") {
@@ -145,7 +146,7 @@ export function registerBookingsRoutes(app: Express, legacyCtx: LegacyRouteConte
     const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || "10"), 10) || 10));
     const tab = String(req.query.tab || "all").toLowerCase();
     const search = String(req.query.search || "").trim().toLowerCase();
-    const selectedDate = String(req.query.date || new Date().toISOString().slice(0, 10));
+    const selectedDate = String(req.query.date || getTodayIst());
 
     try {
       const db = await getMongoDatabase();

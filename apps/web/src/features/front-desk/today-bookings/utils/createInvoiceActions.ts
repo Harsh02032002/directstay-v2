@@ -3,6 +3,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { buildGuestGrcHtml } from '@directstay/shared/print/pdfDownload';
 import { openPrintWindow } from '@directstay/shared/print/printDocument';
 import type { createCheckoutAction } from '../utils/createCheckoutAction';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function createInvoiceActions(model: ReturnType<typeof createCheckoutAction>) {
   const {
@@ -84,7 +85,7 @@ export function createInvoiceActions(model: ReturnType<typeof createCheckoutActi
       pendingAmount,
       paymentMethod: b.paymentMethod,
       invoiceType: 'Booking Invoice',
-      dateCreated: new Date().toISOString().split('T')[0],
+      dateCreated: getTodayIst(),
       isPaid,
       gstRate,
       notes: `Invoice generated for booking ID ${b.id}`

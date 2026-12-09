@@ -3,6 +3,7 @@ import { InventoryProduct, InventoryStockMovement } from '@directstay/shared/typ
 import { showToast } from '@directstay/shared/lib/toast';
 import { CheckInFormViewProps } from '../types';
 import { getTodayDateStr } from '../utils/checkInDates';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useCheckInForm({
   mode = 'checkin',
@@ -145,7 +146,7 @@ export function useCheckInForm({
       sellingPrice: sellRate,
       unitPrice: sellRate,
       status: nextStock <= 0 ? 'Out of Stock' : nextStock <= 5 ? 'Low Stock' : 'In Stock',
-      lastRestockedDate: new Date().toISOString().split('T')[0],
+      lastRestockedDate: getTodayIst(),
       lastUpdated: new Date().toISOString(),
     } as any;
 

@@ -249,7 +249,7 @@ export function createCheckoutDraftActions(model: ReturnType<typeof createBookin
     setFoodBillModalData({ room, booking: activeBooking, checkin: linkedStay });
     setFoodBillItemDesc('');
     setFoodBillBaseAmount(0);
-    setFoodBillDate(new Date().toISOString().split('T')[0]);
+    setFoodBillDate(getTodayIst());
     const d = new Date();
     setFoodBillTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
     setFoodBillApplyGst(true);

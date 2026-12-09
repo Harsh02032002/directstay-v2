@@ -5,6 +5,7 @@ import { invoiceRecordToPrintHtml } from '@directstay/shared/print/pdfDownload';
 import { openPrintWindow } from '@directstay/shared/print/printDocument';
 import type { InvoiceCenterModel } from '../hooks/useInvoiceCenter';
 import type { InvoiceRowData } from '../utils/invoiceRowData';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function InvoiceRowActions({ data, model }: { data: InvoiceRowData; model: InvoiceCenterModel }) {
   const {
@@ -228,7 +229,7 @@ export default function InvoiceRowActions({ data, model }: { data: InvoiceRowDat
               nights: bookingForModal.nights || 1,
               bill: liveStay.bill,
               paymentMethod: (inv.paymentMethod as any) || 'UPI',
-              dateCreated: inv.createdAt || new Date().toISOString().slice(0, 10),
+              dateCreated: inv.createdAt || getTodayIst(),
               invoiceStatus: isFolioRow ? 'Generated' : 'Finalized',
               extra: {
                 ...(realPaymentHistory.length > 0 ? { paymentHistory: realPaymentHistory } : {}),

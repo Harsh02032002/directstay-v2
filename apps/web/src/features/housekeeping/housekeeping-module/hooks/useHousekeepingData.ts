@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { LostFoundRecord } from '@directstay/shared/types/hub';
 import { showToast } from '@directstay/shared/lib/toast';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHousekeepingData(ctx: any): any {
   const {
@@ -69,7 +70,7 @@ export function useHousekeepingData(ctx: any): any {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `DirectStay_Housekeeping_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `DirectStay_Housekeeping_Report_${getTodayIst()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -154,7 +155,7 @@ export function useHousekeepingData(ctx: any): any {
       category: lfCategory,
       roomNumber: lfRoom.trim() || rooms[0]?.number || 'Lobby',
       foundBy: lfFoundBy.trim() || 'Housekeeping Staff',
-      dateFound: new Date().toISOString().slice(0, 10),
+      dateFound: getTodayIst(),
       status: 'Registered',
     };
     setLocalLostFound((prev) => [{ id: `lf-${Date.now()}`, ...newItem }, ...prev]);

@@ -25,6 +25,7 @@ import {
   AnyRec, BillTab, FoodLine, PayRow,
   allocateRows, assembleReissue, isIsoDate, nightsBetween, num, rowsFromInvoice, scopeOf,
 } from './utils/reissue';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 /**
  * Edit Invoice (Admin Hub → Invoices & Billing)
  *
@@ -55,7 +56,7 @@ export default function EditInvoiceModal({
   onSave,
   onClose,
 }: EditInvoiceModalProps) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayIst();
   const clicked = invoices.find((i) => i.id === invoiceId) || null;
 
   const group = useMemo(() => {

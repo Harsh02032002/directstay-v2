@@ -4,6 +4,7 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { BillCharge, BillPayment, calculateBill, r2 } from '@directstay/shared/billing/billCalculator';
 import { buildInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import type { useInvoiceEditing } from '../hooks/useInvoiceEditing';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function createSaveInvoice(model: ReturnType<typeof useInvoiceEditing>) {
   const {
@@ -123,7 +124,7 @@ export function createSaveInvoice(model: ReturnType<typeof useInvoiceEditing>) {
             id: `pay-settle-${Date.now()}`,
             amount: rem,
             method: editInvPaymentMethod || 'Cash',
-            date: new Date().toISOString().slice(0, 10),
+            date: getTodayIst(),
             note: 'Balance Settlement',
           },
         ];

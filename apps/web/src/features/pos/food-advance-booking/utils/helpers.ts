@@ -1,5 +1,6 @@
 import { FoodAdvanceBooking, FoodAdvancePaymentEntry } from '@directstay/shared/types/pms';
 import { resolveDominantPaymentMethod as sharedResolveDominantPaymentMethod } from '@directstay/shared/billing/canonicalPayments';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export interface FoodAdvanceBookingPanelProps {
   bookings: FoodAdvanceBooking[];
@@ -34,7 +35,7 @@ export const getIstTodayStr = (): string => {
     const d = parts.find((p) => p.type === 'day')?.value;
     if (y && m && d) return `${y}-${m}-${d}`;
   } catch {}
-  return new Date().toISOString().split('T')[0];
+  return getTodayIst();
 };
 
 export const PAYMENT_MODES: SplitRowDraft['method'][] = ['Cash', 'UPI', 'Card', 'Bank', 'Voucher'];

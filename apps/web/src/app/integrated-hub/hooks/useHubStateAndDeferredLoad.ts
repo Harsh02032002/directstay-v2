@@ -9,6 +9,7 @@ import { deferredModuleCollections, deferredModuleSession, deferredCollectionKey
 import { hydrateBookingsRoomsInvoices } from '../mappers/hydrateBookingsRoomsInvoices';
 import { hydrateOpsFinanceStaff } from '../mappers/hydrateOpsFinanceStaff';
 import type { IntegratedAdminPmsHubProps } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHubStateAndDeferredLoad({
   activeTab,
@@ -255,7 +256,7 @@ export function useHubStateAndDeferredLoad({
           ...ip,
           currentStock: nextStock,
           status: nextStock <= minSt ? 'Low Stock' : 'In Stock',
-          lastUpdated: new Date().toISOString().slice(0, 10),
+          lastUpdated: getTodayIst(),
         } as InventoryProduct;
       });
       latestAppInvProductsRef.current = nextProducts;
@@ -264,7 +265,7 @@ export function useHubStateAndDeferredLoad({
 
     stockMovSeqRef.current += 1;
     const newMovId = `SM-${Date.now()}-${stockMovSeqRef.current}`;
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getTodayIst();
     const localMov: StockMovementRecord = {
       id: newMovId,
       date: todayIso,

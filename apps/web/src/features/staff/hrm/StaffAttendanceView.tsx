@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Staff } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface StaffAttendanceViewProps {
   staff: Staff[];
@@ -38,7 +39,7 @@ export default function StaffAttendanceView({
   hotelName = 'DirectStay Hotel',
   onAddAuditLog,
 }: StaffAttendanceViewProps) {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayIst();
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [searchTerm, setSearchTerm] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');

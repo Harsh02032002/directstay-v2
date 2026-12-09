@@ -17,6 +17,7 @@ import {
   Bed,
   FileText
 } from 'lucide-react';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface PosDashboardProps {
   orders: PosOrder[];
@@ -34,7 +35,7 @@ export default function PosDashboard({
   heldOrdersCount,
   onNavigateTab
 }: PosDashboardProps) {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayIst();
   const todayOrders = orders.filter(o => o.date === todayStr && o.status !== 'Cancelled');
   const settledOrders = todayOrders.filter(o => o.isSettled || o.status === 'Settled' || o.status === 'Completed');
 

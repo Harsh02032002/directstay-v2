@@ -1,5 +1,6 @@
 import { BookingRecord, InvoiceRecord } from '@directstay/shared/types/hub';
 import { BillChargeKind, BillPayment, r2 } from '@directstay/shared/billing/billCalculator';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const ROOM_ONLY_KINDS: BillChargeKind[] = [
   'room',
@@ -40,7 +41,7 @@ export function normalizeIsoDate(raw?: string): string {
 }
 
 export function syntheticBookingFromInvoice(inv: InvoiceRecord): BookingRecord {
-  const ci = normalizeIsoDate(inv.checkInDateTime) || new Date().toISOString().slice(0, 10);
+  const ci = normalizeIsoDate(inv.checkInDateTime) || getTodayIst();
   const co = normalizeIsoDate(inv.checkOutDateTime) || ci;
   const hasGst = !(
     inv.isWithoutGst === true ||

@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { GuestCheckIn } from '@directstay/shared/types/pms';
 import type { DashboardViewProps } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useDashboardState({
   rooms,
@@ -45,7 +46,7 @@ export function useDashboardState({
   const [hkStatus, setHkStatus] = useState<'Available' | 'Occupied' | 'Reserved' | 'Maintenance' | 'Dirty' | 'Blocked'>('Dirty');
   const [opsSuccess, setOpsSuccess] = useState('');
 
-  const todayStr = new Date().toISOString().substring(0, 10); // dynamic reference clock date
+  const todayStr = getTodayIst(); // dynamic reference clock date
   const [saraiFromDate, setSaraiFromDate] = useState<string>(todayStr);
   const [saraiToDate, setSaraiToDate] = useState<string>(todayStr);
 

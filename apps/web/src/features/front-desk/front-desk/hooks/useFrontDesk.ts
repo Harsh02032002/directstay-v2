@@ -3,6 +3,7 @@ import { GuestDeleteModalTarget } from '../../../guests/GuestDeleteConfirmModal'
 import { GuestCheckIn, LostAndFoundItem } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { FrontDeskViewProps } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useFrontDesk({
   currentSubTab,
@@ -151,7 +152,7 @@ export function useFrontDesk({
     try {
       return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
     } catch {
-      return new Date().toISOString().slice(0, 10);
+      return getTodayIst();
     }
   }, []);
 

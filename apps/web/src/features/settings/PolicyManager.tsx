@@ -12,6 +12,7 @@ import {
   sanitizeInvoicePrefix,
   validateInvoiceNumberingSettings,
 } from '@directstay/shared/billing/invoiceNumbering';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface PolicyManagerProps {
   policies: HotelPolicy[];
@@ -58,7 +59,7 @@ export default function PolicyManager({
   const [timeZone, setTimeZone] = useState<string>(hotelSettings?.timeZone || 'Asia/Kolkata');
   const [dateFormat, setDateFormat] = useState<string>(hotelSettings?.dateFormat || 'DD/MM/YYYY');
   const [businessDate, setBusinessDate] = useState<string>(
-    hotelSettings?.businessDate || new Date().toISOString().split('T')[0]
+    hotelSettings?.businessDate || getTodayIst()
   );
   const [gstSlabs, setGstSlabs] = useState<number[]>(
     Array.isArray(hotelSettings?.gstSlabs) && hotelSettings!.gstSlabs!.length > 0
@@ -147,7 +148,7 @@ export default function PolicyManager({
       setEarlyCheckInFixedRate(Number(hotelSettings.earlyCheckInFixedRate) || 0);
       setTimeZone(hotelSettings.timeZone || 'Asia/Kolkata');
       setDateFormat(hotelSettings.dateFormat || 'DD/MM/YYYY');
-      setBusinessDate(hotelSettings.businessDate || new Date().toISOString().split('T')[0]);
+      setBusinessDate(hotelSettings.businessDate || getTodayIst());
       setGstSlabs(
         Array.isArray(hotelSettings.gstSlabs) && hotelSettings.gstSlabs.length > 0
           ? hotelSettings.gstSlabs
@@ -320,7 +321,7 @@ export default function PolicyManager({
       earlyCheckInFixedRate: Math.max(0, Number(earlyCheckInFixedRate) || 0),
       timeZone: timeZone || 'Asia/Kolkata',
       dateFormat: dateFormat || 'DD/MM/YYYY',
-      businessDate: businessDate || new Date().toISOString().split('T')[0],
+      businessDate: businessDate || getTodayIst(),
       gstSlabs: finalSlabs,
       invoiceConditions: syncedInvoiceConditions,
       ...(persistedNumbering

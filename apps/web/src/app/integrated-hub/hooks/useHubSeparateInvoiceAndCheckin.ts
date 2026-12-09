@@ -8,6 +8,7 @@ import { extractDetailedFoodLinesForStay } from '@directstay/shared/print/pdfDow
 import { showToast } from '@directstay/shared/lib/toast';
 import { callAuthoritativeBillingApi, generateIdempotencyKey, getClientKnownStateRevision, hasAuthSessionToken, publishAuthoritativeStatePatch } from '../../../data/billingApi';
 import { type Invoice } from '@directstay/shared/types/pms';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
   const {
@@ -50,7 +51,7 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
     confirmedRefundAmount = 0
   ) => {
     void requestedGstRate;
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getTodayIst();
     const nowIso = new Date().toISOString();
 
     if (hasAuthSessionToken()) {

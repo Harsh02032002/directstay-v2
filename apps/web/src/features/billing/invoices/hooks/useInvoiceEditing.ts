@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Invoice, PaymentRecord } from '@directstay/shared/types/pms';
 import { formatDateLabel, r2 } from '@directstay/shared/billing/billCalculator';
 import type { useInvoiceCheckout } from '../hooks/useInvoiceCheckout';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInvoiceEditing(model: ReturnType<typeof useInvoiceCheckout>) {
   const {
@@ -31,7 +32,7 @@ export function useInvoiceEditing(model: ReturnType<typeof useInvoiceCheckout>) 
   >([]);
 
   // Quick Date-wise & Mode-wise Payment Entry state on Selected Invoice panel (Point 4)
-  const [quickPayDate, setQuickPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [quickPayDate, setQuickPayDate] = useState(() => getTodayIst());
   const [quickPayMode, setQuickPayMode] = useState<string>('Cash');
   const [quickPayCustomMode, setQuickPayCustomMode] = useState<string>('');
   const [quickPayAmount, setQuickPayAmount] = useState<number | ''>('');
@@ -41,7 +42,7 @@ export function useInvoiceEditing(model: ReturnType<typeof useInvoiceCheckout>) 
     if (Array.isArray(inv.paymentHistory) && inv.paymentHistory.length > 0) {
       return inv.paymentHistory.map((ph, idx) => ({
         id: String(ph.id || `ph-${idx}-${Date.now()}`),
-        date: String(ph.date || inv.dateCreated || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        date: String(ph.date || inv.dateCreated || getTodayIst()).slice(0, 10),
         paymentMethod: String(ph.paymentMethod || 'Cash'),
         amount: Number(ph.amount || 0),
         referenceNo: ph.referenceNo || '',
@@ -54,7 +55,7 @@ export function useInvoiceEditing(model: ReturnType<typeof useInvoiceCheckout>) 
         .filter(cp => Number(cp.amount || 0) > 0)
         .map((cp, idx) => ({
           id: String(cp.id || `cp-${idx}-${Date.now()}`),
-          date: String(cp.date || cp.dateTime || inv.dateCreated || new Date().toISOString().slice(0, 10)).slice(0, 10),
+          date: String(cp.date || cp.dateTime || inv.dateCreated || getTodayIst()).slice(0, 10),
           paymentMethod: String(cp.paymentMethod || 'Cash'),
           amount: Number(cp.amount || 0),
           referenceNo: cp.referenceNo || '',
@@ -66,7 +67,7 @@ export function useInvoiceEditing(model: ReturnType<typeof useInvoiceCheckout>) 
       return [
         {
           id: `pay-${inv.id}-0`,
-          date: String(inv.dateCreated || inv.checkInDate || new Date().toISOString().slice(0, 10)).slice(0, 10),
+          date: String(inv.dateCreated || inv.checkInDate || getTodayIst()).slice(0, 10),
           paymentMethod: String(inv.paymentMethod || 'Cash'),
           amount: fallbackPaid,
           referenceNo: '',

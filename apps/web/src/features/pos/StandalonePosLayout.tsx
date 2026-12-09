@@ -32,6 +32,7 @@ import {
   mapPosSubTabToPath,
 } from './posConfigHelpers';
 import { formatDashboardHeaderDate } from '../dashboard/dashboardMetrics';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface StandalonePosLayoutProps {
   activeSubTab: string;
@@ -103,7 +104,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
   const [headerSearch, setHeaderSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
 
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => getTodayIst(), []);
   const [selectedPosDate, setSelectedPosDate] = useState<string>(todayIso);
 
   const profileRef = useRef<HTMLDivElement | null>(null);

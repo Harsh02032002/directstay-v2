@@ -3,6 +3,7 @@ import { Booking, GuestCheckIn, WaterBottleRecord, InventoryProduct, InventorySt
 import { showToast, showConfirmToast } from '@directstay/shared/lib/toast';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import type { createSaveInHouseGuest } from '../utils/createSaveInHouseGuest';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useFrontDeskServiceState(model: ReturnType<typeof createSaveInHouseGuest>) {
   const {
@@ -132,7 +133,7 @@ export function useFrontDeskServiceState(model: ReturnType<typeof createSaveInHo
       costPrice: costRate,
       sellingPrice: sellRate,
       status: nextStock <= 0 ? 'Out of Stock' : nextStock <= 5 ? 'Low Stock' : 'In Stock',
-      lastRestockedDate: new Date().toISOString().split('T')[0],
+      lastRestockedDate: getTodayIst(),
       lastUpdated: new Date().toISOString(),
     };
 
@@ -154,7 +155,7 @@ export function useFrontDeskServiceState(model: ReturnType<typeof createSaveInHo
         quantity: qtyToAdd,
         previousStock: prevStock,
         newStock: nextStock,
-        date: new Date().toISOString().split('T')[0],
+        date: getTodayIst(),
         time: new Date().toLocaleTimeString(),
         referenceType: 'Purchase' as any,
         notes: `Added ${qtyToAdd} Water Bottles to Inventory${sellRate > 0 ? ` (Selling Rate: ₹${sellRate}/bottle)` : ''}`,

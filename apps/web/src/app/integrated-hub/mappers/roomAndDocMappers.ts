@@ -1,5 +1,6 @@
 import { BookingRecord, GuestPerson, InvoiceRecord, OtherServiceItem, RoomAsset } from '@directstay/shared/types/hub';
 import { type Room, type Booking, type Invoice } from '@directstay/shared/types/pms';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function classifyExtraChargeServiceType(ec: {
   category?: string;
@@ -67,7 +68,7 @@ export function findActiveFinalizedInvoiceForBooking(
 
 // Mappers from App.tsx MongoDB types -> IntegratedAdminPmsHub types
 export function mapAppRoomToAsset(r: Room, bookings: BookingRecord[]): RoomAsset {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayIst();
   const checkedInBkg = bookings.find(
     (b) =>
       b.roomNumbers.includes(r.number) &&

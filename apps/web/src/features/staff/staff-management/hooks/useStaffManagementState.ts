@@ -4,6 +4,7 @@ import { sha256 } from '@directstay/shared/lib/crypto';
 import { showToast } from '@directstay/shared/lib/toast';
 import type { StaffManagementViewProps, InventoryItem } from '../shared';
 import { DEFAULT_ROLES_TEMPLATES, PMS_MODULES_CATALOG, getDefaultModulesForRole } from '../shared';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useStaffManagementState({
   staff,
@@ -54,7 +55,7 @@ export function useStaffManagementState({
   const [address, setAddress] = useState('');
   const [department, setDepartment] = useState<Department>('Reception');
   const [designation, setDesignation] = useState('');
-  const [joiningDateInput, setJoiningDateInput] = useState(() => new Date().toISOString().substring(0, 10));
+  const [joiningDateInput, setJoiningDateInput] = useState(() => getTodayIst());
   const [employmentStatus, setEmploymentStatus] = useState<StaffStatus>('Active');
   const [shiftStartTime, setShiftStartTime] = useState('09:00');
   const [shiftEndTime, setShiftEndTime] = useState('18:00');
@@ -122,7 +123,7 @@ export function useStaffManagementState({
     setAddress(member.address || '');
     setDepartment(member.department);
     setDesignation(member.designation);
-    setJoiningDateInput(member.joiningDate || member.joinDate || new Date().toISOString().substring(0, 10));
+    setJoiningDateInput(member.joiningDate || member.joinDate || getTodayIst());
     setEmploymentStatus(member.status || 'Active');
     setShiftStartTime(member.shiftStartTime || '09:00');
     setShiftEndTime(member.shiftEndTime || '18:00');
@@ -284,8 +285,8 @@ export function useStaffManagementState({
         password: sha256(rawPass),
         plainPassword: rawPass,
         status: employmentStatus || 'Active',
-        joiningDate: joiningDateInput || new Date().toISOString().substring(0, 10),
-        joinDate: joiningDateInput || new Date().toISOString().substring(0, 10),
+        joiningDate: joiningDateInput || getTodayIst(),
+        joinDate: joiningDateInput || getTodayIst(),
         shiftStartTime,
         shiftEndTime,
         workingHours: computedHours,

@@ -4,6 +4,7 @@ import { AuditLogEntry } from '@directstay/shared/types/hub';
 import { PAGE_SIZE_OPTIONS } from '@directstay/shared';
 import { paginateItems } from '../../data/readOnlyQueries';
 import { exportToCsv } from '../../shared/lib/formatters';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface AuditLogsModuleProps {
   logs: AuditLogEntry[];
@@ -75,7 +76,7 @@ export const AuditLogsModule: React.FC<AuditLogsModuleProps> = ({ logs, loading 
     d.setDate(1);
     return d.toISOString().slice(0, 10);
   });
-  const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [toDate, setToDate] = useState(() => getTodayIst());
 
   const filtered = effectiveLogs.filter((l) => {
     const matchText =
@@ -169,7 +170,7 @@ export const AuditLogsModule: React.FC<AuditLogsModuleProps> = ({ logs, loading 
               <button
                 type="button"
                 onClick={() => {
-                  const today = new Date().toISOString().slice(0, 10);
+                  const today = getTodayIst();
                   setFromDate(today);
                   setToDate(today);
                 }}

@@ -16,6 +16,7 @@ import {
 import { Staff, StaffLeaveRequest, RolePermission } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { isBackendServerActive } from '../../../data/supabaseClient';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 interface StaffLeavesViewProps {
   staff: Staff[];
@@ -51,8 +52,8 @@ export default function StaffLeavesView({
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [leaveType, setLeaveType] = useState<string>('Casual Leave');
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(() => getTodayIst());
+  const [endDate, setEndDate] = useState(() => getTodayIst());
   const [reason, setReason] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Approved' | 'Rejected'>('All');
   const [searchQuery, setSearchQuery] = useState('');

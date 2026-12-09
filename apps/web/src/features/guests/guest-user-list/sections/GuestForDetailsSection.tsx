@@ -2,6 +2,7 @@ import React from 'react';
 import { Phone, Mail, MapPin, ShieldCheck, MessageCircle, FileText, X, Crown, Bed, Eye, Printer, Receipt } from 'lucide-react';
 import { findGuestIdImages } from '../../guestIdProfile';
 import { useGuestUserList } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const GuestForDetailsSection: React.FC = () => {
   const {
@@ -248,7 +249,7 @@ export const GuestForDetailsSection: React.FC = () => {
                         roomNumber: selectedGuestForDetails.lastRoomNumber || 'Assigned',
                         type: 'GRC',
                         idProofNumber: matchedCheckin?.grcNumber || `GRC-${selectedGuestForDetails.id.slice(-6)}`,
-                        date: selectedGuestForDetails.lastStayDate || new Date().toISOString().split('T')[0],
+                        date: selectedGuestForDetails.lastStayDate || getTodayIst(),
                         checkInDate: matchedCheckin?.checkInDate || selectedGuestForDetails.lastStayDate,
                         checkOutDate: matchedCheckin?.checkOutDate,
                         amount: matchedCheckin?.totalAmount || selectedGuestForDetails.totalSpent,

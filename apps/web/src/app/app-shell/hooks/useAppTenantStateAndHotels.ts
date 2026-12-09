@@ -3,6 +3,7 @@ import { appendAuditLogToCloud } from '../../../data/supabaseClient';
 import { showToast } from '@directstay/shared/lib/toast';
 import { deduplicateInvoicesByBooking, normalizeInvoiceConditions } from '@directstay/shared/billing/invoiceConditions';
 import { Room, GuestCheckIn, HotelPolicy, AuditLog, HotelSettings, Hotel } from '@directstay/shared/types/pms';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useAppTenantStateAndHotels(ctx: any): any {
   const {
@@ -255,7 +256,7 @@ export function useAppTenantStateAndHotels(ctx: any): any {
     earlyCheckInFixedRate: activeHotel.earlyCheckInFixedRate !== undefined ? Number(activeHotel.earlyCheckInFixedRate) : 0,
     timeZone: activeHotel.timeZone || 'Asia/Kolkata',
     dateFormat: activeHotel.dateFormat || 'DD/MM/YYYY',
-    businessDate: activeHotel.businessDate || new Date().toISOString().split('T')[0],
+    businessDate: activeHotel.businessDate || getTodayIst(),
     lastNightAuditAt: activeHotel.lastNightAuditAt,
     invoicePrefix: activeHotel.invoicePrefix || 'DS',
     nextInvoiceSequence: activeHotel.nextInvoiceSequence || 1,
@@ -292,7 +293,7 @@ export function useAppTenantStateAndHotels(ctx: any): any {
     ...DEFAULT_HOTEL_SETTINGS,
     timeZone: 'Asia/Kolkata',
     dateFormat: 'DD/MM/YYYY',
-    businessDate: new Date().toISOString().split('T')[0],
+    businessDate: getTodayIst(),
     isGstEnabled: true,
     defaultGstRate: 5,
     foodGstRate: 5,

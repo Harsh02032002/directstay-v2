@@ -4,6 +4,7 @@ import { Invoice, PaymentRecord, ExtraCharge } from '@directstay/shared/types/pm
 import { showToast } from '@directstay/shared/lib/toast';
 import { evaluateAndBuildInvoice, normalizeInvoiceConditions, deduplicateInvoicesByBooking } from '@directstay/shared/billing/invoiceConditions';
 import type { useInvoices } from '../hooks/useInvoices';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function useInvoiceCheckout(model: ReturnType<typeof useInvoices>) {
   const {
@@ -350,8 +351,8 @@ export function useInvoiceCheckout(model: ReturnType<typeof useInvoices>) {
     setNewInvGuestName(sourceInv.guestName || '');
     setNewInvMobile(sourceInv.guestMobile || '');
     setNewInvRoomNumber(sourceInv.roomNumber || '');
-    setNewInvCheckInDate(sourceInv.checkInDate || new Date().toISOString().split('T')[0]);
-    setNewInvCheckOutDate(sourceInv.checkOutDate || new Date().toISOString().split('T')[0]);
+    setNewInvCheckInDate(sourceInv.checkInDate || getTodayIst());
+    setNewInvCheckOutDate(sourceInv.checkOutDate || getTodayIst());
     const baseRoomCharges = Number(sourceInv.roomCharges || sourceInv.subtotal || 0);
     setNewInvRoomCharges(baseRoomCharges);
     setNewInvHasExtraBed(Number(sourceInv.extraBedCharges || 0) > 0);

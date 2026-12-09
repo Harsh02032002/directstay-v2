@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, IndianRupee, CheckCircle2, Plus, Trash2, Split } from 'lucide-react';
 import { BookingRecord, PaymentMethod } from '@directstay/shared/types/hub';
 import { formatINRDecimal } from '../../shared/lib/formatters';
+import { getTodayIst, IST_TIMEZONE } from '@directstay/shared/dates/reportingDates';
 
 export interface SplitPaymentEntry {
   method: PaymentMethod;
@@ -30,7 +31,8 @@ export default function RecordPaymentDrawer({
 }: RecordPaymentDrawerProps) {
   const getFormattedNow = () => {
     const d = new Date();
-    return `${d.toISOString().slice(0, 10)} ${d.toLocaleTimeString('en-IN', {
+    return `${getTodayIst()} ${d.toLocaleTimeString('en-IN', {
+      timeZone: IST_TIMEZONE,
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
