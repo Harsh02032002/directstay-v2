@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 import { WEB_ROOT, REPO_ROOT } from "./webRoot";
+import { areScheduledEmailsAllowed } from "./sandbox";
 import { getTrialExpiryWarningEmail, getSubscriptionExpiredEmail } from "../modules/email/email.service";
 import { runScheduledDailySalesEmailTick } from "../jobs/dailySalesEmail.job";
 import {
@@ -345,6 +346,7 @@ export async function registerServerWebAndCrons(
 
   // Automated Daily Trial Expiry Warning (#4) & Subscription Expired (#5) Email Checker (Strictly Read-Only, Production Only)
   const runScheduledSubscriptionEmailAlerts = async () => {
+    if (!areScheduledEmailsAllowed) return; // test / sandbox server: never mail real hotels automatically
     if (process.env.PMS_LOCAL_READONLY_SANDBOX === "true") return;
     if (process.env.NODE_ENV !== "production" && process.env.ENABLE_AUTO_SUBSCRIPTION_EMAILS !== "true") return;
     if (!getEmailProviderConfig().configured) return;
@@ -409,6 +411,7 @@ export async function registerServerWebAndCrons(
 
   // Automatic 1-minute cron scheduler for per-hotel Dynamic Daily Sales Report emails (IST)
   const runScheduledDailySalesReports = async () => {
+    if (!areScheduledEmailsAllowed) return; // test / sandbox server: never mail real hotels automatically
     try {
       const db = await getMongoDatabase();
       const stats = await runScheduledDailySalesEmailTick({

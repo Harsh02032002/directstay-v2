@@ -55,6 +55,13 @@ export const isSandboxEmailAllowed = ['1', 'true', 'yes'].includes(
   String(process.env.DIRECTSTAY_SANDBOX_ALLOW_EMAIL || '').trim().toLowerCase()
 );
 
+/**
+ * Automatic (scheduled) e-mails to hotels: subscription / trial reminders and daily sales reports. Only the
+ * production server sends them; a sandbox (v2 test) server would otherwise send the same mails to real hotel
+ * owners a second time, even with DIRECTSTAY_SANDBOX_ALLOW_EMAIL on (that switch is for e-mails a user triggers).
+ */
+export const areScheduledEmailsAllowed = isProductionMode;
+
 /** Host of EMAIL_WEBHOOK_URL, the only extra host fetch may reach when sandbox e-mail is allowed. */
 export function emailWebhookHost(): string {
   try {
@@ -114,7 +121,7 @@ function installSandbox() {
     };
   }
   console.log(
-    `[sandbox] Non-production mode: test database only, outbound HTTP disabled, e-mail ${isSandboxEmailAllowed ? 'ENABLED' : 'disabled'}.`
+    `[sandbox] Non-production mode: test database only, outbound HTTP disabled, e-mail ${isSandboxEmailAllowed ? 'ENABLED' : 'disabled'}, scheduled hotel e-mails (reminders, daily sales) disabled.`
   );
 }
 
