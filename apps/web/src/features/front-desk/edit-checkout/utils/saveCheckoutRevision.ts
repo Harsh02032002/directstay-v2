@@ -133,10 +133,14 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
         ? modeKeys.map((k) => `${k} ₹${modeBuckets[k]}`).join(' + ')
         : modeKeys[0] || String(guest.paymentMethod || 'Cash');
 
-    const prevOutYmd = toLocalYmd(guest.checkedOutDateTime);
+    // Keep the real checkout moment. Some stays carry it only on the bill, so fall back to the invoice.
+    const prevCheckedOutIso = String(
+      guest.checkedOutDateTime || (existingStayInv as any)?.checkedOutDateTime || '',
+    );
+    const prevOutYmd = toLocalYmd(prevCheckedOutIso);
     const resolvedCheckedOutIso =
-      guest.checkedOutDateTime && prevOutYmd === editCheckOutDate
-        ? guest.checkedOutDateTime
+      prevCheckedOutIso && prevOutYmd === editCheckOutDate
+        ? prevCheckedOutIso
         : `${editCheckOutDate}T12:00:00`;
 
     const updatedGuest: GuestCheckIn = {
@@ -166,7 +170,7 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
       paymentMethod: (modeKeys[0] || guest.paymentMethod || 'Cash') as any,
       totalAmount: liveCalc.grandTotal,
       pendingAmount: liveCalc.balanceDue,
-      checkedOutDateTime: guest.checkedOutDateTime ? resolvedCheckedOutIso : `${editCheckOutDate}T12:00:00`,
+      checkedOutDateTime: resolvedCheckedOutIso,
       checkedOutBy: guest.checkedOutBy || loggedInUser || 'Front Desk',
     } as any;
 

@@ -10,7 +10,7 @@ import {
   normalizeInvoiceNumberingSettings,
 } from '@directstay/shared/billing/invoiceNumbering';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
-import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { getIstDateParts, getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { resolveHotelRecord } from '../billing/billing.service';
 import { commitAuthoritativeStateMutation, stampEntityVersion } from '../../db/statePersistence';
 import { buildLedgerDocsFromStayPayments, upsertPaymentLedgerEntries } from '../payments/payments.service';
@@ -225,10 +225,21 @@ export async function executeAuthoritativeCheckoutRevise(
             date: allocDate,
           });
 
-          const prevOutYmd = String(dbCheckin?.checkedOutDateTime || '').slice(0, 10);
+          // Keep the real checkout moment. Compare its IST date (a 00:00-05:30 IST checkout is the
+          // previous day in UTC), and fall back to the stay invoice when the check-in lacks it.
+          const prevCheckedOutRaw = String(
+            dbCheckin?.checkedOutDateTime || (prevPrimaryInv as any)?.checkedOutDateTime || ''
+          );
+          const prevCheckedOutDate = prevCheckedOutRaw ? new Date(prevCheckedOutRaw) : null;
+          const prevOutYmd =
+            prevCheckedOutDate && !Number.isNaN(prevCheckedOutDate.getTime())
+              ? /[zZ]|[+-]\d{2}:?\d{2}$/.test(prevCheckedOutRaw)
+                ? getIstDateParts(prevCheckedOutDate).ymd
+                : prevCheckedOutRaw.slice(0, 10)
+              : '';
           const resolvedCheckedOutIso =
-            dbCheckin?.checkedOutDateTime && prevOutYmd === finalCheckOutDate
-              ? dbCheckin.checkedOutDateTime
+            prevCheckedOutRaw && prevOutYmd === finalCheckOutDate
+              ? prevCheckedOutRaw
               : `${finalCheckOutDate}T12:00:00`;
 
           const advSum = r2(
