@@ -160,12 +160,6 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
     .join('');
 
   const hotelGstin = String(h.gstNumber || (h as { gstin?: string }).gstin || '').trim();
-  const derivedPan =
-    h.panNumber ||
-    (isTax && hotelGstin.length >= 12
-      ? hotelGstin.slice(2, 12).toUpperCase()
-      : '');
-
   const guestAddrParts = String(d.guestAddress || '')
     .split(/\n|,(?=\s*[A-Za-z])/)
     .map((x) => x.trim())
@@ -842,8 +836,6 @@ ${BASE_CSS}
       ${addressLinesHtml}
       ${h.phone ? `<div>Phone No. :- ${esc(h.phone)}</div>` : ''}
       ${isTax && hotelGstin ? `<div>GST No.:- ${esc(hotelGstin)}</div>` : ''}
-      ${h.email ? `<div>Email :- ${esc(h.email)}</div>` : ''}
-      ${h.website ? `<div>Website :- ${esc(h.website)}</div>` : ''}
     </div>
     <div class="mm-logo-spacer"></div>
   </div>
@@ -852,7 +844,6 @@ ${BASE_CSS}
   <table class="mm-title-bar">
     <tr>
       <td style="width:36%;line-height:1.55;">
-        ${derivedPan ? `<div>PAN : ${esc(derivedPan)}</div>` : ''}
       </td>
       <td style="width:28%;text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.3px;color:${isCreditNote ? '#991B1B' : '#000'};">
         ${esc(resolvedDocTitle)}

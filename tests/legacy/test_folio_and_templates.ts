@@ -126,7 +126,7 @@ const invHtml = renderInvoiceHtml(
   })
 );
 assert(invHtml.includes('TAX INVOICE') && invHtml.includes('ORIGINAL FOR RECIPIENT'), 'Tax Invoice headings');
-assert(invHtml.includes('GST No.:- 22AENPJ9934P1ZR') && invHtml.includes('PAN : AENPJ9934P'), 'GST & PAN printed');
+assert(invHtml.includes('GST No.:- 22AENPJ9934P1ZR') && !invHtml.includes('PAN :') && !invHtml.includes('Email :-'), 'GST printed; PAN and e-mail left off the bill header');
 assert(invHtml.includes('Invoice Amount In Words:'), 'Amount in words printed');
 
 const grcHtml = renderGrcHtml(
