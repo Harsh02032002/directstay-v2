@@ -36,7 +36,7 @@ const KB: KbEntry[] = [
   },
   {
     q: 'How to edit or cancel a reservation?',
-    k: ['edit reservation', 'edit booking', 'cancel booking', 'cancel reservation', 'booking change', 'booking cancel', 'modify booking', 'date change'],
+    k: ['edit reservation', 'edit booking', 'cancel booking', 'cancel reservation', 'booking change', 'booking cancel', 'modify booking', 'date change', 'cancel', 'cancellation', 'cancel karna', 'reservation cancel', 'booking cancel karni'],
     a: 'Edit / cancel: Front Office → Reservation List, find the booking (search by name, phone or booking no.) and use Edit to change dates, room, rate or guest details, or the cancel / no-show action. Cancelled and no-show bookings show in Availability → No Show Report.',
   },
   {
@@ -399,7 +399,7 @@ const KB: KbEntry[] = [
   // ---------------- Configuration ----------------
   {
     q: 'Where do I add the GST number and tax rates?',
-    k: ['gst', 'gstin', 'tax setup', 'tax', 'pan', 'gst rate', 'tax rate', 'जीएसटी'],
+    k: ['gst', 'gts', 'gstin', 'tax setup', 'tax', 'pan', 'gst rate', 'tax rate', 'जीएसटी'],
     a: 'Configuration → Tax Setup: Hotel GSTIN, PAN, place of supply, room GST slab and restaurant / POS GST rate, then Save. The GSTIN prints on every Tax Invoice.',
   },
   {
@@ -514,6 +514,65 @@ const norm = (s: string) =>
 const squash = (s: string) => s.replace(/\s+/g, '');
 const words = (s: string) => norm(s).trim().split(' ').filter((w) => w && !STOP.has(w));
 
+// ---- spelling tolerance: map a misspelt word to the closest word the bot knows ----
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1); // swapped letters
+      cur.push(v);
+      rowMin = Math.min(rowMin, v);
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+let vocabCache: string[] | null = null;
+function vocabulary(): string[] {
+  if (!vocabCache) {
+    const set = new Set<string>();
+    for (const e of KB) for (const w of norm([...e.k, e.q].join(' ')).trim().split(' ')) if (/^[a-z]{4,}$/.test(w) && !STOP.has(w)) set.add(w);
+    vocabCache = [...set];
+  }
+  return vocabCache;
+}
+
+/** Replace words the bot does not know with the nearest known word (1 typo for short words, 2 for long ones). */
+export function fixTypos(text: string): string {
+  const vocab = vocabulary();
+  const known = new Set(vocab);
+  return norm(
+    text
+      .trim()
+      .split(' ')
+      .map((w) => {
+        if (w.length < 4 || !/^[a-z]+$/.test(w) || known.has(w) || STOP.has(w)) return w;
+        const max = w.length >= 8 ? 2 : 1;
+        let best = w;
+        let bestD = max + 1;
+        for (const v of vocab) {
+          if (v[0] !== w[0] && max === 1) continue; // short words: first letter must match
+          const d = editDistance(w, v, max);
+          if (d < bestD || (d === bestD && Math.abs(v.length - w.length) < Math.abs(best.length - w.length))) {
+            best = v;
+            bestD = d;
+          }
+        }
+        return bestD <= max ? best : w;
+      })
+      .join(' '),
+  );
+}
+
 function score(entry: KbEntry, text: string, textSquashed: string, textWords: string[]): number {
   let total = 0;
   for (const kw of entry.k) {
@@ -568,7 +627,11 @@ export function answerSupportQuestion(raw: unknown): BotReply {
     return { answer: exact.a, matched: true, suggestions: rel.map((r) => r.e.q) };
   }
 
-  const ranked = rank(text, original);
+  let ranked = rank(text, original);
+  if (!ranked.length || ranked[0].s < 4) {
+    const fixed = fixTypos(text);
+    if (fixed !== text) ranked = rank(fixed, fixed);
+  }
   if (ranked.length && ranked[0].s >= 4) {
     return { answer: ranked[0].e.a, matched: true, suggestions: ranked.slice(1, 4).filter((r) => r.s >= 4).map((r) => r.e.q) };
   }

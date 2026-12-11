@@ -44,3 +44,11 @@ test("help bot knows every admin module, in English and Hinglish", () => {
     const chip = answerSupportQuestion("How to take a payment / Settle Now?");
     assert.match(chip.answer, /Settle Now/);
 });
+
+test("help bot understands common spelling mistakes", () => {
+    assert.match(answerSupportQuestion("advacce booking kais hogii?").answer, /New Reservation/);
+    assert.match(answerSupportQuestion("chekout kaise kare").answer, /Check-Out/);
+    assert.match(answerSupportQuestion("resrvation cancle").answer, /Edit \/ cancel/);
+    assert.match(answerSupportQuestion("salery").answer, /Payroll/);
+    assert.equal(answerSupportQuestion("weather tomorrow").matched, false);
+});
