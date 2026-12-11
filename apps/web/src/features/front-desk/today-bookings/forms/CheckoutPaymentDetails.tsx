@@ -91,7 +91,7 @@ export default function CheckoutPaymentDetails({ model }: { model: ScreenModel }
                                 <span>Add: SGST ({(summary.gstRate / 2).toFixed(1).replace(/\.0$/, '')}%):</span>
                                 <span>₹{Number(summary.sgst || 0).toLocaleString('en-IN')}</span>
                               </div>
-                              <div className="flex justify-between text-[#C49A3A] font-bold">
+                              <div className="flex justify-between text-[color:var(--ds-accent,#C49A3A)] font-bold">
                                 <span>Total GST ({summary.gstRate}% = CGST + SGST):</span>
                                 <span>₹{Number(summary.gst || 0).toLocaleString('en-IN')}</span>
                               </div>
@@ -153,10 +153,10 @@ export default function CheckoutPaymentDetails({ model }: { model: ScreenModel }
                 })()}
 
                 {/* ROOM INSPECTION & DAMAGE / FINE CONFIRMATION BOX */}
-                <div className={`p-4 rounded-xl border-2 space-y-3 transition-all ${hasRoomDamageFine ? 'bg-rose-50/80 border-rose-300 shadow-sm' : 'bg-amber-50/60 border-[#C5A059]/40'}`}>
+                <div className={`p-4 rounded-xl border-2 space-y-3 transition-all ${hasRoomDamageFine ? 'bg-rose-50/80 border-rose-300 shadow-sm' : 'bg-amber-50/60 border-[color:var(--ds-accent-2,#C5A059)]/40'}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-200/60 pb-2">
                     <div>
-                      <h4 className="font-serif font-bold text-[#17120F] text-xs uppercase tracking-wider flex items-center gap-1.5">
+                      <h4 className="font-serif font-bold text-[color:var(--ds-primary,#17120F)] text-xs uppercase tracking-wider flex items-center gap-1.5">
                         <Shield className="w-4 h-4 text-rose-600" /> Room Inspection & Damage / Fine Confirmation
                       </h4>
                       <p className="text-[10px] text-slate-600 mt-0.5">
@@ -280,7 +280,7 @@ export default function CheckoutPaymentDetails({ model }: { model: ScreenModel }
                 {/* Tab: Add Ancillary Extra Charge on-the-fly */}
                 <div className="bg-luxury-beige-50/50 p-4 rounded-xl border border-luxury-brown-100 space-y-2">
                   <h4 className="font-serif font-bold text-luxury-brown-950 text-[11px] uppercase tracking-wider flex items-center gap-1">
-                    <Plus className="w-3.5 h-3.5 text-[#C5A059]" /> Log New Room Service / Ancillary Charge
+                    <Plus className="w-3.5 h-3.5 text-[color:var(--ds-accent-2,#C5A059)]" /> Log New Room Service / Ancillary Charge
                   </h4>
                   
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">

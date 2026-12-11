@@ -21,9 +21,9 @@ export default function EditInvoice({ model }: { model: ScreenModel }) {
       {editingInvoice && (
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="relative bg-white rounded-2xl border border-luxury-brown-200 shadow-2xl max-w-2xl w-full overflow-hidden no-print flex flex-col max-h-[92vh]">
-            <div className="bg-[#17120F] text-white p-5 flex justify-between items-center border-b border-[#C49A3A]/30">
+            <div className="bg-[color:var(--ds-primary,#17120F)] text-white p-5 flex justify-between items-center border-b border-[color:var(--ds-accent,#C49A3A)]/30">
               <div>
-                <h3 className="text-base font-serif font-bold text-[#C49A3A]">
+                <h3 className="text-base font-serif font-bold text-[color:var(--ds-accent,#C49A3A)]">
                   Edit Invoice — {editingInvoice.invoiceNumber}
                 </h3>
                 <p className="text-[11px] text-slate-300 font-mono">
@@ -191,7 +191,7 @@ export default function EditInvoice({ model }: { model: ScreenModel }) {
               </div>
 
               {/* Point 4: Date-Wise & Mode-Wise Payment Schedule inside Edit Bill Modal */}
-              <div className="p-3.5 rounded-xl bg-[#FDF8ED] border border-[#C49A3A]/50 space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/50 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <span className="block font-mono font-bold uppercase text-[10.5px] text-[#263449]">
@@ -322,7 +322,7 @@ export default function EditInvoice({ model }: { model: ScreenModel }) {
                 const paid = editInvIsPaid ? grand : (editInvPaymentRows.length > 0 ? rowsTotal : (Number(editInvAdvancePaid) || 0));
                 const due = editInvIsPaid ? 0 : Math.max(0, parseFloat((grand - paid).toFixed(2)));
                 return (
-                  <div className="bg-[#FDF8ED] text-[#17120F] border border-[#C49A3A]/50 p-3.5 rounded-xl font-mono text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="bg-[#FDF8ED] text-[color:var(--ds-primary,#17120F)] border border-[color:var(--ds-accent,#C49A3A)]/50 p-3.5 rounded-xl font-mono text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
                       <span className="text-slate-500 block text-[9px] uppercase">Subtotal</span>
                       <span className="font-bold">₹{sub.toLocaleString()}</span>
@@ -359,7 +359,7 @@ export default function EditInvoice({ model }: { model: ScreenModel }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#C49A3A] hover:bg-[#a8822d] text-white font-bold rounded-lg shadow cursor-pointer"
+                  className="px-5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#a8822d] text-white font-bold rounded-lg shadow cursor-pointer"
                 >
                   Save Updated Invoice
                 </button>

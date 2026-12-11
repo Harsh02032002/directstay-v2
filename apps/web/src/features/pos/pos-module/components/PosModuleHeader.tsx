@@ -20,7 +20,7 @@ export const PosModuleHeader: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-serif font-extrabold text-[#17120F] leading-snug">
+              <h1 className="text-lg sm:text-xl font-serif font-extrabold text-[color:var(--ds-primary,#17120F)] leading-snug">
                 {posCapabilities.inHouseRestaurantAvailable
                   ? 'POS Restaurant & Room Service Terminal'
                   : 'In-Room Dining (Room Service POS)'}
@@ -93,7 +93,7 @@ export const PosModuleHeader: React.FC = () => {
                   onClick={() => onSubTabChange(t.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                     isActive
-                      ? 'bg-[#17120F] text-[#F5D88A] shadow-xs'
+                      ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] shadow-xs'
                       : 'bg-[#FAF6EE] text-slate-700 border border-[#E2D6BE] hover:bg-[#F3E9D4]'
                   }`}
                 >

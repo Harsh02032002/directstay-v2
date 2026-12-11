@@ -85,10 +85,10 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
           </div>
 
           {/* 8-Condition Invoice Verification Strip */}
-          <div className="bg-[#FDF8ED] border border-[#C49A3A]/60 rounded-xl p-3 space-y-2">
+          <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <FileCheck2 className="w-4 h-4 text-[#C49A3A]" />
+                <FileCheck2 className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                 <span className="font-serif font-bold text-[#263449] text-xs">
                   Single Bill Engine Verified on Check-Out
                 </span>

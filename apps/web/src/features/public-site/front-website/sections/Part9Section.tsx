@@ -97,7 +97,7 @@ export const Part9Section: React.FC = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="p-4 sm:p-5 bg-[#120C08]/90 border border-luxury-gold-500/30 rounded-2xl space-y-4">
+                  <div className="p-4 sm:p-5 bg-[color:var(--ds-primary-2,#120C08)]/90 border border-luxury-gold-500/30 rounded-2xl space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs font-mono text-luxury-gold-300 font-bold uppercase tracking-wider">
                         <QrCode className="w-4 h-4 text-luxury-gold-400" /> Direct UPI Payment (Verified Billing)
@@ -236,7 +236,7 @@ export const Part9Section: React.FC = () => {
                     className="inline-flex items-center gap-2 py-3.5 px-6 sm:px-8 bg-gradient-to-r from-luxury-gold-500 to-[#8C7355] text-luxury-brown-950 font-serif font-black text-sm rounded-xl shadow-xl shadow-luxury-gold-500/10 hover:scale-102 disabled:opacity-50 cursor-pointer"
                   >
                     <span>{selectedPlan === 'Trial' ? 'Launch 7-Day Free Trial' : 'Submit UTR & Launch Property PMS'}</span>
-                    <Sparkles className="w-4 h-4 text-[#120C08]" />
+                    <Sparkles className="w-4 h-4 text-[color:var(--ds-primary-2,#120C08)]" />
                   </button>
                 </div>
               </div>

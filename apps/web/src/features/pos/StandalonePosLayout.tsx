@@ -54,7 +54,7 @@ interface StandalonePosLayoutProps {
 
 function renderPosNavIcon(id: string, active: boolean): React.ReactNode {
   const cls = `w-4 h-4 shrink-0 transition-colors ${
-    active ? 'text-[#17120F]' : 'text-[#C49A3A]/85 group-hover:text-[#F5D88A]'
+    active ? 'text-[color:var(--ds-primary,#17120F)]' : 'text-[color:var(--ds-accent,#C49A3A)]/85 group-hover:text-[#F5D88A]'
   }`;
   switch (id) {
     case 'take_order':
@@ -262,7 +262,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
               } rounded-xl text-[13px] transition cursor-pointer ${
                 anyChildActive
                   ? 'bg-[#261D16] text-[#F5D88A] font-semibold'
-                  : 'text-[#D8CBB8] hover:bg-[#221A14] hover:text-[#FBF4E0] font-medium'
+                  : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#221A14)] hover:text-[#FBF4E0] font-medium'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -288,8 +288,8 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                       onClick={() => child.subTab && navigatePosTab(child.subTab)}
                       className={`group w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] transition cursor-pointer ${
                         active
-                          ? 'bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-bold shadow-xs'
-                          : 'text-[#D8CBB8] hover:bg-[#221A14] hover:text-[#FBF4E0] font-medium'
+                          ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-xs'
+                          : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#221A14)] hover:text-[#FBF4E0] font-medium'
                       }`}
                     >
                       <span className="flex items-center gap-2 min-w-0">
@@ -300,8 +300,8 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                         <span
                           className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                             active
-                              ? 'bg-[#17120F]/15 text-[#17120F]'
-                              : 'bg-[#C49A3A]/20 text-[#F5D88A]'
+                              ? 'bg-[color:var(--ds-primary,#17120F)]/15 text-[color:var(--ds-primary,#17120F)]'
+                              : 'bg-[color:var(--ds-accent,#C49A3A)]/20 text-[#F5D88A]'
                           }`}
                         >
                           {currentOrdersCount}
@@ -329,8 +329,8 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             isCollapsed && !isMobile ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
           } rounded-xl text-[13px] transition cursor-pointer ${
             active
-              ? 'bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-bold shadow-xs'
-              : 'text-[#D8CBB8] hover:bg-[#221A14] hover:text-[#FBF4E0] font-medium'
+              ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-xs'
+              : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#221A14)] hover:text-[#FBF4E0] font-medium'
           }`}
         >
           <span className="flex items-center gap-2.5 min-w-0">
@@ -338,14 +338,14 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             {(!isCollapsed || isMobile) && <span className="truncate">{node.label}</span>}
           </span>
           {(!isCollapsed || isMobile) && active && (
-            <Pin className="w-3.5 h-3.5 text-[#17120F]/80 shrink-0 rotate-45" />
+            <Pin className="w-3.5 h-3.5 text-[color:var(--ds-primary,#17120F)]/80 shrink-0 rotate-45" />
           )}
         </button>
       );
     });
 
   return (
-    <div className="min-h-screen max-w-full overflow-x-hidden bg-[#FAF7F0] flex flex-col md:flex-row text-[#17120F] font-sans">
+    <div className="min-h-screen max-w-full overflow-x-hidden bg-[#FAF7F0] flex flex-col md:flex-row text-[color:var(--ds-primary,#17120F)] font-sans">
       {/* ==================================================================== */}
       {/* STANDALONE POS DESKTOP SIDEBAR                                       */}
       {/* ==================================================================== */}
@@ -353,7 +353,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
         data-testid="directstay-pos-sidebar"
         className={`${
           isCollapsed ? 'w-[72px]' : 'w-[240px]'
-        } bg-[#17120F] text-[#E6DCD2] hidden md:flex flex-col justify-between shrink-0 select-none border-r border-[#2B211A] h-screen sticky top-0 transition-all duration-200 z-30 no-print`}
+        } bg-[color:var(--ds-primary,#17120F)] text-[#E6DCD2] hidden md:flex flex-col justify-between shrink-0 select-none border-r border-[#2B211A] h-screen sticky top-0 transition-all duration-200 z-30 no-print`}
       >
         {/* POS Brand Header */}
         <div className="h-16 px-3.5 border-b border-[#2B211A] flex items-center justify-between gap-2 shrink-0">
@@ -362,14 +362,14 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             onClick={() => navigatePosTab('terminal')}
             className="flex items-center gap-2.5 min-w-0 cursor-pointer text-left"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#DFB962] to-[#B08326] text-[#17120F] font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent-dark,#B08326)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
               <Utensils className="w-4 h-4" />
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
                 <div className="font-serif font-extrabold text-base tracking-tight text-[#FBF4E0] truncate leading-none">
-                  DirectStay<span className="text-[#DFB962]">.</span>{' '}
-                  <span className="text-[10px] font-sans uppercase tracking-widest text-[#DFB962]">
+                  DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>{' '}
+                  <span className="text-[10px] font-sans uppercase tracking-widest text-[color:var(--ds-accent-2,#DFB962)]">
                     POS
                   </span>
                 </div>
@@ -412,7 +412,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             title="Back to PMS"
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center p-2' : 'justify-center gap-2 px-3 py-2'
-            } rounded-xl bg-[#241C16] hover:bg-[#2F241C] text-[#F5D88A] border border-[#C49A3A]/35 text-xs font-bold transition cursor-pointer`}
+            } rounded-xl bg-[#241C16] hover:bg-[#2F241C] text-[#F5D88A] border border-[color:var(--ds-accent,#C49A3A)]/35 text-xs font-bold transition cursor-pointer`}
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             {!isCollapsed && <span>Back to PMS</span>}
@@ -429,11 +429,11 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-[272px] max-w-[85vw] bg-[#17120F] text-[#E6DCD2] h-full flex flex-col justify-between border-r border-[#2B211A] shadow-2xl z-10">
+          <div className="relative w-[272px] max-w-[85vw] bg-[color:var(--ds-primary,#17120F)] text-[#E6DCD2] h-full flex flex-col justify-between border-r border-[#2B211A] shadow-2xl z-10">
             <div className="h-14 px-4 border-b border-[#2B211A] flex items-center justify-between">
               <div className="font-serif font-extrabold text-base text-[#FBF4E0]">
-                DirectStay<span className="text-[#DFB962]">.</span>{' '}
-                <span className="text-[10px] font-sans uppercase tracking-widest text-[#DFB962]">
+                DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>{' '}
+                <span className="text-[10px] font-sans uppercase tracking-widest text-[color:var(--ds-accent-2,#DFB962)]">
                   POS
                 </span>
               </div>
@@ -457,7 +457,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                   setMobileMenuOpen(false);
                   onBackToPms();
                 }}
-                className="w-full py-2 px-3 rounded-xl bg-[#241C16] text-[#F5D88A] border border-[#C49A3A]/40 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="w-full py-2 px-3 rounded-xl bg-[#241C16] text-[#F5D88A] border border-[color:var(--ds-accent,#C49A3A)]/40 text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to PMS</span>
@@ -477,7 +477,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-[#17120F] text-[#F5D88A] shrink-0"
+              className="md:hidden p-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] shrink-0"
               aria-label="Open POS Menu"
             >
               <Menu className="w-4 h-4" />
@@ -490,9 +490,9 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                 onClick={() => setOutletDropdownOpen((prev) => !prev)}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border border-[#E2D6BE] text-left transition cursor-pointer"
               >
-                <Building2 className="w-4 h-4 text-[#B08326] shrink-0" />
+                <Building2 className="w-4 h-4 text-[color:var(--ds-accent-dark,#B08326)] shrink-0" />
                 <div className="hidden sm:block max-w-[180px]">
-                  <div className="text-xs font-extrabold text-[#17120F] truncate leading-tight">
+                  <div className="text-xs font-extrabold text-[color:var(--ds-primary,#17120F)] truncate leading-tight">
                     {hotelName}
                   </div>
                   <div className="text-[10px] text-[#8C7355] font-semibold truncate leading-tight">
@@ -516,7 +516,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                         setOutletDropdownOpen(false);
                       }}
                       className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-[#FAF6EE] cursor-pointer ${
-                        h.id === selectedHotelId ? 'font-bold text-[#17120F]' : 'text-slate-600'
+                        h.id === selectedHotelId ? 'font-bold text-[color:var(--ds-primary,#17120F)]' : 'text-slate-600'
                       }`}
                     >
                       <span className="truncate">{h.name}</span>
@@ -534,7 +534,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                         setOutletDropdownOpen(false);
                         navigatePosTab('settings');
                       }}
-                      className="w-full py-1.5 text-left text-[11px] font-bold text-[#B08326] hover:underline cursor-pointer"
+                      className="w-full py-1.5 text-left text-[11px] font-bold text-[color:var(--ds-accent-dark,#B08326)] hover:underline cursor-pointer"
                     >
                       Configure Kitchen &amp; Outlet Settings →
                     </button>
@@ -553,7 +553,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Search dishes, orders, room/table..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF7F0] border border-[#E5DAC3] text-xs text-[#17120F] placeholder:text-[#9E886B] focus:outline-none focus:border-[#C49A3A] focus:bg-white"
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF7F0] border border-[#E5DAC3] text-xs text-[color:var(--ds-primary,#17120F)] placeholder:text-[#9E886B] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] focus:bg-white"
               />
 
               {searchFocused && headerSearch.trim().length > 0 && (
@@ -575,7 +575,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                           }}
                           className="w-full px-3.5 py-2 text-left hover:bg-[#FAF6EE] flex items-center justify-between cursor-pointer"
                         >
-                          <span className="font-bold text-[#17120F] truncate">{item.name}</span>
+                          <span className="font-bold text-[color:var(--ds-primary,#17120F)] truncate">{item.name}</span>
                           <span className="text-[11px] font-bold text-[#8C7355]">
                             ₹{item.price}
                           </span>
@@ -592,7 +592,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                           className="w-full px-3.5 py-2 text-left hover:bg-[#FAF6EE] flex items-center justify-between cursor-pointer"
                         >
                           <span className="truncate">
-                            <strong className="text-[#17120F]">{ord.orderNumber}</strong> •{' '}
+                            <strong className="text-[color:var(--ds-primary,#17120F)]">{ord.orderNumber}</strong> •{' '}
                             {ord.guestName || ord.roomNumber || ord.tableNo || ord.orderType}
                           </span>
                           <span className="text-[10px] font-bold text-amber-800">
@@ -612,9 +612,9 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
             <button
               type="button"
               onClick={() => navigatePosTab('take_order', true)}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1E1610] to-[#2C2017] hover:from-black hover:to-[#1E1610] text-[#F5D88A] border border-[#C49A3A]/50 font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1E1610] to-[#2C2017] hover:from-black hover:to-[#1E1610] text-[#F5D88A] border border-[color:var(--ds-accent,#C49A3A)]/50 font-bold text-xs shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-[#DFB962] stroke-[2.5]" />
+              <Plus className="w-3.5 h-3.5 text-[color:var(--ds-accent-2,#DFB962)] stroke-[2.5]" />
               <span>
                 <span className="hidden sm:inline">New </span>Order
               </span>
@@ -622,14 +622,14 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
 
             {/* Date Selector */}
             <div className="hidden lg:flex items-center gap-1.5 bg-[#FAF7F0] border border-[#E2D6BE] rounded-xl px-2.5 py-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#B08326]" />
+              <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#B08326)]" />
               <button
                 type="button"
                 onClick={() => {
                   if (dateInputRef.current?.showPicker) dateInputRef.current.showPicker();
                   else dateInputRef.current?.focus();
                 }}
-                className="text-xs font-semibold text-[#17120F] flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1 cursor-pointer"
               >
                 <span>{formatDashboardHeaderDate(selectedPosDate, todayIso)}</span>
                 <ChevronDown className="w-3 h-3 text-[#8C7355]" />
@@ -652,7 +652,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
               type="button"
               onClick={handleToggleFullscreen}
               title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-              className="hidden md:inline-flex p-2 rounded-xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border border-[#E2D6BE] text-[#17120F] transition cursor-pointer"
+              className="hidden md:inline-flex p-2 rounded-xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border border-[#E2D6BE] text-[color:var(--ds-primary,#17120F)] transition cursor-pointer"
             >
               {isFullscreen ? (
                 <Minimize2 className="w-4 h-4 text-[#8C7355]" />
@@ -668,10 +668,10 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                 onClick={() => setProfileMenuOpen((prev) => !prev)}
                 className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-[#FAF7F0] hover:bg-[#F3ECE0] border border-[#E2D6BE] transition cursor-pointer"
               >
-                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#DFB962] to-[#A67C27] text-[#17120F] font-extrabold text-[11px] flex items-center justify-center">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent-dark,#A67C27)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-[11px] flex items-center justify-center">
                   {userInitials}
                 </span>
-                <span className="hidden sm:block text-xs font-bold text-[#17120F] max-w-[100px] truncate">
+                <span className="hidden sm:block text-xs font-bold text-[color:var(--ds-primary,#17120F)] max-w-[100px] truncate">
                   {loggedInUser || currentRole}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-[#8C7355]" />
@@ -680,10 +680,10 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
               {profileMenuOpen && (
                 <div className="absolute right-0 mt-1.5 w-52 rounded-2xl bg-white border border-[#E2D6BE] shadow-xl z-50 py-1.5 text-xs">
                   <div className="px-3.5 py-2 border-b border-slate-100">
-                    <div className="font-extrabold text-[#17120F] truncate">
+                    <div className="font-extrabold text-[color:var(--ds-primary,#17120F)] truncate">
                       {loggedInUser || currentRole}
                     </div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#B08326]">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--ds-accent-dark,#B08326)]">
                       {currentRole} • DirectStay POS
                     </div>
                   </div>
@@ -696,7 +696,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                     }}
                     className="w-full px-3.5 py-2 text-left hover:bg-[#FAF6EE] flex items-center gap-2.5 text-slate-700 font-semibold cursor-pointer"
                   >
-                    <Settings className="w-3.5 h-3.5 text-[#B08326]" />
+                    <Settings className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#B08326)]" />
                     <span>Settings</span>
                   </button>
 
@@ -708,7 +708,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                     }}
                     className="w-full px-3.5 py-2 text-left hover:bg-[#FAF6EE] flex items-center gap-2.5 text-slate-700 font-semibold cursor-pointer"
                   >
-                    <HelpCircle className="w-3.5 h-3.5 text-[#B08326]" />
+                    <HelpCircle className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#B08326)]" />
                     <span>Help</span>
                   </button>
 
@@ -718,9 +718,9 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                       setProfileMenuOpen(false);
                       onBackToPms();
                     }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-[#FAF6EE] flex items-center gap-2.5 text-[#17120F] font-bold cursor-pointer border-t border-slate-100 mt-1 pt-2"
+                    className="w-full px-3.5 py-2 text-left hover:bg-[#FAF6EE] flex items-center gap-2.5 text-[color:var(--ds-primary,#17120F)] font-bold cursor-pointer border-t border-slate-100 mt-1 pt-2"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5 text-[#B08326]" />
+                    <ArrowLeft className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#B08326)]" />
                     <span>Back to PMS</span>
                   </button>
 
@@ -751,7 +751,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
       <nav
         data-testid="directstay-pos-mobile-bottom-nav"
         aria-label="POS Mobile Bottom Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#17120F]/98 backdrop-blur-md border-t border-[#2E231B] shadow-[0_-4px_20px_rgba(0,0,0,0.28)] no-print"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[color:var(--ds-primary,#17120F)]/98 backdrop-blur-md border-t border-[#2E231B] shadow-[0_-4px_20px_rgba(0,0,0,0.28)] no-print"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <div
@@ -761,7 +761,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
           <button
             type="button"
             onClick={onBackToPms}
-            className="min-w-[70px] flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-[#DFB962] bg-[#241B14] border border-[#C49A3A]/35 font-bold shrink-0 snap-start cursor-pointer"
+            className="min-w-[70px] flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-[color:var(--ds-accent-2,#DFB962)] bg-[#241B14] border border-[color:var(--ds-accent,#C49A3A)]/35 font-bold shrink-0 snap-start cursor-pointer"
           >
             <ArrowLeft className="w-[18px] h-[18px]" />
             <span className="text-[10px] leading-none">PMS</span>
@@ -785,14 +785,14 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
                   onClick={() => navigatePosTab(item.subTab, item.id === 'take_order')}
                   className={`relative min-w-[74px] flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-xl transition-all shrink-0 snap-start cursor-pointer ${
                     isAct
-                      ? 'bg-[#281E16] text-[#F5D88A] font-bold border border-[#C49A3A]/45'
+                      ? 'bg-[color:var(--ds-primary,#281E16)] text-[#F5D88A] font-bold border border-[color:var(--ds-accent,#C49A3A)]/45'
                       : 'text-[#B5A48B] border border-transparent font-medium'
                   }`}
                 >
                   {isAct && (
-                    <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-[#DFB962]" />
+                    <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-[color:var(--ds-accent-2,#DFB962)]" />
                   )}
-                  <span className={isAct ? '[&>svg]:text-[#DFB962]' : '[&>svg]:text-[#A89376]'}>
+                  <span className={isAct ? '[&>svg]:text-[color:var(--ds-accent-2,#DFB962)]' : '[&>svg]:text-[#A89376]'}>
                     {renderPosNavIcon(item.id, false)}
                   </span>
                   <span className="text-[10px] leading-none truncate max-w-[68px]">{item.label}</span>

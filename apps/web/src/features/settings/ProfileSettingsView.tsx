@@ -28,6 +28,7 @@ import CouponsView from './profile/CouponsView';
 import MasterSetupView from './profile/MasterSetupView';
 import PropertiesView from './profile/PropertiesView';
 import { showToast } from '@directstay/shared/lib/toast';
+import { ThemeSettingsCard } from '../platform/ThemeSettingsCard';
 
 export type ConfigurationSectionType =
   | 'general'
@@ -542,6 +543,11 @@ export default function ProfileSettingsView({
             onUpdateHotelSettings={onUpdateHotelSettings}
             onAddAuditLog={onAddAuditLog}
           />
+          {currentRole !== 'SuperAdmin' && (
+            <div className="mt-4">
+              <ThemeSettingsCard canEdit={currentRole === 'Admin' || (currentRole as string) === 'Owner'} />
+            </div>
+          )}
         </React.Fragment>
       )}
 

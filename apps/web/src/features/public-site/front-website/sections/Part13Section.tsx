@@ -15,7 +15,7 @@ export const Part13Section: React.FC = () => {
 {activeCustomPage && (
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
           <div className="bg-[#1C140E] border border-luxury-gold-500/30 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden relative">
-            <div className="bg-[#120C08] p-6 border-b border-luxury-gold-500/10 flex justify-between items-center">
+            <div className="bg-[color:var(--ds-primary-2,#120C08)] p-6 border-b border-luxury-gold-500/10 flex justify-between items-center">
               <div>
                 <span className="text-[9px] font-mono text-luxury-gold-400 uppercase tracking-widest font-black block">
                   {systemWebsite.businessName || 'DirectStay'} • Information Page

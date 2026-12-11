@@ -41,10 +41,10 @@ export default function InvoiceRowActions({ data, model }: { data: InvoiceRowDat
           <button
             type="button"
             onClick={() => onEditInvoice(inv)}
-            className="px-2.5 py-1.5 rounded-lg border border-[#C49A3A] bg-[#FDF8ED] hover:bg-amber-100 text-[#17120F] font-bold text-[11px] flex items-center gap-1 cursor-pointer transition shadow-2xs"
+            className="px-2.5 py-1.5 rounded-lg border border-[color:var(--ds-accent,#C49A3A)] bg-[#FDF8ED] hover:bg-amber-100 text-[color:var(--ds-primary,#17120F)] font-bold text-[11px] flex items-center gap-1 cursor-pointer transition shadow-2xs"
             title="Edit Invoice — Room Bill, Food Bill or Combined Bill (split / unsplit)"
           >
-            <Pencil className="w-3.5 h-3.5 text-[#C49A3A]" />
+            <Pencil className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
             Edit
           </button>
         )}

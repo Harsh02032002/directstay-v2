@@ -16,7 +16,7 @@ export function SummaryAndFilters() {
             <h1 className="text-3xl font-serif text-luxury-brown-900 font-bold tracking-tight">
               {hotelSettings?.name || 'GRAND PAVILION'}
             </h1>
-            <p className="text-[10px] uppercase font-mono tracking-widest text-[#C5A059] font-bold mt-1">
+            <p className="text-[10px] uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold mt-1">
               Official Daily Operations & Financial Audit Statement
             </p>
           </div>
@@ -32,7 +32,7 @@ export function SummaryAndFilters() {
       {/* ----------------- TITLE HEADER ----------------- */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center border-b border-luxury-beige-100 pb-4 no-print gap-4">
         <div>
-          <span className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold block mb-1">
+          <span className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold block mb-1">
             DirectStay Business Intelligence
           </span>
           <h1 className="text-2xl font-serif text-luxury-brown-950 font-semibold tracking-wide">

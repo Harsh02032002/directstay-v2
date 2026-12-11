@@ -82,7 +82,7 @@ export const Part7Section: React.FC = () => {
                             onClick={() => setFloor(fl)}
                             className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer ${
                               floor === fl
-                                ? 'bg-[#FDF6E3] border-[#C49A3A] text-[#7A5915]'
+                                ? 'bg-[#FDF6E3] border-[color:var(--ds-accent,#C49A3A)] text-[#7A5915]'
                                 : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                             }`}
                           >
@@ -253,7 +253,7 @@ export const Part7Section: React.FC = () => {
                         onClick={() => setBulkNumberingPattern('floor_series')}
                         className={`px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
                           bulkNumberingPattern === 'floor_series'
-                            ? 'bg-[#FDF6E3] border-[#C49A3A] text-[#7A5915]'
+                            ? 'bg-[#FDF6E3] border-[color:var(--ds-accent,#C49A3A)] text-[#7A5915]'
                             : 'bg-white border-slate-200 text-slate-600'
                         }`}
                       >
@@ -264,7 +264,7 @@ export const Part7Section: React.FC = () => {
                         onClick={() => setBulkNumberingPattern('sequential')}
                         className={`px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
                           bulkNumberingPattern === 'sequential'
-                            ? 'bg-[#FDF6E3] border-[#C49A3A] text-[#7A5915]'
+                            ? 'bg-[#FDF6E3] border-[color:var(--ds-accent,#C49A3A)] text-[#7A5915]'
                             : 'bg-white border-slate-200 text-slate-600'
                         }`}
                       >

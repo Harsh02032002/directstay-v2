@@ -18,7 +18,7 @@ export default function AllocateService({ model }: { model: ScreenModel }) {
           <div className="bg-white border border-luxury-brown-200 rounded-2xl p-6 max-w-md w-full space-y-4 text-[#263449] shadow-2xl">
             <div className="flex justify-between items-center border-b border-luxury-brown-200 pb-3">
               <h3 className="text-base font-serif font-bold text-[#263449] flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#C49A3A]" /> Add/Allocate Service to Room
+                <Sparkles className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" /> Add/Allocate Service to Room
               </h3>
               <button
                 type="button"
@@ -57,7 +57,7 @@ export default function AllocateService({ model }: { model: ScreenModel }) {
 
               {/* Automatically Identified Guest & Active Stay */}
               <div className="bg-[#FAFBFD] border border-luxury-brown-200 rounded-xl p-3 space-y-1">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#C49A3A] font-bold block">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[color:var(--ds-accent,#C49A3A)] font-bold block">
                   Identified Guest & Active Stay
                 </span>
                 {selectedRoomActiveStay ? (
@@ -97,20 +97,20 @@ export default function AllocateService({ model }: { model: ScreenModel }) {
               {/* Display Service Amount */}
               <div className="flex items-center justify-between bg-[#FAFBFD] border border-luxury-brown-200 rounded-lg p-2.5">
                 <span className="text-[#263449] font-bold">Configured Service Amount:</span>
-                <span className="font-mono font-bold text-sm text-[#C49A3A]">
+                <span className="font-mono font-bold text-sm text-[color:var(--ds-accent,#C49A3A)]">
                   ₹{selectedServiceAmountVal.toLocaleString()}
                 </span>
               </div>
 
               {/* Checkbox: Charge this service to the guest? */}
-              <div className="bg-[#FAFBFD] border border-[#C49A3A]/40 rounded-xl p-3 space-y-1.5">
+              <div className="bg-[#FAFBFD] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-xl p-3 space-y-1.5">
                 <div className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
                     id="chkChargeServiceToGuest"
                     checked={chargeServiceToGuest}
                     onChange={e => setChargeServiceToGuest(e.target.checked)}
-                    className="w-4 h-4 rounded text-[#C49A3A] focus:ring-0 cursor-pointer"
+                    className="w-4 h-4 rounded text-[color:var(--ds-accent,#C49A3A)] focus:ring-0 cursor-pointer"
                   />
                   <label htmlFor="chkChargeServiceToGuest" className="text-[#263449] font-bold cursor-pointer select-none">
                     Charge this service to the guest?
@@ -134,7 +134,7 @@ export default function AllocateService({ model }: { model: ScreenModel }) {
                 <button
                   type="submit"
                   disabled={isAllocatingService || !selectedRoomActiveStay || !selectedServiceConfig}
-                  className="px-5 py-2 bg-[#C49A3A] hover:bg-[#a9822d] disabled:opacity-50 text-white font-bold rounded-lg shadow cursor-pointer"
+                  className="px-5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#a9822d] disabled:opacity-50 text-white font-bold rounded-lg shadow cursor-pointer"
                 >
                   {isAllocatingService ? 'Saving...' : 'Save Service Allocation'}
                 </button>

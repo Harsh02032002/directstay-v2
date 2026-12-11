@@ -63,7 +63,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                                 handleSelectStayHours(3);
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-[#C49A3A]/60 text-amber-900 text-xs font-mono font-bold hover:bg-amber-100 transition-all cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-[color:var(--ds-accent,#C49A3A)]/60 text-amber-900 text-xs font-mono font-bold hover:bg-amber-100 transition-all cursor-pointer shadow-xs"
                             title="Set same-day hourly stay"
                           >
                             <span>⚡ Same-Day Stay</span>
@@ -81,7 +81,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                     {(showAdvanceLookup || selectedBooking) && !editingCheckIn && (
                       <div className="space-y-2.5 bg-[#FDF8ED] p-3.5 rounded-xl border border-[#D4AD50]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11px] font-mono font-bold uppercase text-[#8B691E] flex items-center gap-1.5">
+                          <span className="text-[11px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] flex items-center gap-1.5">
                             <UserCheck className="w-3.5 h-3.5" />
                             {arrivalQueueFilter === 'today'
                               ? `Today's Advance Arrivals (${todayEligibleReservations.length})`
@@ -94,7 +94,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                               type="button"
                               onClick={() => setArrivalQueueFilter('all')}
                               className={`px-2 py-1 rounded font-bold cursor-pointer ${
-                                arrivalQueueFilter === 'all' ? 'bg-[#C49A3A] text-white' : 'bg-white border border-[#DCE3EC] text-slate-700'
+                                arrivalQueueFilter === 'all' ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white' : 'bg-white border border-[#DCE3EC] text-slate-700'
                               }`}
                             >
                               All ({eligibleReservations.length})
@@ -103,7 +103,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                               type="button"
                               onClick={() => setArrivalQueueFilter('today')}
                               className={`px-2 py-1 rounded font-bold cursor-pointer ${
-                                arrivalQueueFilter === 'today' ? 'bg-[#C49A3A] text-white' : 'bg-white border border-[#DCE3EC] text-slate-700'
+                                arrivalQueueFilter === 'today' ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white' : 'bg-white border border-[#DCE3EC] text-slate-700'
                               }`}
                             >
                               Today ({todayEligibleReservations.length})
@@ -171,9 +171,9 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                       <div className="space-y-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <label className="text-xs font-bold text-[#263449]">
-                            Choose Date <span className="text-[#A8812B]">*</span>
+                            Choose Date <span className="text-[color:var(--ds-accent-dark,#A8812B)]">*</span>
                           </label>
-                          <span className="text-[10px] font-mono font-bold text-[#8B691E]">
+                          <span className="text-[10px] font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                             {formatDdmmyyyy(checkInDate)} / {arrivalTime}
                           </span>
                         </div>
@@ -185,7 +185,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                             onWheel={(e) => e.currentTarget.blur()}
                             onChange={e => handleArrivalDateChange(e.target.value)}
                             onBlur={handleArrivalDateBlur}
-                            className="w-full min-w-0 px-2.5 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white focus:border-[#C49A3A] focus:outline-none"
+                            className="w-full min-w-0 px-2.5 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                           />
                           <TimePicker12h
                             value={arrivalTime}
@@ -200,7 +200,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                         <div className="flex items-center justify-between gap-2">
                           <label className="text-xs font-bold text-[#263449] flex items-center gap-1.5">
                             <span>Departure</span>
-                            <span className="text-[#A8812B]">*</span>
+                            <span className="text-[color:var(--ds-accent-dark,#A8812B)]">*</span>
                             {isSameDayStay && (
                               <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded">
                                 Same-Day
@@ -219,7 +219,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                             onWheel={(e) => e.currentTarget.blur()}
                             onChange={e => handleDepartureDateChange(e.target.value)}
                             onBlur={handleDepartureDateBlur}
-                            className="w-full min-w-0 px-2.5 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white focus:border-[#C49A3A] focus:outline-none"
+                            className="w-full min-w-0 px-2.5 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                           />
                           <TimePicker12h
                             value={departureTime}
@@ -250,7 +250,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
 
                       <div className="space-y-1">
                         <label className="text-xs font-bold text-[#263449] block">
-                          Booking Source <span className="text-[#A8812B]">*</span>
+                          Booking Source <span className="text-[color:var(--ds-accent-dark,#A8812B)]">*</span>
                         </label>
                         <CustomizableSelect
                           value={walkInBookingSource}
@@ -259,7 +259,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                             setWalkInBookingSource(v);
                             if (v !== 'Travel Agent') setSelectedAgentId('');
                           }}
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-bold bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-bold bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         >
                           <option value="Walk-in">Walk-in / Direct</option>
                           <option value="Direct">Direct Desk</option>
@@ -361,7 +361,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                               type="checkbox"
                               checked={applyEarlyCheckInCharge}
                               onChange={e => setApplyEarlyCheckInCharge(e.target.checked)}
-                              className="w-4 h-4 accent-[#C49A3A] cursor-pointer"
+                              className="w-4 h-4 accent-[color:var(--ds-accent,#C49A3A)] cursor-pointer"
                             />
                             <span>Apply Early Check-In Charge</span>
                           </label>
@@ -389,7 +389,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                                   )
                                 }
                                 placeholder={String(earlyCheckInInfo.chargeAmount)}
-                                className="w-24 px-2.5 py-1 border border-[#C49A3A] rounded-lg bg-white font-mono font-extrabold text-xs text-[#1F2937] focus:outline-none"
+                                className="w-24 px-2.5 py-1 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg bg-white font-mono font-extrabold text-xs text-[#1F2937] focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -408,7 +408,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                             <button
                               type="button"
                               onClick={() => setApplyEarlyCheckInCharge(true)}
-                              className="text-[#8B691E] hover:underline font-bold cursor-pointer"
+                              className="text-[color:var(--ds-accent-dark,#8B691E)] hover:underline font-bold cursor-pointer"
                             >
                               + Add Early Charge (₹{earlyCheckInInfo.chargeAmount.toLocaleString('en-IN')})
                             </button>
@@ -464,7 +464,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                               className="w-full px-2 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white"
                             />
                           </div>
-                          <div className="md:col-span-3 text-right text-xs font-mono font-bold text-[#8B691E] pb-2">
+                          <div className="md:col-span-3 text-right text-xs font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)] pb-2">
                             Agent commission: ₹{computedAgentCommission.toLocaleString('en-IN')}
                           </div>
                         </>
@@ -474,7 +474,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
 
                     {/* Corporate Extra Row (shown when Corporate booking type selected) */}
                     {bookingCategory === 'corporate' && (
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-xl bg-[#F4F6F9] border border-[#C49A3A]/40">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-xl bg-[#F4F6F9] border border-[color:var(--ds-accent,#C49A3A)]/40">
                         <div className="space-y-1">
                           <label className="text-[11px] font-bold text-[#263449] block">Company / Corporate Name *</label>
                           <input
@@ -505,7 +505,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                               onClick={() => setCheckInMode('single')}
                               className={`flex-1 py-2 rounded-lg text-xs font-bold border cursor-pointer ${
                                 checkInMode === 'single'
-                                  ? 'bg-[#C49A3A] text-white border-[#C49A3A]'
+                                  ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white border-[color:var(--ds-accent,#C49A3A)]'
                                   : 'bg-white text-slate-700 border-[#DCE3EC]'
                               }`}
                             >
@@ -519,7 +519,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                               }}
                               className={`flex-1 py-2 rounded-lg text-xs font-bold border cursor-pointer ${
                                 checkInMode === 'group'
-                                  ? 'bg-[#C49A3A] text-white border-[#C49A3A]'
+                                  ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white border-[color:var(--ds-accent,#C49A3A)]'
                                   : 'bg-white text-slate-700 border-[#DCE3EC]'
                               }`}
                             >
@@ -532,7 +532,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
 
                     {/* Event / Banquet Extra Row */}
                     {bookingCategory === 'event' && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#F4F6F9] border border-[#C49A3A]/40">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#F4F6F9] border border-[color:var(--ds-accent,#C49A3A)]/40">
                         <div className="space-y-1">
                           <label className="text-[11px] font-bold text-[#263449] block">Event / Function Name</label>
                           <input

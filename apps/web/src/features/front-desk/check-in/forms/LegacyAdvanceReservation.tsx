@@ -15,8 +15,8 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                 {effectiveMode !== 'walkin' && !editingCheckIn && (
                   <div className="space-y-3 bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D4AD50]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-xs font-mono text-[#8B691E] uppercase font-bold flex items-center gap-1.5">
-                        <UserCheck className="w-4 h-4 text-[#8B691E]" />
+                      <label className="text-xs font-mono text-[color:var(--ds-accent-dark,#8B691E)] uppercase font-bold flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4 text-[color:var(--ds-accent-dark,#8B691E)]" />
                         <span>
                           {arrivalQueueFilter === 'today'
                             ? `Today's Advance Arrivals (${todayEligibleReservations.length})`
@@ -31,13 +31,13 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                             ✓ Loaded: {selectedBooking.guestName} ({selectedBooking.id})
                           </span>
                         )}
-                        <div className="inline-flex items-center gap-1 rounded-lg border border-[#C49A3A]/50 bg-white p-1 text-[10px] font-mono">
+                        <div className="inline-flex items-center gap-1 rounded-lg border border-[color:var(--ds-accent,#C49A3A)]/50 bg-white p-1 text-[10px] font-mono">
                           <button
                             type="button"
                             onClick={() => setArrivalQueueFilter('all')}
                             className={`px-2.5 py-1 rounded font-bold cursor-pointer transition-all ${
                               arrivalQueueFilter === 'all'
-                                ? 'bg-[#8B691E] text-white shadow-2xs'
+                                ? 'bg-[color:var(--ds-accent-dark,#8B691E)] text-white shadow-2xs'
                                 : 'text-slate-700 hover:bg-amber-50'
                             }`}
                           >
@@ -48,7 +48,7 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                             onClick={() => setArrivalQueueFilter('today')}
                             className={`px-2.5 py-1 rounded font-bold cursor-pointer transition-all ${
                               arrivalQueueFilter === 'today'
-                                ? 'bg-[#8B691E] text-white shadow-2xs'
+                                ? 'bg-[color:var(--ds-accent-dark,#8B691E)] text-white shadow-2xs'
                                 : 'text-slate-700 hover:bg-amber-50'
                             }`}
                           >
@@ -56,7 +56,7 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                           </button>
                           <div className={`flex items-center gap-1 px-2 py-0.5 rounded border transition-all ${
                             arrivalQueueFilter === 'date'
-                              ? 'border-[#8B691E] bg-amber-50 text-[#8B691E] font-bold'
+                              ? 'border-[color:var(--ds-accent-dark,#8B691E)] bg-amber-50 text-[color:var(--ds-accent-dark,#8B691E)] font-bold'
                               : 'border-slate-200 text-slate-700 hover:border-amber-300'
                           }`}>
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Date:</span>
@@ -70,7 +70,7 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                               className="bg-transparent border-none text-[11px] font-mono font-bold text-slate-900 focus:outline-none cursor-pointer"
                             />
                             {arrivalQueueFilter === 'date' && (
-                              <span className="ml-0.5 text-[9px] bg-[#8B691E] text-white px-1.5 py-0.5 rounded-full font-mono font-extrabold">
+                              <span className="ml-0.5 text-[9px] bg-[color:var(--ds-accent-dark,#8B691E)] text-white px-1.5 py-0.5 rounded-full font-mono font-extrabold">
                                 {dateEligibleReservations.length}
                               </span>
                             )}
@@ -87,7 +87,7 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                           value={resSearchQuery}
                           onChange={(e) => setResSearchQuery(e.target.value)}
                           placeholder="Filter by Booking ID, Name or Mobile..."
-                          className="w-full pl-8 pr-3 py-2 border border-luxury-brown-200 rounded-lg text-xs bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                          className="w-full pl-8 pr-3 py-2 border border-luxury-brown-200 rounded-lg text-xs bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                         />
                       </div>
                       <div className="md:col-span-2">
@@ -101,7 +101,7 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                               setSelectedBooking(null);
                             }
                           }}
-                          className="w-full px-3 py-2 border border-luxury-brown-300 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                          className="w-full px-3 py-2 border border-luxury-brown-300 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                         >
                           <option value="">
                             {filteredEligibleReservations.length === 0
@@ -125,9 +125,9 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
 
                     {/* Existing Reservation Details Read-Only Summary Card */}
                     {selectedBooking && (
-                      <div className="bg-white border border-[#C49A3A]/50 rounded-xl p-3 space-y-2 animate-fade-in">
+                      <div className="bg-white border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-xl p-3 space-y-2 animate-fade-in">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE8DE] pb-1.5">
-                          <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[#8B691E]">
+                          <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                             Existing Advance Reservation Details (Auto-Loaded — No Duplicate Booking Created)
                           </span>
                           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -137,23 +137,23 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs">
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Booking ID</span>
-                            <span className="font-mono font-bold text-[#17120F]">{selectedBooking.id}</span>
+                            <span className="font-mono font-bold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.id}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Booking Date</span>
-                            <span className="font-mono font-semibold text-[#17120F]">{selectedBooking.bookingDate || selectedBooking.checkInDate || '—'}</span>
+                            <span className="font-mono font-semibold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.bookingDate || selectedBooking.checkInDate || '—'}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Booking Source</span>
-                            <span className="font-semibold text-[#17120F]">{selectedBooking.bookingSource || 'Direct'}</span>
+                            <span className="font-semibold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.bookingSource || 'Direct'}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Guest Name</span>
-                            <span className="font-bold text-[#17120F]">{selectedBooking.guestName}</span>
+                            <span className="font-bold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.guestName}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Mobile Number</span>
-                            <span className="font-mono font-semibold text-[#17120F]">{selectedBooking.mobile}</span>
+                            <span className="font-mono font-semibold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.mobile}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Advance Already Paid</span>
@@ -161,19 +161,19 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Arrival Date</span>
-                            <span className="font-mono font-semibold text-[#17120F]">{selectedBooking.checkInDate}</span>
+                            <span className="font-mono font-semibold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.checkInDate}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Departure Date</span>
-                            <span className="font-mono font-semibold text-[#17120F]">{selectedBooking.checkOutDate || 'Open Stay'}</span>
+                            <span className="font-mono font-semibold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.checkOutDate || 'Open Stay'}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Room Type</span>
-                            <span className="font-semibold text-[#17120F]">{selectedBooking.roomType || roomType || 'Standard'}</span>
+                            <span className="font-semibold text-[color:var(--ds-primary,#17120F)]">{selectedBooking.roomType || roomType || 'Standard'}</span>
                           </div>
                           <div>
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">No. of Rooms</span>
-                            <span className="font-mono font-bold text-[#17120F]">
+                            <span className="font-mono font-bold text-[color:var(--ds-primary,#17120F)]">
                               {(selectedBooking.bookedRooms && selectedBooking.bookedRooms.length > 0)
                                 ? selectedBooking.bookedRooms.length
                                 : 1} Room(s)
@@ -181,7 +181,7 @@ export default function LegacyAdvanceReservation({ model }: { model: ScreenModel
                           </div>
                           <div className="col-span-2">
                             <span className="text-[9px] font-mono uppercase text-slate-500 block">Assigned Room(s)</span>
-                            <span className="font-mono font-bold text-[#8B691E]">
+                            <span className="font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                               {(selectedBooking.bookedRooms && selectedBooking.bookedRooms.length > 1)
                                 ? selectedBooking.bookedRooms.map(br => `Rm ${br.roomNumber}`).join(', ')
                                 : (selectedBooking.roomNumber ? `Rm ${selectedBooking.roomNumber}` : 'Select Available Room Below')}

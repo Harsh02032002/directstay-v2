@@ -60,7 +60,7 @@ export default function CalendarBookingDetails({ model }: { model: CalendarBooki
                   onClick={() => setBookingModalMode('details')}
                   className={`pb-2 text-xs font-bold border-b-2 transition cursor-pointer ${
                     bookingModalMode === 'details'
-                      ? 'border-[#C49A3A] text-slate-900'
+                      ? 'border-[color:var(--ds-accent,#C49A3A)] text-slate-900'
                       : 'border-transparent text-slate-500'
                   }`}
                 >
@@ -72,7 +72,7 @@ export default function CalendarBookingDetails({ model }: { model: CalendarBooki
                     onClick={() => setBookingModalMode('edit')}
                     className={`pb-2 text-xs font-bold border-b-2 transition cursor-pointer ${
                       bookingModalMode === 'edit'
-                        ? 'border-[#C49A3A] text-slate-900'
+                        ? 'border-[color:var(--ds-accent,#C49A3A)] text-slate-900'
                         : 'border-transparent text-slate-500'
                     }`}
                   >

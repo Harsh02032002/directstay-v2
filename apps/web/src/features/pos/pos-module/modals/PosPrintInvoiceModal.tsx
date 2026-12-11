@@ -228,7 +228,7 @@ export const PosPrintInvoiceModal: React.FC = () => {
                       onClick={() => setInvoiceFormatTab('a4')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition ${
                         isViewingA4
-                          ? 'bg-[#17120F] text-[#F5D88A] shadow-2xs'
+                          ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -427,7 +427,7 @@ export const PosPrintInvoiceModal: React.FC = () => {
                       type="button"
                       data-testid="pos-print-a4-btn"
                       onClick={() => printPosA4Invoice(printingFoodOrder, resolvedHotelForA4, a4Opts)}
-                      className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-[#17120F] hover:bg-black text-[#F5D88A] font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#F5D88A] font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" /> Print A4 Invoice
                     </button>

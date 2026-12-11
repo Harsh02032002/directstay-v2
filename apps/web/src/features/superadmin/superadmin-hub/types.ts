@@ -19,8 +19,8 @@ export interface SuperAdminHubProps {
   onUpdatePackages?: (updated: SaaSPackage[]) => void;
   customPages?: CustomPage[];
   onUpdateCustomPages?: (updatedPages: CustomPage[]) => void;
-  activeSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages';
-  onSubTabChange?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages') => void;
+  activeSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support';
+  onSubTabChange?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support') => void;
   rawRooms: Room[];
   rawBookings: Booking[];
   rawInvoices: Invoice[];

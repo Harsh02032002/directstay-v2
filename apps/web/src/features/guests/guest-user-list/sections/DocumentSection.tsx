@@ -160,7 +160,7 @@ export const DocumentSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[#C49A3A] hover:bg-[#B0862B] text-[#17120F] flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   Print Document

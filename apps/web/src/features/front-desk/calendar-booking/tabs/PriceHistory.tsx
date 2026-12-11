@@ -20,7 +20,7 @@ export default function PriceHistory({ model }: { model: CalendarBookingModel })
           >
             <div className="border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#C49A3A]" />
+                <Sparkles className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                 {editingPhId ? 'Edit Date-Range Price Override' : 'Add Seasonal / Festival Rate'}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">

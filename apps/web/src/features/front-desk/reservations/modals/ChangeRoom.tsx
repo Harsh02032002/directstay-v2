@@ -19,7 +19,7 @@ export default function ChangeRoom({ model }: { model: ScreenModel }) {
             <div className="bg-[#1E1610] text-[#FBF4E0] px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-serif font-bold flex items-center gap-2">
-                  <ArrowLeftRight className="w-4 h-4 text-[#C49A3A]" />
+                  <ArrowLeftRight className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                   Room Change • {roomChangeTarget.booking.guestName}
                 </h3>
                 <p className="text-[11px] text-[#FBF4E0]/75 mt-0.5">
@@ -75,7 +75,7 @@ export default function ChangeRoom({ model }: { model: ScreenModel }) {
                       }}
                       className={`p-2.5 rounded-xl border text-left transition-all ${
                         isPicked
-                          ? 'bg-[#1E1610] text-[#FBF4E0] border-[#C49A3A] shadow-sm cursor-pointer'
+                          ? 'bg-[#1E1610] text-[#FBF4E0] border-[color:var(--ds-accent,#C49A3A)] shadow-sm cursor-pointer'
                           : check.valid
                           ? 'bg-white hover:bg-[#FFFDF7] border-slate-200 text-slate-800 cursor-pointer'
                           : 'bg-slate-100 border-slate-200 text-slate-400 opacity-60 cursor-not-allowed'
@@ -86,7 +86,7 @@ export default function ChangeRoom({ model }: { model: ScreenModel }) {
                         <span
                           className={`text-[9.5px] px-1.5 py-0.5 rounded font-bold ${
                             isPicked
-                              ? 'bg-[#C49A3A] text-[#17120F]'
+                              ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)]'
                               : !check.valid
                               ? 'bg-rose-100 text-rose-700'
                               : isDirty
@@ -131,7 +131,7 @@ export default function ChangeRoom({ model }: { model: ScreenModel }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] rounded-xl font-bold cursor-pointer"
+                  className="px-4 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] rounded-xl font-bold cursor-pointer"
                 >
                   Confirm Room Change ({roomChangeSelection.join(', ') || 'None'})
                 </button>

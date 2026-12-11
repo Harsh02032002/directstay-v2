@@ -186,10 +186,10 @@ export default function SignaturePadInput({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-2 py-1 bg-white border border-luxury-brown-200 hover:border-[#C5A059] hover:bg-[#FAF6F0] text-luxury-brown-800 rounded text-[10px] font-mono font-bold flex items-center gap-1 cursor-pointer transition-colors"
+            className="px-2 py-1 bg-white border border-luxury-brown-200 hover:border-[color:var(--ds-accent-2,#C5A059)] hover:bg-[#FAF6F0] text-luxury-brown-800 rounded text-[10px] font-mono font-bold flex items-center gap-1 cursor-pointer transition-colors"
             title="Upload signature image (PNG/JPG)"
           >
-            <Upload className="w-3 h-3 text-[#8B691E]" /> Upload
+            <Upload className="w-3 h-3 text-[color:var(--ds-accent-dark,#8B691E)]" /> Upload
           </button>
           <button
             type="button"
@@ -204,7 +204,7 @@ export default function SignaturePadInput({
 
       <div
         className={`relative rounded-xl border-2 border-dashed overflow-hidden bg-white transition-colors ${
-          value ? 'border-emerald-300' : 'border-luxury-brown-200 hover:border-[#C5A059]'
+          value ? 'border-emerald-300' : 'border-luxury-brown-200 hover:border-[color:var(--ds-accent-2,#C5A059)]'
         }`}
       >
         {value && mode === 'preview' ? (

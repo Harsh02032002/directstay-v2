@@ -20,7 +20,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-luxury-brown-100 pb-4">
               <div>
                 <h3 className="text-lg font-serif font-bold text-[#263449] flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-[#C49A3A]" /> In-House Active Guest Roster
+                  <Building2 className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" /> In-House Active Guest Roster
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Currently checked-in guests, occupied room folios, room charges & stay durations.
@@ -35,7 +35,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                     value={inHouseSearch}
                     onChange={e => setInHouseSearch(e.target.value)}
                     placeholder="Search by Guest Name, Room, Mobile..."
-                    className="w-full bg-white border border-luxury-brown-200 rounded-xl pl-9 pr-3 py-2 text-xs text-[#263449] focus:outline-none focus:border-[#C49A3A]"
+                    className="w-full bg-white border border-luxury-brown-200 rounded-xl pl-9 pr-3 py-2 text-xs text-[#263449] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                   />
                 </div>
                 <button
@@ -46,9 +46,9 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                     setWaterUnitPrice(defaultWaterBottleRate);
                     setShowWaterBottleModal(true);
                   }}
-                  className="px-4 py-2 bg-[#17120F] text-[#C49A3A] border border-[#C49A3A]/30 font-bold text-xs rounded-xl hover:bg-[#241C17] transition-all shrink-0 flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
+                  className="px-4 py-2 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/30 font-bold text-xs rounded-xl hover:bg-[#241C17] transition-all shrink-0 flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
                 >
-                  <Droplets className="w-4 h-4 text-[#C49A3A]" /> Log Water Bottles
+                  <Droplets className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" /> Log Water Bottles
                 </button>
               </div>
             </div>
@@ -122,7 +122,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[920px] text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#17120F] text-white font-mono font-bold uppercase">
+                  <tr className="bg-[color:var(--ds-primary,#17120F)] text-white font-mono font-bold uppercase">
                     <th className="p-3.5 whitespace-nowrap">Room</th>
                     <th className="p-3.5 whitespace-nowrap">Primary Guest</th>
                     <th className="p-3.5 whitespace-nowrap">Contact</th>
@@ -171,15 +171,15 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                             {guest.roomNumber && String(guest.roomNumber).includes(',') ? (
                               <div className="flex flex-wrap items-center gap-1 max-w-[200px]">
                                 {String(guest.roomNumber).split(',').map((rn, rIdx) => (
-                                  <span key={rIdx} className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#17120F] text-[#C49A3A] border border-[#C49A3A]/40 rounded-lg font-mono font-bold text-xs whitespace-nowrap shadow-2xs">
-                                    <Bed className="w-3 h-3 text-[#C49A3A]" />
+                                  <span key={rIdx} className="inline-flex items-center gap-1 px-2 py-0.5 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-lg font-mono font-bold text-xs whitespace-nowrap shadow-2xs">
+                                    <Bed className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)]" />
                                     {rn.trim()}
                                   </span>
                                 ))}
                               </div>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#17120F] text-[#C49A3A] border border-[#C49A3A]/40 rounded-lg font-mono font-bold text-xs whitespace-nowrap shadow-2xs">
-                                <Bed className="w-3.5 h-3.5 text-[#C49A3A]" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-lg font-mono font-bold text-xs whitespace-nowrap shadow-2xs">
+                                <Bed className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                                 Room {guest.roomNumber}
                               </span>
                             )}
@@ -227,7 +227,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                           </td>
                           <td className="p-3.5 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-[#263449] text-xs">
-                              <Phone className="w-3.5 h-3.5 text-[#C49A3A]" />
+                              <Phone className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                               {guest.mobile}
                             </span>
                           </td>
@@ -286,7 +286,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                               <button
                                 onClick={() => handleOpenGuestOnCheckInForm(guest, false)}
                                 title="Edit Stay Details on Check-In Form (Auto-Filled)"
-                                className="px-3 py-1.5 bg-[#C49A3A] hover:bg-[#A8812B] text-[#17120F] font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                                className="px-3 py-1.5 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-[color:var(--ds-primary,#17120F)] font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" /> Edit
                               </button>
@@ -296,23 +296,23 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                                   onSelectSubTab('billing');
                                 }}
                                 title="Generate or View Stay Tax Invoice in Invoice System"
-                                className="px-3 py-1.5 bg-[#17120F] hover:bg-[#2A211B] text-[#C49A3A] border border-[#C49A3A]/40 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                                className="px-3 py-1.5 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/40 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
                               >
-                                <Receipt className="w-3.5 h-3.5 text-[#C49A3A]" /> Invoice
+                                <Receipt className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Invoice
                               </button>
                               <button
                                 onClick={() => setViewingGrc(guest)}
                                 title="View Guest Registration Card (GRC)"
                                 className="px-3 py-1.5 bg-[#F4F6F9] hover:bg-[#E6EBF2] text-[#263449] border border-[#C2CDD9] rounded-lg transition-colors inline-flex items-center gap-1.5 font-bold text-xs cursor-pointer whitespace-nowrap"
                               >
-                                <FileCheck className="w-3.5 h-3.5 text-[#C49A3A]" /> GRC
+                                <FileCheck className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> GRC
                               </button>
                               <button
                                 onClick={() => handlePrintGuestGrc(guest)}
                                 title="Print Official Guest Registration Card (GRC)"
-                                className="px-3 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-[#C49A3A] rounded-lg transition-colors inline-flex items-center gap-1.5 font-bold text-xs cursor-pointer whitespace-nowrap shadow-2xs"
+                                className="px-3 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-[color:var(--ds-accent,#C49A3A)] rounded-lg transition-colors inline-flex items-center gap-1.5 font-bold text-xs cursor-pointer whitespace-nowrap shadow-2xs"
                               >
-                                <Printer className="w-3.5 h-3.5 text-[#C49A3A]" /> Print GRC
+                                <Printer className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Print GRC
                               </button>
                               {onSettleNow && Number(liveGuestCalc.balanceDue) > 0 && (
                                 <button

@@ -383,7 +383,7 @@ export default function PolicyManager({
       {/* Header section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-luxury-brown-100 pb-4 no-print">
         <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-[#C49A3A] font-bold block mb-1">
+          <span className="text-xs font-mono uppercase tracking-widest text-[color:var(--ds-accent,#C49A3A)] font-bold block mb-1">
             Property Configuration & Tax Controls
           </span>
           <h1 className="text-2xl font-serif text-[#263449] font-semibold tracking-wide">
@@ -395,7 +395,7 @@ export default function PolicyManager({
         </div>
         <button
           onClick={handlePrintPolicies}
-          className="mt-3 sm:mt-0 px-4 py-2 bg-[#C49A3A] hover:bg-[#B0862B] !text-[#17120F] font-bold rounded-xl text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+          className="mt-3 sm:mt-0 px-4 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] !text-[color:var(--ds-primary,#17120F)] font-bold rounded-xl text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
         >
           <Printer className="w-4 h-4" /> Download Policy PDF / Print
         </button>
@@ -407,9 +407,9 @@ export default function PolicyManager({
           onSubmit={handleSaveGstSettings}
           className="bg-white border border-luxury-brown-100 rounded-2xl overflow-hidden shadow-sm no-print"
         >
-          <div className="bg-[#17120F] px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[#C49A3A]/30">
+          <div className="bg-[color:var(--ds-primary,#17120F)] px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[color:var(--ds-accent,#C49A3A)]/30">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-[#C49A3A]/20 text-[#C49A3A] border border-[#C49A3A]/40">
+              <div className="p-2.5 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/40">
                 <Percent className="w-5 h-5" />
               </div>
               <div>
@@ -465,7 +465,7 @@ export default function PolicyManager({
                   <span className="text-xs font-mono uppercase font-bold text-[#263449]">
                     1. Room Tariff CGST & SGST Split (%)
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#17120F] text-[#E0BD6B] font-mono font-bold text-xs">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-light,#E0BD6B)] font-mono font-bold text-xs">
                     Total Room GST = {isGstEnabled ? +(roomCgst + roomSgst).toFixed(2) : 0}%
                   </span>
                 </div>
@@ -676,7 +676,7 @@ export default function PolicyManager({
                     <button
                       type="button"
                       onClick={handleAddGstSlab}
-                      className="px-3 py-1.5 bg-[#C49A3A] hover:bg-[#B0862B] !text-white border border-[#B0862B] rounded-lg text-xs font-mono font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="px-3 py-1.5 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] !text-white border border-[#B0862B] rounded-lg text-xs font-mono font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Slab
                     </button>
@@ -691,7 +691,7 @@ export default function PolicyManager({
                         key={idx}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border font-mono text-xs font-bold transition-all ${
                           isDefault
-                            ? 'bg-[#C49A3A] !text-white border-[#B0862B] shadow-xs'
+                            ? 'bg-[color:var(--ds-accent,#C49A3A)] !text-white border-[#B0862B] shadow-xs'
                             : 'bg-white !text-[#263449] border-luxury-brown-200'
                         }`}
                       >
@@ -746,7 +746,7 @@ export default function PolicyManager({
               <div className="lg:col-span-5 grid grid-cols-2 gap-3 bg-[#FAFBFD] border border-luxury-brown-100 rounded-xl p-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-mono uppercase font-bold text-[#263449] flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#C49A3A]" /> Check-In Time
+                    <Clock className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Check-In Time
                   </label>
                   <input
                     type="text"
@@ -758,7 +758,7 @@ export default function PolicyManager({
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-mono uppercase font-bold text-[#263449] flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#C49A3A]" /> Check-Out Time
+                    <Clock className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Check-Out Time
                   </label>
                   <input
                     type="text"
@@ -840,7 +840,7 @@ export default function PolicyManager({
                         type="checkbox"
                         checked={earlyCheckInEnabled}
                         onChange={e => setEarlyCheckInEnabled(e.target.checked)}
-                        className="w-3.5 h-3.5 accent-[#C49A3A]"
+                        className="w-3.5 h-3.5 accent-[color:var(--ds-accent,#C49A3A)]"
                       />
                       <span>Enable Surcharge</span>
                     </label>
@@ -1087,7 +1087,7 @@ export default function PolicyManager({
                                 includeFinancialYearInNumber: e.target.checked,
                               }))
                             }
-                            className="w-3.5 h-3.5 accent-[#C49A3A]"
+                            className="w-3.5 h-3.5 accent-[color:var(--ds-accent,#C49A3A)]"
                           />
                           <span>Include FY ({liveFy.compactFy})</span>
                         </label>

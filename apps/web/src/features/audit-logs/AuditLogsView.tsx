@@ -219,11 +219,11 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
       {/* Visual Header */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center border-b border-luxury-brown-100 pb-4 no-print gap-2">
         <div>
-          <span className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold block mb-1">
+          <span className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold block mb-1">
             Security & Accountability
           </span>
           <h1 className="text-2xl font-serif text-luxury-brown-950 font-semibold tracking-wide flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-[#C5A059]" /> Immutable Owner Audit Logs
+            <ShieldCheck className="w-6 h-6 text-[color:var(--ds-accent-2,#C5A059)]" /> Immutable Owner Audit Logs
           </h1>
           <p className="text-xs text-luxury-brown-500">
             Real-time, append-only ledger recording all reservations, check-ins, room changes, POS, inventory, billing, and security events{hotelName ? ` for ${hotelName}` : ''}.
@@ -234,7 +234,7 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
           <span className="text-[10px] font-mono bg-luxury-beige-100 text-luxury-brown-800 px-2.5 py-1 rounded border border-luxury-brown-200 font-bold">
             Total Ledger: {sortedLogs.length} Events
           </span>
-          <span className="text-[10px] font-mono bg-luxury-brown-950 text-[#C5A059] px-2.5 py-1 rounded border border-[#C5A059]/20 uppercase tracking-widest">
+          <span className="text-[10px] font-mono bg-luxury-brown-950 text-[color:var(--ds-accent-2,#C5A059)] px-2.5 py-1 rounded border border-[color:var(--ds-accent-2,#C5A059)]/20 uppercase tracking-widest">
             🔐 Ledger State: Immutable Append-Only
           </span>
         </div>

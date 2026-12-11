@@ -59,7 +59,7 @@ export default function CheckInBookingNotice({ model }: { model: ScreenModel }) 
                           } catch {}
                           onSwitchTab('reservations');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#17120F] text-[#F3D078] border border-[#C49A3A]/60 text-xs font-bold hover:bg-[#2A201A] cursor-pointer shadow-xs"
+                        className="px-3 py-1.5 rounded-lg bg-[color:var(--ds-primary,#17120F)] text-[#F3D078] border border-[color:var(--ds-accent,#C49A3A)]/60 text-xs font-bold hover:bg-[#2A201A] cursor-pointer shadow-xs"
                       >
                         {inlineBookingSuccess.bookingCategory === 'event'
                           ? 'View in Event Bookings →'
@@ -82,7 +82,7 @@ export default function CheckInBookingNotice({ model }: { model: ScreenModel }) 
                           setWalkInIdSeed(Number(String(Date.now()).slice(-6)) + 1);
                           showToast('Started a fresh booking session. Previous Draft/Waitlist stays saved.', 'info');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#FDF8ED] border border-[#C49A3A] text-[#8B691E] text-xs font-bold hover:bg-[#F6E9C8] cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)] text-xs font-bold hover:bg-[#F6E9C8] cursor-pointer"
                       >
                         + Start Fresh Booking
                       </button>

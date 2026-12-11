@@ -15,7 +15,7 @@ export default function LegacyAdditionalGuests({ model }: { model: ScreenModel }
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-luxury-brown-100/60 pb-1.5">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#9E2A2B]" />
-                  <h3 className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold">III. Secondary Roommates / Companions</h3>
+                  <h3 className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold">III. Secondary Roommates / Companions</h3>
                 </div>
                 <button
                   type="button"

@@ -61,9 +61,9 @@ export const PosQrMenuTab: React.FC = () => {
                 {/* PRINTABLE QR STANDEE CARD */}
                 <div
                   id="printable-digital-menu-qr"
-                  className="bg-gradient-to-b from-[#17120F] via-[#221A15] to-[#17120F] text-white rounded-3xl p-6 border-2 border-[#C49A3A] shadow-xl text-center space-y-4"
+                  className="bg-gradient-to-b from-[color:var(--ds-primary,#17120F)] via-[#221A15] to-[color:var(--ds-primary,#17120F)] text-white rounded-3xl p-6 border-2 border-[color:var(--ds-accent,#C49A3A)] shadow-xl text-center space-y-4"
                 >
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#C49A3A]/20 border border-[#C49A3A]/40 text-[#E5C158] text-[10px] font-mono uppercase tracking-widest font-bold">
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/40 text-[#E5C158] text-[10px] font-mono uppercase tracking-widest font-bold">
                     <Utensils className="w-3 h-3" /> In-Room Dining & Digital Menu
                   </div>
 
@@ -76,7 +76,7 @@ export const PosQrMenuTab: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="bg-white p-4 rounded-2xl shadow-lg inline-block mx-auto border-4 border-[#C49A3A]">
+                  <div className="bg-white p-4 rounded-2xl shadow-lg inline-block mx-auto border-4 border-[color:var(--ds-accent,#C49A3A)]">
                     <img
                       src={qrImgUrl}
                       alt="Hotel Digital Menu QR Code"
@@ -90,15 +90,15 @@ export const PosQrMenuTab: React.FC = () => {
                       How To Order From Your Room:
                     </div>
                     <div className="flex items-center gap-2 text-slate-200">
-                      <span className="w-5 h-5 rounded-full bg-[#C49A3A] text-[#17120F] font-extrabold text-[11px] flex items-center justify-center shrink-0">1</span>
+                      <span className="w-5 h-5 rounded-full bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-[11px] flex items-center justify-center shrink-0">1</span>
                       <span>Scan this QR Code with your phone camera</span>
                     </div>
                     <div className="flex items-center gap-2 text-slate-200">
-                      <span className="w-5 h-5 rounded-full bg-[#C49A3A] text-[#17120F] font-extrabold text-[11px] flex items-center justify-center shrink-0">2</span>
+                      <span className="w-5 h-5 rounded-full bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-[11px] flex items-center justify-center shrink-0">2</span>
                       <span>Search & select dishes from our Digital Menu</span>
                     </div>
                     <div className="flex items-center gap-2 text-slate-200">
-                      <span className="w-5 h-5 rounded-full bg-[#C49A3A] text-[#17120F] font-extrabold text-[11px] flex items-center justify-center shrink-0">3</span>
+                      <span className="w-5 h-5 rounded-full bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-[11px] flex items-center justify-center shrink-0">3</span>
                       <span>Enter your <strong>Room No.</strong> & <strong>Mobile No.</strong> to Place Order</span>
                     </div>
                   </div>
@@ -113,7 +113,7 @@ export const PosQrMenuTab: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="py-2.5 px-4 bg-[#17120F] hover:bg-black text-[#E5C158] rounded-xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition border border-[#C49A3A]/50 shadow-sm"
+                    className="py-2.5 px-4 bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#E5C158] rounded-xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition border border-[color:var(--ds-accent,#C49A3A)]/50 shadow-sm"
                   >
                     <Printer className="w-4 h-4" /> Print QR Standee
                   </button>

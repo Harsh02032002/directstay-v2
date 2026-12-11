@@ -45,9 +45,9 @@ export default function BookingConfirmation({ model }: { model: ScreenModel }) {
                 setSavedBooking(null);
                 handleGenerateOrViewInvoice(bkg);
               }}
-              className="w-full py-2.5 bg-[#C49A3A] hover:bg-[#B0862B] !text-[#17120F] font-bold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 border border-[#C49A3A] cursor-pointer"
+              className="w-full py-2.5 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] !text-[color:var(--ds-primary,#17120F)] font-bold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 border border-[color:var(--ds-accent,#C49A3A)] cursor-pointer"
             >
-              <Receipt className="w-4 h-4 text-[#17120F]" /> Generate & View Official Invoice
+              <Receipt className="w-4 h-4 text-[color:var(--ds-primary,#17120F)]" /> Generate & View Official Invoice
             </button>
 
             <button

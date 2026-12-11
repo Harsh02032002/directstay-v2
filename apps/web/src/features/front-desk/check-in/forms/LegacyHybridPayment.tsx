@@ -9,7 +9,7 @@ export default function LegacyHybridPayment({ model }: { model: ScreenModel }) {
   return (
     <>
               {isHybridCheckInPay && (
-                <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#C49A3A]/50 space-y-3">
+                <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[color:var(--ds-accent,#C49A3A)]/50 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="text-xs font-serif font-bold text-luxury-brown-950 block">
@@ -27,7 +27,7 @@ export default function LegacyHybridPayment({ model }: { model: ScreenModel }) {
                           { id: `chk-split-${Date.now()}`, method: 'Card', amount: 0, reference: '' },
                         ])
                       }
-                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FFF6DF] border border-[#C49A3A] text-xs font-bold text-luxury-brown-900 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FFF6DF] border border-[color:var(--ds-accent,#C49A3A)] text-xs font-bold text-luxury-brown-900 cursor-pointer"
                     >
                       + Add Method
                     </button>

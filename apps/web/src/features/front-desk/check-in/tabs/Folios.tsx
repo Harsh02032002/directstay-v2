@@ -36,7 +36,7 @@ export default function Folios({ model }: { model: ScreenModel }) {
                 <button
                   type="button"
                   onClick={() => setActiveSubTab('form')}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[#C49A3A] bg-[#F6DE98] hover:bg-[#E8CE84] text-[#17120F] transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold border border-[color:var(--ds-accent,#C49A3A)] bg-[#F6DE98] hover:bg-[#E8CE84] text-[color:var(--ds-primary,#17120F)] transition-all cursor-pointer"
                 >
                   ← Back to Check-In Form
                 </button>

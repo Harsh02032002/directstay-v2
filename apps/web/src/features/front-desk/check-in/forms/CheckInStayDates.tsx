@@ -60,7 +60,7 @@ export default function CheckInStayDates({ model }: { model: ScreenModel }) {
                           onClick={() =>
                             setCustomExtraRows(prev => [...prev, { id: String(Date.now()) + prev.length, label: '', qty: 1, rate: '' }])
                           }
-                          className="px-3 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] text-white border border-[#A8812B] text-xs font-bold cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs font-bold cursor-pointer whitespace-nowrap"
                         >
                           + Add Custom Charge
                         </button>

@@ -211,7 +211,7 @@ export default function GuestEditDetails({ model }: { model: ScreenModel }) {
                     value={editGuestRoomRate}
                     onWheel={(e) => e.currentTarget.blur()}
                     onChange={e => setEditGuestRoomRate(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-lg text-[#C49A3A] font-mono font-bold"
+                    className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-lg text-[color:var(--ds-accent,#C49A3A)] font-mono font-bold"
                   />
                 </div>
               </div>

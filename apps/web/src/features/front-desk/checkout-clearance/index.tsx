@@ -26,15 +26,15 @@ function CheckoutClearanceModalBody(props: CheckoutClearanceModalProps) {
 
   return (
     <div className="fixed inset-0 z-[72] overflow-y-auto flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 md:p-4">
-      <div className="relative bg-white rounded-2xl border-2 border-[#C49A3A] shadow-2xl max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative bg-white rounded-2xl border-2 border-[color:var(--ds-accent,#C49A3A)] shadow-2xl max-w-3xl w-full overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="bg-[#17120F] text-white p-4 sm:p-5 flex justify-between items-center border-b border-[#C49A3A]/30">
+        <div className="bg-[color:var(--ds-primary,#17120F)] text-white p-4 sm:p-5 flex justify-between items-center border-b border-[color:var(--ds-accent,#C49A3A)]/30">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-[#D92D4B]/20 border border-[#D92D4B]/40 rounded-xl text-[#FF6B84] shrink-0">
               <LogOut className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-serif font-bold text-[#E0BD6B] flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-serif font-bold text-[color:var(--ds-accent-light,#E0BD6B)] flex items-center gap-2">
                 Check-Out Confirmation & Room Clearance
               </h3>
               <p className="text-[11px] text-slate-300 font-mono">
@@ -81,9 +81,9 @@ function CheckoutClearanceModalBody(props: CheckoutClearanceModalProps) {
                 totalPayable: grandTotal,
               })
             }
-            className="px-4 py-2.5 rounded-xl border border-[#C49A3A] bg-[#FDF8ED] hover:bg-amber-100 text-[#17120F] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-[color:var(--ds-accent,#C49A3A)] bg-[#FDF8ED] hover:bg-amber-100 text-[color:var(--ds-primary,#17120F)] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
           >
-            <FileText className="w-4 h-4 text-[#C49A3A]" />
+            <FileText className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
             Preview Final GST Invoice
           </button>
 

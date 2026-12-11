@@ -125,7 +125,7 @@ export const Part3Section: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <h2 className="font-serif font-bold text-luxury-brown-950 text-base leading-tight truncate">{member.name}</h2>
-                        <span className="text-[10px] uppercase font-mono text-[#C5A059] block tracking-wider font-semibold mt-0.5">{member.designation}</span>
+                        <span className="text-[10px] uppercase font-mono text-[color:var(--ds-accent-2,#C5A059)] block tracking-wider font-semibold mt-0.5">{member.designation}</span>
                         <div className="flex flex-wrap gap-1 mt-1">
                           <span className="px-2 py-0.5 bg-luxury-beige-100 text-luxury-brown-700 font-mono text-[9px] rounded font-extrabold">
                             {member.department}

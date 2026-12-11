@@ -30,7 +30,7 @@ export const GuestForDetailsSection: React.FC = () => {
 
             {/* Profile Header */}
             <div className="flex items-start gap-4 pb-6 border-b border-luxury-brown-100">
-              <div className="w-14 h-14 rounded-2xl bg-[#FBF4E0] border-2 border-[#C49A3A]/40 text-[#8B691E] font-serif font-bold text-xl flex items-center justify-center shadow-2xs">
+              <div className="w-14 h-14 rounded-2xl bg-[#FBF4E0] border-2 border-[color:var(--ds-accent,#C49A3A)]/40 text-[color:var(--ds-accent-dark,#8B691E)] font-serif font-bold text-xl flex items-center justify-center shadow-2xs">
                 {selectedGuestForDetails.name.slice(0, 2).toUpperCase()}
               </div>
               <div className="flex-1">

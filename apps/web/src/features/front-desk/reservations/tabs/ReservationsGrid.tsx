@@ -24,7 +24,7 @@ export default function ReservationsGrid({ model }: { model: ScreenModel }) {
                 <div
                   key={bk.id}
                   onClick={() => setViewingReservationItem(item)}
-                  className="bg-white hover:bg-[#FFFDF9] border border-slate-200 hover:border-[#C49A3A]/60 rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-3.5 cursor-pointer"
+                  className="bg-white hover:bg-[#FFFDF9] border border-slate-200 hover:border-[color:var(--ds-accent,#C49A3A)]/60 rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-3.5 cursor-pointer"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -40,9 +40,9 @@ export default function ReservationsGrid({ model }: { model: ScreenModel }) {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 bg-[#FFFDF7] border border-[#C49A3A]/30 rounded-xl px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 bg-[#FFFDF7] border border-[color:var(--ds-accent,#C49A3A)]/30 rounded-xl px-3 py-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <BedDouble className="w-4 h-4 text-[#C49A3A] shrink-0" />
+                        <BedDouble className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)] shrink-0" />
                         <div className="min-w-0">
                           <div className="text-xs font-extrabold text-luxury-brown-950 truncate">
                             {item.displayRoomsLabel}

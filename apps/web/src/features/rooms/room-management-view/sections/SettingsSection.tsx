@@ -80,7 +80,7 @@ export const SettingsSection: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div>
                     <span className="font-serif font-bold text-[#263449] text-sm flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-[#C49A3A]" /> Early Check-In Time &amp; Pricing Rules
+                      <Clock className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" /> Early Check-In Time &amp; Pricing Rules
                     </span>
                     <p className="text-[11px] text-slate-600 mt-0.5">
                       Set per-hour or fixed surcharge when a guest arrives before Standard Check-In Time ({defaultCheckInTime}).
@@ -91,7 +91,7 @@ export const SettingsSection: React.FC = () => {
                       type="checkbox"
                       checked={earlyCheckInEnabled}
                       onChange={e => setEarlyCheckInEnabled(e.target.checked)}
-                      className="w-4 h-4 accent-[#C49A3A] cursor-pointer"
+                      className="w-4 h-4 accent-[color:var(--ds-accent,#C49A3A)] cursor-pointer"
                     />
                     <span className="text-xs font-bold text-[#263449]">
                       {earlyCheckInEnabled ? 'Enabled' : 'Disabled'}
@@ -111,7 +111,7 @@ export const SettingsSection: React.FC = () => {
                           onClick={() => setEarlyCheckInType('hourly')}
                           className={`py-1.5 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                             earlyCheckInType === 'hourly'
-                              ? 'bg-[#FDF6E3] text-[#7A5915] border border-[#C49A3A]'
+                              ? 'bg-[#FDF6E3] text-[#7A5915] border border-[color:var(--ds-accent,#C49A3A)]'
                               : 'text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -122,7 +122,7 @@ export const SettingsSection: React.FC = () => {
                           onClick={() => setEarlyCheckInType('fixed')}
                           className={`py-1.5 px-2.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                             earlyCheckInType === 'fixed'
-                              ? 'bg-[#FDF6E3] text-[#7A5915] border border-[#C49A3A]'
+                              ? 'bg-[#FDF6E3] text-[#7A5915] border border-[color:var(--ds-accent,#C49A3A)]'
                               : 'text-slate-600 hover:bg-slate-50'
                           }`}
                         >
@@ -146,7 +146,7 @@ export const SettingsSection: React.FC = () => {
                             const d = e.target.value.replace(/[^0-9]/g, '');
                             setEarlyCheckInHourlyRate(d === '' ? 0 : parseInt(d, 10));
                           }}
-                          className="w-full px-3 py-2 bg-white border border-[#DFC07A] rounded-xl text-xs font-mono font-extrabold text-[#1F2937] focus:outline-none focus:border-[#C49A3A]"
+                          className="w-full px-3 py-2 bg-white border border-[#DFC07A] rounded-xl text-xs font-mono font-extrabold text-[#1F2937] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                         />
                         <span className="text-[10px] text-slate-500 block">
                           Default ₹0 • Current rate: ₹{earlyCheckInHourlyRate.toLocaleString('en-IN')}/hr (editable at check-in)
@@ -167,7 +167,7 @@ export const SettingsSection: React.FC = () => {
                             const d = e.target.value.replace(/[^0-9]/g, '');
                             setEarlyCheckInFixedRate(d === '' ? 0 : parseInt(d, 10));
                           }}
-                          className="w-full px-3 py-2 bg-white border border-[#DFC07A] rounded-xl text-xs font-mono font-extrabold text-[#1F2937] focus:outline-none focus:border-[#C49A3A]"
+                          className="w-full px-3 py-2 bg-white border border-[#DFC07A] rounded-xl text-xs font-mono font-extrabold text-[#1F2937] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                         />
                         <span className="text-[10px] text-slate-500 block">
                           Default ₹0 • Flat ₹{earlyCheckInFixedRate.toLocaleString('en-IN')} surcharge for early arrival (editable at check-in)

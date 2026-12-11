@@ -31,7 +31,7 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                     </span>
                   )}
                   {editingCheckIn && !isViewOnly && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF8ED] border border-[#C49A3A] text-[#8B691E] text-[10px] font-mono font-extrabold uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)] text-[10px] font-mono font-extrabold uppercase tracking-wide">
                       <Edit3 className="w-3 h-3" /> Editing Stay
                     </span>
                   )}
@@ -41,7 +41,7 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                       onClick={() => setShowAdvanceLookup(prev => !prev)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                         showAdvanceLookup || selectedBooking
-                          ? 'bg-[#FDF8ED] border-[#C49A3A] text-[#8B691E]'
+                          ? 'bg-[#FDF8ED] border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)]'
                           : 'bg-white border-[#DCE3EC] text-[#263449] hover:bg-[#F4F6F9]'
                       }`}
                     >
@@ -82,7 +82,7 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                         setIsViewOnly(false);
                         showToast(`Switched to Edit Mode for ${editingCheckIn.guestName} (Room ${editingCheckIn.roomNumber}).`, 'info');
                       }}
-                      className="px-4 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] text-white border border-[#A8812B] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Edit This Stay
                     </button>
@@ -110,7 +110,7 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                       <button
                         type="submit"
                         disabled={isSubmittingAction}
-                        className="px-4 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] text-white border border-[#A8812B] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                        className="px-4 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
                       >
                         <FileCheck className="w-3.5 h-3.5" />
                         {isSubmittingAction

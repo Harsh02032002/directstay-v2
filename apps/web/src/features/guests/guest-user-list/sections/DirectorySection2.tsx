@@ -60,7 +60,7 @@ export const DirectorySection2: React.FC = () => {
             onClick={() => setStatusFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
               statusFilter === 'all'
-                ? 'bg-[#FBF4E0] text-[#17120F] border border-[#C49A3A] font-bold shadow-2xs'
+                ? 'bg-[#FBF4E0] text-[color:var(--ds-primary,#17120F)] border border-[color:var(--ds-accent,#C49A3A)] font-bold shadow-2xs'
                 : 'bg-luxury-beige-100 text-luxury-brown-700 hover:bg-luxury-beige-200'
             }`}
           >

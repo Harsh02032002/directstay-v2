@@ -30,7 +30,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="space-y-1">
                         <label className="text-xs font-bold text-[#263449] block">
-                          Full name / First name <span className="text-[#A8812B]">*</span>
+                          Full name / First name <span className="text-[color:var(--ds-accent-dark,#A8812B)]">*</span>
                         </label>
                         <input
                           type="text"
@@ -38,12 +38,12 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={guestName}
                           onChange={e => setGuestName(e.target.value)}
                           placeholder="e.g. Rajesh Sharma"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white font-semibold focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white font-semibold focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
                         <label className="text-xs font-bold text-[#263449] block">
-                          Phone / Contact number <span className="text-[#A8812B]">*</span>
+                          Phone / Contact number <span className="text-[color:var(--ds-accent-dark,#A8812B)]">*</span>
                         </label>
                         <input
                           type="tel"
@@ -51,7 +51,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={mobile}
                           onChange={e => setMobile(e.target.value)}
                           placeholder="+91 98XXXXXXXX"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-bold bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -61,7 +61,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={emailAddress}
                           onChange={e => setEmailAddress(e.target.value)}
                           placeholder="guest@email.com"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -75,7 +75,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={address}
                           onChange={e => setAddress(e.target.value)}
                           placeholder="Flat / House No, Street name, Area"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -85,7 +85,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={addressLine2}
                           onChange={e => setAddressLine2(e.target.value)}
                           placeholder="Landmark, Suite, Apartment (Optional)"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -172,7 +172,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           className={`w-full px-3 py-2 border rounded-xl text-xs font-mono font-bold bg-white ${
                             idNumber.trim() && !validateIdProofNumber(idType, idNumber).valid
                               ? 'border-rose-400 text-rose-800'
-                              : 'border-[#C5A059]'
+                              : 'border-[color:var(--ds-accent-2,#C5A059)]'
                           }`}
                         />
                         {idNumber.trim() && !validateIdProofNumber(idType, idNumber).valid && (
@@ -279,7 +279,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                               <button
                                 type="button"
                                 onClick={() => document.getElementById(inputId)?.click()}
-                                className="w-full px-3 py-3 border-2 border-dashed border-[#DCE3EC] hover:border-[#C49A3A] rounded-xl text-[11px] font-bold text-[#263449] bg-white hover:bg-[#FDF8ED] cursor-pointer"
+                                className="w-full px-3 py-3 border-2 border-dashed border-[#DCE3EC] hover:border-[color:var(--ds-accent,#C49A3A)] rounded-xl text-[11px] font-bold text-[#263449] bg-white hover:bg-[#FDF8ED] cursor-pointer"
                               >
                                 📷 Take photo / Upload ID ({slot.side === 'front' ? 'front' : 'back'})
                               </button>
@@ -298,7 +298,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={comingFrom}
                           onChange={e => setComingFrom(e.target.value)}
                           placeholder="e.g. Delhi / Origin City"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -308,7 +308,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={goingTo}
                           onChange={e => setGoingTo(e.target.value)}
                           placeholder="e.g. Jaipur / Next Destination"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -318,7 +318,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                           value={tourNo}
                           onChange={e => setTourNo(e.target.value.toUpperCase())}
                           placeholder="e.g. TOUR-2026-109"
-                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-semibold bg-white focus:border-[#C49A3A] focus:outline-none"
+                          className="w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs font-mono font-semibold bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -383,7 +383,7 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                         <button
                           type="button"
                           onClick={handleAddSecondaryGuest}
-                          className="px-3 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] text-white border border-[#A8812B] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           Add Guest <Plus className="w-3.5 h-3.5" />
                         </button>

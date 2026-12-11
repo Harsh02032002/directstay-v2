@@ -51,7 +51,7 @@ function readToken(): string {
   }
 }
 
-function authHeaders(): Record<string, string> {
+export function authHeaders(): Record<string, string> {
   const hotelId = (() => {
     try {
       return sessionStorage.getItem('pms_hotel_id') || localStorage.getItem('pms_hotel_id') || '';

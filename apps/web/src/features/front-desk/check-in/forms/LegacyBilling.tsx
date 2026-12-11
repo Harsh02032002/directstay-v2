@@ -27,7 +27,7 @@ export default function LegacyBilling({ model }: { model: ScreenModel }) {
             <div className="space-y-4 border-t border-luxury-brown-100/40 pt-5">
               <div className="flex items-center gap-2 border-b border-luxury-brown-100/60 pb-1.5">
                 <Receipt className="w-4 h-4 text-[#9E2A2B]" />
-                <h3 className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold">IV. Dynamic Pricing, Extra Guests & Billing Ledger</h3>
+                <h3 className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold">IV. Dynamic Pricing, Extra Guests & Billing Ledger</h3>
               </div>
 
               {/* Flexible Pricing Model Section (Points 6 & 8) */}
@@ -219,7 +219,7 @@ export default function LegacyBilling({ model }: { model: ScreenModel }) {
 
               {/* Optional Hotel Services: charged only when the admin ticks them */}
               {checkInMode === 'single' && (
-                <div className="p-4 bg-[#FDF8ED] border border-[#C49A3A]/50 rounded-xl space-y-2.5">
+                <div className="p-4 bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-xl space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="font-bold text-[#263449] font-mono uppercase text-[10px] block">Optional Hotel Services</span>
@@ -391,7 +391,7 @@ export default function LegacyBilling({ model }: { model: ScreenModel }) {
                           setPaymentMethod(val as any);
                         }
                       }}
-                      className="w-full px-2 py-2 border border-luxury-brown-200 rounded-lg text-xs bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059]"
+                      className="w-full px-2 py-2 border border-luxury-brown-200 rounded-lg text-xs bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)]"
                     >
                       <option value="Cash">Cash</option>
                       <option value="UPI">UPI</option>
@@ -467,7 +467,7 @@ export default function LegacyBilling({ model }: { model: ScreenModel }) {
                             }}
                             className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                               checkInGstMode === 'non_gst'
-                                ? 'bg-amber-100 border-[#C49A3A] text-amber-950 font-bold shadow-xs'
+                                ? 'bg-amber-100 border-[color:var(--ds-accent,#C49A3A)] text-amber-950 font-bold shadow-xs'
                                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                             }`}
                           >
@@ -594,7 +594,7 @@ export default function LegacyBilling({ model }: { model: ScreenModel }) {
                   <span className="text-[9px] text-slate-500 block pt-0.5">Prepaid booking amount</span>
                 </div>
                 <div className="text-center md:text-left">
-                  <span className="text-[#8B691E] uppercase block text-[9px] font-bold tracking-widest">Balance Due</span>
+                  <span className="text-[color:var(--ds-accent-dark,#8B691E)] uppercase block text-[9px] font-bold tracking-widest">Balance Due</span>
                   <span className="text-xl font-bold text-slate-900">₹{balanceAmount.toLocaleString()}</span>
                   <span className="text-[9px] text-slate-500 block pt-0.5">Outstanding balance due</span>
                 </div>

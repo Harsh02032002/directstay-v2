@@ -15,19 +15,19 @@ export default function ReservationInvoice({ model }: { model: ScreenModel }) {
     <>
       {viewingInvoice && (
         <div className="invoice-print-modal-root fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 print:static print:block print:p-0 print:m-0 print:bg-white print:overflow-visible">
-          <div className="relative bg-white rounded-2xl border border-[#C49A3A]/40 shadow-2xl max-w-3xl w-full overflow-hidden animate-fadeIn my-6 print:my-0 print:max-w-none print:w-full print:rounded-none print:border-none print:shadow-none">
+          <div className="relative bg-white rounded-2xl border border-[color:var(--ds-accent,#C49A3A)]/40 shadow-2xl max-w-3xl w-full overflow-hidden animate-fadeIn my-6 print:my-0 print:max-w-none print:w-full print:rounded-none print:border-none print:shadow-none">
             {/* Top Gold Executive Accent Bar */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#C49A3A] via-[#E0BD6B] to-[#C49A3A]" />
+            <div className="h-1.5 w-full bg-gradient-to-r from-[color:var(--ds-accent,#C49A3A)] via-[color:var(--ds-accent-light,#E0BD6B)] to-[color:var(--ds-accent,#C49A3A)]" />
 
             {/* Modal Screen Header (Hidden in Print) */}
-            <div className="bg-gradient-to-r from-[#FFFDF7] to-[#FBF4E0] text-[#263449] py-3.5 px-6 flex flex-wrap justify-between items-center gap-3 border-b border-[#C49A3A]/30 no-print">
+            <div className="bg-gradient-to-r from-[#FFFDF7] to-[#FBF4E0] text-[#263449] py-3.5 px-6 flex flex-wrap justify-between items-center gap-3 border-b border-[color:var(--ds-accent,#C49A3A)]/30 no-print">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-[#C49A3A]/15 text-[#8B691E] rounded-lg border border-[#C49A3A]/30">
+                <div className="p-2 bg-[color:var(--ds-accent,#C49A3A)]/15 text-[color:var(--ds-accent-dark,#8B691E)] rounded-lg border border-[color:var(--ds-accent,#C49A3A)]/30">
                   <Receipt className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-serif font-bold text-[#263449] tracking-wide flex items-center gap-2">
-                    {viewingInvoice.gst > 0 ? 'Official GST Tax Invoice' : 'Official Room Bill (No GST)'} <span className="font-mono text-[#8B691E] text-xs font-bold">({viewingInvoice.invoiceNumber})</span>
+                    {viewingInvoice.gst > 0 ? 'Official GST Tax Invoice' : 'Official Room Bill (No GST)'} <span className="font-mono text-[color:var(--ds-accent-dark,#8B691E)] text-xs font-bold">({viewingInvoice.invoiceNumber})</span>
                   </h3>
                   <p className="text-[11px] text-[#5A6B82] font-mono">
                     GST mode is permanently locked after invoice generation. Need {Number(viewingInvoice.gst || 0) > 0 ? 'No GST' : 'With GST'}? Generate a separate invoice.
@@ -57,7 +57,7 @@ export default function ReservationInvoice({ model }: { model: ScreenModel }) {
 
                 <button
                   onClick={() => setViewingInvoice(null)}
-                  className="text-[#5A6B82] hover:text-[#263449] p-1.5 rounded-lg hover:bg-[#C49A3A]/15 transition-colors cursor-pointer"
+                  className="text-[#5A6B82] hover:text-[#263449] p-1.5 rounded-lg hover:bg-[color:var(--ds-accent,#C49A3A)]/15 transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -114,9 +114,9 @@ export default function ReservationInvoice({ model }: { model: ScreenModel }) {
                       bookings.find(b => b.id === viewingInvoice.bookingId)
                     )
                   }
-                  className="px-3.5 py-2 bg-[#17120F] hover:bg-[#2A211B] text-[#C49A3A] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
+                  className="px-3.5 py-2 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent,#C49A3A)] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#C49A3A]" /> Download PDF
+                  <Download className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Download PDF
                 </button>
 
                 {((Number(viewingInvoice.foodCharges) || 0) > 0 || (viewingInvoice.ledgerLines || []).some(l => l.kind === 'food' || /Food & Beverage|Food & Restaurant|POS Room Charge|Food Bill/i.test(l.description || ''))) && (
@@ -153,9 +153,9 @@ export default function ReservationInvoice({ model }: { model: ScreenModel }) {
                       true
                     )
                   }
-                  className="px-4 py-2 bg-[#C49A3A] hover:bg-[#B0862B] !text-[#17120F] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
+                  className="px-4 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] !text-[color:var(--ds-primary,#17120F)] font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-md cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[#17120F]" /> Print Invoice
+                  <Printer className="w-3.5 h-3.5 text-[color:var(--ds-primary,#17120F)]" /> Print Invoice
                 </button>
 
                 <button

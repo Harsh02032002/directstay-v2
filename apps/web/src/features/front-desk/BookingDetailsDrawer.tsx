@@ -67,7 +67,7 @@ export default function BookingDetailsDrawer({
         <div className="px-6 py-4 border-b border-slate-200 bg-[#FBF4E0] flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-[#17120F]">
+              <h3 className="text-base font-extrabold text-[color:var(--ds-primary,#17120F)]">
                 {booking.bookingNo} | {booking.customerName}
               </h3>
               <span
@@ -85,7 +85,7 @@ export default function BookingDetailsDrawer({
               </span>
             </div>
             <p className="text-xs text-slate-600 flex items-center gap-1 mt-0.5 font-mono">
-              <Phone className="w-3 h-3 text-[#C49A3A]" /> {booking.mobile} • {booking.email}
+              <Phone className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)]" /> {booking.mobile} • {booking.email}
             </p>
           </div>
           <button
@@ -125,14 +125,14 @@ export default function BookingDetailsDrawer({
                   }
                   className="px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <User className="w-3.5 h-3.5 text-[#C49A3A]" />
+                  <User className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                   <span>{activeTopView === 'guestCard' ? 'Booking Metadata' : 'Guest ID Card'}</span>
                 </button>
                 {onPrintGrc && (
                   <button
                     type="button"
                     onClick={() => onPrintGrc(booking)}
-                    className="px-2.5 py-1.5 bg-[#17120F] hover:bg-slate-800 text-[#E0BD6B] border border-[#C49A3A]/50 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="px-2.5 py-1.5 bg-[color:var(--ds-primary,#17120F)] hover:bg-slate-800 text-[color:var(--ds-accent-light,#E0BD6B)] border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     title="Print Guest Registration Card (GRC)"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -153,7 +153,7 @@ export default function BookingDetailsDrawer({
               <button
                 type="button"
                 onClick={() => onOpenRecordPayment(booking)}
-                className="px-3 py-1.5 bg-[#C49A3A] hover:bg-[#A67C20] text-[#17120F] rounded-lg text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer"
+                className="px-3 py-1.5 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#A67C20] text-[color:var(--ds-primary,#17120F)] rounded-lg text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer"
                 title="Record Payment"
               >
                 <IndianRupee className="w-3.5 h-3.5" />
@@ -335,7 +335,7 @@ export default function BookingDetailsDrawer({
                   <span className="px-2 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold">
                     {req.qty} {req.qty === 1 ? 'Room' : 'Rooms'} ({req.assignedRooms.join(', ')})
                   </span>
-                  <span className="text-[11px] text-[#8B691E] font-semibold">• {req.planName}</span>
+                  <span className="text-[11px] text-[color:var(--ds-accent-dark,#8B691E)] font-semibold">• {req.planName}</span>
                 </div>
                 <strong className="font-mono text-slate-900">
                   {formatINRDecimal(req.unitPrice)}/N
@@ -469,7 +469,7 @@ export default function BookingDetailsDrawer({
                     <p className="text-slate-500 text-[11px]">
                       ✉ {g.email || 'N/A'} • {g.gender} • {g.isAdult ? 'Adult' : 'Child'}
                     </p>
-                    <span className="inline-block px-2 py-0.5 rounded bg-[#FBF4E0] text-[#8B691E] text-[10px] font-bold">
+                    <span className="inline-block px-2 py-0.5 rounded bg-[#FBF4E0] text-[color:var(--ds-accent-dark,#8B691E)] text-[10px] font-bold">
                       {g.documentType}: {g.documentNumber || 'Not entered'}
                     </span>
                   </div>
@@ -650,7 +650,7 @@ export default function BookingDetailsDrawer({
                   <span>Discount:</span>
                   <strong className="font-mono">- {formatINRDecimal(booking.discountAmount)}</strong>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-slate-300 text-sm font-extrabold text-[#17120F]">
+                <div className="flex justify-between pt-2 border-t border-slate-300 text-sm font-extrabold text-[color:var(--ds-primary,#17120F)]">
                   <span>Total Payable:</span>
                   <span className="font-mono">{formatINRDecimal(booking.totalPayable)}</span>
                 </div>
@@ -698,7 +698,7 @@ export default function BookingDetailsDrawer({
             <button
               type="button"
               onClick={() => onPrintGrc(booking)}
-              className="py-2.5 px-3 bg-[#17120F] hover:bg-slate-800 text-[#E0BD6B] text-xs font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              className="py-2.5 px-3 bg-[color:var(--ds-primary,#17120F)] hover:bg-slate-800 text-[color:var(--ds-accent-light,#E0BD6B)] text-xs font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-4 h-4 shrink-0" />
               <span>Print GRC</span>

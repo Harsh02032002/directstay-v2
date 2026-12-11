@@ -73,9 +73,9 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
         return (
           <div className="space-y-6">
             {/* Top Shareable QR & Direct Guest Booking Link Banner */}
-            <div className="bg-gradient-to-r from-[#17120F] via-[#241A14] to-[#17120F] border border-[#C49A3A]/40 rounded-2xl p-4 sm:p-5 text-white shadow-md flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+            <div className="bg-gradient-to-r from-[color:var(--ds-primary,#17120F)] via-[#241A14] to-[color:var(--ds-primary,#17120F)] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-2xl p-4 sm:p-5 text-white shadow-md flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-[#C49A3A]/20 border border-[#C49A3A]/50 flex items-center justify-center text-[#E5C158] shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/50 flex items-center justify-center text-[#E5C158] shrink-0">
                   <QrCode className="w-6 h-6" />
                 </div>
                 <div>
@@ -131,7 +131,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                       window.open(publicBookingUrl, '_blank', 'noopener,noreferrer');
                     }
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-[#C49A3A] hover:bg-[#d4a946] text-[#17120F] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
+                  className="px-3.5 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#d4a946] text-[color:var(--ds-primary,#17120F)] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-sm"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Open Guest Form</span>
@@ -144,7 +144,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
               <div
                 onClick={() => setSelfServiceFilterTab('self_service')}
                 className={`bg-white border rounded-2xl p-4 shadow-xs cursor-pointer transition-all ${
-                  selfServiceFilterTab === 'self_service' ? 'border-[#C49A3A] ring-2 ring-[#C49A3A]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[#C49A3A]/40'
+                  selfServiceFilterTab === 'self_service' ? 'border-[color:var(--ds-accent,#C49A3A)] ring-2 ring-[color:var(--ds-accent,#C49A3A)]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[color:var(--ds-accent,#C49A3A)]/40'
                 }`}
               >
                 <span className="text-[11px] font-mono uppercase text-purple-700 font-bold flex items-center gap-1">
@@ -157,7 +157,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
               <div
                 onClick={() => setSelfServiceFilterTab('pending')}
                 className={`bg-white border rounded-2xl p-4 shadow-xs cursor-pointer transition-all ${
-                  selfServiceFilterTab === 'pending' ? 'border-[#C49A3A] ring-2 ring-[#C49A3A]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[#C49A3A]/40'
+                  selfServiceFilterTab === 'pending' ? 'border-[color:var(--ds-accent,#C49A3A)] ring-2 ring-[color:var(--ds-accent,#C49A3A)]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[color:var(--ds-accent,#C49A3A)]/40'
                 }`}
               >
                 <span className="text-[11px] font-mono uppercase text-amber-700 font-bold flex items-center gap-1">
@@ -170,7 +170,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
               <div
                 onClick={() => setSelfServiceFilterTab('today')}
                 className={`bg-white border rounded-2xl p-4 shadow-xs cursor-pointer transition-all ${
-                  selfServiceFilterTab === 'today' ? 'border-[#C49A3A] ring-2 ring-[#C49A3A]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[#C49A3A]/40'
+                  selfServiceFilterTab === 'today' ? 'border-[color:var(--ds-accent,#C49A3A)] ring-2 ring-[color:var(--ds-accent,#C49A3A)]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[color:var(--ds-accent,#C49A3A)]/40'
                 }`}
               >
                 <span className="text-[11px] font-mono uppercase text-emerald-700 font-bold flex items-center gap-1">
@@ -183,10 +183,10 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
               <div
                 onClick={() => setSelfServiceFilterTab('all')}
                 className={`bg-white border rounded-2xl p-4 shadow-xs cursor-pointer transition-all ${
-                  selfServiceFilterTab === 'all' ? 'border-[#C49A3A] ring-2 ring-[#C49A3A]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[#C49A3A]/40'
+                  selfServiceFilterTab === 'all' ? 'border-[color:var(--ds-accent,#C49A3A)] ring-2 ring-[color:var(--ds-accent,#C49A3A)]/20 bg-[#FDF8ED]' : 'border-luxury-brown-100 hover:border-[color:var(--ds-accent,#C49A3A)]/40'
                 }`}
               >
-                <span className="text-[11px] font-mono uppercase text-[#8B691E] font-bold flex items-center gap-1">
+                <span className="text-[11px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold flex items-center gap-1">
                   <Users className="w-3.5 h-3.5" /> Total Pre-Arrivals
                 </span>
                 <div className="text-2xl font-serif font-bold text-[#263449] mt-1">{preArrivalBookingsList.length}</div>
@@ -199,7 +199,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-luxury-brown-100 pb-4">
                 <div>
                   <h3 className="text-lg font-serif font-bold text-[#263449] flex items-center gap-2">
-                    <Smartphone className="w-5 h-5 text-[#C49A3A]" />
+                    <Smartphone className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />
                     {selfServiceFilterTab === 'self_service'
                       ? 'Guest Self-Service Online & QR Submissions'
                       : selfServiceFilterTab === 'pending'
@@ -222,7 +222,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                       type="button"
                       onClick={() => setSelfServiceFilterTab('self_service')}
                       className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all flex items-center gap-1.5 ${
-                        selfServiceFilterTab === 'self_service' ? 'bg-[#17120F] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                        selfServiceFilterTab === 'self_service' ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <Smartphone className="w-3.5 h-3.5" />
@@ -232,7 +232,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                       type="button"
                       onClick={() => setSelfServiceFilterTab('pending')}
                       className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all flex items-center gap-1.5 ${
-                        selfServiceFilterTab === 'pending' ? 'bg-[#17120F] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                        selfServiceFilterTab === 'pending' ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <span>Pending ({pendingApprovalBookings.length})</span>
@@ -241,7 +241,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                       type="button"
                       onClick={() => setSelfServiceFilterTab('today')}
                       className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all flex items-center gap-1.5 ${
-                        selfServiceFilterTab === 'today' ? 'bg-[#17120F] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                        selfServiceFilterTab === 'today' ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <span>Today ({arrivingTodayBookings.length})</span>
@@ -250,7 +250,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                       type="button"
                       onClick={() => setSelfServiceFilterTab('all')}
                       className={`px-3 py-1.5 rounded-lg cursor-pointer transition-all flex items-center gap-1.5 ${
-                        selfServiceFilterTab === 'all' ? 'bg-[#17120F] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                        selfServiceFilterTab === 'all' ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       <span>All ({preArrivalBookingsList.length})</span>
@@ -264,14 +264,14 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                       value={preArrivalSearch}
                       onChange={e => setPreArrivalSearch(e.target.value)}
                       placeholder="Search Guest, Mobile, Room, Ref..."
-                      className="w-full bg-white border border-luxury-brown-200 rounded-xl pl-9 pr-3 py-2 text-xs text-[#263449] focus:outline-none focus:border-[#C49A3A]"
+                      className="w-full bg-white border border-luxury-brown-200 rounded-xl pl-9 pr-3 py-2 text-xs text-[#263449] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => onSelectSubTab('checkin')}
-                    className="px-3.5 py-2 bg-[#C49A3A] hover:bg-[#B0862B] text-[#17120F] font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="px-3.5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] text-[color:var(--ds-primary,#17120F)] font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-4 h-4" /> New Check-In
                   </button>
@@ -282,7 +282,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full min-w-[960px] text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#17120F] text-white font-mono font-bold uppercase">
+                    <tr className="bg-[color:var(--ds-primary,#17120F)] text-white font-mono font-bold uppercase">
                       <th className="p-3.5 whitespace-nowrap">Booking Ref & Source</th>
                       <th className="p-3.5 whitespace-nowrap">Guest & Occupants</th>
                       <th className="p-3.5 whitespace-nowrap">Contact</th>
@@ -364,7 +364,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                             {/* Assigned Room */}
                             <td className="p-3.5 whitespace-nowrap">
                               <div className="flex items-center gap-2">
-                                <span className="px-2.5 py-1 bg-[#17120F] text-[#C49A3A] rounded-lg font-mono font-bold text-xs">
+                                <span className="px-2.5 py-1 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] rounded-lg font-mono font-bold text-xs">
                                   Room {bk.roomNumber || 'TBD'}
                                 </span>
                                 <span
@@ -419,7 +419,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
 
                             {/* Tariff / Paid */}
                             <td className="p-3.5 font-mono whitespace-nowrap">
-                              <div className="font-bold text-[#17120F]">
+                              <div className="font-bold text-[color:var(--ds-primary,#17120F)]">
                                 ₹{Number(bk.bookingAmount || 0).toLocaleString('en-IN')}
                               </div>
                               <div className="text-[10px] text-emerald-700 font-semibold">
@@ -448,7 +448,7 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                                 <button
                                   type="button"
                                   onClick={() => handleTriggerCheckIn(bk)}
-                                  className="px-3.5 py-1.5 bg-[#17120F] hover:bg-[#2A2018] text-[#E5C158] font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-2xs cursor-pointer border border-[#C49A3A]/40"
+                                  className="px-3.5 py-1.5 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A2018] text-[#E5C158] font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-2xs cursor-pointer border border-[color:var(--ds-accent,#C49A3A)]/40"
                                 >
                                   <UserCheck className="w-3.5 h-3.5" /> 1-Click Check-In & GRC
                                 </button>
@@ -489,10 +489,10 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
             {/* ID Proof Preview Modal */}
             {viewingGuestIdDoc && (
               <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-                <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-[#C49A3A]/40">
+                <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-[color:var(--ds-accent,#C49A3A)]/40">
                   <div className="flex items-center justify-between border-b pb-3">
                     <div>
-                      <h3 className="font-serif font-bold text-base text-[#17120F]">
+                      <h3 className="font-serif font-bold text-base text-[color:var(--ds-primary,#17120F)]">
                         Guest ID Verification Document
                       </h3>
                       <p className="text-xs text-slate-500">
@@ -523,13 +523,13 @@ export default function PreArrival({ model }: { model: ScreenModel }) {
                   )}
 
                   <div className="flex items-center justify-between pt-2">
-                    <span className="text-xs font-mono font-bold text-[#8B691E]">
+                    <span className="text-xs font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                       ID Reference: {viewingGuestIdDoc.idNumber}
                     </span>
                     <button
                       type="button"
                       onClick={() => setViewingGuestIdDoc(null)}
-                      className="px-4 py-2 rounded-xl bg-[#17120F] text-white text-xs font-bold hover:bg-black cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] text-white text-xs font-bold hover:bg-black cursor-pointer"
                     >
                       Close Preview
                     </button>

@@ -52,10 +52,10 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#17120F] via-[#221912] to-[#2F2318] text-[#FBF4E0] p-6 sm:p-8 shadow-lg border border-[#C49A3A]/35 relative overflow-hidden">
+      <div className="rounded-3xl bg-gradient-to-r from-[color:var(--ds-primary,#17120F)] via-[#221912] to-[#2F2318] text-[#FBF4E0] p-6 sm:p-8 shadow-lg border border-[color:var(--ds-accent,#C49A3A)]/35 relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
           <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C49A3A]/20 border border-[#DFB962]/40 text-[#F5D88A] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent-2,#DFB962)]/40 text-[#F5D88A] text-xs font-bold">
               <Globe className="w-3.5 h-3.5" />
               DirectStay Commission-Free Public Booking Engine
             </div>
@@ -63,12 +63,12 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
               {hotelName}
             </h1>
             <p className="text-xs text-[#D8CBB8] flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-[#DFB962] shrink-0" />
+              <MapPin className="w-4 h-4 text-[color:var(--ds-accent-2,#DFB962)] shrink-0" />
               {hotelAddress || 'DirectStay Verified Hotel Property'}
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#F5D88A] font-semibold">
               <span className="flex items-center gap-1">
-                <Star className="w-4 h-4 fill-[#DFB962] text-[#DFB962]" /> Direct Website Inventory Sync
+                <Star className="w-4 h-4 fill-[color:var(--ds-accent-2,#DFB962)] text-[color:var(--ds-accent-2,#DFB962)]" /> Direct Website Inventory Sync
               </span>
               <span className="flex items-center gap-1">
                 <Wifi className="w-4 h-4" /> Real-Time Availability
@@ -86,16 +86,16 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
             <button
               type="button"
               onClick={handleCopyUrl}
-              className="px-4 py-2.5 rounded-xl bg-[#2B2018] hover:bg-[#382A1F] text-[#FBF4E0] border border-[#C49A3A]/40 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#2B2018] hover:bg-[#382A1F] text-[#FBF4E0] border border-[color:var(--ds-accent,#C49A3A)]/40 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-[#DFB962]" />}
+              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-[color:var(--ds-accent-2,#DFB962)]" />}
               <span>{copied ? 'Booking Link Copied' : 'Copy Booking Link'}</span>
             </button>
             <a
               href={publicUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#DFB962] to-[#C49A3A] text-[#17120F] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 transition"
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 transition"
             >
               <span>Open Live Guest Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -107,7 +107,7 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
       {/* Plan Toggle */}
       <div className="bg-white p-5 rounded-2xl border border-[#E8DEC8] shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-[#17120F]">
+          <h2 className="text-base font-bold text-[color:var(--ds-primary,#17120F)]">
             Live Website Room Categories &amp; Real-Time PMS Inventory
           </h2>
           <p className="text-xs text-slate-500">
@@ -122,8 +122,8 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
               onClick={() => setSelectedPlan(plan)}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                 selectedPlan === plan
-                  ? 'bg-[#17120F] text-[#F5D88A] shadow-2xs'
-                  : 'text-slate-600 hover:text-[#17120F]'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] shadow-2xs'
+                  : 'text-slate-600 hover:text-[color:var(--ds-primary,#17120F)]'
               }`}
             >
               {plan}
@@ -135,7 +135,7 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
       {/* Room Category Cards */}
       {assetGroups.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-[#DFC078] p-8 text-center space-y-2">
-          <div className="text-sm font-bold text-[#17120F]">No Room Categories Configured Yet</div>
+          <div className="text-sm font-bold text-[color:var(--ds-primary,#17120F)]">No Room Categories Configured Yet</div>
           <p className="text-xs text-slate-500">
             Add rooms and categories under Property Setup → Rooms &amp; Category to publish them on your DirectStay Booking Engine.
           </p>
@@ -166,9 +166,9 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
                       >
                         {availRooms.length} Rooms Available Online
                       </span>
-                      <h3 className="text-lg font-extrabold text-[#17120F] mt-1.5">{grp.name}</h3>
+                      <h3 className="text-lg font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1.5">{grp.name}</h3>
                     </div>
-                    <Sparkles className="w-5 h-5 text-[#C49A3A]" />
+                    <Sparkles className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />
                   </div>
 
                   <p className="text-xs text-slate-600">{grp.description}</p>
@@ -190,7 +190,7 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
                     <div className="text-[10px] font-bold uppercase text-[#8C7355]">
                       {selectedPlan}
                     </div>
-                    <div className="text-xl font-extrabold text-[#17120F]">
+                    <div className="text-xl font-extrabold text-[color:var(--ds-primary,#17120F)]">
                       {formatCurrency(planObj?.price || grp.basePrice)}
                       <span className="text-xs font-normal text-slate-500"> / night</span>
                     </div>
@@ -199,7 +199,7 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => onBookFromWebsite(availRooms[0])}
-                    className="px-4 py-2.5 rounded-xl bg-[#17120F] hover:bg-black text-[#F5D88A] font-bold text-xs shadow-xs transition cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#F5D88A] font-bold text-xs shadow-xs transition cursor-pointer"
                   >
                     Create Direct Booking
                   </button>

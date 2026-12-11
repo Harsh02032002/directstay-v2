@@ -23,7 +23,7 @@ export default function LegacyStayDates({ model }: { model: ScreenModel }) {
                         required
                         value={checkInDate}
                         onChange={(e) => handleArrivalDateChange(e.target.value)}
-                        className="w-full h-10 px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                        className="w-full h-10 px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                       />
                     </div>
                     <div className="space-y-1">
@@ -36,7 +36,7 @@ export default function LegacyStayDates({ model }: { model: ScreenModel }) {
                         value={arrivalTime}
                         onChange={(e) => setArrivalTime(e.target.value)}
                         placeholder="e.g. 12:00 PM"
-                        className="w-full h-10 px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                        className="w-full h-10 px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                       />
                     </div>
                     <div className="space-y-1">
@@ -62,7 +62,7 @@ export default function LegacyStayDates({ model }: { model: ScreenModel }) {
                         type="date"
                         value={checkOutDate}
                         onChange={(e) => handleDepartureDateChange(e.target.value)}
-                        className="w-full h-10 px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                        className="w-full h-10 px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                       />
                     </div>
                   </div>

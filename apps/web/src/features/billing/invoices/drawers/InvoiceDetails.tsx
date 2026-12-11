@@ -33,9 +33,9 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                   <button
                     type="button"
                     onClick={() => handleOpenEditInvoice(selectedInvoice)}
-                    className="px-2.5 py-1 bg-[#FDF8ED] hover:bg-amber-100 text-[#263449] border border-[#C49A3A] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 bg-[#FDF8ED] hover:bg-amber-100 text-[#263449] border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Edit className="w-3 h-3 text-[#C49A3A]" /> Edit Bill
+                    <Edit className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)]" /> Edit Bill
                   </button>
                   <span className={`px-2 py-1 border text-[10px] font-mono leading-none rounded-full font-bold whitespace-nowrap ${
                     selectedInvoice.isSuperseded || selectedInvoice.invoiceStatus === 'Superseded'
@@ -123,7 +123,7 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                     onClick={() => handleOpenSeparateInvoiceModalFrom(selectedInvoice, true)}
                     className="w-full py-2 px-3 rounded-lg bg-[#263449] hover:bg-[#1a2433] text-white text-[11px] font-mono font-bold shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <Receipt className="w-3.5 h-3.5 text-[#E0BD6B]" />
+                    <Receipt className="w-3.5 h-3.5 text-[color:var(--ds-accent-light,#E0BD6B)]" />
                     + Generate Separate Invoice ({(selectedInvoice.gst || 0) > 0 ? 'No GST' : 'With GST'})
                   </button>
                 </div>
@@ -141,11 +141,11 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                 const selTotalsPay = resolveConsistentInvoiceTotals(selectedInvoice, configuredDefaultGst);
                 const billDue = Math.max(0, r2(selTotalsPay.grandTotal - totalReceived));
                 return (
-                  <div className="p-3.5 bg-[#FDF8ED] border border-[#C49A3A]/50 rounded-xl space-y-2.5 text-xs">
+                  <div className="p-3.5 bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-xl space-y-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DCCF] pb-2">
                       <div>
                         <span className="text-[10.5px] font-mono uppercase font-extrabold text-[#263449] flex items-center gap-1.5">
-                          <CreditCard className="w-3.5 h-3.5 text-[#C49A3A]" /> Date-Wise &amp; Mode-Wise Bill Payments
+                          <CreditCard className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Date-Wise &amp; Mode-Wise Bill Payments
                         </span>
                         <span className="text-[10px] text-slate-600">
                           Record each receipt with exact Date &amp; Payment Mode — prints directly on the Bill.
@@ -336,7 +336,7 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                     const matchedBooking = bookings.find(b => b.id === selectedInvoice.bookingId);
                     downloadHotelInvoicePdf(selectedInvoice, hotelSettings, matchedCheckin, matchedBooking, 'all', posOrders);
                   }}
-                  className="w-full p-2.5 bg-gradient-to-r from-[#C49A3A] to-[#B0862B] hover:from-[#d4aa47] hover:to-[#C49A3A] text-[#17120F] rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer active:scale-98"
+                  className="w-full p-2.5 bg-gradient-to-r from-[color:var(--ds-accent,#C49A3A)] to-[#B0862B] hover:from-[#d4aa47] hover:to-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer active:scale-98"
                 >
                   <Download className="w-4 h-4" /> Download / Save Invoice PDF ({selectedInvoice.invoiceNumber})
                 </button>
@@ -365,9 +365,9 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                   </button>
                   <button
                     onClick={() => handleOpenEditInvoice(selectedInvoice)}
-                    className="p-2.5 bg-luxury-beige-100 text-luxury-brown-900 font-semibold rounded-lg text-xs hover:bg-luxury-beige-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[#C49A3A]/40"
+                    className="p-2.5 bg-luxury-beige-100 text-luxury-brown-900 font-semibold rounded-lg text-xs hover:bg-luxury-beige-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-[color:var(--ds-accent,#C49A3A)]/40"
                   >
-                    <Edit className="w-3.5 h-3.5 text-[#C49A3A]" /> Edit Invoice Details
+                    <Edit className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Edit Invoice Details
                   </button>
                 </div>
 
@@ -426,7 +426,7 @@ export default function InvoiceDetails({ model }: { model: ScreenModel }) {
                         onClick={() => {
                           openPrintWindow(printSelCombinedHtml(), true);
                         }}
-                        className="p-2 bg-[#17120F] hover:bg-[#2A211B] text-[#E0BD6B] rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer"
+                        className="p-2 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent-light,#E0BD6B)] rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 shadow-sm transition-colors cursor-pointer"
                         title="Print Combined Room + Food Invoice"
                       >
                         <Download className="w-3.5 h-3.5" /> Combined

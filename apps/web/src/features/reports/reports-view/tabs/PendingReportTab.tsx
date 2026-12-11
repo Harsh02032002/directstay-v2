@@ -134,7 +134,7 @@ export const PendingReportTab: React.FC = () => {
                               onClick={() => setSelectedPendingGuestId(c.id)}
                               className={`px-2.5 py-1 text-[10px] font-bold border rounded transition-all cursor-pointer ${
                                 isSelectedForReminder 
-                                  ? 'bg-[#C5A059] border-[#C5A059] text-white' 
+                                  ? 'bg-[color:var(--ds-accent-2,#C5A059)] border-[color:var(--ds-accent-2,#C5A059)] text-white' 
                                   : 'bg-white hover:bg-slate-50 text-luxury-brown-900'
                               }`}
                             >
@@ -188,7 +188,7 @@ export const PendingReportTab: React.FC = () => {
                               onClick={() => setSelectedPendingGuestId(c.id)}
                               className={`px-2.5 py-1 text-[10px] font-bold border rounded transition-all cursor-pointer ${
                                 isSelectedForReminder 
-                                  ? 'bg-[#C5A059] border-[#C5A059] text-white' 
+                                  ? 'bg-[color:var(--ds-accent-2,#C5A059)] border-[color:var(--ds-accent-2,#C5A059)] text-white' 
                                   : 'bg-white hover:bg-slate-50 text-luxury-brown-900'
                               }`}
                             >

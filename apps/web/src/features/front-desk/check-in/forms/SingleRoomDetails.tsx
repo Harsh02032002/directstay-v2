@@ -28,7 +28,7 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                           <button
                             type="button"
                             onClick={handleAddExtraRoomFromSingle}
-                            className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FDF8ED] border border-[#C49A3A] text-xs font-bold text-[#8B691E] cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)] text-xs font-bold text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
                           >
                             + Add Extra Room
                           </button>
@@ -36,12 +36,12 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                           <div className="space-y-1 sm:col-span-2">
                             <label className="text-[11px] font-bold text-[#263449] block">
-                              Select Room ({formatDdmmyyyy(checkInDate)} → {formatDdmmyyyy(checkOutDate)}) <span className="text-[#A8812B]">*</span>
+                              Select Room ({formatDdmmyyyy(checkInDate)} → {formatDdmmyyyy(checkOutDate)}) <span className="text-[color:var(--ds-accent-dark,#A8812B)]">*</span>
                             </label>
                             <select
                               value={selectedRoomNumber}
                               onChange={e => setSelectedRoomNumber(e.target.value)}
-                              className="w-full px-3 py-2 border border-[#C2CDD9] rounded-xl text-xs font-bold bg-white text-[#263449] focus:border-[#C49A3A] focus:outline-none"
+                              className="w-full px-3 py-2 border border-[#C2CDD9] rounded-xl text-xs font-bold bg-white text-[#263449] focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                             >
                               <option value="">-- Choose Available Room --</option>
                               {rooms.map(r => {
@@ -137,7 +137,7 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                                   type="button"
                                   onClick={handleRenewPrice}
                                   title={`Reset to rack rate ₹${standardRate}`}
-                                  className="p-2 rounded-lg bg-white border border-[#DCE3EC] hover:bg-amber-50 text-[#8B691E] cursor-pointer"
+                                  className="p-2 rounded-lg bg-white border border-[#DCE3EC] hover:bg-amber-50 text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
                                 >
                                   <RefreshCw className="w-3.5 h-3.5" />
                                 </button>
@@ -206,7 +206,7 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                                 }}
                                 className="w-4 h-4 accent-[#B5822D] rounded cursor-pointer"
                               />
-                              <Users className="w-3.5 h-3.5 text-[#C49A3A]" />
+                              <Users className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                               <span>Extra Person</span>
                               {extraGuestsCount > 0 && (
                                 <span className="ml-1 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 font-bold rounded-full">
@@ -239,7 +239,7 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                                       bedBlocked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
                                     }`}
                                   />
-                                  <BedDouble className="w-3.5 h-3.5 text-[#C49A3A]" />
+                                  <BedDouble className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                                   <span>Extra Bed / Mattress{bedBlocked ? ' (Not allowed)' : ''}</span>
                                 </label>
                               );
@@ -258,9 +258,9 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
 
                         {/* CONDITIONAL PANEL 1: EXTRA PERSON (SHOWN ONLY WHEN EXTRA PERSON CHECKBOX IS SELECTED) */}
                         {applyExtraPersonCharge && (
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-white border border-[#C49A3A]/50 text-xs shadow-2xs">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-white border border-[color:var(--ds-accent,#C49A3A)]/50 text-xs shadow-2xs">
                             <div>
-                              <label className="text-[10px] font-mono uppercase text-[#8B691E] font-bold block">
+                              <label className="text-[10px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold block">
                                 Extra Persons (Qty)
                               </label>
                               <input
@@ -276,14 +276,14 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                             </div>
                             <div>
                               <div className="flex items-center justify-between">
-                                <label className="text-[10px] font-mono uppercase text-[#8B691E] font-bold">
+                                <label className="text-[10px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold">
                                   Price / Night (₹)
                                 </label>
                                 {extraPersonRateOverride !== '' && Number(extraPersonRateOverride) !== extraPersonCharge && (
                                   <button
                                     type="button"
                                     onClick={() => setExtraPersonRateOverride('')}
-                                    className="text-[9.5px] font-mono text-[#8B691E] underline cursor-pointer"
+                                    className="text-[9.5px] font-mono text-[color:var(--ds-accent-dark,#8B691E)] underline cursor-pointer"
                                     title={`Reset to default ₹${extraPersonCharge}`}
                                   >
                                     Reset
@@ -304,7 +304,7 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-mono uppercase text-[#8B691E] font-bold block">
+                              <label className="text-[10px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold block">
                                 Applicable Nights
                               </label>
                               <input
@@ -323,7 +323,7 @@ export default function SingleRoomDetails({ model }: { model: ScreenModel }) {
                               <span className="text-[9.5px] text-slate-400">
                                 {singleExtraCalc.extraPersonQty} × ₹{singleExtraCalc.extraPersonRate} × {singleExtraCalc.extraPersonNights}N
                               </span>
-                              <strong className="text-sm font-extrabold text-[#8B691E]">
+                              <strong className="text-sm font-extrabold text-[color:var(--ds-accent-dark,#8B691E)]">
                                 Total: ₹{extraPersonChargesTotal.toLocaleString('en-IN')}
                               </strong>
                             </div>

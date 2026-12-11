@@ -33,7 +33,7 @@ export default function ReservationStayDetails({ model }: { model: ScreenModel }
                       <label className="text-[10px] font-mono text-luxury-brown-600 block uppercase font-bold">
                         Arrival Date *
                       </label>
-                      <span className="text-[10px] font-mono text-[#8B691E] font-bold">
+                      <span className="text-[10px] font-mono text-[color:var(--ds-accent-dark,#8B691E)] font-bold">
                         {checkInTime}
                       </span>
                     </div>

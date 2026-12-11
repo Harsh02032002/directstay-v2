@@ -133,7 +133,7 @@ export default function CheckoutSettlement({ model }: { model: ScreenModel }) {
                 {/* Housekeeping Checklist */}
                 <div className="space-y-2">
                   <h4 className="font-serif font-bold text-luxury-brown-950 border-b border-luxury-brown-100/60 pb-1 uppercase text-[10px] tracking-wider flex items-center gap-1">
-                    <Shield className="w-3.5 h-3.5 text-[#C5A059]" /> Housekeeping Room Verification
+                    <Shield className="w-3.5 h-3.5 text-[color:var(--ds-accent-2,#C5A059)]" /> Housekeeping Room Verification
                   </h4>
 
                   <div className="space-y-1.5 select-none font-medium">

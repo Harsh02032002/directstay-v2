@@ -108,7 +108,7 @@ export default function DailyCalendar({ model }: { model: CalendarBookingModel }
                         activeStay
                           ? isBookingCheckedIn(activeStay)
                             ? 'border-l-4 border-l-sky-600 border-slate-200 bg-sky-50/25'
-                            : 'border-l-4 border-l-[#C49A3A] border-slate-200 bg-amber-50/25'
+                            : 'border-l-4 border-l-[color:var(--ds-accent,#C49A3A)] border-slate-200 bg-amber-50/25'
                           : blk
                           ? 'border-l-4 border-l-rose-500 border-slate-200 bg-rose-50/25'
                           : 'border-l-4 border-l-emerald-500 border-slate-200 bg-white hover:border-emerald-300'

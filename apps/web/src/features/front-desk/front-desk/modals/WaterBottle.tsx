@@ -32,7 +32,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
             <div className="bg-white border border-luxury-brown-200 rounded-2xl p-6 max-w-md w-full space-y-4 text-[#263449] shadow-2xl max-h-[92vh] overflow-y-auto">
               <div className="flex justify-between items-center border-b border-luxury-brown-200 pb-3">
                 <h3 className="text-base font-serif font-bold text-[#263449] flex items-center gap-2">
-                  <Droplets className="w-5 h-5 text-[#C49A3A]" />{' '}
+                  <Droplets className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />{' '}
                   {editingWaterBottleRecord ? 'Edit Water Bottle Allocation' : 'Water Bottle Allocation & Stock'}
                 </h3>
                 <button
@@ -74,7 +74,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
                     }}
                     className={`py-2 px-3 rounded-lg font-bold transition-all cursor-pointer ${
                       waterModalTab === 'stock'
-                        ? 'bg-[#C49A3A] text-white shadow-xs'
+                        ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-xs'
                         : 'text-slate-600 hover:text-[#263449]'
                     }`}
                   >
@@ -201,7 +201,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
 
                   {waterTargetStay && (
                     <div className="bg-[#FAFBFD] border border-luxury-brown-200 rounded-xl p-2.5 text-[11px] space-y-0.5">
-                      <span className="text-[10px] font-mono uppercase text-[#C49A3A] font-bold block">Active Guest Folio</span>
+                      <span className="text-[10px] font-mono uppercase text-[color:var(--ds-accent,#C49A3A)] font-bold block">Active Guest Folio</span>
                       <p className="font-bold text-[#263449]">{waterTargetStay.guestName} (Stay #{waterTargetStay.id})</p>
                     </div>
                   )}
@@ -230,7 +230,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
                         }}
                         className={`py-2 px-3 rounded-lg font-bold border transition-all cursor-pointer ${
                           waterIsChargeable
-                            ? 'bg-[#C49A3A] text-white border-[#a9822d] shadow-xs'
+                            ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white border-[#a9822d] shadow-xs'
                             : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                         }`}
                       >
@@ -262,7 +262,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
                     </div>
                   </div>
 
-                  <div className="bg-[#FAFBFD] border border-[#C49A3A]/40 rounded-xl p-3 space-y-1">
+                  <div className="bg-[#FAFBFD] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-xl p-3 space-y-1">
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox" id="chkCharge"
@@ -274,7 +274,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
                             setWaterUnitPrice(defaultWaterBottleRate);
                           }
                         }}
-                        className="rounded text-[#C49A3A] focus:ring-0 cursor-pointer"
+                        className="rounded text-[color:var(--ds-accent,#C49A3A)] focus:ring-0 cursor-pointer"
                       />
                       <label htmlFor="chkCharge" className="text-[#263449] font-bold cursor-pointer">
                         Chargeable to Room Folio (₹{totalWaterCharge.toLocaleString('en-IN')})
@@ -292,7 +292,7 @@ export default function WaterBottle({ model }: { model: ScreenModel }) {
                     <button
                       type="submit"
                       disabled={hasInsufficientStock}
-                      className="px-5 py-2 bg-[#C49A3A] hover:bg-[#a9822d] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow cursor-pointer"
+                      className="px-5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#a9822d] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow cursor-pointer"
                     >
                       {editingWaterBottleRecord ? 'Update Log Entry' : 'Save Log Entry'}
                     </button>

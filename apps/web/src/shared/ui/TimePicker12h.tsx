@@ -190,7 +190,7 @@ export default function TimePicker12h({
     <div
       ref={containerRef}
       title={title || 'Type 12-hour time or click clock icon to pick (AM / PM)'}
-      className={`relative inline-flex items-center justify-between gap-0.5 px-1.5 border border-[#DCE3EC] rounded-xl bg-white focus-within:border-[#C49A3A] focus-within:ring-1 focus-within:ring-[#C49A3A]/30 shrink-0 ${className}`}
+      className={`relative inline-flex items-center justify-between gap-0.5 px-1.5 border border-[#DCE3EC] rounded-xl bg-white focus-within:border-[color:var(--ds-accent,#C49A3A)] focus-within:ring-1 focus-within:ring-[color:var(--ds-accent,#C49A3A)]/30 shrink-0 ${className}`}
     >
       <input
         type="text"
@@ -229,7 +229,7 @@ export default function TimePicker12h({
         onClick={() => handlePeriodChange(period === 'AM' ? 'PM' : 'AM')}
         aria-label="Toggle AM or PM"
         title="Click to switch AM / PM"
-        className="px-1.5 py-1 rounded-md bg-[#FDF8ED] hover:bg-[#F5E7C1] border border-[#E5D2A6] text-[10.5px] font-mono font-extrabold text-[#8B691E] focus:outline-none cursor-pointer transition-colors shrink-0"
+        className="px-1.5 py-1 rounded-md bg-[#FDF8ED] hover:bg-[#F5E7C1] border border-[#E5D2A6] text-[10.5px] font-mono font-extrabold text-[color:var(--ds-accent-dark,#8B691E)] focus:outline-none cursor-pointer transition-colors shrink-0"
       >
         {period}
       </button>
@@ -241,8 +241,8 @@ export default function TimePicker12h({
         title="Click to select time"
         className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
           popoverOpen
-            ? 'bg-[#F6E9C8] text-[#8B691E]'
-            : 'text-slate-500 hover:bg-[#FDF8ED] hover:text-[#8B691E]'
+            ? 'bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)]'
+            : 'text-slate-500 hover:bg-[#FDF8ED] hover:text-[color:var(--ds-accent-dark,#8B691E)]'
         }`}
       >
         <Clock className="w-3.5 h-3.5" />
@@ -253,10 +253,10 @@ export default function TimePicker12h({
         <div className="absolute right-0 top-full mt-1.5 z-50 w-60 bg-white border border-[#DFC07A] rounded-2xl shadow-xl p-3 space-y-2.5">
           <div className="flex items-center justify-between border-b border-[#EFE6D2] pb-1.5">
             <span className="text-[11px] font-serif font-bold text-[#263449] flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <Clock className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               Select Time
             </span>
-            <span className="text-[11px] font-mono font-extrabold text-[#8B691E] bg-[#FDF6E3] px-2 py-0.5 rounded-md border border-[#E5D2A6]">
+            <span className="text-[11px] font-mono font-extrabold text-[color:var(--ds-accent-dark,#8B691E)] bg-[#FDF6E3] px-2 py-0.5 rounded-md border border-[#E5D2A6]">
               {String(activeH).padStart(2, '0')}:{String(activeM).padStart(2, '0')} {period}
             </span>
           </div>
@@ -273,7 +273,7 @@ export default function TimePicker12h({
                     onClick={() => applyClockPick(h, activeM, period)}
                     className={`w-full py-1 rounded-lg text-xs font-mono font-bold cursor-pointer transition-colors ${
                       activeH === h
-                        ? 'bg-[#C49A3A] text-white shadow-2xs'
+                        ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-2xs'
                         : 'text-[#263449] hover:bg-[#FDF6E3]'
                     }`}
                   >
@@ -294,7 +294,7 @@ export default function TimePicker12h({
                     onClick={() => applyClockPick(activeH, m, period)}
                     className={`w-full py-1 rounded-lg text-xs font-mono font-bold cursor-pointer transition-colors ${
                       activeM === m
-                        ? 'bg-[#C49A3A] text-white shadow-2xs'
+                        ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-2xs'
                         : m % 5 === 0
                         ? 'text-[#263449] hover:bg-[#FDF6E3]'
                         : 'text-slate-500 hover:bg-[#FDF6E3]'
@@ -317,7 +317,7 @@ export default function TimePicker12h({
                     onClick={() => applyClockPick(activeH, activeM, p)}
                     className={`w-full py-2 rounded-lg text-xs font-mono font-extrabold cursor-pointer border transition-colors ${
                       period === p
-                        ? 'bg-[#FDF6E3] border-[#C49A3A] text-[#7A5915] shadow-2xs'
+                        ? 'bg-[#FDF6E3] border-[color:var(--ds-accent,#C49A3A)] text-[#7A5915] shadow-2xs'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -362,7 +362,7 @@ export default function TimePicker12h({
             <button
               type="button"
               onClick={() => setPopoverOpen(false)}
-              className="px-2.5 py-1 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] text-white text-[10.5px] font-extrabold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white text-[10.5px] font-extrabold cursor-pointer"
             >
               Done
             </button>

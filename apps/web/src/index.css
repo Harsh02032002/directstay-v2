@@ -142,7 +142,7 @@ a[role="button"] .whitespace-normal {
 
 /* Sidebar unified to Rich Espresso (#17120F) */
 aside:not([class*="bg-white"]):not([class*="bg-transparent"]) {
-  background-color: #17120F !important;
+  background-color: var(--ds-primary,#17120F) !important;
 }
 
 /* Pure White (#FFFFFF) Cards, Tables, Forms & Modal Backgrounds */
@@ -197,7 +197,7 @@ main table thead th {
   text-transform: uppercase !important;
   letter-spacing: 0.06em !important;
   padding: 13px 16px !important;
-  border-bottom: 2px solid #C49A3A !important;
+  border-bottom: 2px solid var(--ds-accent,#C49A3A) !important;
   white-space: nowrap !important;
 }
 
@@ -210,7 +210,7 @@ main table thead th {
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="bg-slate-950"],
@@ -227,7 +227,7 @@ main :is(div, section, header, thead, tfoot, tr):is(
 }
 
 /* Dark <tr> rows inside tables (totals / headers) -> soft gold tint */
-main tr:is([class*="bg-luxury-brown-9"], [class*="bg-[#17120F]"], [class*="bg-slate-900"], [class*="bg-slate-800"]) {
+main tr:is([class*="bg-luxury-brown-9"], [class*="bg-[color:var(--ds-primary,#17120F)]"], [class*="bg-slate-900"], [class*="bg-slate-800"]) {
   background: #FBF4E0 !important;
   box-shadow: none !important;
 }
@@ -236,7 +236,7 @@ main tr:is([class*="bg-luxury-brown-9"], [class*="bg-[#17120F]"], [class*="bg-sl
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="bg-slate-950"],
@@ -253,23 +253,23 @@ main :is(div, section, header, thead, tfoot, tr):is(
 main :is(div, section, header):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="from-luxury-brown-9"],
   [class*="from-luxury-brown-8"]
 ):not(.fixed):not(.inset-0)
-  button:is(.text-white, [class*="text-white/"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-teal"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-luxury-gold"]):not([class*="bg-[#15805D]"]):not([class*="bg-[#D92D4B]"]):not([class*="bg-[#9E2A2B]"]):not([class*="bg-[#B8862B]"]):not([class*="bg-[#263449]"]):not([class*="bg-[#C49A3A]"]),
+  button:is(.text-white, [class*="text-white/"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-teal"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-luxury-gold"]):not([class*="bg-[#15805D]"]):not([class*="bg-[#D92D4B]"]):not([class*="bg-[#9E2A2B]"]):not([class*="bg-[#B8862B]"]):not([class*="bg-[#263449]"]):not([class*="bg-[color:var(--ds-accent,#C49A3A)]"]),
 main :is(div, section, header):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="from-luxury-brown-9"],
   [class*="from-luxury-brown-8"]
 ):not(.fixed):not(.inset-0)
-  button:is(.text-white, [class*="text-white/"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-teal"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-luxury-gold"]):not([class*="bg-[#15805D]"]):not([class*="bg-[#D92D4B]"]):not([class*="bg-[#9E2A2B]"]):not([class*="bg-[#B8862B]"]):not([class*="bg-[#263449]"]):not([class*="bg-[#C49A3A]"]) * {
+  button:is(.text-white, [class*="text-white/"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-teal"]):not([class*="bg-blue"]):not([class*="bg-amber"]):not([class*="bg-luxury-gold"]):not([class*="bg-[#15805D]"]):not([class*="bg-[#D92D4B]"]):not([class*="bg-[#9E2A2B]"]):not([class*="bg-[#B8862B]"]):not([class*="bg-[#263449]"]):not([class*="bg-[color:var(--ds-accent,#C49A3A)]"]) * {
   color: #263449 !important;
 }
 
@@ -277,7 +277,7 @@ main :is(div, section, header):is(
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="bg-slate-950"],
@@ -293,7 +293,7 @@ main :is(div, section, header, thead, tfoot, tr):is(
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="bg-slate-950"],
@@ -309,7 +309,7 @@ main :is(div, section, header, thead, tfoot, tr):is(
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="bg-slate-950"],
@@ -319,13 +319,13 @@ main :is(div, section, header, thead, tfoot, tr):is(
   [class*="from-slate-800"]
 ):not(.fixed):not(.inset-0)
   :is(.text-luxury-gold-200, .text-luxury-gold-300, .\!text-luxury-gold-300, .text-\[\#E0BD6B\], .text-\[\#F6E9C8\], .text-yellow-200, .text-yellow-300, .text-amber-200, .text-amber-300, .text-amber-400):not(button *) {
-  color: #8B691E !important;
+  color: var(--ds-accent-dark,#8B691E) !important;
 }
 
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="from-luxury-brown-9"],
   [class*="from-luxury-brown-8"]
 ):not(.fixed):not(.inset-0)
@@ -336,7 +336,7 @@ main :is(div, section, header, thead, tfoot, tr):is(
 main :is(div, section, header, thead, tfoot, tr):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="from-luxury-brown-9"],
   [class*="from-luxury-brown-8"]
 ):not(.fixed):not(.inset-0)
@@ -347,7 +347,7 @@ main :is(div, section, header, thead, tfoot, tr):is(
 /* Soft translucent chips that sat on dark panels -> light gold tint */
 main :is(div, section, header):is(
   [class*="bg-luxury-brown-9"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="from-luxury-brown-9"]
 ):not(.fixed):not(.inset-0)
   :is([class*="bg-white/"], [class*="bg-black/"]):not(button):not(button *) {
@@ -359,12 +359,12 @@ main :is(div, section, header):is(
 main span:is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"]
 ) {
   background-color: #FBF4E0 !important;
-  color: #8B691E !important;
+  color: var(--ds-accent-dark,#8B691E) !important;
   border: 1px solid rgba(196, 154, 58, 0.45) !important;
 }
 
@@ -372,39 +372,39 @@ main span:is(
 main :is(button, label):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="from-luxury-brown-9"]
 ) {
   background: #F5E3B8 !important;
   background-color: #F5E3B8 !important;
-  color: #17120F !important;
+  color: var(--ds-primary,#17120F) !important;
   border: 1px solid #D4AD50 !important;
 }
 
 main :is(button, label):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="from-luxury-brown-9"]
 ):hover {
   background: #EBD296 !important;
   background-color: #EBD296 !important;
-  color: #17120F !important;
+  color: var(--ds-primary,#17120F) !important;
 }
 
 main :is(button, label):is(
   [class*="bg-luxury-brown-9"],
   [class*="bg-luxury-brown-8"],
-  [class*="bg-[#17120F]"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
   [class*="bg-slate-900"],
   [class*="bg-slate-800"],
   [class*="from-luxury-brown-9"]
 ) * {
-  color: #17120F !important;
+  color: var(--ds-primary,#17120F) !important;
 }
 
 main table tbody tr {
@@ -452,7 +452,7 @@ main textarea::placeholder {
 main input:not([type="checkbox"]):not([type="radio"]):focus,
 main select:focus,
 main textarea:focus {
-  border-color: #C49A3A !important;
+  border-color: var(--ds-accent,#C49A3A) !important;
   box-shadow: 0 0 0 3px rgba(196, 154, 58, 0.22) !important;
   outline: none !important;
 }

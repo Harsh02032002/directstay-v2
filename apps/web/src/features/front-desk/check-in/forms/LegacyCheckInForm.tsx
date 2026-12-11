@@ -31,9 +31,9 @@ export default function LegacyCheckInForm({ model }: { model: ScreenModel }) {
             <div className="pt-4 no-print">
               <button
                 type="submit"
-                className="w-full py-3.5 bg-[#F6DE98] hover:bg-[#E8CE84] border-2 border-[#C49A3A] text-[#17120F] font-bold text-sm tracking-wide rounded-xl flex items-center justify-center gap-2 shadow-xs hover:shadow-md transition-all cursor-pointer active:scale-99"
+                className="w-full py-3.5 bg-[#F6DE98] hover:bg-[#E8CE84] border-2 border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-bold text-sm tracking-wide rounded-xl flex items-center justify-center gap-2 shadow-xs hover:shadow-md transition-all cursor-pointer active:scale-99"
               >
-                <FileCheck className="w-5 h-5 text-[#8B691E]" />
+                <FileCheck className="w-5 h-5 text-[color:var(--ds-accent-dark,#8B691E)]" />
                 {editingCheckIn
                   ? `UPDATE WALK-IN / STAY DETAILS (${editingCheckIn.id}) & SAVE`
                   : selectedBooking

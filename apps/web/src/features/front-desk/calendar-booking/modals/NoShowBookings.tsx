@@ -38,7 +38,7 @@ export default function NoShowBookings({ model }: { model: CalendarBookingModel 
                 onClick={() => setNoShowTab('noshow')}
                 className={`px-3.5 py-2 text-xs font-bold border-b-2 transition cursor-pointer ${
                   noShowTab === 'noshow'
-                    ? 'border-[#C49A3A] text-slate-900'
+                    ? 'border-[color:var(--ds-accent,#C49A3A)] text-slate-900'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -49,7 +49,7 @@ export default function NoShowBookings({ model }: { model: CalendarBookingModel 
                 onClick={() => setNoShowTab('overdue')}
                 className={`px-3.5 py-2 text-xs font-bold border-b-2 transition cursor-pointer ${
                   noShowTab === 'overdue'
-                    ? 'border-[#C49A3A] text-slate-900'
+                    ? 'border-[color:var(--ds-accent,#C49A3A)] text-slate-900'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >

@@ -20,7 +20,7 @@ export const Part1Section: React.FC = () => {
 <div className="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 shadow-xs space-y-4 no-print">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-[#C49A3A] to-[#A67C20] rounded-xl flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+            <div className="w-12 h-12 bg-gradient-to-br from-[color:var(--ds-accent,#C49A3A)] to-[#A67C20] rounded-xl flex items-center justify-center text-white font-bold shadow-sm shrink-0">
               <Hotel className="w-6 h-6" />
             </div>
             <div>
@@ -38,7 +38,7 @@ export const Part1Section: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
             <div className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-mono text-slate-600 flex items-center gap-2">
-              <Bed className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <Bed className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               <span>Total Units: <strong className="text-slate-900">{totalRooms}</strong></span>
             </div>
             {!isRestrictedRole && (
@@ -46,14 +46,14 @@ export const Part1Section: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleBulkAddRoomsClick}
-                  className="px-3.5 py-2 bg-[#FDF6E3] hover:bg-[#F5E7C1] text-[#8B691E] border border-[#DFC07A] font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                  className="px-3.5 py-2 bg-[#FDF6E3] hover:bg-[#F5E7C1] text-[color:var(--ds-accent-dark,#8B691E)] border border-[#DFC07A] font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
                   <Layers className="w-4 h-4 text-[#B5822D]" /> Bulk Add Rooms
                 </button>
                 <button
                   type="button"
                   onClick={handleAddRoomClick}
-                  className="px-3.5 py-2 bg-[#C49A3A] hover:bg-[#b0882e] text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                  className="px-3.5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" /> Add Room Entity
                 </button>
@@ -80,11 +80,11 @@ export const Part1Section: React.FC = () => {
                 }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-bold shadow-xs'
+                    ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-xs'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#17120F]' : 'text-slate-500'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[color:var(--ds-primary,#17120F)]' : 'text-slate-500'}`} />
                 <span>{tab.label}</span>
                 {tab.badge && (
                   <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${

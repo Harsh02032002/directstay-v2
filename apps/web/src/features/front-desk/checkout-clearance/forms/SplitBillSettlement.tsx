@@ -76,7 +76,7 @@ export default function SplitBillSettlement({ model }: { model: CheckoutClearanc
                       {/* 1. ROOM BILL SETTLEMENT CARD (ZERO FOOD) */}
                       <div className="p-3 bg-white border border-slate-300 rounded-xl space-y-2.5 text-xs">
                         <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                          <span className="font-extrabold text-[#17120F] uppercase text-[11px]">
+                          <span className="font-extrabold text-[color:var(--ds-primary,#17120F)] uppercase text-[11px]">
                             1. Room Bill Settlement (No Food)
                           </span>
                           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">

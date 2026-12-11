@@ -55,7 +55,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                       4. Check-Out Settlement &amp; Hybrid Payment Mode
                     </span>
                     {(!useConfiguredPay || hotelPayCfg.hybridAllowed) && (
-                    <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FDF8ED] hover:bg-[#FBF4E0] border border-[#C49A3A] rounded-lg cursor-pointer select-none font-bold text-[#17120F] text-xs shadow-2xs">
+                    <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#FDF8ED] hover:bg-[#FBF4E0] border border-[color:var(--ds-accent,#C49A3A)] rounded-lg cursor-pointer select-none font-bold text-[color:var(--ds-primary,#17120F)] text-xs shadow-2xs">
                       <input
                         type="checkbox"
                         checked={coHybridPay}
@@ -72,7 +72,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                             setCoSplit(next);
                           }
                         }}
-                        className="w-4 h-4 accent-[#C49A3A] cursor-pointer"
+                        className="w-4 h-4 accent-[color:var(--ds-accent,#C49A3A)] cursor-pointer"
                       />
                       <span>Hybrid / Split Payment (Cash + UPI + Card + Custom)</span>
                     </label>
@@ -133,7 +133,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                             value={coCustomPayLabel}
                             onChange={e => setCoCustomPayLabel(e.target.value)}
                             placeholder="Type how guest paid (e.g. Paytm, Cheque, Wallet)"
-                            className="w-full px-3 py-2 border border-[#C49A3A] rounded-lg bg-white text-xs text-[#263449] font-semibold"
+                            className="w-full px-3 py-2 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg bg-white text-xs text-[#263449] font-semibold"
                           />
                         )}
                       </div>
@@ -153,7 +153,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                       const targetAmount = coSplitTarget === 'advance' ? (calc.alreadyPaid || calc.grandTotal) : calc.balanceDue;
                       const splitRemaining = Math.max(0, r2(targetAmount - coSplitTotal));
                       return (
-                        <div className="p-3.5 bg-[#FDF8ED] border border-[#C49A3A]/60 rounded-xl space-y-3">
+                        <div className="p-3.5 bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl space-y-3">
                           {calc.alreadyPaid > 0 && (
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-[10.5px] font-bold text-[#263449]">Split Kis Amount Par Lagana Hai:</span>
@@ -167,7 +167,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
                                   coSplitTarget === 'checkout'
-                                    ? 'bg-[#F5E3B8] border-[#C49A3A] text-[#17120F]'
+                                    ? 'bg-[#F5E3B8] border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)]'
                                     : 'bg-white border-slate-300 text-slate-600'
                                 }`}
                               >
@@ -183,7 +183,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
                                   coSplitTarget === 'advance'
-                                    ? 'bg-[#F5E3B8] border-[#C49A3A] text-[#17120F]'
+                                    ? 'bg-[#F5E3B8] border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)]'
                                     : 'bg-white border-slate-300 text-slate-600'
                                 }`}
                               >
@@ -261,7 +261,7 @@ export default function CheckoutPayment({ model, isSplitFoodActive, isFullySettl
                                   onClick={() =>
                                     setCoSplit(prev => ({ ...prev, [m]: r2((Number(prev[m]) || 0) + splitRemaining) }))
                                   }
-                                  className="px-2.5 py-1 bg-white hover:bg-[#FBF4E0] border border-[#C49A3A]/70 rounded-lg text-[11px] font-bold text-[#263449] cursor-pointer"
+                                  className="px-2.5 py-1 bg-white hover:bg-[#FBF4E0] border border-[color:var(--ds-accent,#C49A3A)]/70 rounded-lg text-[11px] font-bold text-[#263449] cursor-pointer"
                                 >
                                   + {m === 'Bank' ? 'Bank / Online' : m}
                                 </button>

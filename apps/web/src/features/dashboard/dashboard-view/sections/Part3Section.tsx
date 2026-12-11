@@ -90,7 +90,7 @@ export const Part3Section: React.FC = () => {
                           <td className="py-3 px-4 border-r border-luxury-brown-100">
                             <p className="font-bold text-luxury-brown-950">{c.guestName}</p>
                             <p className="text-[10px] text-luxury-brown-500 font-mono">{c.mobile}</p>
-                            {c.emailAddress && <p className="text-[9px] text-[#C5A059] font-mono">{c.emailAddress}</p>}
+                            {c.emailAddress && <p className="text-[9px] text-[color:var(--ds-accent-2,#C5A059)] font-mono">{c.emailAddress}</p>}
                           </td>
                           <td className="py-3 px-4 text-luxury-brown-700 border-r border-luxury-brown-100 font-mono text-[10px]">
                             {c.secondaryGuests && c.secondaryGuests.length > 0 ? (

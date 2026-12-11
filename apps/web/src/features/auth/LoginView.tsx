@@ -297,7 +297,7 @@ export default function LoginView({
       title: 'Hotel Admin & Staff Login',
       subtitle: 'Front Desk, Reservations, Check-In/Out, Rooms, Billing & Staff',
       accentBorder: 'border-luxury-gold-500/25',
-      iconBg: 'from-[#C5A059] to-[#8C7355]',
+      iconBg: 'from-[color:var(--ds-accent-2,#C5A059)] to-[#8C7355]',
       placeholder: 'Hotel Admin username, email, or staff ID',
       buttonLabel: 'Sign In to Hotel Admin Desk',
     },
@@ -315,7 +315,7 @@ export default function LoginView({
       title: 'DirectStay PMS Login',
       subtitle: 'Unified Authentication Gateway for Super Admin, Hotel Admin & Hotel Owner',
       accentBorder: 'border-luxury-gold-500/20',
-      iconBg: 'from-[#C5A059] to-[#8C7355]',
+      iconBg: 'from-[color:var(--ds-accent-2,#C5A059)] to-[#8C7355]',
       placeholder: 'Username or registered email address',
       buttonLabel: 'Authenticate Securely',
     },
@@ -628,7 +628,7 @@ export default function LoginView({
 
   if (blockedHotel && blockType === 'Pending') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[#1c140e] via-[#2A1E17] to-[#120C08] flex items-center justify-center p-4 relative overflow-hidden" id="pending-approval-container">
+      <div className="min-h-screen bg-gradient-to-br from-[#1c140e] via-[#2A1E17] to-[color:var(--ds-primary-2,#120C08)] flex items-center justify-center p-4 relative overflow-hidden" id="pending-approval-container">
         <div className="absolute top-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-luxury-gold-500/5 blur-3xl pointer-events-none" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#8C7355]/5 blur-3xl pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(#C5A059_0.5px,transparent_0.5px)] [background-size:24px_24px] opacity-10" />
@@ -741,7 +741,7 @@ export default function LoginView({
     const daysExpired = daysLeft < 0 ? Math.abs(daysLeft) : 0;
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[#1c140e] via-[#2A1E17] to-[#120C08] flex items-center justify-center p-4 relative overflow-hidden" id="expired-membership-container">
+      <div className="min-h-screen bg-gradient-to-br from-[#1c140e] via-[#2A1E17] to-[color:var(--ds-primary-2,#120C08)] flex items-center justify-center p-4 relative overflow-hidden" id="expired-membership-container">
         <div className="absolute top-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-rose-500/5 blur-3xl pointer-events-none" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#8C7355]/5 blur-3xl pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(#C5A059_0.5px,transparent_0.5px)] [background-size:24px_24px] opacity-10" />
@@ -889,7 +889,7 @@ export default function LoginView({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#1c140e] via-[#2A1E17] to-[#120C08] flex items-center justify-center p-4 relative overflow-hidden" id="login-container">
+    <div className="min-h-screen bg-gradient-to-br from-[#1c140e] via-[#2A1E17] to-[color:var(--ds-primary-2,#120C08)] flex items-center justify-center p-4 relative overflow-hidden" id="login-container">
       {/* Decorative backdrop elements */}
       <div className="absolute top-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-luxury-gold-500/5 blur-3xl pointer-events-none" />
       <div className="absolute bottom-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-[#8C7355]/5 blur-3xl pointer-events-none" />

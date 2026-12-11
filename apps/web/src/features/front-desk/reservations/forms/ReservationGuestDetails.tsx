@@ -38,7 +38,7 @@ export default function ReservationGuestDetails({ model }: { model: ScreenModel 
                         Booking Source
                       </label>
                       <span className="text-[10px] font-mono text-slate-500">
-                        Active: <strong className="text-[#8B691E]">{bookingSource}</strong>
+                        Active: <strong className="text-[color:var(--ds-accent-dark,#8B691E)]">{bookingSource}</strong>
                       </span>
                     </div>
 
@@ -164,22 +164,22 @@ export default function ReservationGuestDetails({ model }: { model: ScreenModel 
 
                 {/* Travel Agent & Commission Selector (Shown when Travel Agent source is selected) */}
                 {(bookingSource === 'Travel Agent' || Boolean(selectedAgentId)) && (
-                  <div className="p-3 rounded-xl bg-[#FFFDF7] border border-[#C49A3A]/40 space-y-2.5">
+                  <div className="p-3 rounded-xl bg-[#FFFDF7] border border-[color:var(--ds-accent,#C49A3A)]/40 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono font-extrabold uppercase text-[#8B691E]">
+                      <span className="text-[11px] font-mono font-extrabold uppercase text-[color:var(--ds-accent-dark,#8B691E)]">
                         Travel Agent &amp; Commission
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowQuickAddAgent(!showQuickAddAgent)}
-                        className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-md bg-[#FBF4E0] hover:bg-[#F3E2B3] text-[#8B691E] border border-[#C49A3A]/40 cursor-pointer"
+                        className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-md bg-[#FBF4E0] hover:bg-[#F3E2B3] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40 cursor-pointer"
                       >
                         {showQuickAddAgent ? 'Cancel' : '+ Add New Travel Agent'}
                       </button>
                     </div>
 
                     {showQuickAddAgent && (
-                      <div className="p-3 rounded-lg bg-white border border-[#C49A3A]/40 grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+                      <div className="p-3 rounded-lg bg-white border border-[color:var(--ds-accent,#C49A3A)]/40 grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
                         <div className="sm:col-span-2 space-y-1">
                           <label className="text-[10px] font-mono font-bold text-slate-600 block">Agent Name *</label>
                           <input

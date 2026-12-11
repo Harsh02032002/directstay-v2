@@ -16,11 +16,11 @@ export default function RecordReservationPayment({ model }: { model: ScreenModel
     <>
       {paymentModalTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 no-print">
-          <div className="bg-white rounded-2xl border border-[#C49A3A]/40 shadow-2xl max-w-md w-full overflow-hidden">
+          <div className="bg-white rounded-2xl border border-[color:var(--ds-accent,#C49A3A)]/40 shadow-2xl max-w-md w-full overflow-hidden">
             <div className="bg-[#1E1610] text-[#FBF4E0] px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-serif font-bold flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-[#C49A3A]" />
+                  <CreditCard className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                   Record Payment • {paymentModalTarget.booking.guestName}
                 </h3>
                 <p className="text-[11px] text-[#FBF4E0]/75 font-mono">

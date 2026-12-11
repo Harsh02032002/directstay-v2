@@ -22,11 +22,11 @@ export default function EditCheckoutModal(props: EditCheckoutModalProps) {
 
   return (
     <div className="fixed inset-0 bg-black/65 backdrop-blur-xs z-[70] flex items-center justify-center p-3 sm:p-5 overflow-y-auto no-print">
-      <div className="bg-white rounded-2xl max-w-4xl w-full border border-[#C49A3A]/50 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="bg-white rounded-2xl max-w-4xl w-full border border-[color:var(--ds-accent,#C49A3A)]/50 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#17120F] to-[#2B211A] text-white px-5 py-4 flex items-center justify-between border-b border-[#C49A3A]/40 shrink-0">
+        <div className="bg-gradient-to-r from-[color:var(--ds-primary,#17120F)] to-[#2B211A] text-white px-5 py-4 flex items-center justify-between border-b border-[color:var(--ds-accent,#C49A3A)]/40 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#C49A3A]/20 border border-[#C49A3A]/50 flex items-center justify-center text-[#F2CF88]">
+            <div className="w-9 h-9 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/50 flex items-center justify-center text-[#F2CF88]">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -144,9 +144,9 @@ export default function EditCheckoutModal(props: EditCheckoutModalProps) {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2.5 rounded-xl bg-[#F6DE98] hover:bg-[#E8CE84] border-2 border-[#C49A3A] text-[#17120F] text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60"
+                className="px-5 py-2.5 rounded-xl bg-[#F6DE98] hover:bg-[#E8CE84] border-2 border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-60"
               >
-                <Check className="w-4 h-4 text-[#8B691E]" /> {isSaving ? 'Saving Revision...' : 'Save Edited Check-Out & Sync Report'}
+                <Check className="w-4 h-4 text-[color:var(--ds-accent-dark,#8B691E)]" /> {isSaving ? 'Saving Revision...' : 'Save Edited Check-Out & Sync Report'}
               </button>
             </div>
           </div>

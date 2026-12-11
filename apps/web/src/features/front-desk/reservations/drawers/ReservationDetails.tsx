@@ -15,15 +15,15 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
     <>
       {activeViewingItem && (
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 no-print">
-          <div className="bg-white rounded-2xl border border-[#C49A3A]/30 shadow-2xl max-w-3xl w-full overflow-hidden max-h-[92vh] flex flex-col animate-fadeIn">
-            <div className="bg-[#1E1610] text-[#FBF4E0] px-6 py-4 flex items-center justify-between border-b border-[#C49A3A]/40 shrink-0">
+          <div className="bg-white rounded-2xl border border-[color:var(--ds-accent,#C49A3A)]/30 shadow-2xl max-w-3xl w-full overflow-hidden max-h-[92vh] flex flex-col animate-fadeIn">
+            <div className="bg-[#1E1610] text-[#FBF4E0] px-6 py-4 flex items-center justify-between border-b border-[color:var(--ds-accent,#C49A3A)]/40 shrink-0">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h3 className="text-base font-serif font-bold text-[#FBF4E0]">
                     Reservation #{activeViewingItem.booking.id}
                   </h3>
                   {renderStatusPill(activeViewingItem.canonicalStatus)}
-                  <span className="px-2 py-0.5 rounded bg-[#C49A3A]/20 text-[#F3D078] border border-[#C49A3A]/40 text-[10.5px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[color:var(--ds-accent,#C49A3A)]/20 text-[#F3D078] border border-[color:var(--ds-accent,#C49A3A)]/40 text-[10.5px] font-bold">
                     {activeViewingItem.primarySegment}
                   </span>
                 </div>
@@ -89,14 +89,14 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                   </span>
                 </div>
 
-                <div className="bg-[#FFFDF7] border border-[#C49A3A]/40 rounded-xl p-3.5">
-                  <span className="text-[10px] uppercase font-bold text-[#8B691E] block">
+                <div className="bg-[#FFFDF7] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-xl p-3.5">
+                  <span className="text-[10px] uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)] block">
                     {activeViewingItem.canonicalStatus === 'Cancelled' ? 'Net Retained' : 'Settlement Amount'}
                   </span>
                   <strong className="text-lg font-mono font-extrabold text-luxury-brown-950 mt-0.5 block">
                     ₹{activeViewingItem.financials.settlementAmount.toLocaleString('en-IN')}
                   </strong>
-                  <span className="text-[10px] text-[#8B691E]">
+                  <span className="text-[10px] text-[color:var(--ds-accent-dark,#8B691E)]">
                     {activeViewingItem.financials.refundedAmount > 0
                       ? `Refunded ₹${activeViewingItem.financials.refundedAmount.toLocaleString('en-IN')}`
                       : activeViewingItem.financials.isFullySettled
@@ -109,7 +109,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
               {/* Guest & Stay Overview Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <div className="font-bold uppercase text-[10.5px] tracking-wider text-[#8B691E] border-b border-slate-100 pb-1.5">
+                  <div className="font-bold uppercase text-[10.5px] tracking-wider text-[color:var(--ds-accent-dark,#8B691E)] border-b border-slate-100 pb-1.5">
                     Guest &amp; Segment Details
                   </div>
                   <div className="grid grid-cols-2 gap-y-1.5 text-xs">
@@ -144,7 +144,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                     {activeViewingItem.booking.travelAgentName && (
                       <>
                         <span className="text-slate-500">Travel Agent:</span>
-                        <span className="font-semibold text-[#8B691E]">
+                        <span className="font-semibold text-[color:var(--ds-accent-dark,#8B691E)]">
                           {activeViewingItem.booking.travelAgentName}
                         </span>
                       </>
@@ -153,7 +153,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                 </div>
 
                 <div className="border border-slate-200 rounded-xl p-4 space-y-2">
-                  <div className="font-bold uppercase text-[10.5px] tracking-wider text-[#8B691E] border-b border-slate-100 pb-1.5">
+                  <div className="font-bold uppercase text-[10.5px] tracking-wider text-[color:var(--ds-accent-dark,#8B691E)] border-b border-slate-100 pb-1.5">
                     Stay Schedule &amp; Room Allocation
                   </div>
                   <div className="grid grid-cols-2 gap-y-1.5 text-xs">
@@ -183,7 +183,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
               {activeViewingItem.roomNumbers.length > 0 && (
                 <div className="border border-slate-200 rounded-xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold uppercase text-[10.5px] tracking-wider text-[#8B691E]">
+                    <span className="font-bold uppercase text-[10.5px] tracking-wider text-[color:var(--ds-accent-dark,#8B691E)]">
                       Allocated Rooms ({activeViewingItem.roomNumbers.length} {activeViewingItem.roomNumbers.length === 1 ? 'Room' : 'Rooms in Booking'})
                     </span>
                   </div>
@@ -195,7 +195,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                         <div key={rn} className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center justify-between">
                           <div>
                             <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                              <BedDouble className="w-3.5 h-3.5 text-[#C49A3A]" />
+                              <BedDouble className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                               Room {rn}
                             </div>
                             <div className="text-[10.5px] text-slate-500 uppercase font-bold">
@@ -258,7 +258,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                       isStandaloneCheckin: Boolean((activeViewingItem as any).isStandaloneCheckin),
                     });
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Edit className="w-3.5 h-3.5" />
                   <span>Edit</span>
@@ -317,7 +317,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                       setViewingReservationItem(null);
                       handleOpenPaymentModal(target);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-[#8B691E] border border-[#C49A3A]/40 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     <span>Payment</span>
@@ -333,7 +333,7 @@ export default function ReservationDetails({ model }: { model: ScreenModel }) {
                   }}
                   className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Receipt className="w-3.5 h-3.5 text-[#C49A3A]" />
+                  <Receipt className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                   <span>Invoice</span>
                 </button>
 

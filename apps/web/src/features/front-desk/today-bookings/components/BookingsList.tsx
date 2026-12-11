@@ -73,7 +73,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
 
                       {/* Room Number */}
                       <td className="py-3 px-2.5 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center px-2.5 py-1 bg-[#17120F] !text-[#C49A3A] font-mono font-bold rounded-lg border border-[#C49A3A]/30 whitespace-nowrap text-xs">
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 bg-[color:var(--ds-primary,#17120F)] !text-[color:var(--ds-accent,#C49A3A)] font-mono font-bold rounded-lg border border-[color:var(--ds-accent,#C49A3A)]/30 whitespace-nowrap text-xs">
                           Room {b.roomNumber}
                         </span>
                       </td>
@@ -132,7 +132,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                       <td className="py-3 px-2.5 text-center whitespace-nowrap">
                         {statusText === 'Advance Booking' && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 !text-[#9E7822] rounded-full text-[10px] font-bold border border-amber-200 whitespace-nowrap">
-                            <Clock className="w-3 h-3 text-[#C49A3A] shrink-0" /> Advance Booking
+                            <Clock className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)] shrink-0" /> Advance Booking
                           </span>
                         )}
                         {statusText === 'Checked In' && (
@@ -161,7 +161,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                             title="View guest stay profile details"
                             className="px-2 py-1 border border-luxury-brown-200 bg-white hover:bg-luxury-beige-50 rounded-lg !text-[#263449] inline-flex items-center justify-center transition-colors font-bold text-[10.5px] cursor-pointer shadow-2xs shrink-0"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[#C49A3A] shrink-0" />
+                            <Eye className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)] shrink-0" />
                           </button>
 
                           {/* Edit Details (before checkout only) */}
@@ -171,7 +171,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                               title="Edit guest, rooms, or price particulars"
                               className="px-2 py-1 border border-luxury-brown-200 bg-white hover:bg-luxury-beige-50 rounded-lg !text-[#263449] inline-flex items-center gap-1 transition-colors font-bold text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
                             >
-                              <Pencil className="w-3 h-3 text-[#C49A3A] shrink-0" /> Edit
+                              <Pencil className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)] shrink-0" /> Edit
                             </button>
                           )}
                           
@@ -179,9 +179,9 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                           <button
                             onClick={() => handleGenerateOrViewInvoiceForBooking(b)}
                             title={invoices?.some(i => i.bookingId === b.id) ? "View Official Invoice" : "Generate Official Invoice for Booking"}
-                            className="px-2 py-1 bg-[#17120F] hover:bg-[#241C17] !text-[#C49A3A] border border-[#C49A3A]/30 rounded-lg inline-flex items-center gap-1 transition-colors font-bold text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
+                            className="px-2 py-1 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#241C17] !text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/30 rounded-lg inline-flex items-center gap-1 transition-colors font-bold text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
                           >
-                            <Receipt className="w-3 h-3 text-[#C49A3A] shrink-0" />
+                            <Receipt className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)] shrink-0" />
                             <span>{invoices?.some(i => i.bookingId === b.id) ? "View Invoice" : "Invoice"}</span>
                           </button>
 
@@ -198,7 +198,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                           {statusText === 'Advance Booking' && (
                             <button
                               onClick={() => onCheckIn(b)}
-                              className="px-2 py-1 bg-[#C49A3A] hover:bg-[#B0862B] !text-[#17120F] font-bold rounded-lg inline-flex items-center gap-1 transition-colors text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
+                              className="px-2 py-1 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] !text-[color:var(--ds-primary,#17120F)] font-bold rounded-lg inline-flex items-center gap-1 transition-colors text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
                             >
                               <UserCheck className="w-3 h-3 shrink-0" /> Check-In
                             </button>
@@ -209,7 +209,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                             <>
                               <button
                                 onClick={() => handleOpenUpgradeModal(b)}
-                                className="px-2 py-1 bg-[#C49A3A] hover:bg-[#B0862B] !text-[#17120F] font-bold rounded-lg inline-flex items-center gap-1 transition-colors text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
+                                className="px-2 py-1 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] !text-[color:var(--ds-primary,#17120F)] font-bold rounded-lg inline-flex items-center gap-1 transition-colors text-[10.5px] whitespace-nowrap cursor-pointer shadow-2xs shrink-0"
                                 title="Upgrade or move guest room during active stay"
                               >
                                 <ArrowUpRight className="w-3 h-3 shrink-0" /> Upgrade
@@ -367,7 +367,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                     {statusText === 'Advance Booking' && (
                       <button
                         onClick={() => onCheckIn(b)}
-                        className="flex-1 min-w-[90px] p-2 bg-[#C5A059] hover:bg-luxury-gold-400 text-luxury-brown-950 font-bold rounded flex items-center justify-center gap-1 text-[11px] cursor-pointer"
+                        className="flex-1 min-w-[90px] p-2 bg-[color:var(--ds-accent-2,#C5A059)] hover:bg-luxury-gold-400 text-luxury-brown-950 font-bold rounded flex items-center justify-center gap-1 text-[11px] cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5" /> Check-In
                       </button>

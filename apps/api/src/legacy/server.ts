@@ -61,6 +61,7 @@ import { registerPmsModulesRoutes } from "../modules/pms-modules/pmsModules.rout
 import { registerOtaRoutes } from "../modules/ota/ota.routes";
 import { startAiosellAutoSyncWatcher } from "../modules/ota/aiosellAutoSync";
 import { registerAiRoutes } from "../modules/ai/ai.routes";
+import { registerPlatformRoutes } from "../modules/platform/platform.routes";
 
 
 
@@ -550,6 +551,7 @@ async function startServer() {
     },
   });
   registerAiRoutes(app, legacyRouteCtx, "main");
+  registerPlatformRoutes(app, legacyRouteCtx, "main");
 
 
 

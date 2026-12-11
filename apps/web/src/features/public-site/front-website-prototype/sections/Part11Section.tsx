@@ -53,8 +53,8 @@ export const Part11Section: React.FC = () => {
 {/* Step Content: 1. BRANDING & CONTACT */}
 {currentStep === 'branding' && (
               <div className="p-5 space-y-3.5">
-                <div className="rounded-xl bg-[#241911] border border-[#C9A65B]/30 px-3.5 py-2.5 flex items-center justify-between text-xs">
-                  <span className="text-[#E5C687] font-mono font-bold">
+                <div className="rounded-xl bg-[#241911] border border-[color:var(--ds-accent-2,#C9A65B)]/30 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                  <span className="text-[color:var(--ds-accent-light,#E5C687)] font-mono font-bold">
                     {selectedPlan === 'Trial' ? '✓ 7-Day Free Trial (₹0 — No Credit Card Required)' : `Selected Plan: ${planDetails.name}`}
                   </span>
                   <span className="text-[11px] text-[#C7B9A5]">Quick 2-Minute Setup</span>
@@ -394,7 +394,7 @@ export const Part11Section: React.FC = () => {
 
                 {/* Trial Conditions Notice */}
                 <div className="rounded-xl bg-[#160F0A] border border-luxury-gold-500/20 p-3.5 text-[11px] text-[#D8CBB8] space-y-1">
-                  <p className="font-bold text-[#E5C687]">
+                  <p className="font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     {selectedPlan === 'Trial'
                       ? '7-Day Free Trial Conditions (No Credit Card Required):'
                       : `${planDetails.name} Subscription Terms:`}
@@ -419,7 +419,7 @@ export const Part11Section: React.FC = () => {
                       type="button"
                       onClick={handleOnboardSubmit}
                       disabled={isSubmittingOnboard}
-                      className="inline-flex items-center gap-2 py-3 px-4 sm:px-6 bg-gradient-to-r from-[#E5C687] via-[#D4AF6A] to-[#B88E42] text-[#120C08] font-serif font-black text-xs rounded-xl shadow-lg cursor-pointer disabled:opacity-50 whitespace-normal text-center"
+                      className="inline-flex items-center gap-2 py-3 px-4 sm:px-6 bg-gradient-to-r from-[color:var(--ds-accent-light,#E5C687)] via-[#D4AF6A] to-[#B88E42] text-[color:var(--ds-primary-2,#120C08)] font-serif font-black text-xs rounded-xl shadow-lg cursor-pointer disabled:opacity-50 whitespace-normal text-center"
                     >
                       <span>Start 7-Day Free Trial</span>
                       <Sparkles className="w-4 h-4 shrink-0" />

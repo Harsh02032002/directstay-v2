@@ -12,7 +12,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
     <>
       <div className="border-b border-luxury-brown-100 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center no-print">
         <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-[#C5A059] font-bold block mb-1">
+          <span className="text-xs font-mono uppercase tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold block mb-1">
             Real-Time PMS Booking Desk
           </span>
           <h1 className="text-2xl font-serif text-luxury-brown-950 font-semibold tracking-wide flex items-center gap-2">
@@ -33,7 +33,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
               onClick={() => setDateFilterType('All')}
               className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                 dateFilterType === 'All'
-                  ? 'bg-[#17120F] text-[#E5C378] shadow-2xs'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C378] shadow-2xs'
                   : 'text-luxury-brown-700 hover:bg-amber-100/60'
               }`}
             >
@@ -44,7 +44,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
               onClick={() => setDateFilterType('Today')}
               className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                 dateFilterType === 'Today'
-                  ? 'bg-[#17120F] text-[#E5C378] shadow-2xs'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C378] shadow-2xs'
                   : 'text-luxury-brown-700 hover:bg-amber-100/60'
               }`}
             >
@@ -55,7 +55,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
               onClick={() => setDateFilterType('Yesterday')}
               className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                 dateFilterType === 'Yesterday'
-                  ? 'bg-[#17120F] text-[#E5C378] shadow-2xs'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C378] shadow-2xs'
                   : 'text-luxury-brown-700 hover:bg-amber-100/60'
               }`}
             >
@@ -66,7 +66,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
               onClick={() => setDateFilterType('Date')}
               className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                 dateFilterType === 'Date'
-                  ? 'bg-[#17120F] text-[#E5C378] shadow-2xs'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C378] shadow-2xs'
                   : 'text-luxury-brown-700 hover:bg-amber-100/60'
               }`}
             >
@@ -77,7 +77,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
               onClick={() => setDateFilterType('This Month')}
               className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                 dateFilterType === 'This Month'
-                  ? 'bg-[#17120F] text-[#E5C378] shadow-2xs'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C378] shadow-2xs'
                   : 'text-luxury-brown-700 hover:bg-amber-100/60'
               }`}
             >
@@ -88,7 +88,7 @@ export default function BookingsHeader({ model }: { model: ScreenModel }) {
               onClick={() => setDateFilterType('Range')}
               className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                 dateFilterType === 'Range'
-                  ? 'bg-[#17120F] text-[#E5C378] shadow-2xs'
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C378] shadow-2xs'
                   : 'text-luxury-brown-700 hover:bg-amber-100/60'
               }`}
             >

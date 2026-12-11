@@ -19,7 +19,7 @@ export const Part1Section: React.FC = () => {
   return (
     <>
 {/* HEADER NAVBAR (Fixed at Top Across All Sections — Extreme Left Logo, Center Nav, Extreme Right Sign In) */}
-<header className="fixed top-0 left-0 right-0 w-full max-w-[100vw] z-50 bg-[#120A06]/90 backdrop-blur-md border-b border-[#C5A059]/20 shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+<header className="fixed top-0 left-0 right-0 w-full max-w-[100vw] z-50 bg-[#120A06]/90 backdrop-blur-md border-b border-[color:var(--ds-accent-2,#C5A059)]/20 shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
         <div className="w-full px-3 sm:px-4 lg:px-6 h-16 relative flex items-center justify-between gap-2">
           {/* EXTREME LEFT: Brand Identity */}
           <a
@@ -41,7 +41,7 @@ export const Part1Section: React.FC = () => {
                 className="w-8 h-8 sm:w-10 sm:h-10 object-cover rounded-xl border border-[#DFBD78]/40 shadow-md shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-b from-[#E5C687] via-[#D4AF6A] to-[#B68D43] rounded-xl flex items-center justify-center text-[#140C07] shadow-md border border-[#F5DFA3]/40 shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-b from-[color:var(--ds-accent-light,#E5C687)] via-[#D4AF6A] to-[#B68D43] rounded-xl flex items-center justify-center text-[#140C07] shadow-md border border-[#F5DFA3]/40 shrink-0">
                 <Hotel className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]" />
               </div>
             )}
@@ -49,7 +49,7 @@ export const Part1Section: React.FC = () => {
               <span className="text-[7.5px] sm:text-[9px] uppercase font-mono tracking-[0.06em] sm:tracking-[0.2em] text-[#C8A45D] font-semibold block truncate">
                 {systemWebsite.brandTagline || 'Hotel PMS & Booking SaaS'}
               </span>
-              <span className="text-[15px] sm:text-xl font-serif font-bold text-[#FAF6F0] tracking-tight block group-hover:text-[#E5C687] transition-colors truncate">
+              <span className="text-[15px] sm:text-xl font-serif font-bold text-[#FAF6F0] tracking-tight block group-hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors truncate">
                 {systemWebsite.businessName || 'DirectStay'}
               </span>
             </div>
@@ -66,8 +66,8 @@ export const Part1Section: React.FC = () => {
                 e.preventDefault();
                 navigateSeo('home');
               }}
-              className={`hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer ${
-                activeSeoPage === 'home' ? 'text-[#E5C687] font-bold' : ''
+              className={`hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer ${
+                activeSeoPage === 'home' ? 'text-[color:var(--ds-accent-light,#E5C687)] font-bold' : ''
               }`}
             >
               Home
@@ -78,8 +78,8 @@ export const Part1Section: React.FC = () => {
                 e.preventDefault();
                 navigateSeo('features');
               }}
-              className={`hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer ${
-                activeSeoPage === 'features' ? 'text-[#E5C687] font-bold' : ''
+              className={`hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer ${
+                activeSeoPage === 'features' ? 'text-[color:var(--ds-accent-light,#E5C687)] font-bold' : ''
               }`}
             >
               Features
@@ -90,8 +90,8 @@ export const Part1Section: React.FC = () => {
                 e.preventDefault();
                 navigateSeo('pricing');
               }}
-              className={`hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer ${
-                activeSeoPage === 'pricing' ? 'text-[#E5C687] font-bold' : ''
+              className={`hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer ${
+                activeSeoPage === 'pricing' ? 'text-[color:var(--ds-accent-light,#E5C687)] font-bold' : ''
               }`}
             >
               Pricing
@@ -102,8 +102,8 @@ export const Part1Section: React.FC = () => {
                 e.preventDefault();
                 navigateSeo('about');
               }}
-              className={`hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer ${
-                activeSeoPage === 'about' ? 'text-[#E5C687] font-bold' : ''
+              className={`hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer ${
+                activeSeoPage === 'about' ? 'text-[color:var(--ds-accent-light,#E5C687)] font-bold' : ''
               }`}
             >
               About
@@ -114,8 +114,8 @@ export const Part1Section: React.FC = () => {
                 e.preventDefault();
                 navigateSeo('contact');
               }}
-              className={`hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer ${
-                activeSeoPage === 'contact' ? 'text-[#E5C687] font-bold' : ''
+              className={`hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer ${
+                activeSeoPage === 'contact' ? 'text-[color:var(--ds-accent-light,#E5C687)] font-bold' : ''
               }`}
             >
               Contact
@@ -137,7 +137,7 @@ export const Part1Section: React.FC = () => {
                       if (found) setActiveCustomPage(found);
                     }
                   }}
-                  className="hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer"
+                  className="hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {item.label}
                 </a>
@@ -150,7 +150,7 @@ export const Part1Section: React.FC = () => {
                   key={p.id}
                   type="button"
                   onClick={() => setActiveCustomPage(p)}
-                  className="hover:text-[#E5C687] transition-colors whitespace-nowrap cursor-pointer"
+                  className="hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {p.title}
                 </button>
@@ -162,7 +162,7 @@ export const Part1Section: React.FC = () => {
             <button
               type="button"
               onClick={onNavigateToLogin}
-              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[13px] font-semibold text-[#F5EFE6] hover:text-[#140C07] bg-[#1A120C]/90 hover:bg-gradient-to-r hover:from-[#E5C687] hover:to-[#C89D52] border border-[#C5A059]/55 hover:border-[#FAF6F0]/60 px-3.5 sm:px-4 py-2 rounded-xl shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DFBD78]"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[13px] font-semibold text-[#F5EFE6] hover:text-[#140C07] bg-[#1A120C]/90 hover:bg-gradient-to-r hover:from-[color:var(--ds-accent-light,#E5C687)] hover:to-[#C89D52] border border-[color:var(--ds-accent-2,#C5A059)]/55 hover:border-[#FAF6F0]/60 px-3.5 sm:px-4 py-2 rounded-xl shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DFBD78]"
             >
               <LogIn className="w-3.5 h-3.5 text-[#D4AF6A] shrink-0" />
               <span className="whitespace-nowrap">Sign In</span>
@@ -172,7 +172,7 @@ export const Part1Section: React.FC = () => {
 
         {/* Responsive Mobile / Tablet Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#120B07]/98 border-b border-[#C5A059]/25 px-4 pt-3 pb-4 space-y-2.5">
+          <div className="lg:hidden bg-[#120B07]/98 border-b border-[color:var(--ds-accent-2,#C5A059)]/25 px-4 pt-3 pb-4 space-y-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm font-medium text-[#E8DFD1]">
               <a
                 href="/"
@@ -180,7 +180,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('home');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 Home
               </a>
@@ -190,7 +190,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('features');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 Features
               </a>
@@ -200,7 +200,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('hotel-reservation-software');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 Hotel Reservation Software
               </a>
@@ -210,7 +210,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('hotel-billing-software');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 Hotel Billing Software
               </a>
@@ -220,7 +220,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('pricing');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 Pricing Plans
               </a>
@@ -230,7 +230,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('free-trial');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 7-Day Free Trial
               </a>
@@ -240,7 +240,7 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('about');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 About Us
               </a>
@@ -250,12 +250,12 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('contact');
                 }}
-                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[#E5C687] transition-colors cursor-pointer"
+                className="text-left px-3 py-2 rounded-lg hover:bg-[#1E140D] hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors cursor-pointer"
               >
                 Contact
               </a>
             </div>
-            <div className="pt-2 border-t border-[#C5A059]/15 flex flex-col sm:flex-row gap-2">
+            <div className="pt-2 border-t border-[color:var(--ds-accent-2,#C5A059)]/15 flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -273,7 +273,7 @@ export const Part1Section: React.FC = () => {
                   setMobileMenuOpen(false);
                   setShowDemoModal(true);
                 }}
-                className="flex-1 inline-flex items-center justify-center gap-2 text-xs font-bold bg-[#241911] border border-[#C5A059]/40 text-[#FAF6F0] px-4 py-2.5 rounded-lg cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 text-xs font-bold bg-[#241911] border border-[color:var(--ds-accent-2,#C5A059)]/40 text-[#FAF6F0] px-4 py-2.5 rounded-lg cursor-pointer"
               >
                 <span>Book a Free Demo</span>
               </button>
@@ -283,7 +283,7 @@ export const Part1Section: React.FC = () => {
       </header>
 {/* DEDICATED INNER SEO PAGE HERO + BREADCRUMBS (When visiting /features/, /pricing/, /free-trial/, /hotel-reservation-software/, /hotel-billing-software/, /about/, /contact/) */}
 {activeSeoPage !== 'home' && (
-        <section className="pt-24 pb-12 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#17100B] via-[#120C08] to-[#0E0906] border-b border-[#C5A059]/25">
+        <section className="pt-24 pb-12 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#17100B] via-[color:var(--ds-primary-2,#120C08)] to-[#0E0906] border-b border-[color:var(--ds-accent-2,#C5A059)]/25">
           <div className="max-w-6xl mx-auto space-y-6">
             {/* Breadcrumb Navigation */}
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-mono text-[#C8B9A6]">
@@ -293,18 +293,18 @@ export const Part1Section: React.FC = () => {
                   e.preventDefault();
                   navigateSeo('home');
                 }}
-                className="hover:text-[#E5C687] transition-colors"
+                className="hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors"
               >
                 Home
               </a>
               <span>/</span>
-              <span className="text-[#E5C687] font-semibold" aria-current="page">
+              <span className="text-[color:var(--ds-accent-light,#E5C687)] font-semibold" aria-current="page">
                 {currentSeoMeta.breadcrumbLabel}
               </span>
             </nav>
 
             <div className="w-full min-w-0 max-w-3xl space-y-4">
-              <div className="inline-flex items-center max-w-full px-3 py-1 rounded-2xl sm:rounded-full bg-[#241911] border border-[#C5A059]/40 text-[#E5C687] text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.18em] font-semibold whitespace-normal break-words">
+              <div className="inline-flex items-center max-w-full px-3 py-1 rounded-2xl sm:rounded-full bg-[#241911] border border-[color:var(--ds-accent-2,#C5A059)]/40 text-[color:var(--ds-accent-light,#E5C687)] text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.18em] font-semibold whitespace-normal break-words">
                 {currentSeoMeta.primaryKeyword} • DirectStay PMS
               </div>
 
@@ -329,7 +329,7 @@ export const Part1Section: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowDemoModal(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#1D140E] hover:bg-[#281C14] border border-[#C5A059]/50 text-[#FAF6F0] font-serif font-bold text-xs sm:text-sm px-5 sm:px-6 py-3 rounded-xl cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#1D140E] hover:bg-[#281C14] border border-[color:var(--ds-accent-2,#C5A059)]/50 text-[#FAF6F0] font-serif font-bold text-xs sm:text-sm px-5 sm:px-6 py-3 rounded-xl cursor-pointer"
                 >
                   <span>Book a Free Demo</span>
                 </button>
@@ -338,25 +338,25 @@ export const Part1Section: React.FC = () => {
 
             {/* Specialized Product Module Breakdown for /hotel-reservation-software/, /hotel-billing-software/, /free-trial/, /about/ */}
             {activeSeoPage === 'hotel-reservation-software' && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-[#C5A059]/15">
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-[color:var(--ds-accent-2,#C5A059)]/15">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     Real-Time Room Availability Calendar
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
                     View date-wise room occupancy across Standard, Deluxe, Executive, and Suite categories. Prevent double bookings and assign rooms instantaneously.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     Advance Bookings &amp; Walk-In Check-Ins
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
                     Record advance reservation deposits, capture Aadhaar/Passport ID proofs (GRC), manage companion guests, and convert reservations to active stays in one click.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     Flexible Occupancy &amp; Extra Guest Rules
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
@@ -367,25 +367,25 @@ export const Part1Section: React.FC = () => {
             )}
 
             {activeSeoPage === 'hotel-billing-software' && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-[#C5A059]/15">
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-[color:var(--ds-accent-2,#C5A059)]/15">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     GST-Compliant Hotel Tax Invoicing
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
                     Generate accurate CGST &amp; SGST hotel bills with B2B customer GSTIN support, customizable invoice conditions, and instant A4 print or PDF download.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     Unified Guest Stay Folio &amp; POS Sync
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
                     Automatically consolidate room rent, extra bed, extra person charges, restaurant POS food orders, laundry, and water/room services onto a single check-out bill.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     Advance Deposits, Split Settlements &amp; Ledgers
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
@@ -396,25 +396,25 @@ export const Part1Section: React.FC = () => {
             )}
 
             {activeSeoPage === 'free-trial' && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-[#C5A059]/15">
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-6 border-t border-[color:var(--ds-accent-2,#C5A059)]/15">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     1. Register Your Property in 2 Minutes
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
                     Click &ldquo;Start 7-Day Free Trial&rdquo;, enter your hotel name, contact phone, and desired admin username. No credit card or upfront payment is required.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     2. Explore All Hotel PMS Modules Free
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">
                     Test reservations, walk-in check-ins, room management, housekeeping, POS billing, GST invoices, and financial reports with your own team for 7 full days.
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#18110B] border border-[#C5A059]/25 p-5 space-y-2">
-                  <h2 className="text-base font-serif font-bold text-[#E5C687]">
+                <div className="rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
+                  <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                     3. Choose a Plan Only When Ready
                   </h2>
                   <p className="text-xs text-[#D5C7B4] leading-relaxed">

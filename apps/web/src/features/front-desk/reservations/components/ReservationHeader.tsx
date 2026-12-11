@@ -24,7 +24,7 @@ export default function ReservationHeader({ model }: { model: ScreenModel }) {
               className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
                 segmentFilter === 'Event / Banquet'
                   ? 'bg-purple-50 text-purple-800 border-purple-200'
-                  : 'bg-[#FBF4E0] text-[#8B691E] border-[#C49A3A]/40'
+                  : 'bg-[#FBF4E0] text-[color:var(--ds-accent-dark,#8B691E)] border-[color:var(--ds-accent,#C49A3A)]/40'
               }`}
             >
               {totalItems}{' '}
@@ -60,7 +60,7 @@ export default function ReservationHeader({ model }: { model: ScreenModel }) {
           <button
             type="button"
             onClick={handleNewBookingClick}
-            className="px-4 py-2 bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] font-bold rounded-xl text-xs sm:text-sm transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] font-bold rounded-xl text-xs sm:text-sm transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>
@@ -79,7 +79,7 @@ export default function ReservationHeader({ model }: { model: ScreenModel }) {
               className="px-3 py-2 bg-white hover:bg-[#FFFDF7] text-luxury-brown-900 border border-luxury-brown-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
               title="Open Stay Overview Timeline"
             >
-              <Calendar className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               <span className="hidden sm:inline">Stay Overview</span>
             </button>
           )}
@@ -110,7 +110,7 @@ export default function ReservationHeader({ model }: { model: ScreenModel }) {
             className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
             title="Print Blank Guest Registration Card (GRC)"
           >
-            <FileText className="w-3.5 h-3.5 text-[#8B691E]" />
+            <FileText className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#8B691E)]" />
             <span>Blank GRC</span>
           </button>
         </div>

@@ -53,7 +53,7 @@ export default function CheckInTravelAgent({ model }: { model: ScreenModel }) {
                                 }
                                 className={`px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                                   active
-                                    ? 'bg-[#FDF8ED] border-[#C49A3A] text-[#8B691E]'
+                                    ? 'bg-[#FDF8ED] border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)]'
                                     : 'bg-white border-[#DCE3EC] text-slate-600 hover:bg-[#F4F6F9]'
                                 }`}
                               >

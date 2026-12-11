@@ -307,7 +307,7 @@ export const PosReportsQrAdvanceTabs: React.FC = () => {
           />
         ) : (
           <div className="bg-white p-8 rounded-2xl border border-[#E8DEC8] text-center space-y-3 max-w-xl mx-auto">
-            <div className="text-base font-serif font-extrabold text-[#17120F]">
+            <div className="text-base font-serif font-extrabold text-[color:var(--ds-primary,#17120F)]">
               Table Reservations Disabled (Room Service Only Mode)
             </div>
             <p className="text-xs text-slate-500">
@@ -317,7 +317,7 @@ export const PosReportsQrAdvanceTabs: React.FC = () => {
             <button
               type="button"
               onClick={() => onSubTabChange('settings')}
-              className="px-4 py-2 rounded-xl bg-[#17120F] text-[#F5D88A] font-bold text-xs cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] font-bold text-xs cursor-pointer"
             >
               Open POS Settings →
             </button>

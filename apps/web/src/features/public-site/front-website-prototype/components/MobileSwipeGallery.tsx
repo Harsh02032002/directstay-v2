@@ -68,7 +68,7 @@ export function MobileSwipeGallery({
     <div className="w-full">
       {total > 1 && (
         <div className="flex md:hidden items-center justify-between gap-2 mb-2.5 px-1">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[#E5C687] bg-[#1D140E]/90 border border-[#C9A65B]/35 px-2.5 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[color:var(--ds-accent-light,#E5C687)] bg-[#1D140E]/90 border border-[color:var(--ds-accent-2,#C9A65B)]/35 px-2.5 py-1 rounded-full">
             <span>{label}</span>
             <span className="text-[#C7B9A5]">({activeIndex + 1}/{total})</span>
           </span>
@@ -77,7 +77,7 @@ export function MobileSwipeGallery({
               type="button"
               onClick={() => scrollByCard(-1)}
               aria-label="Previous card"
-              className="w-7 h-7 rounded-full bg-[#1D140E] border border-[#C9A65B]/40 text-[#E5C687] flex items-center justify-center active:scale-95 cursor-pointer"
+              className="w-7 h-7 rounded-full bg-[#1D140E] border border-[color:var(--ds-accent-2,#C9A65B)]/40 text-[color:var(--ds-accent-light,#E5C687)] flex items-center justify-center active:scale-95 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -85,7 +85,7 @@ export function MobileSwipeGallery({
               type="button"
               onClick={() => scrollByCard(1)}
               aria-label="Next card"
-              className="w-7 h-7 rounded-full bg-[#1D140E] border border-[#C9A65B]/40 text-[#E5C687] flex items-center justify-center active:scale-95 cursor-pointer"
+              className="w-7 h-7 rounded-full bg-[#1D140E] border border-[color:var(--ds-accent-2,#C9A65B)]/40 text-[color:var(--ds-accent-light,#E5C687)] flex items-center justify-center active:scale-95 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -127,7 +127,7 @@ export function MobileSwipeGallery({
                 el.scrollTo({ left: target, behavior: 'smooth' });
               }}
               className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                activeIndex === idx ? 'w-5 bg-[#E5C687]' : 'w-1.5 bg-[#C9A65B]/35'
+                activeIndex === idx ? 'w-5 bg-[color:var(--ds-accent-light,#E5C687)]' : 'w-1.5 bg-[color:var(--ds-accent-2,#C9A65B)]/35'
               }`}
             />
           ))}

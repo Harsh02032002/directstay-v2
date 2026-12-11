@@ -276,7 +276,7 @@ export default function QuickAddBookingModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[#FBF4E0]">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-[#17120F]">Add New Booking</h3>
+              <h3 className="text-base font-bold text-[color:var(--ds-primary,#17120F)]">Add New Booking</h3>
               {preselectedRoom && (
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center gap-1 shadow-2xs">
                   <BedDouble className="w-3 h-3" />
@@ -372,7 +372,7 @@ export default function QuickAddBookingModal({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#C49A3A]" /> Check-In Date
+                    <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Check-In Date
                   </label>
                   {checkInDay && (
                     <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold">
@@ -405,7 +405,7 @@ export default function QuickAddBookingModal({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#C49A3A]" /> Check-Out Date ({nights}{' '}
+                    <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Check-Out Date ({nights}{' '}
                     {nights === 1 ? 'Night' : 'Nights'})
                   </label>
                   {!isOpenStay && checkOutDay && (
@@ -438,7 +438,7 @@ export default function QuickAddBookingModal({
                   type="checkbox"
                   checked={isOpenStay}
                   onChange={(e) => setIsOpenStay(e.target.checked)}
-                  className="w-4 h-4 accent-[#C49A3A] rounded"
+                  className="w-4 h-4 accent-[color:var(--ds-accent,#C49A3A)] rounded"
                 />
                 <div>
                   <span className="text-xs font-extrabold text-slate-900">
@@ -460,7 +460,7 @@ export default function QuickAddBookingModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
                 <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1 mb-1">
-                  <Users className="w-3.5 h-3.5 text-[#C49A3A]" /> No. of Guests
+                  <Users className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> No. of Guests
                 </label>
                 <input
                   type="number"
@@ -488,7 +488,7 @@ export default function QuickAddBookingModal({
                   }}
                   className="w-4 h-4 accent-[#B5822D] rounded cursor-pointer"
                 />
-                <Users className="w-3.5 h-3.5 text-[#C49A3A]" />
+                <Users className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                 <span>Extra Person</span>
               </label>
 
@@ -503,15 +503,15 @@ export default function QuickAddBookingModal({
                   }}
                   className="w-4 h-4 accent-[#B5822D] rounded cursor-pointer"
                 />
-                <BedDouble className="w-3.5 h-3.5 text-[#C49A3A]" />
+                <BedDouble className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                 <span>Extra Bed / Mattress</span>
               </label>
             </div>
 
             {hasExtraPerson && (
-              <div className="grid grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-white border border-[#C49A3A]/50 text-xs">
+              <div className="grid grid-cols-3 gap-2.5 p-2.5 rounded-xl bg-white border border-[color:var(--ds-accent,#C49A3A)]/50 text-xs">
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-[#8B691E] block mb-0.5">Extra Persons</label>
+                  <label className="text-[10px] font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] block mb-0.5">Extra Persons</label>
                   <input
                     type="number"
                     min={1}
@@ -522,7 +522,7 @@ export default function QuickAddBookingModal({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold uppercase text-[#8B691E] block mb-0.5">Price / Night (₹)</label>
+                  <label className="text-[10px] font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] block mb-0.5">Price / Night (₹)</label>
                   <input
                     type="number"
                     min={0}
@@ -533,7 +533,7 @@ export default function QuickAddBookingModal({
                 </div>
                 <div className="flex flex-col justify-end text-right font-mono pb-1">
                   <span className="text-[10px] text-slate-400">{extraPersonCount} × ₹{extraPersonRate} × {nights}N</span>
-                  <strong className="text-xs font-extrabold text-[#8B691E]">{formatINR(extraPersonTotal)}</strong>
+                  <strong className="text-xs font-extrabold text-[color:var(--ds-accent-dark,#8B691E)]">{formatINR(extraPersonTotal)}</strong>
                 </div>
               </div>
             )}
@@ -705,7 +705,7 @@ export default function QuickAddBookingModal({
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center">
-                          <span className="px-2 py-0.5 bg-[#FBF4E0] text-[#8B691E] rounded-md text-[10px] font-bold">
+                          <span className="px-2 py-0.5 bg-[#FBF4E0] text-[color:var(--ds-accent-dark,#8B691E)] rounded-md text-[10px] font-bold">
                             {req.planName}
                           </span>
                         </td>
@@ -774,7 +774,7 @@ export default function QuickAddBookingModal({
                   {withGst ? ` + ${effectiveGstRate}% Tax (${formatINR(approxGst)})` : ' + ₹0 Tax (No GST)'}
                 </div>
               </div>
-              <span className="text-base font-mono font-extrabold text-[#17120F]">
+              <span className="text-base font-mono font-extrabold text-[color:var(--ds-primary,#17120F)]">
                 {formatINRDecimal(approxTotalCost)}
               </span>
             </div>

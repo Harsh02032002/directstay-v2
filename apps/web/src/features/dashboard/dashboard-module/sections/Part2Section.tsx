@@ -16,7 +16,7 @@ export const Part2Section: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <BedDouble className="w-4 h-4 text-emerald-600" />
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#17120F]">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ds-primary,#17120F)]">
                   Room Status
                 </h2>
               </div>
@@ -24,7 +24,7 @@ export const Part2Section: React.FC = () => {
                 type="button"
                 onClick={() => onNavigate('rooms', 'status')}
                 title="Open Room Status"
-                className="text-slate-400 hover:text-[#17120F] cursor-pointer"
+                className="text-slate-400 hover:text-[color:var(--ds-primary,#17120F)] cursor-pointer"
               >
                 <GripVertical className="w-3.5 h-3.5" />
               </button>
@@ -79,15 +79,15 @@ export const Part2Section: React.FC = () => {
                     {row.icon}
                     <span>{row.label}</span>
                   </span>
-                  <span className="font-extrabold text-[#17120F]">{row.value}</span>
+                  <span className="font-extrabold text-[color:var(--ds-primary,#17120F)]">{row.value}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="pt-3 mt-2 border-t border-slate-200/80 flex items-center justify-between text-xs px-1.5">
-            <span className="font-bold text-[#17120F]">Total Rooms</span>
-            <span className="font-extrabold text-[#17120F]">{metrics.roomStatus.totalRooms}</span>
+            <span className="font-bold text-[color:var(--ds-primary,#17120F)]">Total Rooms</span>
+            <span className="font-extrabold text-[color:var(--ds-primary,#17120F)]">{metrics.roomStatus.totalRooms}</span>
           </div>
         </div>
 
@@ -96,8 +96,8 @@ export const Part2Section: React.FC = () => {
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#C49A3A]" />
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#17120F]">
+                <Sparkles className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ds-primary,#17120F)]">
                   Housekeeping Status
                 </h2>
               </div>
@@ -105,7 +105,7 @@ export const Part2Section: React.FC = () => {
                 type="button"
                 onClick={() => onNavigate('housekeeping', 'dashboard')}
                 title="Open Housekeeping"
-                className="text-slate-400 hover:text-[#17120F] cursor-pointer"
+                className="text-slate-400 hover:text-[color:var(--ds-primary,#17120F)] cursor-pointer"
               >
                 <GripVertical className="w-3.5 h-3.5" />
               </button>
@@ -144,15 +144,15 @@ export const Part2Section: React.FC = () => {
                     {row.icon}
                     <span>{row.label}</span>
                   </span>
-                  <span className="font-extrabold text-[#17120F]">{row.value}</span>
+                  <span className="font-extrabold text-[color:var(--ds-primary,#17120F)]">{row.value}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <div className="pt-3 mt-2 border-t border-slate-200/80 flex items-center justify-between text-xs px-1.5">
-            <span className="font-bold text-[#17120F]">Total Rooms</span>
-            <span className="font-extrabold text-[#17120F]">
+            <span className="font-bold text-[color:var(--ds-primary,#17120F)]">Total Rooms</span>
+            <span className="font-extrabold text-[color:var(--ds-primary,#17120F)]">
               {metrics.housekeepingStatus.totalRooms}
             </span>
           </div>
@@ -163,8 +163,8 @@ export const Part2Section: React.FC = () => {
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#C49A3A]" />
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#17120F]">
+                <Bell className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ds-primary,#17120F)]">
                   Alerts &amp; Tasks
                 </h2>
               </div>
@@ -234,7 +234,7 @@ export const Part2Section: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <CalendarDays className="w-4 h-4 text-blue-600" />
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#17120F]">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ds-primary,#17120F)]">
                   Reservations Snapshot
                 </h2>
               </div>
@@ -282,7 +282,7 @@ export const Part2Section: React.FC = () => {
                       {row.value}
                     </span>
                   ) : (
-                    <span className="font-extrabold text-[#17120F]">{row.value}</span>
+                    <span className="font-extrabold text-[color:var(--ds-primary,#17120F)]">{row.value}</span>
                   )}
                 </button>
               ))}

@@ -37,7 +37,7 @@ export default function LegacyRoomType({ model }: { model: ScreenModel }) {
                                 required
                                 value={selectedRoomNumber}
                                 onChange={(e) => setSelectedRoomNumber(e.target.value)}
-                                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                               >
                                 <option value="">
                                   {rooms.length === 0
@@ -88,7 +88,7 @@ export default function LegacyRoomType({ model }: { model: ScreenModel }) {
                                 onBlur={() => {
                                   if (adults === '' || Number(adults) < 1) setAdults(1);
                                 }}
-                                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                               />
                             </div>
 
@@ -107,13 +107,13 @@ export default function LegacyRoomType({ model }: { model: ScreenModel }) {
                                 onBlur={() => {
                                   if (children === '' || Number(children) < 0) setChildren(0);
                                 }}
-                                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                               />
                             </div>
                           </div>
 
                           {/* Point 1 Quick Room Tariff Edit + Separate Discount Bar right at Room Selection */}
-                          <div className="p-3.5 rounded-xl bg-[#FDF8ED] border border-[#C49A3A]/50 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                          <div className="p-3.5 rounded-xl bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/50 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                             <div className="space-y-1">
                               <span className="text-[10px] font-mono uppercase font-bold text-slate-500 block">
                                 Fixed Room Rack Rate
@@ -207,7 +207,7 @@ export default function LegacyRoomType({ model }: { model: ScreenModel }) {
                                 id="extra-bed-toggle"
                                 checked={hasExtraBed}
                                 onChange={(e) => setHasExtraBed(e.target.checked)}
-                                className="w-4 h-4 text-[#9E2A2B] rounded focus:ring-[#C5A059]"
+                                className="w-4 h-4 text-[#9E2A2B] rounded focus:ring-[color:var(--ds-accent-2,#C5A059)]"
                               />
                               <label htmlFor="extra-bed-toggle" className="text-xs font-bold text-amber-950 uppercase font-mono cursor-pointer">
                                 Provide Extra Mattress / Bed for Guest?

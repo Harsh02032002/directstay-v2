@@ -69,7 +69,7 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                     onClick={() => setEditGuestGstMode('non_gst')}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       editGuestGstMode === 'non_gst'
-                        ? 'bg-amber-100 border-[#C49A3A] text-amber-950 font-bold shadow-xs'
+                        ? 'bg-amber-100 border-[color:var(--ds-accent,#C49A3A)] text-amber-950 font-bold shadow-xs'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -123,7 +123,7 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                 return (
                   <div className="bg-[#FFFDF7] text-[#263449] p-3.5 rounded-xl font-mono text-[11px] space-y-2 border-2 border-[#E6D9B3]">
                     <div className="flex justify-between items-center border-b border-[#E6D9B3] pb-1.5">
-                      <span className="text-[#8B691E] font-bold uppercase">
+                      <span className="text-[color:var(--ds-accent-dark,#8B691E)] font-bold uppercase">
                         Live Updated Stay Summary ({calc.nights} Night{calc.nights > 1 ? 's' : ''})
                       </span>
                       <span className="text-[#263449] font-bold bg-[#FBF4E0] px-2 py-0.5 rounded border border-[#E6D9B3]">
@@ -133,7 +133,7 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                     <div className={`grid grid-cols-2 ${calc.extraPersonChargeApplied > 0 ? 'sm:grid-cols-6' : 'sm:grid-cols-5'} gap-2`}>
                       <div>
                         <span className="text-[#5A6B82] block text-[9px] uppercase font-semibold">Room + Extra Bed</span>
-                        <span className="font-bold text-[#17120F]">₹{calc.roomAndBed.toLocaleString('en-IN')}</span>
+                        <span className="font-bold text-[color:var(--ds-primary,#17120F)]">₹{calc.roomAndBed.toLocaleString('en-IN')}</span>
                       </div>
                       {calc.extraPersonChargeApplied > 0 && (
                         <div>
@@ -147,11 +147,11 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                       </div>
                       <div>
                         <span className="text-[#5A6B82] block text-[9px] uppercase font-semibold">Discount / GST ({calc.gstRate}%)</span>
-                        <span className="font-bold text-[#8B691E]">-₹{calc.discountVal.toLocaleString('en-IN')} / +₹{calc.gstAmt.toLocaleString('en-IN')}</span>
+                        <span className="font-bold text-[color:var(--ds-accent-dark,#8B691E)]">-₹{calc.discountVal.toLocaleString('en-IN')} / +₹{calc.gstAmt.toLocaleString('en-IN')}</span>
                       </div>
                       <div>
                         <span className="text-[#5A6B82] block text-[9px] uppercase font-semibold">Grand Total</span>
-                        <span className="font-extrabold text-[#17120F] text-xs">₹{calc.grandTotal.toLocaleString('en-IN')}</span>
+                        <span className="font-extrabold text-[color:var(--ds-primary,#17120F)] text-xs">₹{calc.grandTotal.toLocaleString('en-IN')}</span>
                       </div>
                       <div>
                         <span className="text-[#5A6B82] block text-[9px] uppercase font-semibold">Paid / Balance Due</span>
@@ -182,11 +182,11 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                   onClick={() => applyEditInHouseGuestChanges(true)}
                   className="px-4 py-2 bg-[#263449] hover:bg-slate-800 text-white font-bold rounded-lg shadow cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <Receipt className="w-3.5 h-3.5 text-[#C49A3A]" /> Save & Open Invoice
+                  <Receipt className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Save & Open Invoice
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#C49A3A] hover:bg-[#a9822d] text-white font-bold rounded-lg shadow cursor-pointer"
+                  className="px-5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#a9822d] text-white font-bold rounded-lg shadow cursor-pointer"
                 >
                   {isSavingCheckoutRevision ? 'Saving revision…' : 'Save Updated Details'}
                 </button>

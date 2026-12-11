@@ -45,7 +45,7 @@ export default function InvoiceView(props: InvoiceViewProps) {
       {/* VIEW HEADER */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-luxury-brown-100 pb-4 no-print gap-3">
         <div>
-          <span className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold block mb-1">Invoices & Billing Hub</span>
+          <span className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold block mb-1">Invoices & Billing Hub</span>
           <h1 className="text-2xl font-serif text-luxury-brown-950 font-semibold tracking-wide flex items-center gap-2">
             <Receipt className="w-6 h-6 text-[#9E2A2B]" /> Hotel Bill & GST Invoice Center
           </h1>
@@ -71,7 +71,7 @@ export default function InvoiceView(props: InvoiceViewProps) {
             }}
             className="px-4 py-2.5 bg-[#263449] hover:bg-[#1a2433] text-white font-bold rounded-xl text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-95"
           >
-            <Receipt className="w-4 h-4 text-[#E0BD6B]" /> + Generate New / Separate Invoice
+            <Receipt className="w-4 h-4 text-[color:var(--ds-accent-light,#E0BD6B)]" /> + Generate New / Separate Invoice
           </button>
         </div>
       </div>

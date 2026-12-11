@@ -57,7 +57,7 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-amber-100 pb-3">
                   <div>
                     <h3 className="text-base font-serif font-bold text-[#263449] flex items-center gap-2">
-                      <Edit className="w-5 h-5 text-[#C49A3A]" /> Checked-Out Guests &amp; Settlement History ({filteredCheckouts.length})
+                      <Edit className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" /> Checked-Out Guests &amp; Settlement History ({filteredCheckouts.length})
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
                       Edit any Checked-Out guest&apos;s payment modes / hybrid split, extra charges, or discount (auto-synced to Reports &amp; Invoices), or Undo within 24 hours.
@@ -71,7 +71,7 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                         value={checkedOutSearch}
                         onChange={(e) => setCheckedOutSearch(e.target.value)}
                         placeholder="Search guest, room, mobile..."
-                        className="pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs font-mono bg-white focus:outline-none focus:border-[#C49A3A]"
+                        className="pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs font-mono bg-white focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                       />
                     </div>
                     <div className="inline-flex rounded-lg border border-amber-200 bg-amber-50/50 p-0.5 text-[11px] font-mono font-bold">
@@ -88,7 +88,7 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                           onClick={() => setCheckedOutHistoryFilter(tab.id)}
                           className={`px-2.5 py-1 rounded-md cursor-pointer transition-all ${
                             checkedOutHistoryFilter === tab.id
-                              ? 'bg-[#17120F] text-[#F6DE98]'
+                              ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F6DE98]'
                               : 'text-amber-900 hover:bg-amber-100/70'
                           }`}
                         >
@@ -156,7 +156,7 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                                     Checked-Out
                                   </span>
                                   {activeStayInvForHistory?.invoiceNumber && (
-                                    <span className="inline-block px-1.5 py-0.5 rounded bg-[#FDF8ED] border border-[#C49A3A]/40 text-[#8B691E] font-mono font-bold text-[9.5px]">
+                                    <span className="inline-block px-1.5 py-0.5 rounded bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/40 text-[color:var(--ds-accent-dark,#8B691E)] font-mono font-bold text-[9.5px]">
                                       {activeStayInvForHistory.invoiceNumber}
                                     </span>
                                   )}
@@ -194,16 +194,16 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                                     type="button"
                                     onClick={() => setEditingCheckedOutGuest(g)}
                                     title="Edit Check-Out Settlement, Hybrid Split Payments, Extra Charges, or Discount"
-                                    className="px-3 py-1.5 bg-[#F6DE98] hover:bg-[#E8CE84] text-[#17120F] border border-[#C49A3A] font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                                    className="px-3 py-1.5 bg-[#F6DE98] hover:bg-[#E8CE84] text-[color:var(--ds-primary,#17120F)] border border-[color:var(--ds-accent,#C49A3A)] font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
                                   >
-                                    <Edit className="w-3.5 h-3.5 text-[#8B691E]" /> Edit Check-Out
+                                    <Edit className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#8B691E)]" /> Edit Check-Out
                                   </button>
                                   {canUndo && (
                                     <button
                                       type="button"
                                       onClick={() => handleUndoCheckOut(g)}
                                       title={`Undo Check-Out (${formatUndoTimeLeft(getUndoTimeLeftMs(g))} left)`}
-                                      className="px-3 py-1.5 bg-[#17120F] hover:bg-[#2A211B] text-[#C49A3A] border border-[#C49A3A]/50 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                                      className="px-3 py-1.5 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/50 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
                                     >
                                       <Undo2 className="w-3.5 h-3.5" /> Undo
                                     </button>

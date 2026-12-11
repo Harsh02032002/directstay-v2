@@ -26,7 +26,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
             <div className="space-y-4 border-t border-luxury-brown-100/40 pt-5">
               <div className="flex items-center gap-2 border-b border-luxury-brown-100/60 pb-1.5">
                 <Contact className="w-4 h-4 text-[#9E2A2B]" />
-                <h3 className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold">II. Primary Guest Particulars</h3>
+                <h3 className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold">II. Primary Guest Particulars</h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -38,7 +38,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="As registered in legal ID"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 font-medium focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 font-medium focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
 
@@ -50,7 +50,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
                     placeholder="Phone Code"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
 
@@ -61,7 +61,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={emailAddress}
                     onChange={(e) => setEmailAddress(e.target.value)}
                     placeholder="guest@gmail.com"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
 
@@ -72,7 +72,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="e.g. Acme Corp"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
 
@@ -84,7 +84,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                       value={gstNumber}
                       onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
                       placeholder="e.g. 21AAAAA1111A1Z1"
-                      className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none font-mono"
+                      className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none font-mono"
                     />
                   </div>
                 )}
@@ -98,7 +98,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Apartment, Street, Area coordinates"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
 
@@ -109,7 +109,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="e.g. Berhampur"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
 
@@ -120,7 +120,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={state}
                     onChange={(e) => setState(e.target.value)}
                     placeholder="e.g. Odisha"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
 
                 </div>
@@ -138,7 +138,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                       setCountry(val.trim().toLowerCase() === 'indian' ? 'India' : val.trim() || 'India');
                     }}
                     placeholder="e.g. Indian"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none capitalize font-bold"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none capitalize font-bold"
                   />
                 </div>
 
@@ -148,7 +148,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                   <CustomizableSelect
                     value={idType}
                     onChange={(e) => setIdType(e.target.value)}
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[#C5A059]"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)]"
                   >
                     <option value="Aadhaar">Aadhaar Card</option>
                     <option value="Passport">Passport</option>
@@ -167,10 +167,10 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={idNumber}
                     onChange={(e) => setIdNumber(sanitizeIdNumberInput(idType, e.target.value))}
                     placeholder={getIdInputHint(idType).placeholder}
-                    className={`w-full px-3 py-2 border rounded-lg text-sm bg-emerald-50/10 text-luxury-brown-950 font-mono font-bold focus:ring-1 focus:ring-[#C5A059] focus:outline-none ${
+                    className={`w-full px-3 py-2 border rounded-lg text-sm bg-emerald-50/10 text-luxury-brown-950 font-mono font-bold focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none ${
                       idNumber.trim() && !validateIdProofNumber(idType, idNumber).valid
                         ? 'border-rose-400 text-rose-800'
-                        : 'border-[#C5A059]'
+                        : 'border-[color:var(--ds-accent-2,#C5A059)]'
                     }`}
                   />
                   {idNumber.trim() && !validateIdProofNumber(idType, idNumber).valid && (
@@ -189,7 +189,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={dob}
                     onChange={setDob}
                     maxYear={new Date().getFullYear()}
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -199,7 +199,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={comingFrom}
                     onChange={(e) => setComingFrom(e.target.value)}
                     placeholder="e.g. Bhubaneswar"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -209,7 +209,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={goingTo}
                     onChange={(e) => setGoingTo(e.target.value)}
                     placeholder="e.g. Puri / Kolkata"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -217,7 +217,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                   <QuickDateInput
                     value={arrivalDateInIndia}
                     onChange={setArrivalDateInIndia}
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-950 font-mono focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1">
@@ -227,7 +227,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     value={durationOfStayInIndia}
                     onChange={(e) => setDurationOfStayInIndia(e.target.value)}
                     placeholder="e.g. 15 Days / Resident"
-                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                    className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                   />
 
                 </div>
@@ -250,8 +250,8 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                   }}
                   className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
                     isDraggingFile 
-                      ? 'border-[#C5A059] bg-[#C5A059]/10' 
-                      : 'border-luxury-brown-200 hover:border-[#C5A059] bg-white hover:bg-luxury-beige-50/10'
+                      ? 'border-[color:var(--ds-accent-2,#C5A059)] bg-[color:var(--ds-accent-2,#C5A059)]/10' 
+                      : 'border-luxury-brown-200 hover:border-[color:var(--ds-accent-2,#C5A059)] bg-white hover:bg-luxury-beige-50/10'
                   }`}
                   onClick={() => document.getElementById('id-proof-file-input')?.click()}
                 >
@@ -269,7 +269,7 @@ export default function LegacyGuestDetails({ model }: { model: ScreenModel }) {
                     }}
                   />
                   <div className="flex flex-col items-center justify-center gap-2">
-                    <div className="p-2 bg-[#C5A059]/10 rounded-full text-[#C5A059]">
+                    <div className="p-2 bg-[color:var(--ds-accent-2,#C5A059)]/10 rounded-full text-[color:var(--ds-accent-2,#C5A059)]">
                       <ClipboardList className="w-6 h-6" />
                     </div>
                     <div>

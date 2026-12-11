@@ -28,7 +28,7 @@ export function CounterReconciliationBox({
                 <Wallet className="w-4 h-4 text-[#B5822D]" />
                 Counter Cash Drawer Reconciliation
               </span>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/80 border border-[#DFC07A] text-[#8B691E]">
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/80 border border-[#DFC07A] text-[color:var(--ds-accent-dark,#8B691E)]">
                 Daily Vault Audit
               </span>
             </div>

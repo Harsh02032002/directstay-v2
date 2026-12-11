@@ -97,7 +97,7 @@ export default function CheckoutInvoice({ model }: { model: ScreenModel }) {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Left column: Bill breakdown */}
                         <div className="space-y-2 border p-3 rounded-xl bg-gray-50/50">
-                          <h5 className="font-mono uppercase font-bold text-[#C5A059] border-b pb-1">Stay Invoice Math</h5>
+                          <h5 className="font-mono uppercase font-bold text-[color:var(--ds-accent-2,#C5A059)] border-b pb-1">Stay Invoice Math</h5>
                           <div className="space-y-1 text-xs">
                             <div className="flex justify-between">
                               <span>Lodging Tariffs ({math.nights} {math.nights === 1 ? 'Night' : 'Nights'}):</span>
@@ -207,7 +207,7 @@ export default function CheckoutInvoice({ model }: { model: ScreenModel }) {
                                     <span>SGST ({halfRate}%):</span>
                                     <span>₹{halfGstVal.toLocaleString('en-IN')}</span>
                                   </div>
-                                  <div className="flex justify-between font-bold text-[#8B691E]">
+                                  <div className="flex justify-between font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                                     <span>Total GST ({activeRate}% = CGST + SGST):</span>
                                     <span>₹{totalGstVal.toLocaleString('en-IN')}</span>
                                   </div>
@@ -235,8 +235,8 @@ export default function CheckoutInvoice({ model }: { model: ScreenModel }) {
                         </div>
 
                         {/* Right column: Payments & Ledger Balance */}
-                        <div className="space-y-2 border p-3 rounded-xl bg-[#C5A059]/5">
-                          <h5 className="font-mono uppercase font-bold text-[#C5A059] border-b pb-1">Payment Ledger Diagnostics</h5>
+                        <div className="space-y-2 border p-3 rounded-xl bg-[color:var(--ds-accent-2,#C5A059)]/5">
+                          <h5 className="font-mono uppercase font-bold text-[color:var(--ds-accent-2,#C5A059)] border-b pb-1">Payment Ledger Diagnostics</h5>
                           <div className="space-y-1 text-xs">
                             <div className="flex justify-between">
                               <span>Advance Deposit:</span>
@@ -307,7 +307,7 @@ export default function CheckoutInvoice({ model }: { model: ScreenModel }) {
                                 <span className="text-[9px] text-emerald-300 block mt-0.5">Applied: -₹{appliedDeposit.toLocaleString()}</span>
                               </div>
                               <div>
-                                <span className="text-[#8B691E] uppercase block text-[9px] font-bold tracking-widest">Due Amount</span>
+                                <span className="text-[color:var(--ds-accent-dark,#8B691E)] uppercase block text-[9px] font-bold tracking-widest">Due Amount</span>
                                 <span className="text-sm font-bold block text-[#263449]">₹{remainingDue.toLocaleString()}</span>
                                 <span className="text-[9px] text-zinc-300 block mt-0.5">Net outstanding</span>
                               </div>

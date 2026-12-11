@@ -59,7 +59,7 @@ export default function CalendarMoveConfirmation({ model }: { model: CalendarBoo
                       {formatHumanDate(pendingDrop.booking.checkOutDate)}
                     </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#C49A3A]" />
+                  <ArrowRight className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                   <div>
                     <div className="text-[10px] font-bold uppercase text-emerald-700">New Target</div>
                     <div className="font-extrabold text-emerald-900 text-sm mt-0.5">

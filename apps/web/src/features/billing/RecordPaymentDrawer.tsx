@@ -148,7 +148,7 @@ export default function RecordPaymentDrawer({
           {/* Header matching video 05:45 & 09:10 */}
           <div className="flex items-center justify-between border-b border-slate-200 pb-4">
             <div>
-              <h3 className="text-base font-bold text-[#17120F]">
+              <h3 className="text-base font-bold text-[color:var(--ds-primary,#17120F)]">
                 Record Payment for Booking {booking.bookingNo}
               </h3>
               <p className="text-xs font-bold text-rose-600 mt-0.5">

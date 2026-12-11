@@ -16,7 +16,7 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
           {/* SECTION B: BILL ADJUSTMENTS & ADVANCE DEDUCTION */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 border p-4 rounded-xl bg-slate-50/70">
-              <h5 className="font-mono uppercase font-bold text-[#8B691E] border-b pb-1.5">
+              <h5 className="font-mono uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)] border-b pb-1.5">
                 Checkout Bill Calculation
               </h5>
               <div className="space-y-1.5">
@@ -131,7 +131,7 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
                   {isGstEnabled && gstAmount > 0 ? (
                     <div className="flex justify-between text-[11px] font-mono text-slate-600">
                       <span>CGST + SGST:</span>
-                      <span className="font-bold text-[#8B691E]">
+                      <span className="font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                         {formatINRDecimal(cgstAmt)} + {formatINRDecimal(sgstAmt)} = {formatINRDecimal(gstAmount)}
                       </span>
                     </div>
@@ -142,7 +142,7 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
                   ) : null}
                 </div>
 
-                <div className="flex justify-between font-extrabold text-sm text-[#17120F] pt-1">
+                <div className="flex justify-between font-extrabold text-sm text-[color:var(--ds-primary,#17120F)] pt-1">
                   <span>Grand Total Payable:</span>
                   <span className="font-mono">{formatINRDecimal(grandTotal)}</span>
                 </div>
@@ -152,7 +152,7 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
             {/* Right Column: Advance & Prior Payments Ledger */}
             <div className="space-y-2.5 border p-4 rounded-xl bg-[#FBF4E0]/40 flex flex-col justify-between">
               <div className="space-y-2">
-                <h5 className="font-mono uppercase font-bold text-[#8B691E] border-b pb-1.5">
+                <h5 className="font-mono uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)] border-b pb-1.5">
                   Advance & Prior Payments (Auto Carried Forward)
                 </h5>
                 {paymentsList.length === 0 ? (

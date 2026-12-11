@@ -67,7 +67,7 @@ export default function ExtraCharges({ model }: { model: EditCheckoutModel }) {
                 <button
                   type="button"
                   onClick={handleAddExtraCharge}
-                  className="w-full py-2 px-3 rounded-lg bg-[#F6DE98] hover:bg-[#E8CE84] border border-[#C49A3A] text-[#17120F] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full py-2 px-3 rounded-lg bg-[#F6DE98] hover:bg-[#E8CE84] border border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -79,7 +79,7 @@ export default function ExtraCharges({ model }: { model: EditCheckoutModel }) {
                 {editExtraCharges.map((ec) => (
                   <div key={ec.id} className="px-3 py-1.5 flex items-center justify-between text-xs">
                     <div>
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#8B691E] mr-2">
+                      <span className="font-mono text-[10px] font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] mr-2">
                         [{ec.category}]
                       </span>
                       <span className="font-medium text-slate-800">{ec.description}</span>

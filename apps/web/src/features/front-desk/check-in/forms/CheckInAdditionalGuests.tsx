@@ -59,7 +59,7 @@ export default function CheckInAdditionalGuests({ model }: { model: ScreenModel 
                                 <div
                                   key={sid}
                                   className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
-                                    isSelected ? 'bg-[#FDF8ED] border-[#C49A3A]' : 'bg-[#F4F6F9]/50 border-[#DCE3EC]'
+                                    isSelected ? 'bg-[#FDF8ED] border-[color:var(--ds-accent,#C49A3A)]' : 'bg-[#F4F6F9]/50 border-[#DCE3EC]'
                                   }`}
                                 >
                                   <label className="flex items-center gap-2 cursor-pointer flex-1">
@@ -89,7 +89,7 @@ export default function CheckInAdditionalGuests({ model }: { model: ScreenModel 
                                         onChange={e =>
                                           setServiceQtyMap(prev => ({ ...prev, [sid]: Math.max(1, Number(e.target.value) || 1) }))
                                         }
-                                        className="w-12 px-1.5 py-1 border border-[#C49A3A] rounded-lg text-xs font-mono font-bold text-center bg-white"
+                                        className="w-12 px-1.5 py-1 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-xs font-mono font-bold text-center bg-white"
                                       />
                                       <input
                                         type="number"
@@ -104,7 +104,7 @@ export default function CheckInAdditionalGuests({ model }: { model: ScreenModel 
                                             [sid]: e.target.value === '' ? '' : Math.max(0, Number(e.target.value) || 0),
                                           }))
                                         }
-                                        className="w-16 px-1.5 py-1 border border-[#C49A3A] rounded-lg text-xs font-mono font-bold text-center bg-white"
+                                        className="w-16 px-1.5 py-1 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-xs font-mono font-bold text-center bg-white"
                                       />
                                     </div>
                                   )}
@@ -133,7 +133,7 @@ export default function CheckInAdditionalGuests({ model }: { model: ScreenModel 
                                   { id: `cx-${Date.now()}-${prev.length}`, label: '', qty: 1, rate: '' }
                                 ])
                               }
-                              className="px-2.5 py-1 rounded-lg bg-white border border-[#C49A3A] text-[#8B691E] hover:bg-[#FDF8ED] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                              className="px-2.5 py-1 rounded-lg bg-white border border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)] hover:bg-[#FDF8ED] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
                             >
                               <Plus className="w-3.5 h-3.5" /> + Add Another Custom Item
                             </button>

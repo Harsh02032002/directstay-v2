@@ -51,8 +51,8 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                             onClick={() => setShowQuickAddWaterStock(prev => !prev)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer transition-all ${
                               availableWaterStock <= 5 || showQuickAddWaterStock
-                                ? 'bg-[#C49A3A] hover:bg-[#A8812B] text-white border-[#A8812B] shadow-2xs'
-                                : 'bg-[#FDF8ED] hover:bg-[#F6E9C8] text-[#8B691E] border-[#C49A3A]/60'
+                                ? 'bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border-[color:var(--ds-accent-dark,#A8812B)] shadow-2xs'
+                                : 'bg-[#FDF8ED] hover:bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border-[color:var(--ds-accent,#C49A3A)]/60'
                             }`}
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -63,7 +63,7 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
 
                       {/* INLINE QUICK ADD WATER STOCK TO INVENTORY */}
                       {(showQuickAddWaterStock || (!waterBottleInventoryProduct && availableWaterStock === 0)) && onUpdateInventoryProducts && (
-                        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-[#C49A3A]/60 space-y-2.5">
+                        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-[color:var(--ds-accent,#C49A3A)]/60 space-y-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#263449]">
                               {waterBottleInventoryProduct
@@ -73,7 +73,7 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                             <div>
-                              <label className="text-[10px] font-mono font-bold uppercase text-[#8B691E] block">
+                              <label className="text-[10px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] block">
                                 Add Quantity (Bottles) *
                               </label>
                               <input
@@ -87,7 +87,7 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-mono font-bold uppercase text-[#8B691E] block">
+                              <label className="text-[10px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] block">
                                 Selling Rate / Bottle (₹) *
                               </label>
                               <input
@@ -102,7 +102,7 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] font-mono font-bold uppercase text-[#8B691E] block">
+                              <label className="text-[10px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] block">
                                 Cost Price / Bottle (₹)
                               </label>
                               <input
@@ -183,13 +183,13 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                         </div>
 
                         {/* 2. Chargeable Water Bottles */}
-                        <div className="p-3.5 rounded-xl bg-[#FDF8ED]/60 border border-[#C49A3A]/40 flex flex-col justify-between gap-2.5">
+                        <div className="p-3.5 rounded-xl bg-[#FDF8ED]/60 border border-[color:var(--ds-accent,#C49A3A)]/40 flex flex-col justify-between gap-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <div>
                               <span className="text-xs font-bold text-[#263449] block">Chargeable Bottles</span>
                               <span className="text-[10.5px] text-slate-500">Rate auto-fills from Inventory • Editable here</span>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md bg-[#F6E9C8] text-[#8B691E] text-[10px] font-mono font-extrabold border border-[#C49A3A]/50">
+                            <span className="px-2 py-0.5 rounded-md bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] text-[10px] font-mono font-extrabold border border-[color:var(--ds-accent,#C49A3A)]/50">
                               Bill: ₹{chargeableWaterTotal.toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -230,7 +230,7 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                               </button>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-mono font-bold text-[#8B691E] uppercase">Rate ₹</span>
+                              <span className="text-[10px] font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)] uppercase">Rate ₹</span>
                               <input
                                 type="number"
                                 min={0}
@@ -242,7 +242,7 @@ export default function CheckInWaterBottles({ model }: { model: ScreenModel }) {
                                   setChargeableWaterRateInput(e.target.value);
                                 }}
                                 placeholder={String(defaultInventoryWaterRate)}
-                                className="w-20 py-1.5 px-2 border border-[#C49A3A]/70 rounded-lg text-xs font-mono font-extrabold bg-white text-[#263449]"
+                                className="w-20 py-1.5 px-2 border border-[color:var(--ds-accent,#C49A3A)]/70 rounded-lg text-xs font-mono font-extrabold bg-white text-[#263449]"
                                 title="Editable chargeable water bottle price (defaults from Inventory)"
                               />
                             </div>

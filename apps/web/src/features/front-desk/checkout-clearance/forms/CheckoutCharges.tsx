@@ -20,12 +20,12 @@ export default function CheckoutCharges({ model }: { model: CheckoutClearanceMod
             className={`p-4 rounded-xl border-2 space-y-3 transition-all ${
               coHasDamageFine || addedServices.length > 0
                 ? 'bg-rose-50/85 border-rose-300'
-                : 'bg-[#FFFDF7] border-[#C49A3A]/50'
+                : 'bg-[#FFFDF7] border-[color:var(--ds-accent,#C49A3A)]/50'
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-200/60 pb-2">
               <div>
-                <h4 className="font-serif font-bold text-[#17120F] text-sm flex items-center gap-1.5">
+                <h4 className="font-serif font-bold text-[color:var(--ds-primary,#17120F)] text-sm flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-[#D92D4B]" /> 2. New Checkout Charges / Damage Fine
                 </h4>
                 <p className="text-[11px] text-slate-600 mt-0.5">

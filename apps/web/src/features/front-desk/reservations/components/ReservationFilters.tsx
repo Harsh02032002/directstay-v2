@@ -63,7 +63,7 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
               placeholder="Search guest, phone, ID, room..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-7 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#C49A3A] shadow-2xs"
+              className="w-full pl-9 pr-7 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] shadow-2xs"
             />
             {search && (
               <button
@@ -82,11 +82,11 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
               onClick={() => setShowDatePopover(prev => !prev)}
               className={`px-3 py-2 bg-white border rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-2xs transition-colors ${
                 dateFilterType !== 'All'
-                  ? 'border-[#C49A3A] bg-[#FFFDF7] text-[#8B691E]'
+                  ? 'border-[color:var(--ds-accent,#C49A3A)] bg-[#FFFDF7] text-[color:var(--ds-accent-dark,#8B691E)]'
                   : 'border-slate-200 text-slate-700 hover:border-slate-300'
               }`}
             >
-              <Calendar className="w-3.5 h-3.5 text-[#C49A3A] shrink-0" />
+              <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)] shrink-0" />
               <span className="truncate max-w-[190px]">{datePillSummaryLabel}</span>
               {dateFilterType !== 'All' && (
                 <button
@@ -113,7 +113,7 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
                       setDateFilterType('All');
                       setShowDatePopover(false);
                     }}
-                    className="text-[11px] text-[#8B691E] hover:underline cursor-pointer"
+                    className="text-[11px] text-[color:var(--ds-accent-dark,#8B691E)] hover:underline cursor-pointer"
                   >
                     Reset
                   </button>
@@ -170,7 +170,7 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
                 <button
                   type="button"
                   onClick={() => setShowDatePopover(false)}
-                  className="w-full py-1.5 rounded-lg bg-[#C49A3A] text-[#17120F] font-bold cursor-pointer"
+                  className="w-full py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-bold cursor-pointer"
                 >
                   Apply Filter
                 </button>
@@ -182,7 +182,7 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
           <select
             value={segmentFilter}
             onChange={e => setSegmentFilter(e.target.value as any)}
-            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[#C49A3A] shadow-2xs cursor-pointer"
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] shadow-2xs cursor-pointer"
           >
             <option value="All">All Types</option>
             <option value="Individual">Individual</option>
@@ -198,7 +198,7 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[#C49A3A] shadow-2xs cursor-pointer"
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] shadow-2xs cursor-pointer"
           >
             <option value="All">All Statuses</option>
             <option value="Draft">Draft</option>
@@ -214,7 +214,7 @@ export default function ReservationFilters({ model }: { model: ScreenModel }) {
           <select
             value={sortBy}
             onChange={e => setSortBy(e.target.value as any)}
-            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[#C49A3A] shadow-2xs cursor-pointer"
+            className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] shadow-2xs cursor-pointer"
             title="Sort Reservations"
           >
             <option value="booked_desc">Sort: Newest Booked</option>

@@ -71,13 +71,13 @@ export const DocumentsSection: React.FC = () => {
                 onClick={() => setDocCategoryFilter(cat)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSel
-                    ? 'bg-[#FBF4E0] text-[#17120F] border-2 border-[#C49A3A] shadow-2xs font-extrabold'
+                    ? 'bg-[#FBF4E0] text-[color:var(--ds-primary,#17120F)] border-2 border-[color:var(--ds-accent,#C49A3A)] shadow-2xs font-extrabold'
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 <span>{cat === 'All' ? 'All Document Records' : cat === 'GRC' ? 'GRC Registration Cards' : cat}</span>
                 <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                  isSel ? 'bg-[#C49A3A]/25 text-[#17120F]' : 'bg-slate-100 text-slate-600'
+                  isSel ? 'bg-[color:var(--ds-accent,#C49A3A)]/25 text-[color:var(--ds-primary,#17120F)]' : 'bg-slate-100 text-slate-600'
                 }`}>
                   {count}
                 </span>
@@ -161,10 +161,10 @@ export const DocumentsSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setViewingDocument(doc)}
-                        className="px-2.5 py-1 bg-[#FBF4E0] hover:bg-[#F3E2B3] text-[#17120F] font-bold rounded-lg text-xs transition-colors flex items-center gap-1 border border-[#C49A3A]/60 cursor-pointer shadow-2xs"
+                        className="px-2.5 py-1 bg-[#FBF4E0] hover:bg-[#F3E2B3] text-[color:var(--ds-primary,#17120F)] font-bold rounded-lg text-xs transition-colors flex items-center gap-1 border border-[color:var(--ds-accent,#C49A3A)]/60 cursor-pointer shadow-2xs"
                         title="Inspect full document details"
                       >
-                        <Eye className="w-3.5 h-3.5 text-[#8B691E]" />
+                        <Eye className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#8B691E)]" />
                         <span>Inspect</span>
                       </button>
 

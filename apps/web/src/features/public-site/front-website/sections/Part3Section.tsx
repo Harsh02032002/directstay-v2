@@ -21,11 +21,11 @@ export const Part3Section: React.FC = () => {
     <>
 <section
         id="why-directstay"
-        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[#120C08] to-[#0E0906] border-t border-[#C9A65B]/15"
+        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[color:var(--ds-primary-2,#120C08)] to-[#0E0906] border-t border-[color:var(--ds-accent-2,#C9A65B)]/15"
       >
         <div className="max-w-7xl mx-auto space-y-8">
           <div className="max-w-3xl mx-auto text-center space-y-2.5">
-            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[#E5C687] bg-[#1F150E] border border-[#C9A65B]/30 px-3 py-1 rounded-full">
+            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[color:var(--ds-accent-light,#E5C687)] bg-[#1F150E] border border-[color:var(--ds-accent-2,#C9A65B)]/30 px-3 py-1 rounded-full">
               Built for Modern Hotels, Resorts &amp; Boutique Stays
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-semibold text-[#FAF6F0] tracking-tight leading-[1.15]">
@@ -37,32 +37,32 @@ export const Part3Section: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="rounded-2xl bg-[#160F0A] border border-[#C9A65B]/25 p-5 space-y-2">
-              <h3 className="text-base font-serif font-bold text-[#E5C687]">
+            <div className="rounded-2xl bg-[#160F0A] border border-[color:var(--ds-accent-2,#C9A65B)]/25 p-5 space-y-2">
+              <h3 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                 15-Minute Rapid Setup
               </h3>
               <p className="text-xs text-[#C7B9A5] leading-relaxed">
                 Onboard your hotel identity, room categories, and GST billing settings in minutes without expensive hardware or IT servers.
               </p>
             </div>
-            <div className="rounded-2xl bg-[#160F0A] border border-[#C9A65B]/25 p-5 space-y-2">
-              <h3 className="text-base font-serif font-bold text-[#E5C687]">
+            <div className="rounded-2xl bg-[#160F0A] border border-[color:var(--ds-accent-2,#C9A65B)]/25 p-5 space-y-2">
+              <h3 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                 Zero Commission Direct Bookings
               </h3>
               <p className="text-xs text-[#C7B9A5] leading-relaxed">
                 Keep 100% of your room revenue with flat, transparent SaaS subscriptions and zero per-booking commission fees.
               </p>
             </div>
-            <div className="rounded-2xl bg-[#160F0A] border border-[#C9A65B]/25 p-5 space-y-2">
-              <h3 className="text-base font-serif font-bold text-[#E5C687]">
+            <div className="rounded-2xl bg-[#160F0A] border border-[color:var(--ds-accent-2,#C9A65B)]/25 p-5 space-y-2">
+              <h3 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                 Role-Based Staff &amp; Owner Access
               </h3>
               <p className="text-xs text-[#C7B9A5] leading-relaxed">
                 Separate Front-Desk Admin and Hotel Owner logins protect sensitive financial reports and audit logs from unauthorized edits.
               </p>
             </div>
-            <div className="rounded-2xl bg-[#160F0A] border border-[#C9A65B]/25 p-5 space-y-2">
-              <h3 className="text-base font-serif font-bold text-[#E5C687]">
+            <div className="rounded-2xl bg-[#160F0A] border border-[color:var(--ds-accent-2,#C9A65B)]/25 p-5 space-y-2">
+              <h3 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
                 Dedicated Onboarding Support
               </h3>
               <p className="text-xs text-[#C7B9A5] leading-relaxed">
@@ -75,12 +75,12 @@ export const Part3Section: React.FC = () => {
 {/* H2 SECTION 6: START YOUR 7-DAY FREE TRIAL / PRICING PLANS SECTION */}
 <section
         id="pricing"
-        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[#120C08] to-[#0E0906] border-t border-[#C9A65B]/15"
+        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[color:var(--ds-primary-2,#120C08)] to-[#0E0906] border-t border-[color:var(--ds-accent-2,#C9A65B)]/15"
       >
         <div className="max-w-7xl mx-auto">
           {/* Section Header */}
           <div className="max-w-3xl mx-auto text-center space-y-2.5 mb-8 sm:mb-10">
-            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[#E5C687] bg-[#1F150E] border border-[#C9A65B]/30 px-3 py-1 rounded-full">
+            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[color:var(--ds-accent-light,#E5C687)] bg-[#1F150E] border border-[color:var(--ds-accent-2,#C9A65B)]/30 px-3 py-1 rounded-full">
               DirectStay PMS – Simple. Powerful. Affordable.
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-semibold text-[#FAF6F0] tracking-tight leading-[1.15]">
@@ -113,12 +113,12 @@ export const Part3Section: React.FC = () => {
                   key={plan.id || idx}
                   className={
                     isHighlighted
-                      ? 'group relative flex flex-col justify-between h-full rounded-2xl bg-gradient-to-b from-[#2B1D13] via-[#1B120C] to-[#120C08] border-2 border-[#D4AF6A] p-5 sm:p-6 shadow-[0_18px_45px_rgba(212,175,106,0.14)] hover:-translate-y-1 transition-all duration-300'
-                      : 'group relative flex flex-col justify-between h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[#C9A65B]/25 hover:border-[#DFBD78]/50 p-5 sm:p-6 shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300'
+                      ? 'group relative flex flex-col justify-between h-full rounded-2xl bg-gradient-to-b from-[#2B1D13] via-[#1B120C] to-[color:var(--ds-primary-2,#120C08)] border-2 border-[#D4AF6A] p-5 sm:p-6 shadow-[0_18px_45px_rgba(212,175,106,0.14)] hover:-translate-y-1 transition-all duration-300'
+                      : 'group relative flex flex-col justify-between h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[color:var(--ds-accent-2,#C9A65B)]/25 hover:border-[#DFBD78]/50 p-5 sm:p-6 shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300'
                   }
                 >
                   {(isHighlighted || plan.badgeText) && (
-                    <div className="absolute -top-3 right-5 bg-gradient-to-r from-[#E8CB8E] via-[#D4AF6A] to-[#B88E42] text-[#120C08] text-[10px] uppercase tracking-[0.12em] font-mono font-extrabold px-3 py-0.5 rounded-full shadow-md border border-[#FAF6F0]/30">
+                    <div className="absolute -top-3 right-5 bg-gradient-to-r from-[#E8CB8E] via-[#D4AF6A] to-[#B88E42] text-[color:var(--ds-primary-2,#120C08)] text-[10px] uppercase tracking-[0.12em] font-mono font-extrabold px-3 py-0.5 rounded-full shadow-md border border-[#FAF6F0]/30">
                       {plan.badgeText || 'Most Popular'}
                     </div>
                   )}
@@ -127,9 +127,9 @@ export const Part3Section: React.FC = () => {
                     <div className="min-h-[68px]">
                       <h3 className="text-lg sm:text-xl font-serif font-semibold text-[#FAF6F0] tracking-tight flex items-center gap-2">
                         <span>{plan.title}</span>
-                        {isHighlighted && <Sparkles className="w-4 h-4 text-[#E5C687] shrink-0" />}
+                        {isHighlighted && <Sparkles className="w-4 h-4 text-[color:var(--ds-accent-light,#E5C687)] shrink-0" />}
                       </h3>
-                      <p className={`text-xs leading-relaxed mt-1.5 font-medium ${isHighlighted ? 'text-[#E5C687]' : 'text-[#C4B5A2]'}`}>
+                      <p className={`text-xs leading-relaxed mt-1.5 font-medium ${isHighlighted ? 'text-[color:var(--ds-accent-light,#E5C687)]' : 'text-[#C4B5A2]'}`}>
                         {plan.description}
                       </p>
                     </div>
@@ -137,13 +137,13 @@ export const Part3Section: React.FC = () => {
                     {/* Price & GST Block */}
                     <div
                       className={`my-4 py-4 border-y flex flex-col justify-center ${
-                        isHighlighted ? 'border-[#D4AF6A]/30' : 'border-[#C9A65B]/15'
+                        isHighlighted ? 'border-[#D4AF6A]/30' : 'border-[color:var(--ds-accent-2,#C9A65B)]/15'
                       }`}
                     >
                       <div className="flex flex-wrap items-baseline gap-1.5">
                         <span
                           className={`text-3xl sm:text-4xl font-serif font-bold tracking-tight leading-none ${
-                            isHighlighted ? 'text-[#E5C687]' : 'text-[#FAF6F0]'
+                            isHighlighted ? 'text-[color:var(--ds-accent-light,#E5C687)]' : 'text-[#FAF6F0]'
                           }`}
                         >
                           {plan.priceText}
@@ -167,7 +167,7 @@ export const Part3Section: React.FC = () => {
                           plan.planKey === 'Trial' && !isHighlighted
                             ? 'text-[#9E8D78]'
                             : isHighlighted
-                            ? 'text-[#E5C687]/90'
+                            ? 'text-[color:var(--ds-accent-light,#E5C687)]/90'
                             : 'text-[#D4AF6A]'
                         }`}
                       >
@@ -182,11 +182,11 @@ export const Part3Section: React.FC = () => {
                           <span
                             className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                               isHighlighted
-                                ? 'bg-[#D4AF6A]/20 border border-[#E5C687]/50'
+                                ? 'bg-[#D4AF6A]/20 border border-[color:var(--ds-accent-light,#E5C687)]/50'
                                 : 'bg-[#D4AF6A]/12 border border-[#D4AF6A]/30'
                             }`}
                           >
-                            <Check className="w-2.5 h-2.5 text-[#E5C687]" />
+                            <Check className="w-2.5 h-2.5 text-[color:var(--ds-accent-light,#E5C687)]" />
                           </span>
                           <span className="leading-snug">{feat}</span>
                         </li>
@@ -206,9 +206,9 @@ export const Part3Section: React.FC = () => {
                     disabled={isSubmittingOnboard}
                     className={
                       isHighlighted
-                        ? 'mt-5 w-full py-3 px-3 bg-gradient-to-r from-[#E8CB8E] via-[#D4AF6A] to-[#B88E42] hover:from-[#F0D7A1] hover:to-[#C89E51] text-[#120C08] font-serif font-black text-xs sm:text-[13px] tracking-wide rounded-xl transition-all duration-200 shadow-md cursor-pointer disabled:opacity-50 whitespace-normal'
+                        ? 'mt-5 w-full py-3 px-3 bg-gradient-to-r from-[#E8CB8E] via-[#D4AF6A] to-[#B88E42] hover:from-[#F0D7A1] hover:to-[#C89E51] text-[color:var(--ds-primary-2,#120C08)] font-serif font-black text-xs sm:text-[13px] tracking-wide rounded-xl transition-all duration-200 shadow-md cursor-pointer disabled:opacity-50 whitespace-normal'
                         : plan.planKey === 'Trial'
-                        ? 'mt-5 w-full py-3 px-3 bg-[#241911] hover:bg-[#2F2016] text-[#FAF6F0] font-semibold text-xs sm:text-[13px] tracking-wide rounded-xl transition-all duration-200 border border-[#C9A65B]/30 hover:border-[#DFBD78]/60 cursor-pointer disabled:opacity-50 whitespace-normal'
+                        ? 'mt-5 w-full py-3 px-3 bg-[#241911] hover:bg-[#2F2016] text-[#FAF6F0] font-semibold text-xs sm:text-[13px] tracking-wide rounded-xl transition-all duration-200 border border-[color:var(--ds-accent-2,#C9A65B)]/30 hover:border-[#DFBD78]/60 cursor-pointer disabled:opacity-50 whitespace-normal'
                         : 'mt-5 w-full py-3 px-3 bg-gradient-to-r from-[#E2C281] via-[#D4AF6A] to-[#C29849] hover:from-[#EAD098] hover:to-[#CFA657] text-[#140D08] font-bold text-xs sm:text-[13px] tracking-wide rounded-xl transition-all duration-200 shadow-md cursor-pointer disabled:opacity-50 whitespace-normal'
                     }
                   >
@@ -243,11 +243,11 @@ export const Part3Section: React.FC = () => {
 {/* H2 SECTION 7: FREQUENTLY ASKED QUESTIONS ABOUT HOTEL PMS & HOTELIER GUIDES */}
 <section
         id="faq"
-        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-[#0B0705] border-t border-[#C9A65B]/15"
+        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-[#0B0705] border-t border-[color:var(--ds-accent-2,#C9A65B)]/15"
       >
         <div className="max-w-5xl mx-auto space-y-8">
           <div className="text-center space-y-2.5">
-            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[#E5C687] bg-[#1F150E] border border-[#C9A65B]/30 px-3 py-1 rounded-full">
+            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[color:var(--ds-accent-light,#E5C687)] bg-[#1F150E] border border-[color:var(--ds-accent-2,#C9A65B)]/30 px-3 py-1 rounded-full">
               Setup, Features, Pricing, Data Security &amp; Support
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-semibold text-[#FAF6F0] tracking-tight leading-[1.15]">
@@ -264,7 +264,7 @@ export const Part3Section: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className="rounded-2xl bg-gradient-to-b from-[#1B120C]/90 to-[#120C08] border border-[#C9A65B]/25 overflow-hidden"
+                  className="rounded-2xl bg-gradient-to-b from-[#1B120C]/90 to-[color:var(--ds-primary-2,#120C08)] border border-[color:var(--ds-accent-2,#C9A65B)]/25 overflow-hidden"
                 >
                   <button
                     type="button"
@@ -275,13 +275,13 @@ export const Part3Section: React.FC = () => {
                       {item.q}
                     </h3>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#E5C687] shrink-0 transition-transform duration-200 ${
+                      className={`w-4 h-4 text-[color:var(--ds-accent-light,#E5C687)] shrink-0 transition-transform duration-200 ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm text-[#C7B9A5] leading-relaxed border-t border-[#C9A65B]/15">
+                    <div className="px-5 sm:px-6 pb-5 pt-1 text-xs sm:text-sm text-[#C7B9A5] leading-relaxed border-t border-[color:var(--ds-accent-2,#C9A65B)]/15">
                       {item.a}
                     </div>
                   )}
@@ -291,7 +291,7 @@ export const Part3Section: React.FC = () => {
           </div>
 
           {/* Hotelier Knowledge Base & Guides (Section 8 Content Strategy) */}
-          <div className="pt-8 border-t border-[#C9A65B]/15 space-y-5">
+          <div className="pt-8 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF6A] block">
@@ -310,10 +310,10 @@ export const Part3Section: React.FC = () => {
               {SEO_HOTELIER_GUIDES.map((guide, gIdx) => (
                 <div
                   key={guide.id}
-                  className="rounded-2xl bg-[#150E0A] border border-[#C9A65B]/25 hover:border-[#DFBD78]/50 p-5 flex flex-col justify-between gap-4 transition-all"
+                  className="rounded-2xl bg-[#150E0A] border border-[color:var(--ds-accent-2,#C9A65B)]/25 hover:border-[#DFBD78]/50 p-5 flex flex-col justify-between gap-4 transition-all"
                 >
                   <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#E5C687]">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[color:var(--ds-accent-light,#E5C687)]">
                       <BookOpen className="w-3 h-3" />
                       <span>{guide.readTime}</span>
                     </span>
@@ -325,11 +325,11 @@ export const Part3Section: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-[#C9A65B]/15 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => setActiveGuideIndex(gIdx)}
-                      className="text-xs font-mono font-semibold text-[#E5C687] hover:text-[#FAF6F0] inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-mono font-semibold text-[color:var(--ds-accent-light,#E5C687)] hover:text-[#FAF6F0] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>Read Guide</span>
                       <ArrowRight className="w-3 h-3" />
@@ -340,7 +340,7 @@ export const Part3Section: React.FC = () => {
                         e.preventDefault();
                         navigateToSeoRoute(guide.relatedPage);
                       }}
-                      className="text-[11px] text-[#B7A691] hover:text-[#E5C687] underline underline-offset-2"
+                      className="text-[11px] text-[#B7A691] hover:text-[color:var(--ds-accent-light,#E5C687)] underline underline-offset-2"
                     >
                       {guide.relatedLabel}
                     </a>
@@ -352,7 +352,7 @@ export const Part3Section: React.FC = () => {
             {/* Published & Live-Scheduled CMS Blog Posts */}
             {Array.isArray(systemWebsite.blogs) &&
               systemWebsite.blogs.filter((b) => b && isCmsItemPublished(b)).length > 0 && (
-                <div className="pt-8 mt-6 border-t border-[#C9A65B]/15 space-y-4">
+                <div className="pt-8 mt-6 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15 space-y-4">
                   <div>
                     <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF6A] block">
                       {systemWebsite.blogHeading || 'Latest DirectStay Blog Posts'}
@@ -367,7 +367,7 @@ export const Part3Section: React.FC = () => {
                       .map((blog) => (
                         <article
                           key={blog.id}
-                          className="rounded-2xl bg-[#150E0A] border border-[#C9A65B]/25 hover:border-[#DFBD78]/50 overflow-hidden flex flex-col justify-between transition-all"
+                          className="rounded-2xl bg-[#150E0A] border border-[color:var(--ds-accent-2,#C9A65B)]/25 hover:border-[#DFBD78]/50 overflow-hidden flex flex-col justify-between transition-all"
                         >
                           <div>
                             {blog.imageUrl && (
@@ -378,11 +378,11 @@ export const Part3Section: React.FC = () => {
                                 height={533}
                                 loading="lazy"
                                 decoding="async"
-                                className="w-full h-40 object-cover border-b border-[#C9A65B]/15"
+                                className="w-full h-40 object-cover border-b border-[color:var(--ds-accent-2,#C9A65B)]/15"
                               />
                             )}
                             <div className="p-4 space-y-2">
-                              <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-[#E5C687]">
+                              <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-[color:var(--ds-accent-light,#E5C687)]">
                                 <span className="uppercase">{blog.category || 'Hospitality'}</span>
                                 <span className="text-[#B7A691]">{blog.publishedAt}</span>
                               </div>
@@ -397,7 +397,7 @@ export const Part3Section: React.FC = () => {
                                   {blog.tags.slice(0, 4).map((t, ti) => (
                                     <span
                                       key={ti}
-                                      className="px-2 py-0.5 rounded-full bg-[#C9A65B]/10 border border-[#C9A65B]/25 text-[10px] font-mono text-[#E5C687]"
+                                      className="px-2 py-0.5 rounded-full bg-[color:var(--ds-accent-2,#C9A65B)]/10 border border-[color:var(--ds-accent-2,#C9A65B)]/25 text-[10px] font-mono text-[color:var(--ds-accent-light,#E5C687)]"
                                     >
                                       #{t}
                                     </span>
@@ -406,7 +406,7 @@ export const Part3Section: React.FC = () => {
                               )}
                             </div>
                           </div>
-                          <div className="px-4 py-3 border-t border-[#C9A65B]/15 flex items-center justify-between">
+                          <div className="px-4 py-3 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15 flex items-center justify-between">
                             <button
                               type="button"
                               onClick={() =>
@@ -423,7 +423,7 @@ export const Part3Section: React.FC = () => {
                                   seo: blog.seo,
                                 })
                               }
-                              className="text-xs font-mono font-semibold text-[#E5C687] hover:text-[#FAF6F0] inline-flex items-center gap-1 cursor-pointer"
+                              className="text-xs font-mono font-semibold text-[color:var(--ds-accent-light,#E5C687)] hover:text-[#FAF6F0] inline-flex items-center gap-1 cursor-pointer"
                             >
                               <span>Read Article</span>
                               <ArrowRight className="w-3 h-3" />

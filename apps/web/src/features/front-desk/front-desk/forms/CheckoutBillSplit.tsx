@@ -26,10 +26,10 @@ export default function CheckoutBillSplit({ model, calc, liveEval, matchedBookin
                       (inv.bookingId === checkoutConfirmGuest.id || inv.checkInId === checkoutConfirmGuest.id)
                   );
                   return (
-                    <div className="bg-[#FDF8ED] border border-[#C49A3A]/60 rounded-xl p-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C49A3A]/30 pb-2">
+                    <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--ds-accent,#C49A3A)]/30 pb-2">
                         <div>
-                          <h4 className="font-serif font-bold text-[#17120F] text-sm">Bill Adjustments (edit before generating invoice)</h4>
+                          <h4 className="font-serif font-bold text-[color:var(--ds-primary,#17120F)] text-sm">Bill Adjustments (edit before generating invoice)</h4>
                           <p className="text-[11px] text-slate-600 mt-0.5">
                             Amounts are pre-filled automatically. Change any value to edit the final bill.
                           </p>
@@ -71,7 +71,7 @@ export default function CheckoutBillSplit({ model, calc, liveEval, matchedBookin
                     const defaultRoomGst = Number(hotelSettings?.defaultGstRate ?? 5) || 5;
                     const curGstMode = coOv.gstMode || (calc.roomGstRate <= 0 ? 'non_gst' : checkoutConfirmGuest.roomRateIncludesGst ? 'including_gst' : 'gst_extra');
                     return (
-                      <div className="p-3 bg-white border border-[#C49A3A]/40 rounded-xl space-y-2">
+                      <div className="p-3 bg-white border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-xl space-y-2">
                         <div className="flex items-center justify-between">
                           <label className="text-[11px] font-mono uppercase font-bold text-luxury-brown-900 block">
                             GST Billing Mode *
@@ -98,7 +98,7 @@ export default function CheckoutBillSplit({ model, calc, liveEval, matchedBookin
                             }}
                             className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                               curGstMode === 'non_gst'
-                                ? 'bg-amber-100 border-[#C49A3A] text-amber-950 font-bold shadow-xs'
+                                ? 'bg-amber-100 border-[color:var(--ds-accent,#C49A3A)] text-amber-950 font-bold shadow-xs'
                                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
                             }`}
                           >

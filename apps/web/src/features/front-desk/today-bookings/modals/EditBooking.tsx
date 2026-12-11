@@ -204,7 +204,7 @@ export default function EditBooking({ model }: { model: ScreenModel }) {
 
                 <div className="p-3 bg-luxury-beige-50 rounded-xl border border-luxury-brown-100 flex justify-between items-center">
                   <span className="font-serif font-bold text-luxury-brown-900">Total Calculated Stay Duration:</span>
-                  <strong className="font-mono text-xs text-luxury-brown-950 bg-[#C5A059]/20 px-3 py-1 rounded-md">
+                  <strong className="font-mono text-xs text-luxury-brown-950 bg-[color:var(--ds-accent-2,#C5A059)]/20 px-3 py-1 rounded-md">
                     {calcNights(editForm.checkInDate, editForm.checkOutDate)} Nights
                   </strong>
                 </div>
@@ -367,7 +367,7 @@ export default function EditBooking({ model }: { model: ScreenModel }) {
               <button
                 type="button"
                 onClick={handleSaveEditForm}
-                className="px-5 py-2.5 bg-[#C5A059] hover:bg-luxury-gold-400 text-luxury-brown-950 font-serif font-bold rounded-lg transition shadow-md cursor-pointer"
+                className="px-5 py-2.5 bg-[color:var(--ds-accent-2,#C5A059)] hover:bg-luxury-gold-400 text-luxury-brown-950 font-serif font-bold rounded-lg transition shadow-md cursor-pointer"
               >
                 ✓ Save Changes
               </button>

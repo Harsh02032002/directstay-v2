@@ -57,7 +57,7 @@ export default function ReservationPagination({ model }: { model: ScreenModel })
                   onClick={() => setCurrentPage(entry)}
                   className={`w-8 h-8 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                     safePage === entry
-                      ? 'bg-[#C49A3A] text-[#17120F] shadow-xs'
+                      ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] shadow-xs'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >

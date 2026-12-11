@@ -18,7 +18,7 @@ export function KpiSummaryCards({
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 no-print">
         {/* Card 1: Room Tariff */}
         <div className="bg-white p-4 rounded-2xl border border-[#E6DFCE] shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#DFB962] to-[#C49A3A]" />
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent,#C49A3A)]" />
           <div className="flex justify-between items-center">
             <span className="text-[10px] font-mono uppercase font-extrabold tracking-wider text-slate-500">Room Tariff</span>
             <span className="p-1.5 rounded-lg bg-[#FDF6E3] text-[#B5822D]">
@@ -103,17 +103,17 @@ export function KpiSummaryCards({
 
         {/* Card 6: Closing Cash (Luminous Champagne Gold — Zero Dark BG!) */}
         <div className="bg-gradient-to-br from-[#FFFDF7] via-[#FDF5DF] to-[#F7E6B7] p-4 rounded-2xl border-2 border-[#D4A745]/70 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#C49A3A] via-[#E5BE67] to-[#A87D24]" />
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[color:var(--ds-accent,#C49A3A)] via-[#E5BE67] to-[#A87D24]" />
           <div className="flex justify-between items-center">
             <span className="text-[10px] font-mono uppercase font-extrabold tracking-wider text-[#7A5915]">Closing Vault</span>
-            <span className="p-1.5 rounded-lg bg-[#C49A3A]/15 text-[#8B691E]">
+            <span className="p-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)]/15 text-[color:var(--ds-accent-dark,#8B691E)]">
               <TrendingUp className="w-3.5 h-3.5" />
             </span>
           </div>
           <div className="text-lg sm:text-xl font-black font-mono tabular-nums text-[#6E4D0E] mt-2">
             ₹{finalClosingBalance.toLocaleString('en-IN')}
           </div>
-          <div className="text-[10.5px] text-[#8B691E] font-semibold mt-1">
+          <div className="text-[10.5px] text-[color:var(--ds-accent-dark,#8B691E)] font-semibold mt-1">
             Net In-Hand Balance
           </div>
         </div>

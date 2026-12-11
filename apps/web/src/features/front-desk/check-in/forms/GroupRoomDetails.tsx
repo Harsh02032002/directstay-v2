@@ -60,7 +60,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                             <button
                               type="button"
                               onClick={() => setShowQuickGroupPicker(prev => !prev)}
-                              className="px-3 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] text-white border border-[#A8812B] text-xs font-bold cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs font-bold cursor-pointer"
                             >
                               + Add Group Rooms
                             </button>
@@ -69,7 +69,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
 
                         {/* Quick Multi-Room Picker Drawer */}
                         {showQuickGroupPicker && (
-                          <div className="p-3 rounded-xl bg-white border-2 border-[#C49A3A] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-white border-2 border-[color:var(--ds-accent,#C49A3A)] space-y-2.5">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-[#263449]">
                                 Select multiple available rooms for {formatDdmmyyyy(checkInDate)} → {formatDdmmyyyy(checkOutDate)}
@@ -92,7 +92,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                                       key={r.number}
                                       className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold cursor-pointer inline-flex items-center gap-1.5 ${
                                         checked
-                                          ? 'bg-[#FDF8ED] border-[#C49A3A] text-[#8B691E]'
+                                          ? 'bg-[#FDF8ED] border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)]'
                                           : 'bg-[#F4F6F9] border-[#DCE3EC] text-slate-700 hover:bg-slate-100'
                                       }`}
                                     >
@@ -117,7 +117,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                               <button
                                 type="button"
                                 onClick={() => handleAddMultipleGroupRooms(quickGroupSelectedRooms)}
-                                className="px-3.5 py-1.5 rounded-lg bg-[#C49A3A] hover:bg-[#A8812B] border border-[#C49A3A] text-[#263449] text-xs font-bold cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] border border-[color:var(--ds-accent,#C49A3A)] text-[#263449] text-xs font-bold cursor-pointer"
                               >
                                 Add Selected Rooms ({quickGroupSelectedRooms.length})
                               </button>
@@ -270,7 +270,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                               <span className="text-[#263449] font-bold">
                                 Combined Group Charges ({groupRooms.length} Room{groupRooms.length > 1 ? 's' : ''} × {stayNights} Night{stayNights > 1 ? 's' : ''})
                               </span>
-                              <span className="text-[#8B691E] font-extrabold">
+                              <span className="text-[color:var(--ds-accent-dark,#8B691E)] font-extrabold">
                                 Rooms: ₹{effectiveRoomChargesTotal.toLocaleString('en-IN')}
                                 {effectiveExtraPersonChargesTotal > 0 ? ` + Extra Person: ₹${effectiveExtraPersonChargesTotal.toLocaleString('en-IN')}` : ''}
                                 {effectiveExtraBedTotal > 0 ? ` + Extra Beds: ₹${effectiveExtraBedTotal.toLocaleString('en-IN')}` : ''}
@@ -296,7 +296,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                                 }}
                                 className="w-4 h-4 accent-[#B5822D] rounded cursor-pointer"
                               />
-                              <Users className="w-3.5 h-3.5 text-[#C49A3A]" />
+                              <Users className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                               <span>Extra Person</span>
                               {groupExtraGuestsCount > 0 && (
                                 <span className="ml-1 px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 font-bold rounded-full">
@@ -306,9 +306,9 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                             </label>
 
                             {applyExtraPersonCharge && (
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-white border border-[#C49A3A]/50 text-xs">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-xl bg-white border border-[color:var(--ds-accent,#C49A3A)]/50 text-xs">
                                 <div>
-                                  <label className="text-[10px] font-mono uppercase text-[#8B691E] font-bold block">
+                                  <label className="text-[10px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold block">
                                     Extra Persons (Qty)
                                   </label>
                                   <input
@@ -323,7 +323,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] font-mono uppercase text-[#8B691E] font-bold block">
+                                  <label className="text-[10px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold block">
                                     Price / Night (₹)
                                   </label>
                                   <input
@@ -340,7 +340,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] font-mono uppercase text-[#8B691E] font-bold block">
+                                  <label className="text-[10px] font-mono uppercase text-[color:var(--ds-accent-dark,#8B691E)] font-bold block">
                                     Applicable Nights
                                   </label>
                                   <input
@@ -356,7 +356,7 @@ export default function GroupRoomDetails({ model }: { model: ScreenModel }) {
                                   />
                                 </div>
                                 <div className="flex flex-col justify-end text-right font-mono pb-1">
-                                  <strong className="text-sm font-extrabold text-[#8B691E]">
+                                  <strong className="text-sm font-extrabold text-[color:var(--ds-accent-dark,#8B691E)]">
                                     Total: ₹{groupExtraPersonChargesTotal.toLocaleString('en-IN')}
                                   </strong>
                                 </div>

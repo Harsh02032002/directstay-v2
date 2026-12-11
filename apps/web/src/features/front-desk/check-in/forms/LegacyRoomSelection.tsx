@@ -21,7 +21,7 @@ export default function LegacyRoomSelection({ model }: { model: ScreenModel }) {
                 <div className="flex items-center justify-between border-b border-luxury-brown-100/60 pb-1.5">
                   <div className="flex items-center gap-2">
                     <Hotel className="w-4 h-4 text-[#9E2A2B]" />
-                    <h3 className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold">
+                    <h3 className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold">
                       {checkInMode === 'single' ? 'I. Room Allocation & Timelines' : 'I. Group Booking & Multi-Room Allocation'}
                     </h3>
                   </div>
@@ -59,7 +59,7 @@ export default function LegacyRoomSelection({ model }: { model: ScreenModel }) {
                       value={purposeOfVisit}
                       onChange={(e) => setPurposeOfVisit(e.target.value)}
                       placeholder="Leisure, Sightseeing, Business conference, etc."
-                      className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[#C5A059] focus:outline-none"
+                      className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-sm bg-white text-luxury-brown-905 focus:ring-1 focus:ring-[color:var(--ds-accent-2,#C5A059)] focus:outline-none"
                     />
                   </div>
                 </div>

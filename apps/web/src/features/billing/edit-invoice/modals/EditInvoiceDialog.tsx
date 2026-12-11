@@ -182,7 +182,7 @@ export default function EditInvoiceDialog(props: EditInvoiceDialogProps) {
       type="button"
       onClick={() => setTab(key)}
       className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer border transition ${
-        effTab === key ? 'bg-[#17120F] text-[#E0BD6B] border-[#17120F]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+        effTab === key ? 'bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-light,#E0BD6B)] border-[color:var(--ds-primary,#17120F)]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
       }`}
     >
       {label}
@@ -191,18 +191,18 @@ export default function EditInvoiceDialog(props: EditInvoiceDialogProps) {
 
   return (
     <div className="fixed inset-0 z-[80] overflow-y-auto flex items-start justify-center bg-black/70 backdrop-blur-xs p-3 md:p-6 no-print">
-      <div className="relative bg-white rounded-2xl border-2 border-[#C49A3A] shadow-2xl max-w-3xl w-full overflow-hidden my-4">
+      <div className="relative bg-white rounded-2xl border-2 border-[color:var(--ds-accent,#C49A3A)] shadow-2xl max-w-3xl w-full overflow-hidden my-4">
         <div className="bg-[#FFF9EB] border-b-2 border-[#E6D9B3] p-4 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-800">
               <Pencil className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif font-bold text-[#17120F] text-base">
+              <h3 className="font-serif font-bold text-[color:var(--ds-primary,#17120F)] text-base">
                 Edit Invoice {clicked.invoiceNumber}
                 {group.isSplit ? ' (Split: Room + Food)' : ''}
               </h3>
-              <p className="text-[11px] font-mono font-bold text-[#8B691E]">
+              <p className="text-[11px] font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
                 {clicked.guestName} • Room {roomNumbers || '—'}
               </p>
             </div>
@@ -232,7 +232,7 @@ export default function EditInvoiceDialog(props: EditInvoiceDialogProps) {
                   {tabBtn('combined', 'Combined Bill')}
                 </>
               ) : (
-                <span className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#17120F] text-[#E0BD6B]">Combined Bill</span>
+                <span className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-light,#E0BD6B)]">Combined Bill</span>
               )}
               {!group.isSplit && (
                 <button

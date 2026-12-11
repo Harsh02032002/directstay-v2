@@ -51,7 +51,7 @@ export const Part1Section: React.FC = () => {
 {/* ==================================================================== */}
 <div className="bg-white rounded-2xl border border-[#E8DEC8] px-4 py-3 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
-          <h1 className="text-base sm:text-lg font-serif font-extrabold text-[#17120F] shrink-0">
+          <h1 className="text-base sm:text-lg font-serif font-extrabold text-[color:var(--ds-primary,#17120F)] shrink-0">
             Dashboard
           </h1>
 
@@ -66,7 +66,7 @@ export const Part1Section: React.FC = () => {
               onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search guests, rooms, reservations..."
-              className="w-full pl-9 pr-14 py-2 rounded-xl bg-[#FAF7F0] border border-[#E5DAC3] text-xs sm:text-[13px] text-[#17120F] placeholder:text-[#9E886B] focus:outline-none focus:border-[#C49A3A] focus:bg-white transition"
+              className="w-full pl-9 pr-14 py-2 rounded-xl bg-[#FAF7F0] border border-[#E5DAC3] text-xs sm:text-[13px] text-[color:var(--ds-primary,#17120F)] placeholder:text-[#9E886B] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] focus:bg-white transition"
             />
             <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded border border-[#E2D6BE] bg-white text-[10px] font-mono font-semibold text-[#8C7355] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
               ⌘K
@@ -92,7 +92,7 @@ export const Part1Section: React.FC = () => {
                         className="w-full px-4 py-2.5 text-left hover:bg-[#FAF6EE] flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-[#17120F] truncate">
+                          <div className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] truncate">
                             {bk.customerName}{' '}
                             <span className="font-mono text-[11px] text-[#8C7355]">
                               ({bk.bookingNo})
@@ -118,7 +118,7 @@ export const Part1Section: React.FC = () => {
                         }}
                         className="w-full px-4 py-2 text-left hover:bg-[#FAF6EE] flex items-center justify-between gap-3 cursor-pointer"
                       >
-                        <div className="text-xs font-semibold text-[#17120F]">
+                        <div className="text-xs font-semibold text-[color:var(--ds-primary,#17120F)]">
                           Room {rm.number} • <span className="text-slate-500">{rm.category}</span>
                         </div>
                         <span className="text-[10px] font-bold text-[#8C7355]">{rm.status}</span>
@@ -135,15 +135,15 @@ export const Part1Section: React.FC = () => {
           <button
             type="button"
             onClick={triggerOpenNewReservation}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#1E1610] to-[#2C2017] hover:from-black hover:to-[#1E1610] text-[#F5D88A] border border-[#C49A3A]/50 font-bold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#1E1610] to-[#2C2017] hover:from-black hover:to-[#1E1610] text-[#F5D88A] border border-[color:var(--ds-accent,#C49A3A)]/50 font-bold text-xs shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-[#DFB962] stroke-[2.5]" />
+            <Plus className="w-3.5 h-3.5 text-[color:var(--ds-accent-2,#DFB962)] stroke-[2.5]" />
             <span>New Reservation</span>
           </button>
 
           {/* Operational Date Pill */}
           <div className="relative flex items-center gap-1.5 bg-[#FAF7F0] hover:bg-[#F4EFE2] border border-[#E2D6BE] rounded-xl px-3 py-1.5 transition">
-            <Calendar className="w-3.5 h-3.5 text-[#B08326] shrink-0 pointer-events-none" />
+            <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent-dark,#B08326)] shrink-0 pointer-events-none" />
             <button
               type="button"
               onClick={() => {
@@ -153,7 +153,7 @@ export const Part1Section: React.FC = () => {
                   dateInputRef.current?.focus();
                 }
               }}
-              className="text-xs font-semibold text-[#17120F] flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-semibold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5 cursor-pointer"
             >
               <span>{metrics.formattedDateLabel}</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#8C7355]" />
@@ -172,7 +172,7 @@ export const Part1Section: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayIso)}
-                className="ml-1 px-1.5 py-0.5 rounded bg-[#DFB962]/25 text-[#6E5011] text-[10px] font-bold hover:bg-[#DFB962]/40 cursor-pointer"
+                className="ml-1 px-1.5 py-0.5 rounded bg-[color:var(--ds-accent-2,#DFB962)]/25 text-[#6E5011] text-[10px] font-bold hover:bg-[color:var(--ds-accent-2,#DFB962)]/40 cursor-pointer"
                 title="Reset to Today"
               >
                 Today
@@ -193,12 +193,12 @@ export const Part1Section: React.FC = () => {
         {/* 1. Today's Revenue */}
         <div
           onClick={() => onNavigate('reports', 'daily_sales')}
-          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[#C49A3A] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
+          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6A53]">
             Today&apos;s Revenue
           </div>
-          <div className="text-2xl font-extrabold text-[#17120F] mt-1 tracking-tight">
+          <div className="text-2xl font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1 tracking-tight">
             {formatCurrency(financialKpis?.revenue || 0)}
           </div>
           <div className="flex items-center justify-between gap-1.5 mt-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
@@ -214,12 +214,12 @@ export const Part1Section: React.FC = () => {
         {/* 2. ADR Today */}
         <div
           onClick={() => onNavigate('reports', 'daily_sales')}
-          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[#C49A3A] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
+          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6A53]">
             ADR Today
           </div>
-          <div className="text-2xl font-extrabold text-[#17120F] mt-1 tracking-tight">
+          <div className="text-2xl font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1 tracking-tight">
             {formatCurrency(financialKpis?.adr || 0)}
           </div>
           <div className="flex items-center justify-between gap-1.5 mt-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
@@ -233,12 +233,12 @@ export const Part1Section: React.FC = () => {
         {/* 3. RevPAR Today */}
         <div
           onClick={() => onNavigate('reports', 'daily_sales')}
-          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[#C49A3A] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
+          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6A53]">
             RevPAR Today
           </div>
-          <div className="text-2xl font-extrabold text-[#17120F] mt-1 tracking-tight">
+          <div className="text-2xl font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1 tracking-tight">
             {formatCurrency(financialKpis?.revpar || 0)}
           </div>
           <div className="flex items-center justify-between gap-1.5 mt-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
@@ -252,12 +252,12 @@ export const Part1Section: React.FC = () => {
         {/* 4. Arrivals Today */}
         <div
           onClick={() => onNavigate('reports', 'arrivals_departures')}
-          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[#C49A3A] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
+          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6A53]">
             Arrivals Today
           </div>
-          <div className="text-2xl font-extrabold text-[#17120F] mt-1 tracking-tight">
+          <div className="text-2xl font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1 tracking-tight">
             {metrics.arrivalsTodayCount}
           </div>
           <div className="flex items-center justify-between gap-1.5 mt-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
@@ -273,12 +273,12 @@ export const Part1Section: React.FC = () => {
         {/* 5. Departures Today */}
         <div
           onClick={() => onNavigate('frontDesk', 'checkout')}
-          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[#C49A3A] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
+          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6A53]">
             Departures Today
           </div>
-          <div className="text-2xl font-extrabold text-[#17120F] mt-1 tracking-tight">
+          <div className="text-2xl font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1 tracking-tight">
             {metrics.departuresTodayCount}
           </div>
           <div className="flex items-center justify-between gap-1.5 mt-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
@@ -294,12 +294,12 @@ export const Part1Section: React.FC = () => {
         {/* 6. In-House Guests */}
         <div
           onClick={() => onNavigate('frontDesk', 'inhouse')}
-          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[#C49A3A] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
+          className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs hover:border-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer flex flex-col justify-between min-h-[108px]"
         >
           <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6A53]">
             In-House Guests
           </div>
-          <div className="text-2xl font-extrabold text-[#17120F] mt-1 tracking-tight flex items-baseline gap-1.5">
+          <div className="text-2xl font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1 tracking-tight flex items-baseline gap-1.5">
             <span>{metrics.inHouseRoomsCount}</span>
             <span className="text-xs font-semibold text-slate-500">
               ({metrics.inHouseGuestsTotal} {metrics.inHouseGuestsTotal === 1 ? 'Guest' : 'Guests'})

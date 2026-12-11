@@ -89,8 +89,8 @@ export const ProductsSection: React.FC = () => {
           <span>Products</span>
           <span className={`min-w-[22px] h-[22px] px-1.5 inline-flex items-center justify-center rounded-full text-xs font-sans font-extrabold ${
             activeTab === 'products'
-              ? 'bg-white !text-[#17120F]'
-              : 'bg-[#FBF4E0] !text-[#8B691E] border border-[#C49A3A]/40'
+              ? 'bg-white !text-[color:var(--ds-primary,#17120F)]'
+              : 'bg-[#FBF4E0] !text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40'
           }`}>
             {products.length}
           </span>
@@ -108,8 +108,8 @@ export const ProductsSection: React.FC = () => {
           <span>Categories</span>
           <span className={`min-w-[22px] h-[22px] px-1.5 inline-flex items-center justify-center rounded-full text-xs font-sans font-extrabold ${
             activeTab === 'categories'
-              ? 'bg-white !text-[#17120F]'
-              : 'bg-[#FBF4E0] !text-[#8B691E] border border-[#C49A3A]/40'
+              ? 'bg-white !text-[color:var(--ds-primary,#17120F)]'
+              : 'bg-[#FBF4E0] !text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40'
           }`}>
             {categories.length}
           </span>
@@ -127,8 +127,8 @@ export const ProductsSection: React.FC = () => {
           <span>Suppliers</span>
           <span className={`min-w-[22px] h-[22px] px-1.5 inline-flex items-center justify-center rounded-full text-xs font-sans font-extrabold ${
             activeTab === 'suppliers'
-              ? 'bg-white !text-[#17120F]'
-              : 'bg-[#FBF4E0] !text-[#8B691E] border border-[#C49A3A]/40'
+              ? 'bg-white !text-[color:var(--ds-primary,#17120F)]'
+              : 'bg-[#FBF4E0] !text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40'
           }`}>
             {suppliers.length}
           </span>
@@ -146,8 +146,8 @@ export const ProductsSection: React.FC = () => {
           <span>Purchases</span>
           <span className={`min-w-[22px] h-[22px] px-1.5 inline-flex items-center justify-center rounded-full text-xs font-sans font-extrabold ${
             activeTab === 'purchases'
-              ? 'bg-white !text-[#17120F]'
-              : 'bg-[#FBF4E0] !text-[#8B691E] border border-[#C49A3A]/40'
+              ? 'bg-white !text-[color:var(--ds-primary,#17120F)]'
+              : 'bg-[#FBF4E0] !text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40'
           }`}>
             {purchases.length}
           </span>

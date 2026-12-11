@@ -50,7 +50,7 @@ export const ReportsHeaderAndFilters: React.FC = () => {
       {/* ----------------- TAB SELECTOR (NO PRINT) ----------------- */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center border-b border-luxury-beige-100 pb-4 no-print gap-4">
         <div>
-          <span className="text-xs uppercase font-mono tracking-widest text-[#C5A059] font-bold block mb-1">DirectStay Financial Intelligence</span>
+          <span className="text-xs uppercase font-mono tracking-widest text-[color:var(--ds-accent-2,#C5A059)] font-bold block mb-1">DirectStay Financial Intelligence</span>
           <h1 className="text-2xl font-serif text-luxury-brown-950 font-semibold tracking-wide">Operations Audit & Compliance Reports</h1>
           <p className="text-xs text-luxury-brown-500">Examine daily ledger journals, audit night reconciliations, track pending guest payments, and download tax GST files.</p>
         </div>

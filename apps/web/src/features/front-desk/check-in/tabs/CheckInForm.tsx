@@ -24,9 +24,9 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
 
               if (!isEditBannerExpanded) {
                 return (
-                  <div className="bg-[#FDF8ED] border border-[#C49A3A]/40 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                  <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 bg-[#17120F] text-[#C49A3A] font-mono text-[10px] font-bold uppercase rounded">
+                      <span className="px-2 py-0.5 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] font-mono text-[10px] font-bold uppercase rounded">
                         In-House Guests ({activeCheckedInGuests.length})
                       </span>
                       <span className="text-xs text-slate-700 font-medium">
@@ -37,7 +37,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                       <button
                         type="button"
                         onClick={() => setIsEditBannerExpanded(true)}
-                        className="px-3 py-1 bg-[#17120F] hover:bg-[#2A211B] text-[#E0BD6B] border border-[#C49A3A]/50 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent-light,#E0BD6B)] border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         Show In-House Guests ({activeCheckedInGuests.length}) <ChevronDown className="w-3.5 h-3.5" />
                       </button>
@@ -59,11 +59,11 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
               const hiddenCount = Math.max(0, activeCheckedInGuests.length - 4);
 
               return (
-                <div className="bg-[#FDF8ED] border border-[#C49A3A]/50 rounded-xl p-4 space-y-3">
+                <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 bg-[#17120F] text-[#C49A3A] font-mono text-[10px] font-bold uppercase rounded">
+                        <span className="px-2 py-0.5 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] font-mono text-[10px] font-bold uppercase rounded">
                           After Check-In Edit
                         </span>
                         <h3 className="text-xs sm:text-sm font-serif font-bold text-[#263449]">
@@ -79,7 +79,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                         <button
                           type="button"
                           onClick={() => setShowAllCheckedInGuests(prev => !prev)}
-                          className="px-3 py-1.5 bg-[#17120F] hover:bg-[#2A211B] text-[#E0BD6B] border border-[#C49A3A]/50 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1.5 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent-light,#E0BD6B)] border border-[color:var(--ds-accent,#C49A3A)]/50 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           {showAllCheckedInGuests ? (
                             <>
@@ -115,7 +115,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                         key={c.id}
                         className="inline-flex items-center gap-2 bg-white border border-luxury-brown-200 rounded-xl px-3 py-2 shadow-2xs"
                       >
-                        <span className="px-2 py-0.5 bg-[#17120F] text-[#C49A3A] font-mono font-bold text-[11px] rounded">
+                        <span className="px-2 py-0.5 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] font-mono font-bold text-[11px] rounded">
                           Room {c.roomNumber}
                         </span>
                         <div className="text-left">
@@ -134,7 +134,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                         <button
                           type="button"
                           onClick={() => handlePrintOfficialGrc(c)}
-                          className="ml-1 px-2.5 py-1 bg-[#17120F] hover:bg-[#2A211B] text-[#C49A3A] font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer"
+                          className="ml-1 px-2.5 py-1 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent,#C49A3A)] font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer"
                           title="Print Official Guest Registration Card (GRC)"
                         >
                           <Printer className="w-3 h-3" /> Print GRC
@@ -142,7 +142,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                         <button
                           type="button"
                           onClick={() => handleEditCheckIn(c)}
-                          className="px-2.5 py-1 bg-[#C49A3A] hover:bg-[#a8822d] text-white font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#a8822d] text-white font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer"
                         >
                           <Sliders className="w-3 h-3" /> Edit Stay
                         </button>
@@ -153,7 +153,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                       <button
                         type="button"
                         onClick={() => setShowAllCheckedInGuests(prev => !prev)}
-                        className="inline-flex items-center gap-1.5 bg-[#17120F] hover:bg-[#2A211B] text-[#E0BD6B] border border-[#C49A3A] rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[color:var(--ds-accent-light,#E0BD6B)] border border-[color:var(--ds-accent,#C49A3A)] rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition-all cursor-pointer"
                       >
                         {showAllCheckedInGuests ? (
                           <>
@@ -200,8 +200,8 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
             {/* Mode Switcher Banner: Single vs Group vs C-Form Check-In */}
             <div className="bg-white p-4 rounded-xl text-[#263449] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border border-slate-200 shadow-xs">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-[#C49A3A]/15 border border-[#C49A3A]/30 flex items-center justify-center shrink-0">
-                  <Layers className="w-5 h-5 text-[#C49A3A]" />
+                <div className="w-9 h-9 rounded-lg bg-[color:var(--ds-accent,#C49A3A)]/15 border border-[color:var(--ds-accent,#C49A3A)]/30 flex items-center justify-center shrink-0">
+                  <Layers className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />
                 </div>
                 <div>
                   <h3 className="text-sm font-serif font-bold text-[#263449]">Select Check-In Category</h3>
@@ -218,7 +218,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                   }}
                   className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
                     checkInMode === 'single' && !isCFormRequired
-                      ? 'bg-[#C49A3A] text-white shadow-sm'
+                      ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-sm'
                       : 'text-[#263449] hover:bg-slate-100'
                   }`}
                 >
@@ -233,7 +233,7 @@ export default function CheckInForm({ model }: { model: ScreenModel }) {
                   }}
                   className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     checkInMode === 'group'
-                      ? 'bg-[#C49A3A] text-white shadow-sm'
+                      ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-sm'
                       : 'text-[#263449] hover:bg-slate-100'
                   }`}
                 >

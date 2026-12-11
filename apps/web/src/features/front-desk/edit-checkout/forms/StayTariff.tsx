@@ -35,7 +35,7 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
                 value={editCheckOutDate}
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setEditCheckOutDate(e.target.value)}
-                className="w-full px-3 py-2 border border-[#C49A3A] rounded-lg text-xs font-mono font-bold bg-white text-luxury-brown-950"
+                className="w-full px-3 py-2 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-xs font-mono font-bold bg-white text-luxury-brown-950"
               />
             </div>
 
@@ -100,7 +100,7 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
                 onClick={() => setEditGstMode('non_gst')}
                 className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                   editGstMode === 'non_gst'
-                    ? 'bg-amber-100 border-[#C49A3A] text-amber-950 font-bold shadow-xs'
+                    ? 'bg-amber-100 border-[color:var(--ds-accent,#C49A3A)] text-amber-950 font-bold shadow-xs'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >

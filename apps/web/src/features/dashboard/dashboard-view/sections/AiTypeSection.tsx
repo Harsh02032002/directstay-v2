@@ -97,7 +97,7 @@ export const AiTypeSection: React.FC = () => {
           </button>
           <button 
             onClick={() => setActiveTab('checkin')} 
-            className="px-4 py-2.5 rounded-lg bg-[#C49A3A] hover:bg-[#B0862B] text-[#17120F] font-bold text-xs transition-all shadow-md flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-lg bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#B0862B] text-[color:var(--ds-primary,#17120F)] font-bold text-xs transition-all shadow-md flex items-center gap-1.5"
           >
             Check-In Desk <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
@@ -201,28 +201,28 @@ export const AiTypeSection: React.FC = () => {
 
           <button
             onClick={() => setIsSaraiModalOpen(true)}
-            className="flex flex-col items-center justify-center p-4 bg-[#17120F] hover:bg-[#1E1713] border-2 border-[#C49A3A]/50 rounded-xl transition-all duration-200 group text-center shadow-md hover:shadow-lg hover:-translate-y-0.5 cursor-pointer"
+            className="flex flex-col items-center justify-center p-4 bg-[color:var(--ds-primary,#17120F)] hover:bg-[#1E1713] border-2 border-[color:var(--ds-accent,#C49A3A)]/50 rounded-xl transition-all duration-200 group text-center shadow-md hover:shadow-lg hover:-translate-y-0.5 cursor-pointer"
           >
-            <div className="p-2.5 rounded-xl bg-[#C49A3A]/20 text-[#C49A3A] mb-2 transition-transform group-hover:scale-110">
+            <div className="p-2.5 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 text-[color:var(--ds-accent,#C49A3A)] mb-2 transition-transform group-hover:scale-110">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <span className="text-sm font-sans font-extrabold text-luxury-gold-300 block leading-tight">Sarai Report</span>
-            <span className="text-[10px] font-mono font-semibold text-[#C49A3A] mt-1 leading-none">Police Form C</span>
+            <span className="text-[10px] font-mono font-semibold text-[color:var(--ds-accent,#C49A3A)] mt-1 leading-none">Police Form C</span>
           </button>
         </div>
       </div>
 {/* Specialty Dashboard for HOTEL OWNER */}
 {currentRole === 'Owner' && (
-        <div className="bg-[#17120F] border border-[#C49A3A]/25 p-6 rounded-2xl text-white space-y-6 shadow-xl">
+        <div className="bg-[color:var(--ds-primary,#17120F)] border border-[color:var(--ds-accent,#C49A3A)]/25 p-6 rounded-2xl text-white space-y-6 shadow-xl">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-luxury-gold-500/20 pb-4 gap-2">
             <div className="flex items-center gap-2.5">
-              <Brain className="w-6 h-6 text-[#C49A3A] animate-pulse" />
+              <Brain className="w-6 h-6 text-[color:var(--ds-accent,#C49A3A)] animate-pulse" />
               <div>
                 <h2 className="text-base font-serif font-bold text-luxury-gold-100">Boutique Executive Advisor Core</h2>
                 <p className="text-[10px] text-luxury-gold-300/70 font-mono">Consolidated parameters & live AI intelligence</p>
               </div>
             </div>
-            <span className="text-[10px] bg-luxury-gold-500/10 border border-[#C49A3A]/40 text-luxury-gold-300 rounded-lg px-2.5 py-1 font-mono uppercase tracking-wider">
+            <span className="text-[10px] bg-luxury-gold-500/10 border border-[color:var(--ds-accent,#C49A3A)]/40 text-luxury-gold-300 rounded-lg px-2.5 py-1 font-mono uppercase tracking-wider">
               Secure Owner audit
             </span>
           </div>
@@ -230,10 +230,10 @@ export const AiTypeSection: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
             <div className="p-3.5 bg-[#231B16] rounded-xl border border-luxury-brown-800">
               <span className="text-[10px] text-gray-400 uppercase">Average Daily Tariff (ADR)</span>
-              <p className="text-xl font-serif font-bold text-[#C49A3A] mt-1 font-mono">
+              <p className="text-xl font-serif font-bold text-[color:var(--ds-accent,#C49A3A)] mt-1 font-mono">
                 ₹{occupiedRoomsCount > 0 ? Math.round(todayRevenue / occupiedRoomsCount).toLocaleString() : '0'}
               </p>
-              <span className="text-[9px] text-[#C49A3A] font-sans">Across active stays</span>
+              <span className="text-[9px] text-[color:var(--ds-accent,#C49A3A)] font-sans">Across active stays</span>
             </div>
             <div className="p-3.5 bg-[#231B16] rounded-xl border border-luxury-brown-800">
               <span className="text-[10px] text-gray-400 uppercase">RevPAR (Rev/Avail Rm)</span>
@@ -249,7 +249,7 @@ export const AiTypeSection: React.FC = () => {
             </div>
             <div className="p-3.5 bg-[#231B16] rounded-xl border border-luxury-brown-800">
               <span className="text-[10px] text-gray-400 uppercase">Dynamic In-House Guests</span>
-              <p className="text-xl font-serif font-bold text-[#C49A3A] mt-1 font-mono">{totalGuestsInHouse} Guests</p>
+              <p className="text-xl font-serif font-bold text-[color:var(--ds-accent,#C49A3A)] mt-1 font-mono">{totalGuestsInHouse} Guests</p>
               <span className="text-[9px] text-emerald-400 font-sans">Active companion index</span>
             </div>
           </div>
@@ -265,7 +265,7 @@ export const AiTypeSection: React.FC = () => {
                 onClick={() => triggerAiAnalysis('revenue')}
                 className={`px-3 py-2.5 rounded-xl border font-bold tracking-wide transition-all cursor-pointer ${
                   selectedAiType === 'revenue' 
-                    ? 'bg-[#C49A3A] text-[#17120F] border-[#C49A3A]' 
+                    ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)]' 
                     : 'bg-[#231B16] hover:bg-[#2F241E] text-white border-luxury-brown-800'
                 }`}
               >
@@ -275,7 +275,7 @@ export const AiTypeSection: React.FC = () => {
                 onClick={() => triggerAiAnalysis('occupancy')}
                 className={`px-3 py-2.5 rounded-xl border font-bold tracking-wide transition-all cursor-pointer ${
                   selectedAiType === 'occupancy' 
-                    ? 'bg-[#C49A3A] text-[#17120F] border-[#C49A3A]' 
+                    ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)]' 
                     : 'bg-[#231B16] hover:bg-[#2F241E] text-white border-luxury-brown-800'
                 }`}
               >
@@ -285,7 +285,7 @@ export const AiTypeSection: React.FC = () => {
                 onClick={() => triggerAiAnalysis('forecast')}
                 className={`px-3 py-2.5 rounded-xl border font-bold tracking-wide transition-all cursor-pointer ${
                   selectedAiType === 'forecast' 
-                    ? 'bg-[#C49A3A] text-[#17120F] border-[#C49A3A]' 
+                    ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)]' 
                     : 'bg-[#231B16] hover:bg-[#2F241E] text-white border-luxury-brown-800'
                 }`}
               >
@@ -295,7 +295,7 @@ export const AiTypeSection: React.FC = () => {
                 onClick={() => triggerAiAnalysis('monthly')}
                 className={`px-3 py-2.5 rounded-xl border font-bold tracking-wide transition-all cursor-pointer ${
                   selectedAiType === 'monthly' 
-                    ? 'bg-[#C49A3A] text-[#17120F] border-[#C49A3A]' 
+                    ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)]' 
                     : 'bg-[#231B16] hover:bg-[#2F241E] text-white border-luxury-brown-800'
                 }`}
               >
@@ -305,7 +305,7 @@ export const AiTypeSection: React.FC = () => {
                 onClick={() => triggerAiAnalysis('expense')}
                 className={`px-3 py-2.5 rounded-xl border font-bold tracking-wide transition-all col-span-2 md:col-span-1 cursor-pointer ${
                   selectedAiType === 'expense' 
-                    ? 'bg-[#C49A3A] text-[#17120F] border-[#C49A3A]' 
+                    ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)]' 
                     : 'bg-[#231B16] hover:bg-[#2F241E] text-white border-luxury-brown-800'
                 }`}
               >
@@ -315,10 +315,10 @@ export const AiTypeSection: React.FC = () => {
 
             {/* AI Interactive Analysis Output Panel */}
             {selectedAiType && (
-              <div className="bg-[#120E0B] border border-[#C49A3A]/20 rounded-xl p-5 space-y-3.5 mt-4 text-xs font-mono">
+              <div className="bg-[#120E0B] border border-[color:var(--ds-accent,#C49A3A)]/20 rounded-xl p-5 space-y-3.5 mt-4 text-xs font-mono">
                 <div className="flex justify-between items-center border-b border-luxury-brown-850/60 pb-2">
                   <div className="flex items-center gap-2">
-                    <Brain className="w-4 h-4 text-[#C49A3A]" />
+                    <Brain className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                     <span className="font-mono text-[10px] tracking-wider uppercase text-luxury-gold-300">
                       Deep analysis: <strong className="text-white capitalize">{selectedAiType} advisor</strong>
                     </span>
@@ -332,7 +332,7 @@ export const AiTypeSection: React.FC = () => {
 
                 {aiLoading ? (
                   <div className="py-12 flex flex-col items-center justify-center gap-2">
-                    <Loader2 className="w-8 h-8 text-[#C49A3A] animate-spin" />
+                    <Loader2 className="w-8 h-8 text-[color:var(--ds-accent,#C49A3A)] animate-spin" />
                     <span className="font-mono text-[10px] text-gray-400 uppercase tracking-widest animate-pulse">Running Hospitality Gemini Engines...</span>
                   </div>
                 ) : (
@@ -342,7 +342,7 @@ export const AiTypeSection: React.FC = () => {
                       if (line.trim().startsWith('###')) {
                         return <h4 key={i} className="text-md font-serif font-bold text-luxury-gold-300 mt-3 mb-1">{line.replace('###', '').trim()}</h4>;
                       } else if (line.trim().startsWith('####')) {
-                        return <h5 key={i} className="text-sm font-serif font-bold text-[#C49A3A] mt-3 mb-1">{line.replace('####', '').trim()}</h5>;
+                        return <h5 key={i} className="text-sm font-serif font-bold text-[color:var(--ds-accent,#C49A3A)] mt-3 mb-1">{line.replace('####', '').trim()}</h5>;
                       } else if (line.trim().startsWith('*') || line.trim().startsWith('-')) {
                         const cleanLine = line.trim().substring(1).trim();
                         // check bold text inside list e.g. **Title**: value
@@ -351,7 +351,7 @@ export const AiTypeSection: React.FC = () => {
                           // parts[0] is empty, parts[1] is bold title, parts[2] is normal text
                           return (
                             <div key={i} className="flex items-start gap-2 pl-2 my-1">
-                              <span className="text-[#C49A3A] mt-1">•</span>
+                              <span className="text-[color:var(--ds-accent,#C49A3A)] mt-1">•</span>
                               <span>
                                 <strong>{parts[1]}</strong>
                                 {parts.slice(2).join('**')}
@@ -361,7 +361,7 @@ export const AiTypeSection: React.FC = () => {
                         }
                         return (
                           <div key={i} className="flex items-start gap-2 pl-2 my-1">
-                            <span className="text-[#C49A3A] mt-1">•</span>
+                            <span className="text-[color:var(--ds-accent,#C49A3A)] mt-1">•</span>
                             <span>{cleanLine}</span>
                           </div>
                         );
@@ -393,7 +393,7 @@ export const AiTypeSection: React.FC = () => {
         
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-9 gap-3.5">
           {/* 1. Today Arrivals */}
-          <div className="bg-white border border-slate-200 border-t-4 border-t-[#C49A3A] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
+          <div className="bg-white border border-slate-200 border-t-4 border-t-[color:var(--ds-accent,#C49A3A)] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
             <span className="text-[10.5px] font-mono text-[#263449] uppercase block font-extrabold tracking-tight">Planned Arrivals</span>
             <span className="text-2xl font-sans font-extrabold text-[#263449] block mt-1.5 tracking-tight">{todayArrivals.length}</span>
             <span className="inline-block text-[10px] font-bold text-[#9E7822] bg-[#FCF9F1] border border-[#DFC47B] px-2 py-0.5 rounded-full mt-1.5">{todayCheckinsCount} remaining</span>
@@ -421,9 +421,9 @@ export const AiTypeSection: React.FC = () => {
           </div>
 
           {/* 5. Total Guests In House */}
-          <div className="bg-white border border-slate-200 border-t-4 border-t-[#C49A3A] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
+          <div className="bg-white border border-slate-200 border-t-4 border-t-[color:var(--ds-accent,#C49A3A)] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
             <span className="text-[10.5px] font-mono text-[#263449] uppercase block font-extrabold tracking-tight">Guests In-House</span>
-            <span className="text-2xl font-sans font-extrabold text-[#C49A3A] block mt-1.5 tracking-tight">{totalGuestsInHouse}</span>
+            <span className="text-2xl font-sans font-extrabold text-[color:var(--ds-accent,#C49A3A)] block mt-1.5 tracking-tight">{totalGuestsInHouse}</span>
             <span className="inline-block text-[10px] font-bold text-[#9E7822] bg-[#FCF9F1] border border-[#DFC47B] px-2 py-0.5 rounded-full mt-1.5">Companions tracked</span>
           </div>
 
@@ -442,14 +442,14 @@ export const AiTypeSection: React.FC = () => {
           </div>
 
           {/* 8. Water Bottle Consumption */}
-          <div className="bg-white border border-slate-200 border-t-4 border-t-[#C49A3A] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
+          <div className="bg-white border border-slate-200 border-t-4 border-t-[color:var(--ds-accent,#C49A3A)] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
             <span className="text-[10.5px] font-mono text-[#263449] block font-extrabold uppercase tracking-tight">Today Bottles</span>
             <span className="text-2xl font-sans font-extrabold text-[#263449] block mt-1.5 tracking-tight">{todayWaterBottlesConsumed}</span>
             <span className="inline-block text-[10px] font-bold text-[#263449] bg-[#F4F6F9] border border-slate-200 px-2 py-0.5 rounded-full mt-1.5">Total count: {totalWaterBottlesConsumed}</span>
           </div>
 
           {/* 9. Housekeeping Statuses */}
-          <div className="bg-white border border-slate-200 border-t-4 border-t-[#17120F] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
+          <div className="bg-white border border-slate-200 border-t-4 border-t-[color:var(--ds-primary,#17120F)] p-4 rounded-xl xl:col-span-1 text-center shadow-sm">
             <span className="text-[10.5px] font-mono text-[#263449] uppercase block font-extrabold tracking-tight">Dirty / Blocked</span>
             <span className="text-base font-sans font-extrabold block mt-2.5 text-[#263449]">
               {dirtyRoomsCount} Dirty / {blockedRoomsCount} Blk

@@ -89,11 +89,11 @@ export default function InvoiceConditionsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 no-print">
-      <div className="bg-white rounded-2xl border border-[#C49A3A]/30 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[color:var(--ds-accent,#C49A3A)]/30 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="bg-[#17120F] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-[color:var(--ds-primary,#17120F)] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-[#C49A3A]/20 text-[#C49A3A] border border-[#C49A3A]/40">
+            <div className="p-2 rounded-lg bg-[color:var(--ds-accent,#C49A3A)]/20 text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/40">
               <FileCheck2 className="w-5 h-5" />
             </div>
             <div>
@@ -118,7 +118,7 @@ export default function InvoiceConditionsModal({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* 1. Trigger */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 1 • Trigger</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 1 • Trigger</span>
               <label className="text-xs font-bold text-[#263449] block">Invoice Generation Trigger</label>
               <select
                 value={cfg.triggerEvent}
@@ -135,7 +135,7 @@ export default function InvoiceConditionsModal({
 
             {/* 2. Booking status */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 2 • Booking Status</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 2 • Booking Status</span>
               <label className="text-xs font-bold text-[#263449] block">Allowed Booking Statuses</label>
               <div className="grid grid-cols-2 gap-1.5">
                 {(['Confirmed', 'Checked In', 'CheckedOut', 'Pending'] as const).map(st => {
@@ -160,7 +160,7 @@ export default function InvoiceConditionsModal({
 
             {/* 3. Payment status */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 3 • Payment Status</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 3 • Payment Status</span>
               <label className="text-xs font-bold text-[#263449] block">Allowed Payment Statuses</label>
               <div className="space-y-1">
                 {(['Unpaid', 'Partially Paid', 'Paid'] as const).map(pst => {
@@ -185,7 +185,7 @@ export default function InvoiceConditionsModal({
 
             {/* 4. Check-in / check-out */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 4 • Check-In / Check-Out</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 4 • Check-In / Check-Out</span>
               <label className="text-xs font-bold text-[#263449] block">Stay Validation</label>
               <label className="flex items-center gap-2 text-xs font-mono text-[#263449] cursor-pointer">
                 <input
@@ -208,7 +208,7 @@ export default function InvoiceConditionsModal({
 
             {/* 5. Minimum amount */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 5 • Minimum Amount</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 5 • Minimum Amount</span>
               <label className="text-xs font-bold text-[#263449] block">Minimum Invoice Amount</label>
               <label className="flex items-center gap-2 text-xs font-mono text-[#263449] cursor-pointer">
                 <input
@@ -235,7 +235,7 @@ export default function InvoiceConditionsModal({
 
             {/* 6. Auto / manual */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 6 • Auto / Manual</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 6 • Auto / Manual</span>
               <label className="text-xs font-bold text-[#263449] block">Generation Mode</label>
               <select
                 value={cfg.generationMode}
@@ -258,7 +258,7 @@ export default function InvoiceConditionsModal({
 
             {/* 7. Duplicate prevention */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 7 • Duplicate Prevention</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 7 • Duplicate Prevention</span>
               <label className="text-xs font-bold text-[#263449] block">One Final Invoice per Stay</label>
               <label className="flex items-center gap-2 text-xs font-mono text-[#263449] cursor-pointer">
                 <input
@@ -273,7 +273,7 @@ export default function InvoiceConditionsModal({
 
             {/* 8. Tax */}
             <div className={cardCls}>
-              <span className="text-[10px] font-mono uppercase font-bold text-[#C49A3A]">Condition 8 • Tax</span>
+              <span className="text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent,#C49A3A)]">Condition 8 • Tax</span>
               <label className="text-xs font-bold text-[#263449] block">Tax Applies On</label>
               <div className="grid grid-cols-2 gap-1 text-[11px] font-mono">
                 {([

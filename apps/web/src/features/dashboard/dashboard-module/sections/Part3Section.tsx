@@ -25,8 +25,8 @@ export const Part3Section: React.FC = () => {
 <div className="bg-white rounded-2xl border border-[#E8DEC8] p-4 sm:p-5 shadow-2xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#17120F] flex items-center gap-2 leading-snug">
-              <BedDouble className="w-4 h-4 sm:w-5 sm:h-5 text-[#C49A3A] shrink-0" />
+            <h2 className="text-sm sm:text-base font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-2 leading-snug">
+              <BedDouble className="w-4 h-4 sm:w-5 sm:h-5 text-[color:var(--ds-accent,#C49A3A)] shrink-0" />
               <span>Live Room Status Rack (Click Room for Booking Details or Quick Book)</span>
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
@@ -49,7 +49,7 @@ export const Part3Section: React.FC = () => {
                   onClick={() => setRoomFilter(status)}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold transition flex items-center justify-between sm:justify-center gap-1.5 whitespace-nowrap border cursor-pointer ${
                     roomFilter === status
-                      ? 'bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-bold shadow-2xs border-[#C49A3A]'
+                      ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-2xs border-[color:var(--ds-accent,#C49A3A)]'
                       : 'bg-[#FAF6EE] text-[#3E5068] border-[#E2D6BE] hover:bg-[#F2E8D2]'
                   }`}
                 >
@@ -132,8 +132,8 @@ export const Part3Section: React.FC = () => {
                   <div key={category} className="space-y-3">
                     <div className="flex items-center justify-between bg-gradient-to-r from-[#FAF6EE] to-white border border-[#E8DEC8] px-3.5 py-2 rounded-xl shadow-2xs">
                       <div className="flex items-center gap-2.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#C49A3A] shadow-xs" />
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-black text-xs sm:text-sm uppercase tracking-wider shadow-xs border border-[#C49A3A]/40">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[color:var(--ds-accent,#C49A3A)] shadow-xs" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-black text-xs sm:text-sm uppercase tracking-wider shadow-xs border border-[color:var(--ds-accent,#C49A3A)]/40">
                           {category}
                         </span>
                         <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-[#3E5068] border border-[#E2D6BE]">
@@ -142,7 +142,7 @@ export const Part3Section: React.FC = () => {
                       </div>
                       <div className="text-[11px] sm:text-xs text-slate-600 flex items-center gap-1">
                         <span className="text-slate-400 font-medium">Base Tariff:</span>
-                        <strong className="text-[#17120F] font-bold font-mono">{formatCurrency(categoryRooms[0]?.rate || 2000)}</strong>
+                        <strong className="text-[color:var(--ds-primary,#17120F)] font-bold font-mono">{formatCurrency(categoryRooms[0]?.rate || 2000)}</strong>
                         <span className="text-slate-400">/ night</span>
                       </div>
                     </div>

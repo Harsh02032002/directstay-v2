@@ -204,7 +204,7 @@ export const AssignModal: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] font-extrabold cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] font-extrabold cursor-pointer"
                 >
                   Assign Staff ({bulkSelectedRooms.length})
                 </button>

@@ -22,9 +22,9 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
                   <div className="bg-white border border-[#DCE3EC] rounded-2xl shadow-xs overflow-hidden">
                     <div className="px-4 py-3 bg-[#F4F6F9] border-b border-[#DCE3EC]/80 flex items-center justify-between">
                       <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#263449] flex items-center gap-1.5">
-                        <Contact className="w-3.5 h-3.5 text-[#C49A3A]" /> GUEST PREVIEW
+                        <Contact className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> GUEST PREVIEW
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#F6E9C8] text-[#8B691E] border border-[#C49A3A]/50 text-[9px] font-mono font-extrabold uppercase">
+                      <span className="px-2 py-0.5 rounded-md bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/50 text-[9px] font-mono font-extrabold uppercase">
                         {bookingCategory === 'event' ? 'EVENT' : bookingCategory.toUpperCase()}
                       </span>
                     </div>
@@ -86,7 +86,7 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
                         </div>
 
                         {applyExtraPersonCharge && (
-                          <div className="flex items-center justify-between text-[#8B691E]">
+                          <div className="flex items-center justify-between text-[color:var(--ds-accent-dark,#8B691E)]">
                             <span className="truncate pr-1">
                               Extra Person ({Math.max(1, Number(extraPersonQty) || 1)}×₹{effectiveExtraPaxRate}×{effectiveExtraPaxNights}N):
                             </span>
@@ -142,7 +142,7 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
 
                         <div className="flex items-center justify-between pt-1.5 border-t border-[#DCE3EC]">
                           <span className="text-xs font-bold text-[#263449]">Final Settlement:</span>
-                          <strong className="text-base font-extrabold text-[#8B691E]">
+                          <strong className="text-base font-extrabold text-[color:var(--ds-accent-dark,#8B691E)]">
                             ₹{finalAmount.toLocaleString('en-IN')}
                           </strong>
                         </div>
@@ -201,19 +201,19 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
                             onClick={() => handleSelectBookingCategory(item.id)}
                             className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all flex items-start gap-2.5 cursor-pointer ${
                               active
-                                ? 'bg-[#FDF8ED] border-[#C49A3A] shadow-2xs'
+                                ? 'bg-[#FDF8ED] border-[color:var(--ds-accent,#C49A3A)] shadow-2xs'
                                 : 'bg-white border-transparent hover:bg-[#F4F6F9] hover:border-[#DCE3EC]/70'
                             }`}
                           >
                             <Icon
                               className={`w-4 h-4 mt-0.5 shrink-0 ${
-                                active ? 'text-[#8B691E]' : 'text-slate-400'
+                                active ? 'text-[color:var(--ds-accent-dark,#8B691E)]' : 'text-slate-400'
                               }`}
                             />
                             <div>
                               <span
                                 className={`text-xs font-bold block leading-tight ${
-                                  active ? 'text-[#8B691E]' : 'text-[#263449]'
+                                  active ? 'text-[color:var(--ds-accent-dark,#8B691E)]' : 'text-[#263449]'
                                 }`}
                               >
                                 {item.title}

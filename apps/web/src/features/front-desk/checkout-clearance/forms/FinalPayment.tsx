@@ -23,8 +23,8 @@ export default function FinalPayment({ model }: { model: CheckoutClearanceModel 
           {!splitFoodRoomBill && (
           <div className="p-4 border border-slate-300 bg-slate-50 rounded-xl space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-              <h4 className="text-xs uppercase font-mono font-bold text-[#17120F] flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-[#C49A3A]" />
+              <h4 className="text-xs uppercase font-mono font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5">
+                <CreditCard className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                 Final Payment Clearance (Cash / UPI / Card Swipe / Split Mode)
               </h4>
 
@@ -35,7 +35,7 @@ export default function FinalPayment({ model }: { model: CheckoutClearanceModel 
                     onClick={() => setIsSplitPayment(!isSplitPayment)}
                     className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border cursor-pointer ${
                       isSplitPayment
-                        ? 'bg-[#17120F] text-[#E0BD6B] border-[#17120F]'
+                        ? 'bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-light,#E0BD6B)] border-[color:var(--ds-primary,#17120F)]'
                         : 'bg-white text-slate-700 border-slate-300'
                     }`}
                   >
@@ -409,7 +409,7 @@ export default function FinalPayment({ model }: { model: CheckoutClearanceModel 
                           },
                         ])
                       }
-                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FFF6DF] border border-[#C49A3A] text-xs font-bold text-[#8B691E] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FFF6DF] border border-[color:var(--ds-accent,#C49A3A)] text-xs font-bold text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
                     >
                       + Add Method
                     </button>

@@ -78,7 +78,7 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
               </div>
               </fieldset>
               {/* MOBILE STICKY TOTAL & ACTION BAR */}
-              <div className="lg:hidden sticky bottom-0 z-20 -mx-1 px-3 py-2.5 bg-white/95 backdrop-blur border-t-2 border-[#C49A3A] rounded-t-2xl shadow-lg flex items-center justify-between gap-3 no-print">
+              <div className="lg:hidden sticky bottom-0 z-20 -mx-1 px-3 py-2.5 bg-white/95 backdrop-blur border-t-2 border-[color:var(--ds-accent,#C49A3A)] rounded-t-2xl shadow-lg flex items-center justify-between gap-3 no-print">
                 <div className="font-mono leading-tight">
                   <span className="text-[10px] uppercase text-slate-500 block">Total / Due</span>
                   <strong className="text-sm text-[#263449]">₹{finalAmount.toLocaleString('en-IN')}</strong>
@@ -90,7 +90,7 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
                   <button
                     type="button"
                     onClick={() => setIsViewOnly(false)}
-                    className="px-4 py-2 rounded-xl bg-[#C49A3A] text-white border border-[#A8812B] text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit This Stay
                   </button>
@@ -98,7 +98,7 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
                   <button
                     type="submit"
                     disabled={isSubmittingAction}
-                    className="px-4 py-2 rounded-xl bg-[#F6E9C8] text-[#8B691E] border border-[#C49A3A]/50 border border-[#C49A3A] text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/50 border border-[color:var(--ds-accent,#C49A3A)] text-xs font-extrabold cursor-pointer disabled:opacity-50"
                   >
                     {isSubmittingAction ? 'Saving...' : editingCheckIn ? 'Update Stay' : isFutureAdvanceArrival ? 'Confirm Advance Booking' : 'Reserve & Check-In'}
                   </button>

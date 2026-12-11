@@ -240,14 +240,14 @@ export function PaymentModeDetailsCard({
     <button
       type="button"
       onClick={() => copy(text, k, label)}
-      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FDF8ED] hover:bg-[#F6E9C8] border border-[#C49A3A]/60 text-[10px] font-bold text-[#8B691E] cursor-pointer"
+      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FDF8ED] hover:bg-[#F6E9C8] border border-[color:var(--ds-accent,#C49A3A)]/60 text-[10px] font-bold text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
     >
       {copiedKey === k ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
       <span>{copiedKey === k ? 'Copied' : 'Copy'}</span>
     </button>
   );
 
-  const wrap = `p-3 rounded-xl bg-white border border-[#C49A3A]/50 space-y-2 ${className}`;
+  const wrap = `p-3 rounded-xl bg-white border border-[color:var(--ds-accent,#C49A3A)]/50 space-y-2 ${className}`;
   const amt = Number(amount) || 0;
 
   // ---------- UPI: live scannable QR ----------
@@ -274,11 +274,11 @@ export function PaymentModeDetailsCard({
     const qrUrl = qrUrls[Math.min(qrIdx, qrUrls.length - 1)];
     return (
       <div className={wrap}>
-        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[#8B691E]">
+        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
           <QrCode className="w-3.5 h-3.5" /> {m.name} — Scan &amp; Pay
         </div>
         <div className="flex flex-wrap items-start gap-3">
-          <div className="bg-white p-1.5 rounded-lg border border-[#C49A3A]/40 shrink-0">
+          <div className="bg-white p-1.5 rounded-lg border border-[color:var(--ds-accent,#C49A3A)]/40 shrink-0">
             <img
               src={qrUrl}
               alt={`UPI QR ${vpa}`}
@@ -293,7 +293,7 @@ export function PaymentModeDetailsCard({
             <div>
               <div className="text-[10px] font-mono uppercase text-slate-500">UPI ID</div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-[#17120F] [overflow-wrap:anywhere]">{vpa}</span>
+                <span className="font-mono font-bold text-[color:var(--ds-primary,#17120F)] [overflow-wrap:anywhere]">{vpa}</span>
                 <CopyBtn text={vpa} k="upi" label="UPI ID" />
               </div>
             </div>
@@ -321,7 +321,7 @@ export function PaymentModeDetailsCard({
     ];
     return (
       <div className={wrap}>
-        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[#8B691E]">
+        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
           <Building2 className="w-3.5 h-3.5" /> {m.name} — Bank Account Details
         </div>
         <div className="space-y-1.5 text-xs">
@@ -329,7 +329,7 @@ export function PaymentModeDetailsCard({
             <div key={r.k} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="text-[10px] font-mono uppercase text-slate-500">{r.label}</span>
               <span className="flex items-center gap-1.5">
-                <span className="font-mono font-bold text-[#17120F] [overflow-wrap:anywhere]">{r.val || '—'}</span>
+                <span className="font-mono font-bold text-[color:var(--ds-primary,#17120F)] [overflow-wrap:anywhere]">{r.val || '—'}</span>
                 {r.val ? <CopyBtn text={String(r.val)} k={r.k} label={r.label} /> : null}
               </span>
             </div>
@@ -348,17 +348,17 @@ export function PaymentModeDetailsCard({
   if (m.type === 'Card') {
     return (
       <div className={wrap}>
-        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[#8B691E]">
+        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
           <CreditCard className="w-3.5 h-3.5" /> {m.name} — EDC Swipe
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
           <span>
             <span className="text-[10px] font-mono uppercase text-slate-500">Terminal ID: </span>
-            <strong className="font-mono text-[#17120F]">{m.terminalId || '—'}</strong>
+            <strong className="font-mono text-[color:var(--ds-primary,#17120F)]">{m.terminalId || '—'}</strong>
           </span>
           <span>
             <span className="text-[10px] font-mono uppercase text-slate-500">Card Surcharge: </span>
-            <strong className="font-mono text-[#17120F]">{Number(m.surchargePercent || 0)}%</strong>
+            <strong className="font-mono text-[color:var(--ds-primary,#17120F)]">{Number(m.surchargePercent || 0)}%</strong>
           </span>
         </div>
       </div>
@@ -369,7 +369,7 @@ export function PaymentModeDetailsCard({
   if (m.type === 'Gateway') {
     return (
       <div className={wrap}>
-        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[#8B691E]">
+        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[color:var(--ds-accent-dark,#8B691E)]">
           <Globe className="w-3.5 h-3.5" /> {m.name}
         </div>
         <div className="text-[11px] text-slate-600">

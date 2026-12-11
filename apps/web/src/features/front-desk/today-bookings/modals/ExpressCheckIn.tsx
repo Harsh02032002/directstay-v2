@@ -50,14 +50,14 @@ export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
                 </div>
                 <div>
                   <span className="text-[10px] uppercase font-mono text-luxury-brown-400 block font-bold">Advance Deposited</span>
-                  <span className="font-mono text-[#C5A059] font-bold">₹{Number(selectedCheckInBooking.advanceAmount || 0).toLocaleString()}</span>
+                  <span className="font-mono text-[color:var(--ds-accent-2,#C5A059)] font-bold">₹{Number(selectedCheckInBooking.advanceAmount || 0).toLocaleString()}</span>
                 </div>
               </div>
 
               {/* ID Proof Fields */}
               <div className="space-y-3.5">
                 <h4 className="font-serif font-bold text-luxury-brown-950 text-xs border-b border-luxury-brown-100 pb-1 uppercase tracking-wider flex items-center gap-1">
-                  <ShieldCheck className="w-4 h-4 text-[#C5A059]" /> Government ID Verification *
+                  <ShieldCheck className="w-4 h-4 text-[color:var(--ds-accent-2,#C5A059)]" /> Government ID Verification *
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
@@ -90,7 +90,7 @@ export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
               {/* Address Fields */}
               <div className="space-y-3.5">
                 <h4 className="font-serif font-bold text-luxury-brown-950 text-xs border-b border-luxury-brown-100 pb-1 uppercase tracking-wider flex items-center gap-1">
-                  <MapPin className="w-4 h-4 text-[#C5A059]" /> Contact Address Particulars
+                  <MapPin className="w-4 h-4 text-[color:var(--ds-accent-2,#C5A059)]" /> Contact Address Particulars
                 </h4>
                 <div className="space-y-2.5">
                   <div className="space-y-1">
@@ -138,7 +138,7 @@ export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
               {/* Corporate Billing */}
               <div className="space-y-3.5">
                 <h4 className="font-serif font-bold text-luxury-brown-950 text-xs border-b border-luxury-brown-100 pb-1 uppercase tracking-wider flex items-center gap-1">
-                  <FileText className="w-4 h-4 text-[#C5A059]" /> Corporate Invoice Setup (Optional)
+                  <FileText className="w-4 h-4 text-[color:var(--ds-accent-2,#C5A059)]" /> Corporate Invoice Setup (Optional)
                 </h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -170,7 +170,7 @@ export default function ExpressCheckIn({ model }: { model: ScreenModel }) {
               <button
                 type="button"
                 onClick={handleConfirmExpressCheckIn}
-                className="px-5 py-2.5 bg-[#C5A059] hover:bg-luxury-gold-400 text-luxury-brown-950 font-serif font-bold rounded-lg transition shadow-md cursor-pointer flex items-center gap-1.5"
+                className="px-5 py-2.5 bg-[color:var(--ds-accent-2,#C5A059)] hover:bg-luxury-gold-400 text-luxury-brown-950 font-serif font-bold rounded-lg transition shadow-md cursor-pointer flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" /> Issue Room & Activate Stay
               </button>

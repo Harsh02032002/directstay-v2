@@ -14,7 +14,7 @@ export default function InHouseRooms({ model }: { model: ScreenModel }) {
         inhouseBookings.length > 0 && (
           <div className="bg-gradient-to-r from-[#FFFDF7] via-[#FBF4E0] to-[#FFF9EB] text-[#263449] p-4 rounded-2xl border border-[#DFC078] shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F5E3B8] border border-[#D4AD50] text-[#8B691E] flex items-center justify-center shrink-0 font-extrabold">
+              <div className="w-10 h-10 rounded-xl bg-[#F5E3B8] border border-[#D4AD50] text-[color:var(--ds-accent-dark,#8B691E)] flex items-center justify-center shrink-0 font-extrabold">
                 <Clock className="w-5 h-5" />
               </div>
               <div>

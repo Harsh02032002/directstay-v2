@@ -20,7 +20,7 @@ export default function InvoiceFilters({ model }: { model: ScreenModel }) {
               placeholder="Search invoice number, room number, guest name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 border border-luxury-brown-200 rounded-lg text-sm focus:outline-none focus:border-[#C5A059] text-luxury-brown-905"
+              className="w-full pl-9 pr-4 py-2 border border-luxury-brown-200 rounded-lg text-sm focus:outline-none focus:border-[color:var(--ds-accent-2,#C5A059)] text-luxury-brown-905"
             />
           </div>
 
@@ -103,7 +103,7 @@ export default function InvoiceFilters({ model }: { model: ScreenModel }) {
                 onClick={() => setDateFilterType(key)}
                 className={`px-3 py-1 rounded-lg text-xs font-mono font-bold border transition-all cursor-pointer ${
                   dateFilterType === key
-                    ? 'bg-[#17120F] text-[#E0BD6B] border-[#17120F] shadow-xs'
+                    ? 'bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-light,#E0BD6B)] border-[color:var(--ds-primary,#17120F)] shadow-xs'
                     : 'bg-white text-luxury-brown-700 border-luxury-brown-200 hover:bg-luxury-beige-50'
                 }`}
               >

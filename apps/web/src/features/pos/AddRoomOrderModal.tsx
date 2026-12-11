@@ -31,8 +31,8 @@ export default function AddRoomOrderModal({
         {/* Header matching video 07:15 "Add Order" */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[#FBF4E0]">
           <div className="flex items-center gap-2">
-            <Utensils className="w-4 h-4 text-[#C49A3A]" />
-            <h3 className="text-sm font-bold text-[#17120F]">Add Order (Room Service)</h3>
+            <Utensils className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
+            <h3 className="text-sm font-bold text-[color:var(--ds-primary,#17120F)]">Add Order (Room Service)</h3>
           </div>
           <button
             type="button"

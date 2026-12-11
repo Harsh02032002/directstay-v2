@@ -122,7 +122,7 @@ export const PosTerminalLeftColumn: React.FC = () => {
                           }}
                           className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
                             active
-                              ? 'border-2 border-[#17120F] bg-amber-50/70 shadow-2xs'
+                              ? 'border-2 border-[color:var(--ds-primary,#17120F)] bg-amber-50/70 shadow-2xs'
                               : 'border-slate-200 hover:border-amber-400 bg-slate-50/50'
                           }`}
                         >

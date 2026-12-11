@@ -114,8 +114,8 @@ export default function GuestDocumentPreviewModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[#FBF4E0]">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#C49A3A]" />
-            <h3 className="text-sm font-bold text-[#17120F]">
+            <ShieldCheck className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
+            <h3 className="text-sm font-bold text-[color:var(--ds-primary,#17120F)]">
               {guest.name} — Guest Identity Document
             </h3>
             <span
@@ -263,7 +263,7 @@ export default function GuestDocumentPreviewModal({
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="px-3 py-1.5 bg-[#FBF4E0] hover:bg-[#F6E9C8] text-[#8B691E] border border-[#C49A3A]/40 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 bg-[#FBF4E0] hover:bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download ID</span>

@@ -14,12 +14,12 @@ export default function ReservationsList({ model }: { model: ScreenModel }) {
       {viewMode === 'list' && (
         <div className="space-y-3">
           {/* Bold Rounded Header Bar on Desktop */}
-          <div className="hidden lg:grid lg:grid-cols-12 items-center bg-[#1E1610] text-[#FBF4E0] rounded-2xl px-5 py-3.5 text-[11px] font-extrabold uppercase tracking-wider shadow-sm border border-[#C49A3A]/30">
+          <div className="hidden lg:grid lg:grid-cols-12 items-center bg-[#1E1610] text-[#FBF4E0] rounded-2xl px-5 py-3.5 text-[11px] font-extrabold uppercase tracking-wider shadow-sm border border-[color:var(--ds-accent,#C49A3A)]/30">
             <div className="col-span-2">Guest &amp; Contact</div>
             <div className="col-span-2">Rooms</div>
             <div className="col-span-4 text-center flex items-center justify-center gap-3">
               <span>Check-In</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <ArrowRight className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               <span>Check-Out</span>
             </div>
             <div className="col-span-1">Source</div>
@@ -43,7 +43,7 @@ export default function ReservationsList({ model }: { model: ScreenModel }) {
                 <button
                   type="button"
                   onClick={handleNewBookingClick}
-                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] text-xs font-bold shadow-xs cursor-pointer"
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] text-xs font-bold shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Event Booking</span>
@@ -60,7 +60,7 @@ export default function ReservationsList({ model }: { model: ScreenModel }) {
                 <div
                   key={bk.id}
                   onClick={() => setViewingReservationItem(item)}
-                  className="bg-white hover:bg-[#FFFDF9] border border-slate-200/90 hover:border-[#C49A3A]/60 rounded-2xl px-4 sm:px-5 py-4 shadow-2xs hover:shadow-md transition-all cursor-pointer"
+                  className="bg-white hover:bg-[#FFFDF9] border border-slate-200/90 hover:border-[color:var(--ds-accent,#C49A3A)]/60 rounded-2xl px-4 sm:px-5 py-4 shadow-2xs hover:shadow-md transition-all cursor-pointer"
                 >
                   {/* Desktop Row Layout */}
                   <div className="hidden lg:grid lg:grid-cols-12 items-center gap-3">
@@ -83,7 +83,7 @@ export default function ReservationsList({ model }: { model: ScreenModel }) {
                             className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${
                               item.primarySegment === 'Event / Banquet'
                                 ? 'bg-purple-50 text-purple-800 border-purple-200'
-                                : 'bg-[#FBF4E0] text-[#8B691E] border-[#C49A3A]/30'
+                                : 'bg-[#FBF4E0] text-[color:var(--ds-accent-dark,#8B691E)] border-[color:var(--ds-accent,#C49A3A)]/30'
                             }`}
                           >
                             {item.primarySegment}
@@ -177,7 +177,7 @@ export default function ReservationsList({ model }: { model: ScreenModel }) {
                             {bk.bookingSource === 'Walk-in' ? 'Walkin' : bk.bookingSource}
                           </div>
                           {(bk.companyName || bk.travelAgentName) && (
-                            <div className="text-[10px] text-[#8B691E] font-semibold truncate">
+                            <div className="text-[10px] text-[color:var(--ds-accent-dark,#8B691E)] font-semibold truncate">
                               {bk.companyName || bk.travelAgentName}
                             </div>
                           )}

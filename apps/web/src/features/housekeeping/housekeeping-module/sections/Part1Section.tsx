@@ -66,7 +66,7 @@ export const Part1Section: React.FC = () => {
             <button
               type="button"
               onClick={openBulkAssignModal}
-              className="px-4 py-2 rounded-xl bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Assign Staff</span>

@@ -15,12 +15,12 @@ export default function InvoicePrintPreview({ model }: { model: ScreenModel }) {
       {previewInvoice && (
         <div className="invoice-print-modal-root fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto print:static print:block print:p-0 print:m-0 print:bg-white print:overflow-visible">
           <div className="bg-white rounded-2xl max-w-2xl w-full border border-luxury-gold-500/30 overflow-hidden shadow-2xl my-8 animate-in fade-in zoom-in-95 duration-200 print:shadow-none print:border-none print:my-0 print:mx-0 print:max-w-none print:w-full print:rounded-none">
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#C49A3A] via-[#E0BD6B] to-[#C49A3A]" />
+            <div className="h-1.5 w-full bg-gradient-to-r from-[color:var(--ds-accent,#C49A3A)] via-[color:var(--ds-accent-light,#E0BD6B)] to-[color:var(--ds-accent,#C49A3A)]" />
             
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-[#FFFDF7] to-[#FBF4E0] p-5 text-[#263449] flex justify-between items-center border-b border-[#C49A3A]/30 no-print">
+            <div className="bg-gradient-to-r from-[#FFFDF7] to-[#FBF4E0] p-5 text-[#263449] flex justify-between items-center border-b border-[color:var(--ds-accent,#C49A3A)]/30 no-print">
               <div className="flex items-center gap-2.5">
-                <Receipt className="w-5 h-5 text-[#C49A3A]" />
+                <Receipt className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />
                 <div>
                   <h3 className="text-sm font-serif font-bold text-[#263449]">
                     Official Tax Invoice — {previewInvoice.invoiceNumber}
@@ -72,17 +72,17 @@ export default function InvoicePrintPreview({ model }: { model: ScreenModel }) {
             <div className="p-8 print:p-4 space-y-6 text-xs font-sans text-[#263449]" id="print-tax-invoice-voucher">
               
               {/* Header Grid */}
-              <div className="flex justify-between items-start border-b-2 border-[#C49A3A]/40 pb-5">
+              <div className="flex justify-between items-start border-b-2 border-[color:var(--ds-accent,#C49A3A)]/40 pb-5">
                 <div className="flex items-start gap-3.5">
                   {hotelSettings?.logoUrl ? (
                     <img
                       src={hotelSettings.logoUrl}
                       alt={hotelSettings?.name || 'Hotel Logo'}
-                      className="w-16 h-16 object-contain rounded-xl border border-[#C49A3A]/40 bg-white p-1 shadow-2xs shrink-0"
+                      className="w-16 h-16 object-contain rounded-xl border border-[color:var(--ds-accent,#C49A3A)]/40 bg-white p-1 shadow-2xs shrink-0"
                     />
                   ) : (
-                    <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#FBF4E0] to-[#F3E2B3] border-2 border-[#C49A3A] flex flex-col items-center justify-center shrink-0 shadow-2xs">
-                      <span className="text-base font-serif font-extrabold text-[#8B691E] leading-none">
+                    <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#FBF4E0] to-[#F3E2B3] border-2 border-[color:var(--ds-accent,#C49A3A)] flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                      <span className="text-base font-serif font-extrabold text-[color:var(--ds-accent-dark,#8B691E)] leading-none">
                         {(hotelSettings?.name || 'Hotel')
                           .split(/\s+/)
                           .filter(Boolean)
@@ -90,7 +90,7 @@ export default function InvoicePrintPreview({ model }: { model: ScreenModel }) {
                           .map((w: string) => w[0]?.toUpperCase())
                           .join('')}
                       </span>
-                      <span className="text-[7px] font-mono uppercase tracking-widest text-[#8B691E] font-bold mt-0.5">
+                      <span className="text-[7px] font-mono uppercase tracking-widest text-[color:var(--ds-accent-dark,#8B691E)] font-bold mt-0.5">
                         HOTEL
                       </span>
                     </div>
@@ -104,13 +104,13 @@ export default function InvoicePrintPreview({ model }: { model: ScreenModel }) {
                       Phone: {hotelSettings?.phoneNumber || 'N/A'} {hotelSettings?.emailAddress ? `| Email: ${hotelSettings.emailAddress}` : ''}<br />
                       {hotelSettings?.website && <span>Website: {hotelSettings.website} | </span>}
                       {!previewInvoice.isWithoutGst && (previewInvoice.gst || 0) > 0 && hotelSettings?.gstNumber && (
-                        <span className="font-mono font-bold text-[#8B691E]">GSTIN: {hotelSettings.gstNumber}</span>
+                        <span className="font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)]">GSTIN: {hotelSettings.gstNumber}</span>
                       )}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="inline-block px-3 py-1 bg-[#FBF4E0] !text-[#8B691E] border border-[#C49A3A]/40 font-serif font-bold text-xs uppercase rounded-md tracking-wider mb-2">
+                  <div className="inline-block px-3 py-1 bg-[#FBF4E0] !text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40 font-serif font-bold text-xs uppercase rounded-md tracking-wider mb-2">
                     {(previewInvoice.gst || 0) > 0 ? 'TAX INVOICE' : 'ROOM BILL'}
                   </div>
                   <p className="font-mono text-[10px] text-slate-500">Invoice No.: <strong className="text-[#263449]">{previewInvoice.invoiceNumber}</strong></p>
@@ -174,7 +174,7 @@ export default function InvoicePrintPreview({ model }: { model: ScreenModel }) {
               {/* Line Items Table */}
               <table className="w-full text-left border border-luxury-brown-200 rounded-lg overflow-hidden">
                 <thead>
-                  <tr className="bg-[#17120F] text-white font-mono font-bold border-b border-[#C49A3A]">
+                  <tr className="bg-[color:var(--ds-primary,#17120F)] text-white font-mono font-bold border-b border-[color:var(--ds-accent,#C49A3A)]">
                     <th className="p-3 pl-4">Service / Particular Log</th>
                     <th className="p-3 text-right pr-4">Gross Tariff / Charge Amount</th>
                   </tr>
@@ -263,20 +263,20 @@ export default function InvoicePrintPreview({ model }: { model: ScreenModel }) {
                         </td>
                       </tr>
                       <tr className="bg-[#FAFBFD] font-bold border-t border-luxury-brown-100/50">
-                        <td className="p-2 pl-4 text-right text-[#8B691E] uppercase text-[10px] font-mono tracking-wider">
+                        <td className="p-2 pl-4 text-right text-[color:var(--ds-accent-dark,#8B691E)] uppercase text-[10px] font-mono tracking-wider">
                           Total GST ({previewInvoice.gstRate || 0}% = CGST + SGST):
                         </td>
-                        <td className="p-2 text-right font-mono text-[#8B691E] pr-4">
+                        <td className="p-2 text-right font-mono text-[color:var(--ds-accent-dark,#8B691E)] pr-4">
                           ₹{Number(previewInvoice.gst || 0).toLocaleString('en-IN')}
                         </td>
                       </tr>
                     </>
                   )}
-                  <tr className="bg-[#FBF4E0] text-[#263449] font-serif font-bold text-sm border-t-2 border-[#C49A3A]">
+                  <tr className="bg-[#FBF4E0] text-[#263449] font-serif font-bold text-sm border-t-2 border-[color:var(--ds-accent,#C49A3A)]">
                     <td className="p-3 pl-4 text-right uppercase tracking-wider !text-[#263449]">
                       {(previewInvoice.gst || 0) > 0 ? 'Grand Total Invoice Amount:' : 'Grand Total Room Bill:'}
                     </td>
-                    <td className="p-3 text-right font-mono !text-[#8B691E] pr-4">₹{Number(previewInvoice.finalAmount || 0).toLocaleString()}</td>
+                    <td className="p-3 text-right font-mono !text-[color:var(--ds-accent-dark,#8B691E)] pr-4">₹{Number(previewInvoice.finalAmount || 0).toLocaleString()}</td>
                   </tr>
                   {previewInvoice.advancePaid !== undefined && (
                     <tr className="bg-emerald-50/70 font-bold border-t border-emerald-100">

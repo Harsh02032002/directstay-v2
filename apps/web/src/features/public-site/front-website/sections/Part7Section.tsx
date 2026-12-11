@@ -12,7 +12,7 @@ export const Part7Section: React.FC = () => {
     <>
 <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-luxury-gold-500 to-transparent z-20" />
 {/* Sticky Top Header with Prominent Cross (X) Button */}
-<div className="bg-[#120C08] px-5 py-3.5 border-b border-luxury-gold-500/15 flex justify-between items-center shrink-0">
+<div className="bg-[color:var(--ds-primary-2,#120C08)] px-5 py-3.5 border-b border-luxury-gold-500/15 flex justify-between items-center shrink-0">
               <div>
                 <h3 className="font-serif font-bold text-base sm:text-lg text-white">Setup Your New Tenant PMS</h3>
               </div>
@@ -22,7 +22,7 @@ export const Part7Section: React.FC = () => {
                   onClick={() => setShowWizard(false)}
                   aria-label="Close onboarding modal"
                   title="Close"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-rose-500/20 text-[#FAF6F0] hover:text-rose-300 border border-[#C5A059]/30 hover:border-rose-400/50 transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-rose-500/20 text-[#FAF6F0] hover:text-rose-300 border border-[color:var(--ds-accent-2,#C5A059)]/30 hover:border-rose-400/50 transition-all cursor-pointer"
                 >
                   <X className="w-4 h-4 stroke-[2.5]" />
                 </button>

@@ -47,7 +47,7 @@ export function HeaderAndControls({
       <div className="bg-gradient-to-br from-[#FFFDF9] via-[#FDF8EC] to-[#F8EED8] border border-[#E6D3A7] rounded-2xl p-5 md:p-6 shadow-sm space-y-5 text-[#1F2937] no-print">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div className="flex items-start gap-3.5">
-            <span className="p-3 bg-gradient-to-br from-[#DFB962] to-[#C49A3A] rounded-2xl text-white shadow-sm shrink-0">
+            <span className="p-3 bg-gradient-to-br from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent,#C49A3A)] rounded-2xl text-white shadow-sm shrink-0">
               <FileSpreadsheet className="w-6 h-6" />
             </span>
             <div>
@@ -55,7 +55,7 @@ export function HeaderAndControls({
                 <h1 className="text-xl md:text-2xl font-serif font-extrabold tracking-tight text-[#1F2937]">
                   Daily Reception Collection &amp; Settlement Sheet
                 </h1>
-                <span className="text-[10px] font-mono font-extrabold px-2.5 py-0.5 bg-[#F6E8C3] text-[#8B691E] border border-[#DFC07A] rounded-full uppercase tracking-wider">
+                <span className="text-[10px] font-mono font-extrabold px-2.5 py-0.5 bg-[#F6E8C3] text-[color:var(--ds-accent-dark,#8B691E)] border border-[#DFC07A] rounded-full uppercase tracking-wider">
                   {isRefreshing ? 'Syncing…' : 'Official Audit Register'}
                 </span>
               </div>
@@ -100,7 +100,7 @@ export function HeaderAndControls({
               className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl shadow-2xs border transition-all cursor-pointer ${
                 isEditingCounter
                   ? 'bg-amber-100 text-amber-950 border-amber-400'
-                  : 'bg-white hover:bg-amber-50 text-[#8B691E] border-[#DFC07A]'
+                  : 'bg-white hover:bg-amber-50 text-[color:var(--ds-accent-dark,#8B691E)] border-[#DFC07A]'
               }`}
             >
               <Edit3 className="w-4 h-4" />
@@ -119,8 +119,8 @@ export function HeaderAndControls({
                 onClick={() => setDateMode('single')}
                 className={`px-3 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer ${
                   dateMode === 'single'
-                    ? 'bg-[#17120F] text-[#F5D88A]'
-                    : 'text-[#5A6B82] hover:text-[#17120F]'
+                    ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A]'
+                    : 'text-[#5A6B82] hover:text-[color:var(--ds-primary,#17120F)]'
                 }`}
               >
                 Single Day
@@ -134,8 +134,8 @@ export function HeaderAndControls({
                 }}
                 className={`px-3 py-1.5 text-[11px] font-mono font-bold rounded-lg transition-colors cursor-pointer ${
                   dateMode === 'range'
-                    ? 'bg-[#17120F] text-[#F5D88A]'
-                    : 'text-[#5A6B82] hover:text-[#17120F]'
+                    ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A]'
+                    : 'text-[#5A6B82] hover:text-[color:var(--ds-primary,#17120F)]'
                 }`}
               >
                 Date Range
@@ -154,7 +154,7 @@ export function HeaderAndControls({
                 </button>
 
                 <div className="flex items-center gap-2 px-3.5 py-1.5 bg-white border border-[#DFC99B] rounded-xl shadow-2xs">
-                  <Calendar className="w-4 h-4 text-[#C49A3A]" />
+                  <Calendar className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                   <input
                     type="date"
                     value={selectedDate}
@@ -175,7 +175,7 @@ export function HeaderAndControls({
                 <button
                   type="button"
                   onClick={() => setSelectedDate(localTodayStr())}
-                  className="px-3.5 py-2 text-xs font-mono font-bold bg-[#F6E8C3] hover:bg-[#EFE0B4] text-[#8B691E] border border-[#DFC07A] rounded-xl transition-colors cursor-pointer shadow-2xs"
+                  className="px-3.5 py-2 text-xs font-mono font-bold bg-[#F6E8C3] hover:bg-[#EFE0B4] text-[color:var(--ds-accent-dark,#8B691E)] border border-[#DFC07A] rounded-xl transition-colors cursor-pointer shadow-2xs"
                 >
                   Today
                 </button>
@@ -183,7 +183,7 @@ export function HeaderAndControls({
             ) : (
               <>
                 <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#DFC99B] rounded-xl shadow-2xs">
-                  <span className="text-[10px] font-mono font-bold uppercase text-[#8B691E]">From</span>
+                  <span className="text-[10px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)]">From</span>
                   <input
                     type="date"
                     value={fromDate}
@@ -191,9 +191,9 @@ export function HeaderAndControls({
                     className="bg-transparent text-xs font-mono font-bold text-[#1F2937] focus:outline-none cursor-pointer"
                   />
                 </div>
-                <span className="text-xs font-bold text-[#8B691E]">→</span>
+                <span className="text-xs font-bold text-[color:var(--ds-accent-dark,#8B691E)]">→</span>
                 <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#DFC99B] rounded-xl shadow-2xs">
-                  <span className="text-[10px] font-mono font-bold uppercase text-[#8B691E]">To</span>
+                  <span className="text-[10px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)]">To</span>
                   <input
                     type="date"
                     value={toDate}
@@ -208,7 +208,7 @@ export function HeaderAndControls({
                     setFromDate(addDaysIst(t, -6));
                     setToDate(t);
                   }}
-                  className="px-3 py-2 text-[11px] font-mono font-bold bg-[#F6E8C3] hover:bg-[#EFE0B4] text-[#8B691E] border border-[#DFC07A] rounded-xl transition-colors cursor-pointer shadow-2xs"
+                  className="px-3 py-2 text-[11px] font-mono font-bold bg-[#F6E8C3] hover:bg-[#EFE0B4] text-[color:var(--ds-accent-dark,#8B691E)] border border-[#DFC07A] rounded-xl transition-colors cursor-pointer shadow-2xs"
                 >
                   Last 7 Days
                 </button>
@@ -235,7 +235,7 @@ export function HeaderAndControls({
               placeholder="Search guest name or room..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full text-xs pl-9 pr-3 py-2 bg-white border border-[#DFC99B] rounded-xl focus:outline-none focus:border-[#C49A3A] focus:ring-2 focus:ring-[#C49A3A]/20 font-mono text-[#1F2937] placeholder-slate-400 shadow-2xs"
+              className="w-full text-xs pl-9 pr-3 py-2 bg-white border border-[#DFC99B] rounded-xl focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)] focus:ring-2 focus:ring-[color:var(--ds-accent,#C49A3A)]/20 font-mono text-[#1F2937] placeholder-slate-400 shadow-2xs"
             />
           </div>
         </div>
@@ -243,8 +243,8 @@ export function HeaderAndControls({
         {/* Counter Edit Panel (Visible only when Editing) */}
         {isEditingCounter && (
           <div className="bg-white border border-[#DFC07A] p-4 rounded-xl space-y-3 shadow-xs animate-in fade-in duration-200">
-            <h3 className="text-xs font-mono font-extrabold text-[#8B691E] uppercase tracking-wider flex items-center gap-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-[#C49A3A]" /> Edit Cash Counter Balances &amp; Settlement Notes
+            <h3 className="text-xs font-mono font-extrabold text-[color:var(--ds-accent-dark,#8B691E)] uppercase tracking-wider flex items-center gap-1.5">
+              <DollarSign className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Edit Cash Counter Balances &amp; Settlement Notes
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
               <div>
@@ -255,7 +255,7 @@ export function HeaderAndControls({
                   type="number"
                   value={openingBalance}
                   onChange={(e) => setOpeningBalance(Number(e.target.value) || 0)}
-                  className="w-full p-2.5 bg-[#FDFBF7] border border-[#DCE3EC] rounded-lg font-bold text-[#1F2937] focus:outline-none focus:border-[#C49A3A]"
+                  className="w-full p-2.5 bg-[#FDFBF7] border border-[#DCE3EC] rounded-lg font-bold text-[#1F2937] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                 />
               </div>
               <div>
@@ -266,7 +266,7 @@ export function HeaderAndControls({
                   type="number"
                   value={ownerHandover}
                   onChange={(e) => setManualOwnerHandover(e.target.value === '' ? 0 : Number(e.target.value) || 0)}
-                  className="w-full p-2.5 bg-[#FDFBF7] border border-[#DCE3EC] rounded-lg font-bold text-[#1F2937] focus:outline-none focus:border-[#C49A3A]"
+                  className="w-full p-2.5 bg-[#FDFBF7] border border-[#DCE3EC] rounded-lg font-bold text-[#1F2937] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                 />
               </div>
               <div>
@@ -278,7 +278,7 @@ export function HeaderAndControls({
                   placeholder={`e.g. 8,500 - CASH TAKEN BY ${ownerName.toUpperCase()}`}
                   value={activeExpenseNote}
                   onChange={(e) => setCustomNote(e.target.value)}
-                  className="w-full p-2.5 bg-[#FDFBF7] border border-[#DCE3EC] rounded-lg font-mono text-xs uppercase text-[#1F2937] focus:outline-none focus:border-[#C49A3A]"
+                  className="w-full p-2.5 bg-[#FDFBF7] border border-[#DCE3EC] rounded-lg font-mono text-xs uppercase text-[#1F2937] focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                 />
               </div>
             </div>

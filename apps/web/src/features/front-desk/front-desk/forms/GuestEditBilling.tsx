@@ -28,7 +28,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                       type="checkbox"
                       checked={editGuestHasExtraBed}
                       onChange={e => setEditGuestHasExtraBed(e.target.checked)}
-                      className="rounded border-luxury-brown-300 text-[#C49A3A] focus:ring-[#C49A3A]"
+                      className="rounded border-luxury-brown-300 text-[color:var(--ds-accent,#C49A3A)] focus:ring-[color:var(--ds-accent,#C49A3A)]"
                     />
                     <span>Add Extra Bed / Mattress Charges</span>
                   </label>
@@ -54,7 +54,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                           value={editGuestExtraBedRate}
                           onWheel={(e) => e.currentTarget.blur()}
                           onChange={e => setEditGuestExtraBedRate(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-20 px-2 py-1 bg-white border border-luxury-brown-200 rounded font-mono font-bold text-[#C49A3A]"
+                          className="w-20 px-2 py-1 bg-white border border-luxury-brown-200 rounded font-mono font-bold text-[color:var(--ds-accent,#C49A3A)]"
                         />
                       </div>
                     </div>
@@ -77,7 +77,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                           setEditGuestExtraPersonCount(0);
                         }
                       }}
-                      className="rounded border-luxury-brown-300 text-[#C49A3A] focus:ring-[#C49A3A]"
+                      className="rounded border-luxury-brown-300 text-[color:var(--ds-accent,#C49A3A)] focus:ring-[color:var(--ds-accent,#C49A3A)]"
                     />
                     <span>Extra Person Charges</span>
                     <span className="text-[10px] font-normal text-slate-500">
@@ -106,7 +106,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                           value={editGuestExtraPersonRate}
                           onWheel={(e) => e.currentTarget.blur()}
                           onChange={e => setEditGuestExtraPersonRate(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-20 px-2 py-1 bg-white border border-luxury-brown-200 rounded font-mono font-bold text-[#C49A3A]"
+                          className="w-20 px-2 py-1 bg-white border border-luxury-brown-200 rounded font-mono font-bold text-[color:var(--ds-accent,#C49A3A)]"
                         />
                       </div>
                     </div>
@@ -210,7 +210,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                         setEditNewSvcDesc('');
                         setEditNewSvcAmount('');
                       }}
-                      className="col-span-2 px-2 py-1 bg-[#FDF8ED] hover:bg-[#FBF4E0] text-[#8B691E] border border-[#C49A3A]/60 rounded text-[11px] font-bold cursor-pointer"
+                      className="col-span-2 px-2 py-1 bg-[#FDF8ED] hover:bg-[#FBF4E0] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded text-[11px] font-bold cursor-pointer"
                     >
                       + Add
                     </button>
@@ -279,7 +279,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                               setEditCustomPayLabel(e.target.value);
                             }}
                             placeholder="Type how guest paid (e.g. Paytm, Cheque, Wallet)"
-                            className="w-full px-3 py-1.5 bg-white border border-[#C49A3A] rounded-lg text-xs text-[#263449] font-semibold"
+                            className="w-full px-3 py-1.5 bg-white border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-xs text-[#263449] font-semibold"
                           />
                         )}
                       </div>
@@ -288,12 +288,12 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
 
                   {/* Hybrid / Split Payment */}
                   <div className="sm:col-span-3 space-y-2.5">
-                    <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-[#263449] text-xs bg-[#FDF8ED] px-3 py-2 rounded-lg border border-[#C49A3A]/50">
+                    <label className="inline-flex items-center gap-2 cursor-pointer select-none font-bold text-[#263449] text-xs bg-[#FDF8ED] px-3 py-2 rounded-lg border border-[color:var(--ds-accent,#C49A3A)]/50">
                       <input
                         type="checkbox"
                         checked={editHybridPay}
                         onChange={e => handleToggleHybridPay(e.target.checked)}
-                        className="w-4 h-4 accent-[#C49A3A] cursor-pointer"
+                        className="w-4 h-4 accent-[color:var(--ds-accent,#C49A3A)] cursor-pointer"
                       />
                       Hybrid / Split Payment
                       <span className="font-normal text-slate-600">(e.g. ₹2000 Cash + baaki UPI / Card / Custom)</span>
@@ -304,7 +304,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                       const remaining = Math.max(0, r2(grand - editSplitTotal));
                       const over = editSplitTotal > grand;
                       return (
-                        <div className="p-3 bg-[#FDF8ED] border border-[#C49A3A]/60 rounded-xl space-y-2.5">
+                        <div className="p-3 bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl space-y-2.5">
                           <p className="text-[11px] text-slate-600">
                             Enter the exact total amount collected from the guest across Cash, UPI, Card, Bank, or Custom payment modes below:
                           </p>
@@ -378,7 +378,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                                     setEditPaymentDirty(true);
                                     setEditSplit(prev => ({ ...prev, [m]: (Number(prev[m]) || 0) + remaining }));
                                   }}
-                                  className="px-2.5 py-1 bg-white hover:bg-[#FBF4E0] border border-[#C49A3A]/60 rounded-lg text-[11px] font-bold text-[#263449] cursor-pointer"
+                                  className="px-2.5 py-1 bg-white hover:bg-[#FBF4E0] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-lg text-[11px] font-bold text-[#263449] cursor-pointer"
                                 >
                                   + {m === 'Bank' ? 'Bank / Online' : m}
                                 </button>

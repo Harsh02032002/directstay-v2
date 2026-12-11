@@ -18,10 +18,10 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
 
   return (
     <>
-                      <div className="p-4 rounded-xl bg-[#F4F6F9] border border-[#C49A3A]/50 space-y-4">
+                      <div className="p-4 rounded-xl bg-[#F4F6F9] border border-[color:var(--ds-accent,#C49A3A)]/50 space-y-4">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[#263449] flex items-center gap-1.5">
-                            <DollarSign className="w-3.5 h-3.5 text-[#C49A3A]" /> PAYMENT SUMMARY
+                            <DollarSign className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> PAYMENT SUMMARY
                           </span>
                         </div>
 
@@ -73,7 +73,7 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
                                 }}
                                 className={`w-full px-3 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 !whitespace-normal ${
                                   checkInGstMode === 'non_gst'
-                                    ? 'bg-amber-50 border-[#C49A3A] text-amber-950 shadow-2xs ring-1 ring-[#C49A3A]/30'
+                                    ? 'bg-amber-50 border-[color:var(--ds-accent,#C49A3A)] text-amber-950 shadow-2xs ring-1 ring-[color:var(--ds-accent,#C49A3A)]/30'
                                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                                 }`}
                               >
@@ -82,7 +82,7 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
                                   <div className="text-[10.5px] text-slate-500 leading-snug">Bill of Supply • No Tax</div>
                                 </div>
                                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold shrink-0 ${
-                                  checkInGstMode === 'non_gst' ? 'bg-[#C49A3A] text-white' : 'bg-slate-100 text-slate-600'
+                                  checkInGstMode === 'non_gst' ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white' : 'bg-slate-100 text-slate-600'
                                 }`}>
                                   0%
                                 </span>
@@ -168,8 +168,8 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[10px] font-mono uppercase font-bold text-slate-600">GST INVOICE TYPE</span>
                               <div className="inline-flex rounded-lg border border-[#DCE3EC] overflow-hidden text-[11px] font-mono font-bold">
-                                <button type="button" onClick={() => setGstInvoiceCategory('B2C')} className={`px-3 py-1 cursor-pointer ${gstInvoiceCategory === 'B2C' ? 'bg-[#F6E9C8] text-[#8B691E] border border-[#C49A3A]/50' : 'text-slate-600'}`}>B2C</button>
-                                <button type="button" onClick={() => setGstInvoiceCategory('B2B')} className={`px-3 py-1 cursor-pointer ${gstInvoiceCategory === 'B2B' ? 'bg-[#F6E9C8] text-[#8B691E] border border-[#C49A3A]/50' : 'text-slate-600'}`}>B2B</button>
+                                <button type="button" onClick={() => setGstInvoiceCategory('B2C')} className={`px-3 py-1 cursor-pointer ${gstInvoiceCategory === 'B2C' ? 'bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/50' : 'text-slate-600'}`}>B2C</button>
+                                <button type="button" onClick={() => setGstInvoiceCategory('B2B')} className={`px-3 py-1 cursor-pointer ${gstInvoiceCategory === 'B2B' ? 'bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/50' : 'text-slate-600'}`}>B2B</button>
                               </div>
                             </div>
                             {gstInvoiceCategory === 'B2B' && (
@@ -270,7 +270,7 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
                               <button
                                 type="button"
                                 onClick={() => setPaidAmount(Math.max(0, Math.round((finalAmount - advanceAmount) * 100) / 100))}
-                                className="px-2.5 py-1 rounded-lg bg-[#FDF6E7] hover:bg-[#F6E9C8] border border-[#EED9A4] text-[10.5px] font-mono font-bold text-[#8B691E] transition cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#FDF6E7] hover:bg-[#F6E9C8] border border-[#EED9A4] text-[10.5px] font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)] transition cursor-pointer"
                               >
                                 Fill Full (₹{Math.max(0, finalAmount - advanceAmount).toLocaleString('en-IN')})
                               </button>
@@ -289,7 +289,7 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
 
                           {/* Hybrid / Split Payment Rows */}
                           {isHybridCheckInPay ? (
-                            <div className="p-3 rounded-xl bg-white border border-[#C49A3A]/60 space-y-2.5">
+                            <div className="p-3 rounded-xl bg-white border border-[color:var(--ds-accent,#C49A3A)]/60 space-y-2.5">
                               <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-[#263449]">⇄ Hybrid / Split Payment Rows</span>
                                 <button
@@ -307,7 +307,7 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
                                       },
                                     ])
                                   }
-                                  className="px-2.5 py-1 rounded-lg bg-[#F4F6F9] hover:bg-[#FDF8ED] border border-[#C49A3A] text-[11px] font-bold text-[#8B691E] cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#F4F6F9] hover:bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)] text-[11px] font-bold text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
                                 >
                                   + Add Method
                                 </button>
@@ -428,7 +428,7 @@ export default function CheckInPaymentOptions({ model }: { model: ScreenModel })
                           <button
                             type="submit"
                             disabled={isSubmittingAction}
-                            className="w-full py-3 rounded-xl bg-[#C49A3A] hover:bg-[#A8812B] text-white border border-[#A8812B] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                            className="w-full py-3 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
                           >
                             <FileCheck className="w-4 h-4 text-white" />
                             {isSubmittingAction

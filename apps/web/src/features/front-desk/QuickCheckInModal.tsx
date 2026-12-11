@@ -230,7 +230,7 @@ export default function QuickCheckInModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[#FBF4E0]">
           <div>
-            <h3 className="text-sm font-bold text-[#17120F]">
+            <h3 className="text-sm font-bold text-[color:var(--ds-primary,#17120F)]">
               {booking.isCheckedIn
                 ? `Manage Guests & Identity Documents (${booking.bookingNo})`
                 : 'Confirm Guest Check-In & Identity Verification'}
@@ -243,7 +243,7 @@ export default function QuickCheckInModal({
             <button
               type="button"
               onClick={handleAddGuestRow}
-              className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-[#C49A3A] text-[#8B691E] rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-accent-dark,#8B691E)] rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> ADD GUEST
             </button>
@@ -285,8 +285,8 @@ export default function QuickCheckInModal({
           {/* 🕒 Arrival Date & Back-Time Input */}
           <div className="p-3.5 rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50/60 via-stone-50 to-amber-50/40 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#17120F] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#C49A3A]" /> Check-In Date & Arrival Time
+              <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Check-In Date & Arrival Time
               </span>
               <span className="text-[10px] font-mono text-slate-500">
                 {checkInDateInput} at {checkInTimeInput}
@@ -311,7 +311,7 @@ export default function QuickCheckInModal({
                     }
                     setCheckInDateInput(nextVal);
                   }}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-bold bg-white focus:outline-none focus:border-[#C49A3A]"
+                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-bold bg-white focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                 />
               </div>
 
@@ -332,7 +332,7 @@ export default function QuickCheckInModal({
                     }
                     setCheckInTimeInput(nextVal);
                   }}
-                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-bold bg-white focus:outline-none focus:border-[#C49A3A]"
+                  className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-bold bg-white focus:outline-none focus:border-[color:var(--ds-accent,#C49A3A)]"
                 />
               </div>
             </div>
@@ -349,7 +349,7 @@ export default function QuickCheckInModal({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#17120F]">
+                    <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)]">
                       Guest #{idx + 1} {idx === 0 ? '(Primary)' : '(Co-Guest)'}
                     </span>
                     {hasUploadedImg && (
@@ -480,7 +480,7 @@ export default function QuickCheckInModal({
                         : 'border-slate-300'
                     }`}
                   />
-                  <label className="px-3 py-1.5 bg-[#FBF4E0] hover:bg-[#F6E9C8] text-[#8B691E] border border-[#C49A3A]/40 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+                  <label className="px-3 py-1.5 bg-[#FBF4E0] hover:bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
                     <Upload className="w-3.5 h-3.5" />
                     <span>{hasUploadedImg ? 'Change ID Scan ✓' : 'Upload ID Scan'}</span>
                     <input

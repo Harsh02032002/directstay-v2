@@ -15,7 +15,7 @@ export default function AddService({ model }: { model: ScreenModel }) {
           <div className="bg-white border border-luxury-brown-200 rounded-2xl p-6 max-w-md w-full space-y-4 text-[#263449] shadow-2xl">
             <div className="flex justify-between items-center border-b border-luxury-brown-200 pb-3">
               <h3 className="text-base font-serif font-bold text-[#263449] flex items-center gap-2">
-                <Plus className="w-5 h-5 text-[#C49A3A]" /> Add Service
+                <Plus className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" /> Add Service
               </h3>
               <button
                 type="button"
@@ -64,7 +64,7 @@ export default function AddService({ model }: { model: ScreenModel }) {
                 <button
                   type="submit"
                   disabled={isSavingService}
-                  className="px-5 py-2 bg-[#C49A3A] hover:bg-[#a9822d] disabled:opacity-50 text-white font-bold rounded-lg shadow cursor-pointer"
+                  className="px-5 py-2 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#a9822d] disabled:opacity-50 text-white font-bold rounded-lg shadow cursor-pointer"
                 >
                   {isSavingService ? 'Saving...' : 'Save Service'}
                 </button>

@@ -107,18 +107,18 @@ export default function ConfirmCheckout({ model }: { model: ScreenModel }) {
 
         return (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
-            <div className="bg-white rounded-2xl max-w-2xl w-full border-2 border-[#C49A3A] shadow-2xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-white rounded-2xl max-w-2xl w-full border-2 border-[color:var(--ds-accent,#C49A3A)] shadow-2xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-200">
               {/* Header (Clean Light Luxury Surface — crisp dark text & close button) */}
-              <div className="bg-[#FFF9EB] text-[#17120F] p-5 flex justify-between items-center border-b-2 border-[#E6D9B3] gap-2">
+              <div className="bg-[#FFF9EB] text-[color:var(--ds-primary,#17120F)] p-5 flex justify-between items-center border-b-2 border-[#E6D9B3] gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 bg-[#D92D4B]/15 border border-[#D92D4B]/35 rounded-xl text-[#D92D4B]">
                     <LogOut className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-serif font-bold text-[#17120F]">
+                    <h3 className="text-base font-serif font-bold text-[color:var(--ds-primary,#17120F)]">
                       Check-Out Confirmation & Room Damage / Fine Inspection
                     </h3>
-                    <p className="text-[11px] font-mono font-bold text-[#8B691E] mt-0.5">
+                    <p className="text-[11px] font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)] mt-0.5">
                       Room {checkoutConfirmGuest.roomNumber} • {checkoutConfirmGuest.guestName} ({checkoutConfirmGuest.mobile})
                     </p>
                   </div>
@@ -127,7 +127,7 @@ export default function ConfirmCheckout({ model }: { model: ScreenModel }) {
                   <button
                     type="button"
                     onClick={() => setCheckoutConfirmGuest(null)}
-                    className="text-[#263449] hover:text-[#17120F] hover:bg-amber-100/80 p-1.5 rounded-lg cursor-pointer transition-colors"
+                    className="text-[#263449] hover:text-[color:var(--ds-primary,#17120F)] hover:bg-amber-100/80 p-1.5 rounded-lg cursor-pointer transition-colors"
                     title="Close"
                   >
                     <X className="w-5 h-5" />
@@ -138,10 +138,10 @@ export default function ConfirmCheckout({ model }: { model: ScreenModel }) {
               {/* Body */}
               <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
                 {/* 8-Condition Invoice Verification Strip on Check-Out */}
-                <div className="bg-[#FDF8ED] border border-[#C49A3A]/60 rounded-xl p-3.5 space-y-2">
+                <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl p-3.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <FileCheck2 className="w-4 h-4 text-[#C49A3A]" />
+                      <FileCheck2 className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                       <span className="font-serif font-bold text-[#263449] text-xs">
                         Invoice Conditions (8 Rules Verified on Check-Out)
                       </span>

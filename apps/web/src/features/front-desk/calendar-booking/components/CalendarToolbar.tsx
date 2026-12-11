@@ -44,7 +44,7 @@ export default function CalendarToolbar({ model }: { model: CalendarBookingModel
               setNoShowTab(noShowBookings.length > 0 ? 'noshow' : overdueBookings.length > 0 ? 'overdue' : 'noshow');
               setShowNoShowModal(true);
             }}
-            className="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#C49A3A] hover:bg-[#b0882e] text-[#17120F] font-bold text-xs shadow-xs transition cursor-pointer"
+            className="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0882e] text-[color:var(--ds-primary,#17120F)] font-bold text-xs shadow-xs transition cursor-pointer"
           >
             <UserX className="w-3.5 h-3.5 shrink-0" />
             <span>No-Show Bookings List</span>

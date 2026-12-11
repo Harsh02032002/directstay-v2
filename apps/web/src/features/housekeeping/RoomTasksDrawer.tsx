@@ -76,8 +76,8 @@ export default function RoomTasksDrawer({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 bg-[#FBF4E0] flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-[#17120F] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#C49A3A]" />
+            <h3 className="text-base font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
               <span>
                 Assign & View Room Tasks {filterRoom ? `• ${filterRoom.name}` : '• All Rooms'}
               </span>

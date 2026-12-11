@@ -13,10 +13,10 @@ export default function CheckoutDamageCharges({ model }: { model: ScreenModel })
 
   return (
     <>
-                <div className={`p-4 rounded-xl border-2 space-y-3 transition-all ${coHasDamageFine ? 'bg-rose-50/85 border-rose-300' : 'bg-[#FFFDF7] border-[#C49A3A]/50'}`}>
+                <div className={`p-4 rounded-xl border-2 space-y-3 transition-all ${coHasDamageFine ? 'bg-rose-50/85 border-rose-300' : 'bg-[#FFFDF7] border-[color:var(--ds-accent,#C49A3A)]/50'}`}>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-200/60 pb-2.5">
                     <div>
-                      <h4 className="font-serif font-bold text-[#17120F] text-sm flex items-center gap-1.5">
+                      <h4 className="font-serif font-bold text-[color:var(--ds-primary,#17120F)] text-sm flex items-center gap-1.5">
                         <AlertCircle className="w-4 h-4 text-[#D92D4B]" /> 2. Room Damage & Breakage Fine Box
                       </h4>
                       <p className="text-[11px] text-slate-600 mt-0.5">
@@ -96,7 +96,7 @@ export default function CheckoutDamageCharges({ model }: { model: ScreenModel })
                           setCoDamageDesc(e.target.value);
                           if (e.target.value.trim()) setCoHasDamageFine(true);
                         }}
-                        className="w-full px-3 py-2 border border-rose-300 rounded-lg bg-white text-xs text-[#17120F] font-medium focus:outline-none focus:border-[#D92D4B]"
+                        className="w-full px-3 py-2 border border-rose-300 rounded-lg bg-white text-xs text-[color:var(--ds-primary,#17120F)] font-medium focus:outline-none focus:border-[#D92D4B]"
                       />
                     </div>
                     <div className="sm:col-span-3 space-y-1">
@@ -145,7 +145,7 @@ export default function CheckoutDamageCharges({ model }: { model: ScreenModel })
                                 <span className="font-medium text-[#263449]">{ec.description}</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-[#17120F]">₹{Number(ec.amount).toLocaleString('en-IN')}</span>
+                                <span className="font-mono font-bold text-[color:var(--ds-primary,#17120F)]">₹{Number(ec.amount).toLocaleString('en-IN')}</span>
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveChargeFromConfirmGuest(ec.id)}

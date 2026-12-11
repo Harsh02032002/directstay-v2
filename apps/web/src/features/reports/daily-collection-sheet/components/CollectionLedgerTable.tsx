@@ -46,7 +46,7 @@ export function CollectionLedgerTable({
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end pb-4 border-b-2 border-[#E5D2A6] gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2 h-6 rounded-full bg-gradient-to-b from-[#DFB962] to-[#B5822D] inline-block print:hidden" />
+              <span className="w-2 h-6 rounded-full bg-gradient-to-b from-[color:var(--ds-accent-2,#DFB962)] to-[#B5822D] inline-block print:hidden" />
               <h2 className="text-xl md:text-2xl font-serif font-black tracking-wide uppercase text-[#1F2937]">
                 {hotelName}
               </h2>
@@ -57,7 +57,7 @@ export function CollectionLedgerTable({
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="text-xs font-mono font-bold px-3 py-1.5 bg-[#FBF6E9] text-[#7A5915] border border-[#DFC07A] rounded-xl inline-flex items-center gap-1.5 shadow-2xs">
-              <Calendar className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <Calendar className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               <span>Date: {formattedDisplayDate}</span>
             </span>
           </div>
@@ -101,7 +101,7 @@ export function CollectionLedgerTable({
                   GST
                 </th>
                 <th rowSpan={2} className="border-r border-[#E2D3B0] p-2.5 min-w-[94px] text-right whitespace-nowrap bg-[#F5E9CA] text-[#6E4D0E]">
-                  TOTAL<br/><span className="text-[9px] font-bold text-[#8B691E]">ROOM TARIFF (+) GST</span>
+                  TOTAL<br/><span className="text-[9px] font-bold text-[color:var(--ds-accent-dark,#8B691E)]">ROOM TARIFF (+) GST</span>
                 </th>
                 <th colSpan={4} className="border-r border-[#E6CCA0] p-2 bg-[#FEF5E7] text-[#9A5B13] font-black tracking-wide whitespace-nowrap">
                   EXTRA SERVICE
@@ -154,7 +154,7 @@ export function CollectionLedgerTable({
               </tr>
 
               {/* Header Row 3: Column Index Numbers (1 to 20) */}
-              <tr className="bg-[#FAF8F3] text-[#8B691E] text-center font-extrabold text-[10px] border-b border-[#EAE1CC] print:bg-gray-100">
+              <tr className="bg-[#FAF8F3] text-[color:var(--ds-accent-dark,#8B691E)] text-center font-extrabold text-[10px] border-b border-[#EAE1CC] print:bg-gray-100">
                 {[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map((num) => (
                   <th key={num} className="border-r border-[#EAE1CC] py-1.5 px-1 text-center font-bold">
                     {num}
@@ -349,7 +349,7 @@ export function CollectionLedgerTable({
 
             {/* Table Totals Row (100% Light Pastel Luxury — ZERO Dark/Black Cells!) */}
             <tfoot>
-              <tr className="bg-[#FBF6E9] text-[#1F2937] text-center font-extrabold border-t-2 border-[#C49A3A] print:bg-gray-200 print:text-black">
+              <tr className="bg-[#FBF6E9] text-[#1F2937] text-center font-extrabold border-t-2 border-[color:var(--ds-accent,#C49A3A)] print:bg-gray-200 print:text-black">
                 <td colSpan={5} className="p-3 text-right uppercase tracking-wider text-xs border-r border-[#E2D3B0] text-[#6E4D0E] font-black">
                   GRAND TOTAL:
                 </td>

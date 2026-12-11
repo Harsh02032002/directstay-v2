@@ -17,10 +17,10 @@ export default function ReservationForm({ model }: { model: ScreenModel }) {
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="relative bg-white rounded-2xl border border-luxury-gold-500/20 shadow-2xl max-w-3xl w-full overflow-hidden animate-fadeIn max-h-[92vh] flex flex-col">
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#FFFDF7] to-[#FBF4E0] text-[#263449] p-5 flex justify-between items-center border-b border-[#C49A3A]/30 shrink-0">
+            <div className="bg-gradient-to-r from-[#FFFDF7] to-[#FBF4E0] text-[#263449] p-5 flex justify-between items-center border-b border-[color:var(--ds-accent,#C49A3A)]/30 shrink-0">
               <div>
                 <h3 className="text-base font-serif font-bold text-[#263449] flex items-center gap-2">
-                  <CalendarCheck className="w-5 h-5 text-[#C49A3A]" />
+                  <CalendarCheck className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />
                   {editingBooking ? `Edit Booking (${editingBooking.id})` : 'New Advance Booking'}
                 </h3>
               </div>
@@ -159,7 +159,7 @@ export default function ReservationForm({ model }: { model: ScreenModel }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-luxury-gold-500 hover:bg-luxury-gold-400 !text-[#17120F] font-bold text-xs rounded-lg transition-all shadow-md cursor-pointer"
+                  className="px-6 py-2 bg-luxury-gold-500 hover:bg-luxury-gold-400 !text-[color:var(--ds-primary,#17120F)] font-bold text-xs rounded-lg transition-all shadow-md cursor-pointer"
                 >
                   {editingBooking ? 'Update Advance Booking' : 'Save Advance Booking'}
                 </button>

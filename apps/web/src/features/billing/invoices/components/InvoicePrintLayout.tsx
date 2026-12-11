@@ -11,18 +11,18 @@ export default function InvoicePrintLayout({ model }: { model: ScreenModel }) {
     <>
       {selectedInvoice && (
         <div id="hotel-invoice-printable-tag" className="print-only hidden p-6 bg-white text-[#263449] shrink-0 font-sans border border-[#DCE3EC] rounded-xl">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#C49A3A] via-[#E0BD6B] to-[#C49A3A] mb-5" />
-          <div className="flex justify-between items-start border-b-2 border-[#C49A3A]/40 pb-5 mb-5">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[color:var(--ds-accent,#C49A3A)] via-[color:var(--ds-accent-light,#E0BD6B)] to-[color:var(--ds-accent,#C49A3A)] mb-5" />
+          <div className="flex justify-between items-start border-b-2 border-[color:var(--ds-accent,#C49A3A)]/40 pb-5 mb-5">
             <div className="flex items-start gap-3.5">
               {hotelSettings?.logoUrl ? (
                 <img
                   src={hotelSettings.logoUrl}
                   alt={hotelSettings?.name || 'Hotel Logo'}
-                  className="w-16 h-16 object-contain rounded-xl border border-[#C49A3A]/40 bg-white p-1 shadow-2xs shrink-0"
+                  className="w-16 h-16 object-contain rounded-xl border border-[color:var(--ds-accent,#C49A3A)]/40 bg-white p-1 shadow-2xs shrink-0"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#FBF4E0] to-[#F3E2B3] border-2 border-[#C49A3A] flex flex-col items-center justify-center shrink-0 shadow-2xs">
-                  <span className="text-base font-serif font-extrabold text-[#8B691E] leading-none">
+                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#FBF4E0] to-[#F3E2B3] border-2 border-[color:var(--ds-accent,#C49A3A)] flex flex-col items-center justify-center shrink-0 shadow-2xs">
+                  <span className="text-base font-serif font-extrabold text-[color:var(--ds-accent-dark,#8B691E)] leading-none">
                     {(hotelSettings?.name || 'Hotel')
                       .split(/\s+/)
                       .filter(Boolean)
@@ -30,7 +30,7 @@ export default function InvoicePrintLayout({ model }: { model: ScreenModel }) {
                       .map((w: string) => w[0]?.toUpperCase())
                       .join('')}
                   </span>
-                  <span className="text-[7px] font-mono uppercase tracking-widest text-[#8B691E] font-bold mt-0.5">
+                  <span className="text-[7px] font-mono uppercase tracking-widest text-[color:var(--ds-accent-dark,#8B691E)] font-bold mt-0.5">
                     HOTEL
                   </span>
                 </div>
@@ -237,8 +237,8 @@ export default function InvoicePrintLayout({ model }: { model: ScreenModel }) {
                             <td className="p-3 text-right text-slate-700 font-mono font-semibold">₹{selTotals.sgst.toLocaleString('en-IN')}</td>
                           </tr>
                           <tr className="bg-amber-50/40 font-semibold">
-                            <td className="p-3 text-left text-[#8B691E] font-mono">Total GST ({slab}% = CGST + SGST)</td>
-                            <td className="p-3 text-right text-[#8B691E] font-mono font-bold">₹{selTotals.totalTax.toLocaleString('en-IN')}</td>
+                            <td className="p-3 text-left text-[color:var(--ds-accent-dark,#8B691E)] font-mono">Total GST ({slab}% = CGST + SGST)</td>
+                            <td className="p-3 text-right text-[color:var(--ds-accent-dark,#8B691E)] font-mono font-bold">₹{selTotals.totalTax.toLocaleString('en-IN')}</td>
                           </tr>
                         </>
                       )}

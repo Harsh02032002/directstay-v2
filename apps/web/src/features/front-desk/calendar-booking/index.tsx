@@ -53,7 +53,7 @@ export default function CalendarBookingView(props: CalendarBookingViewProps) {
             In-House (Checked In)
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900">
-            <span className="w-3.5 h-3.5 rounded bg-amber-200 border-l-4 border-[#C49A3A] inline-block" />
+            <span className="w-3.5 h-3.5 rounded bg-amber-200 border-l-4 border-[color:var(--ds-accent,#C49A3A)] inline-block" />
             Confirmed Reservation
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold text-orange-900">

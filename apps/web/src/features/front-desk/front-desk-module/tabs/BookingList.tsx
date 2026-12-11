@@ -362,7 +362,7 @@ export default function BookingList({ model }: { model: ScreenModel }) {
                               <button
                                 type="button"
                                 onClick={() => onPrintGrc(booking)}
-                                className="px-2 py-1.5 rounded-lg bg-[#17120F] hover:bg-slate-800 text-[#E0BD6B] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                                className="px-2 py-1.5 rounded-lg bg-[color:var(--ds-primary,#17120F)] hover:bg-slate-800 text-[color:var(--ds-accent-light,#E0BD6B)] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                                 title="Print Guest Registration Card (GRC)"
                               >
                                 <Printer className="w-3 h-3 shrink-0" />
@@ -463,7 +463,7 @@ export default function BookingList({ model }: { model: ScreenModel }) {
                             onClick={() => setFdPage(p)}
                             className={`w-8 h-8 rounded-lg font-bold text-xs transition ${
                               isCurrent
-                                ? 'bg-[#C49A3A] text-white shadow-2xs'
+                                ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-2xs'
                                 : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer'
                             }`}
                           >

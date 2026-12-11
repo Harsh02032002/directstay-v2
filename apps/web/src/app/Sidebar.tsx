@@ -39,6 +39,8 @@ import {
   Bell,
   Wallet,
   Utensils,
+  Megaphone,
+  MessageCircle,
 } from 'lucide-react';
 import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types/pms';
@@ -65,8 +67,8 @@ import {
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: any) => void;
-  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages';
-  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages') => void;
+  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support';
+  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support') => void;
   ownerSubTab?: HotelOwnerSubTab;
   onSelectOwnerSubTab?: (tab: HotelOwnerSubTab) => void;
   financeSubTab?: string;
@@ -140,7 +142,7 @@ function getMobileBottomNavLabel(nodeId: string, fallback: string): string {
 
 function renderSidebarIcon(iconKey: string, isActive: boolean): React.ReactNode {
   const cls = `w-4 h-4 shrink-0 transition-colors ${
-    isActive ? 'text-[#17120F]' : 'text-[#C49A3A]/85 group-hover:text-[#F5D88A]'
+    isActive ? 'text-[color:var(--ds-primary,#17120F)]' : 'text-[color:var(--ds-accent,#C49A3A)]/85 group-hover:text-[#F5D88A]'
   }`;
   switch (iconKey) {
     case 'dashboard':
@@ -200,7 +202,7 @@ function renderSidebarIcon(iconKey: string, isActive: boolean): React.ReactNode 
       return (
         <span
           className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
-            isActive ? 'bg-[#17120F]' : 'bg-[#9E886B] group-hover:bg-[#F5D88A]'
+            isActive ? 'bg-[color:var(--ds-primary,#17120F)]' : 'bg-[#9E886B] group-hover:bg-[#F5D88A]'
           }`}
         />
       );
@@ -616,6 +618,8 @@ export default function Sidebar({
       { id: 'website', label: 'Website CMS', icon: Globe },
       { id: 'blogs', label: 'SEO Blog Manager', icon: FileText },
       { id: 'pages', label: 'Custom Pages', icon: FileText },
+      { id: 'banners', label: 'App Promo Banners', icon: Megaphone },
+      { id: 'support', label: 'Support Live Chat', icon: MessageCircle },
     ] as const;
 
     const ownerItems: { id: HotelOwnerSubTab; label: string; icon: any }[] = [
@@ -649,6 +653,10 @@ export default function Sidebar({
                 ? 'Website'
                 : it.id === 'blogs'
                 ? 'Blogs'
+                : it.id === 'banners'
+                ? 'Banners'
+                : it.id === 'support'
+                ? 'Chat'
                 : 'Pages',
             icon: it.icon,
             active: activeTab === 'superAdminHub' && superAdminSubTab === it.id,
@@ -689,14 +697,14 @@ export default function Sidebar({
     return (
       <>
         {/* Desktop Sidebar */}
-        <div className="w-64 bg-[#17120F] text-[#E6DCD2] flex flex-col justify-between hidden md:flex shrink-0 select-none border-r border-[#2C221B] h-screen sticky top-0 no-print">
+        <div className="w-64 bg-[color:var(--ds-primary,#17120F)] text-[#E6DCD2] flex flex-col justify-between hidden md:flex shrink-0 select-none border-r border-[#2C221B] h-screen sticky top-0 no-print">
           <div className="p-4 border-b border-[#2C221B] flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#D8B25C] to-[#A67C27] text-[#17120F] flex items-center justify-center font-extrabold text-sm shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[color:var(--ds-accent-2,#D8B25C)] to-[color:var(--ds-accent-dark,#A67C27)] text-[color:var(--ds-primary,#17120F)] flex items-center justify-center font-extrabold text-sm shadow-sm">
               DS
             </div>
             <div className="min-w-0">
               <div className="text-sm font-bold text-[#FBF4E0] truncate">DirectStay PMS</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#C49A3A]">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--ds-accent,#C49A3A)]">
                 {currentRole === 'SuperAdmin' ? 'SaaS Super Admin' : 'Owner Executive Hub'}
               </div>
             </div>
@@ -712,8 +720,8 @@ export default function Sidebar({
                   onClick={item.onSelect}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                     item.active
-                      ? 'bg-gradient-to-r from-[#D8B25C] to-[#C49A3A] text-[#17120F] font-bold shadow-sm'
-                      : 'text-[#D8CBB8] hover:bg-[#231B15] hover:text-[#FBF4E0]'
+                      ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#D8B25C)] to-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-sm'
+                      : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#231B15)] hover:text-[#FBF4E0]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -739,20 +747,20 @@ export default function Sidebar({
         </div>
 
         {/* Mobile Top App Bar (Owner & SuperAdmin) */}
-        <div className="md:hidden sticky top-0 z-40 bg-[#17120F] text-[#FBF4E0] border-b border-[#2B211A] px-3.5 h-14 flex items-center justify-between gap-2 no-print">
+        <div className="md:hidden sticky top-0 z-40 bg-[color:var(--ds-primary,#17120F)] text-[#FBF4E0] border-b border-[#2B211A] px-3.5 h-14 flex items-center justify-between gap-2 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="p-2 rounded-xl bg-[#231B15] text-[#DFB962] border border-[#382B20] cursor-pointer shrink-0"
+              className="p-2 rounded-xl bg-[color:var(--ds-primary,#231B15)] text-[color:var(--ds-accent-2,#DFB962)] border border-[#382B20] cursor-pointer shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
               <div className="text-sm font-serif font-bold text-[#FBF4E0] truncate leading-tight">
-                DirectStay<span className="text-[#DFB962]">.</span>{' '}
-                <span className="text-[10px] font-sans uppercase tracking-wider text-[#C49A3A]">
+                DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>{' '}
+                <span className="text-[10px] font-sans uppercase tracking-wider text-[color:var(--ds-accent,#C49A3A)]">
                   {currentRole === 'SuperAdmin' ? 'Super Admin' : 'Owner Hub'}
                 </span>
               </div>
@@ -778,11 +786,11 @@ export default function Sidebar({
               className="fixed inset-0 bg-black/60 backdrop-blur-xs"
               onClick={() => setMobileDrawerOpen(false)}
             />
-            <div className="relative w-[280px] max-w-[85vw] bg-[#17120F] text-[#E6DCD2] h-full flex flex-col justify-between border-r border-[#2B211A] shadow-2xl z-10">
+            <div className="relative w-[280px] max-w-[85vw] bg-[color:var(--ds-primary,#17120F)] text-[#E6DCD2] h-full flex flex-col justify-between border-r border-[#2B211A] shadow-2xl z-10">
               <div className="h-14 px-4 border-b border-[#2B211A] flex items-center justify-between shrink-0">
                 <span className="font-serif font-extrabold text-base text-[#FBF4E0]">
-                  DirectStay<span className="text-[#DFB962]">.</span>{' '}
-                  <span className="text-[10px] font-sans uppercase tracking-widest text-[#C49A3A]">
+                  DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>{' '}
+                  <span className="text-[10px] font-sans uppercase tracking-widest text-[color:var(--ds-accent,#C49A3A)]">
                     {currentRole === 'SuperAdmin' ? 'SaaS' : 'Owner'}
                   </span>
                 </span>
@@ -805,8 +813,8 @@ export default function Sidebar({
                       onClick={item.onSelect}
                       className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                         item.active
-                          ? 'bg-gradient-to-r from-[#D8B25C] to-[#C49A3A] text-[#17120F] font-bold shadow-sm'
-                          : 'text-[#D8CBB8] hover:bg-[#231B15] hover:text-[#FBF4E0]'
+                          ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#D8B25C)] to-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-sm'
+                          : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#231B15)] hover:text-[#FBF4E0]'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 truncate">
@@ -839,7 +847,7 @@ export default function Sidebar({
         <nav
           data-testid="directstay-mobile-bottom-nav"
           aria-label="Mobile Navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#17120F]/98 backdrop-blur-md border-t border-[#2E231B] shadow-[0_-4px_20px_rgba(0,0,0,0.28)] no-print"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[color:var(--ds-primary,#17120F)]/98 backdrop-blur-md border-t border-[#2E231B] shadow-[0_-4px_20px_rgba(0,0,0,0.28)] no-print"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <div className="relative">
@@ -858,16 +866,16 @@ export default function Sidebar({
                     onClick={item.onSelect}
                     className={`relative min-w-[74px] flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-xl transition-all shrink-0 snap-start cursor-pointer ${
                       item.active
-                        ? 'bg-[#281E16] text-[#F5D88A] font-bold border border-[#C49A3A]/45'
+                        ? 'bg-[color:var(--ds-primary,#281E16)] text-[#F5D88A] font-bold border border-[color:var(--ds-accent,#C49A3A)]/45'
                         : 'text-[#B5A48B] hover:text-[#FBF4E0] border border-transparent font-medium'
                     }`}
                   >
                     {item.active && (
-                      <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-[#DFB962]" />
+                      <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-[color:var(--ds-accent-2,#DFB962)]" />
                     )}
                     <Icon
                       className={`w-[18px] h-[18px] shrink-0 ${
-                        item.active ? 'text-[#DFB962]' : 'text-[#A89376]'
+                        item.active ? 'text-[color:var(--ds-accent-2,#DFB962)]' : 'text-[#A89376]'
                       }`}
                     />
                     <span className="text-[10px] leading-none truncate max-w-[68px]">
@@ -935,8 +943,8 @@ export default function Sidebar({
           isCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
         } rounded-xl text-[13px] transition-all cursor-pointer ${
           isActive
-            ? 'bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-bold shadow-sm'
-            : 'text-[#D8CBB8] hover:bg-[#221A14] hover:text-[#FBF4E0] font-medium'
+            ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-sm'
+            : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#221A14)] hover:text-[#FBF4E0] font-medium'
         }`}
       >
         <span className="flex items-center gap-2.5 min-w-0">
@@ -947,13 +955,13 @@ export default function Sidebar({
           <ChevronRight
             className={`w-3.5 h-3.5 shrink-0 transition-colors ${
               isActive
-                ? 'text-[#17120F]/80'
-                : 'text-[#8C7355] group-hover:text-[#DFB962]'
+                ? 'text-[color:var(--ds-primary,#17120F)]/80'
+                : 'text-[#8C7355] group-hover:text-[color:var(--ds-accent-2,#DFB962)]'
             }`}
           />
         )}
         {!isCollapsed && !hasChildren && isActive && (
-          <Pin className="w-3.5 h-3.5 text-[#17120F]/80 shrink-0 rotate-45" />
+          <Pin className="w-3.5 h-3.5 text-[color:var(--ds-primary,#17120F)]/80 shrink-0 rotate-45" />
         )}
       </button>
     );
@@ -983,7 +991,7 @@ export default function Sidebar({
             } rounded-xl text-[13px] transition-all cursor-pointer ${
               branchActive
                 ? 'bg-[#261D16] text-[#F5D88A] font-semibold'
-                : 'text-[#D8CBB8] hover:bg-[#221A14] hover:text-[#FBF4E0] font-medium'
+                : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#221A14)] hover:text-[#FBF4E0] font-medium'
             }`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
@@ -1032,8 +1040,8 @@ export default function Sidebar({
             : 'justify-between px-3 py-2.5 text-[13px]'
         } rounded-xl transition-all cursor-pointer ${
           leafActive
-            ? 'bg-gradient-to-r from-[#DFB962] via-[#CEA346] to-[#BE9032] text-[#17120F] font-bold shadow-sm'
-            : 'text-[#D8CBB8] hover:bg-[#221A14] hover:text-[#FBF4E0] font-medium'
+            ? 'bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] via-[color:var(--ds-accent,#CEA346)] to-[color:var(--ds-accent,#BE9032)] text-[color:var(--ds-primary,#17120F)] font-bold shadow-sm'
+            : 'text-[#D8CBB8] hover:bg-[color:var(--ds-primary,#221A14)] hover:text-[#FBF4E0] font-medium'
         }`}
       >
         <span className="flex items-center gap-2.5 min-w-0">
@@ -1041,7 +1049,7 @@ export default function Sidebar({
           {!collapsed && <span className="truncate">{node.label}</span>}
         </span>
         {!collapsed && leafActive && (
-          <Pin className="w-3.5 h-3.5 text-[#17120F]/80 shrink-0 rotate-45" />
+          <Pin className="w-3.5 h-3.5 text-[color:var(--ds-primary,#17120F)]/80 shrink-0 rotate-45" />
         )}
       </button>
     );
@@ -1057,11 +1065,11 @@ export default function Sidebar({
           }}
           className={`w-full rounded-xl bg-[#211913] border border-[#35291F] ${
             isCollapsed ? 'p-2 flex items-center justify-center' : 'px-3 py-2.5 text-left'
-          } hover:border-[#C49A3A]/50 transition cursor-pointer`}
+          } hover:border-[color:var(--ds-accent,#C49A3A)]/50 transition cursor-pointer`}
           title={activeHotel?.name || 'DirectStay Property'}
         >
           {isCollapsed ? (
-            <Building2 className="w-4 h-4 text-[#DFB962]" />
+            <Building2 className="w-4 h-4 text-[color:var(--ds-accent-2,#DFB962)]" />
           ) : (
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -1114,9 +1122,9 @@ export default function Sidebar({
                 >
                   <span className="truncate">{h.name}</span>
                   {isCurrent ? (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#DFB962] shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--ds-accent-2,#DFB962)] shrink-0" />
                   ) : switchingHotelId === h.id ? (
-                    <span className="text-[10px] text-[#DFB962] shrink-0">Opening…</span>
+                    <span className="text-[10px] text-[color:var(--ds-accent-2,#DFB962)] shrink-0">Opening…</span>
                   ) : isLocked ? (
                     <span className="text-[10px] uppercase tracking-wide text-amber-400/80 shrink-0">
                       {status === 'Pending' ? 'Pending' : status}
@@ -1140,7 +1148,7 @@ export default function Sidebar({
         data-testid="directstay-pms-sidebar"
         className={`${
           isCollapsed ? 'w-[72px]' : 'w-[252px]'
-        } bg-[#17120F] text-[#E6DCD2] hidden md:flex flex-col justify-between shrink-0 select-none border-r border-[#2B211A] h-screen sticky top-0 transition-all duration-200 z-30 no-print`}
+        } bg-[color:var(--ds-primary,#17120F)] text-[#E6DCD2] hidden md:flex flex-col justify-between shrink-0 select-none border-r border-[#2B211A] h-screen sticky top-0 transition-all duration-200 z-30 no-print`}
       >
         {/* Top Brand Row + Collapse Toggle */}
         <div className="h-16 px-3.5 border-b border-[#2B211A] flex items-center justify-between gap-2 shrink-0">
@@ -1156,17 +1164,17 @@ export default function Sidebar({
               <img
                 src={activeHotel.logoUrl}
                 alt="Logo"
-                className="w-8 h-8 rounded-lg object-cover border border-[#C49A3A]/40 shrink-0"
+                className="w-8 h-8 rounded-lg object-cover border border-[color:var(--ds-accent,#C49A3A)]/40 shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#DFB962] to-[#B08326] text-[#17120F] font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent-dark,#B08326)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
                 DS
               </div>
             )}
             {!isCollapsed && (
               <div className="flex items-baseline gap-1.5 min-w-0">
                 <span className="font-serif font-extrabold text-base tracking-tight text-[#FBF4E0] truncate">
-                  DirectStay<span className="text-[#DFB962]">.</span>
+                  DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#9E886B]">
                   PMS
@@ -1205,10 +1213,10 @@ export default function Sidebar({
           <div
             className={`flex items-center ${
               isCollapsed ? 'flex-col gap-2' : 'justify-between gap-2'
-            } px-2 py-1.5 rounded-xl bg-[#201813] border border-[#31251C]`}
+            } px-2 py-1.5 rounded-xl bg-[color:var(--ds-primary,#201813)] border border-[#31251C]`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#DFB962] to-[#A67C27] text-[#17120F] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent-dark,#A67C27)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-[11px] flex items-center justify-center shrink-0">
                 {userInitials}
               </div>
               {!isCollapsed && (
@@ -1216,7 +1224,7 @@ export default function Sidebar({
                   <div className="text-xs font-bold text-[#FBF4E0] truncate leading-tight">
                     {loggedInUser || currentRole}
                   </div>
-                  <div className="text-[10px] text-[#C49A3A] font-medium truncate">
+                  <div className="text-[10px] text-[color:var(--ds-accent,#C49A3A)] font-medium truncate">
                     {effectiveRoleForRbac}
                   </div>
                 </div>
@@ -1242,20 +1250,20 @@ export default function Sidebar({
       {/* ==================================================================== */}
       {/* MOBILE TOP BAR + CONTEXTUAL SUB-MENU STRIP + SWIPEABLE BOTTOM NAV    */}
       {/* ==================================================================== */}
-      <div className="md:hidden sticky top-0 z-40 bg-[#17120F] text-[#FBF4E0] border-b border-[#2B211A] px-3.5 h-14 flex items-center justify-between gap-2 no-print">
+      <div className="md:hidden sticky top-0 z-40 bg-[color:var(--ds-primary,#17120F)] text-[#FBF4E0] border-b border-[#2B211A] px-3.5 h-14 flex items-center justify-between gap-2 no-print">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label="Open navigation menu"
-            className="p-2 rounded-xl bg-[#231B15] text-[#DFB962] border border-[#382B20] cursor-pointer shrink-0"
+            className="p-2 rounded-xl bg-[color:var(--ds-primary,#231B15)] text-[color:var(--ds-accent-2,#DFB962)] border border-[#382B20] cursor-pointer shrink-0"
           >
             <Menu className="w-4 h-4" />
           </button>
           <div className="min-w-0">
             <div className="text-sm font-serif font-bold text-[#FBF4E0] truncate leading-tight">
-              DirectStay<span className="text-[#DFB962]">.</span>{' '}
-              <span className="text-[10px] font-sans uppercase tracking-wider text-[#C49A3A]">PMS</span>
+              DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>{' '}
+              <span className="text-[10px] font-sans uppercase tracking-wider text-[color:var(--ds-accent,#C49A3A)]">PMS</span>
             </div>
             <div className="text-[10px] text-[#A89376] truncate">
               {activeHotel?.name || 'DirectStay Property'}
@@ -1268,7 +1276,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setActiveTab('notifications')}
-              className="relative p-2 rounded-xl bg-[#231B15] text-[#DFB962] border border-[#382B20] cursor-pointer"
+              className="relative p-2 rounded-xl bg-[color:var(--ds-primary,#231B15)] text-[color:var(--ds-accent-2,#DFB962)] border border-[#382B20] cursor-pointer"
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -1286,7 +1294,7 @@ export default function Sidebar({
                 openNewReservationModal: true,
               })
             }
-            className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#DFB962] to-[#C49A3A] text-[#17120F] font-bold text-[11px] shadow-xs cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[color:var(--ds-accent-2,#DFB962)] to-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] font-bold text-[11px] shadow-xs cursor-pointer"
           >
             + Reserve
           </button>
@@ -1304,7 +1312,7 @@ export default function Sidebar({
             className="flex items-center gap-1.5 overflow-x-auto ds-hide-scrollbar px-3 py-2 snap-x"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            <span className="px-2.5 py-1 rounded-lg bg-[#17120F] text-[#DFB962] text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-2,#DFB962)] text-[10px] font-extrabold uppercase tracking-wider shrink-0">
               {activePanelModule.label}
             </span>
             {subNavSections.map((section, secIdx) => (
@@ -1323,7 +1331,7 @@ export default function Sidebar({
                       onClick={() => leaf.target && applyNavigationTarget(leaf.id, leaf.target)}
                       className={`px-3 py-1.5 rounded-full text-[11.5px] transition-all shrink-0 snap-start cursor-pointer ${
                         isLeafActive
-                          ? 'bg-[#FDF6E7] text-[#8B6418] font-bold border border-[#C49A3A] shadow-2xs'
+                          ? 'bg-[#FDF6E7] text-[#8B6418] font-bold border border-[color:var(--ds-accent,#C49A3A)] shadow-2xs'
                           : 'bg-[#F4F6F9] text-[#334155] hover:bg-[#EAEFF5] border border-transparent font-medium'
                       }`}
                     >
@@ -1341,7 +1349,7 @@ export default function Sidebar({
       <nav
         data-testid="directstay-mobile-bottom-nav"
         aria-label="DirectStay Mobile Bottom Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#17120F]/98 backdrop-blur-md border-t border-[#2E231B] shadow-[0_-4px_20px_rgba(0,0,0,0.28)] no-print"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[color:var(--ds-primary,#17120F)]/98 backdrop-blur-md border-t border-[#2E231B] shadow-[0_-4px_20px_rgba(0,0,0,0.28)] no-print"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         <div className="relative">
@@ -1361,14 +1369,14 @@ export default function Sidebar({
                   onClick={() => handlePrimaryModuleClick(node, true)}
                   className={`relative min-w-[74px] flex flex-col items-center justify-center gap-1 px-2 py-1.5 rounded-xl transition-all shrink-0 snap-start cursor-pointer ${
                     isActive
-                      ? 'bg-[#281E16] text-[#F5D88A] font-bold border border-[#C49A3A]/45'
+                      ? 'bg-[color:var(--ds-primary,#281E16)] text-[#F5D88A] font-bold border border-[color:var(--ds-accent,#C49A3A)]/45'
                       : 'text-[#B5A48B] hover:text-[#FBF4E0] border border-transparent font-medium'
                   }`}
                 >
                   {isActive && (
-                    <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-[#DFB962]" />
+                    <span className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-[color:var(--ds-accent-2,#DFB962)]" />
                   )}
-                  <span className={isActive ? '[&>svg]:text-[#DFB962]' : '[&>svg]:text-[#A89376]'}>
+                  <span className={isActive ? '[&>svg]:text-[color:var(--ds-accent-2,#DFB962)]' : '[&>svg]:text-[#A89376]'}>
                     {renderSidebarIcon(node.iconKey, false)}
                   </span>
                   <span className="text-[10px] leading-none truncate max-w-[68px]">
@@ -1380,7 +1388,7 @@ export default function Sidebar({
           </div>
           {/* Subtle edge fade hint signaling horizontal finger scroll */}
           <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#17120F] to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[color:var(--ds-primary,#17120F)] to-transparent"
             aria-hidden="true"
           />
         </div>
@@ -1392,11 +1400,11 @@ export default function Sidebar({
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <div className="relative w-[280px] max-w-[85vw] bg-[#17120F] text-[#E6DCD2] h-full flex flex-col justify-between border-r border-[#2B211A] shadow-2xl z-10">
+          <div className="relative w-[280px] max-w-[85vw] bg-[color:var(--ds-primary,#17120F)] text-[#E6DCD2] h-full flex flex-col justify-between border-r border-[#2B211A] shadow-2xl z-10">
             <div className="h-14 px-4 border-b border-[#2B211A] flex items-center justify-between shrink-0">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-serif font-extrabold text-base text-[#FBF4E0]">
-                  DirectStay<span className="text-[#DFB962]">.</span>
+                  DirectStay<span className="text-[color:var(--ds-accent-2,#DFB962)]">.</span>
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#9E886B]">
                   PMS
@@ -1417,17 +1425,17 @@ export default function Sidebar({
               {visiblePmsTree.map((node) => renderMenuNode(node, 0))}
             </nav>
 
-            <div className="p-3 border-t border-[#2B211A] bg-[#201813]">
+            <div className="p-3 border-t border-[#2B211A] bg-[color:var(--ds-primary,#201813)]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-full bg-[#DFB962] text-[#17120F] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-[color:var(--ds-accent-2,#DFB962)] text-[color:var(--ds-primary,#17120F)] font-extrabold text-[11px] flex items-center justify-center shrink-0">
                     {userInitials}
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#FBF4E0] truncate">
                       {loggedInUser || currentRole}
                     </div>
-                    <div className="text-[10px] text-[#C49A3A] truncate">{effectiveRoleForRbac}</div>
+                    <div className="text-[10px] text-[color:var(--ds-accent,#C49A3A)] truncate">{effectiveRoleForRbac}</div>
                   </div>
                 </div>
                 <button

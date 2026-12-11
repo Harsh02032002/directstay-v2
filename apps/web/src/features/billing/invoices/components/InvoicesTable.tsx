@@ -18,7 +18,7 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="bg-[#17120F] text-white font-bold font-mono uppercase tracking-wider text-[11px]">
+                <tr className="bg-[color:var(--ds-primary,#17120F)] text-white font-bold font-mono uppercase tracking-wider text-[11px]">
                   <th className="p-3.5 whitespace-nowrap">Invoice No</th>
                   <th className="p-3.5 whitespace-nowrap">Guest Information</th>
                   <th className="p-3.5 text-center whitespace-nowrap">Room</th>
@@ -42,7 +42,7 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
                     <tr 
                       key={inv.id} 
                       className={`hover:bg-amber-50/40 transition-colors ${
-                        selectedInvoice?.id === inv.id ? 'bg-amber-50/70 border-l-4 border-l-[#C49A3A]' : ''
+                        selectedInvoice?.id === inv.id ? 'bg-amber-50/70 border-l-4 border-l-[color:var(--ds-accent,#C49A3A)]' : ''
                       }`}
                     >
                       <td className="p-3.5 whitespace-nowrap">
@@ -56,7 +56,7 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
                         <span className="text-[10px] text-slate-500 font-mono">Date: {inv.dateCreated}</span>
                       </td>
                       <td className="p-3.5 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-1 bg-[#17120F] !text-[#C49A3A] rounded-lg font-bold font-mono text-xs whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-1 bg-[color:var(--ds-primary,#17120F)] !text-[color:var(--ds-accent,#C49A3A)] rounded-lg font-bold font-mono text-xs whitespace-nowrap">
                           Room {inv.roomNumber}
                         </span>
                       </td>
@@ -129,10 +129,10 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
                               e.stopPropagation();
                               handleOpenEditInvoice(inv);
                             }}
-                            className="px-2.5 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-[#C49A3A] rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                            className="px-2.5 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
                             title="Edit Invoice Charges, Guest Name, Room, GST, or Discount"
                           >
-                            <Edit className="w-3 h-3 text-[#C49A3A]" /> Edit
+                            <Edit className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)]" /> Edit
                           </button>
                           {(() => {
                             const matchedCheckin =
@@ -153,10 +153,10 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
                                     e.stopPropagation();
                                     downloadHotelInvoicePdf(inv, hotelSettings, matchedCheckin || undefined, matchedBooking || undefined, 'all', posOrders);
                                   }}
-                                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#8B691E] border border-[#C49A3A]/60 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
                                   title="Download Invoice as PDF"
                                 >
-                                  <Download className="w-3 h-3 text-[#C49A3A]" /> PDF
+                                  <Download className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)]" /> PDF
                                 </button>
                               );
                             }
@@ -205,10 +205,10 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
                                     e.stopPropagation();
                                     openPrintWindow(printCombinedHtml(), true);
                                   }}
-                                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-[#8B691E] border border-[#C49A3A]/70 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/70 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
                                   title="Print Combined Room + Food Invoice"
                                 >
-                                  <Download className="w-3 h-3 text-[#C49A3A]" /> Combined
+                                  <Download className="w-3 h-3 text-[color:var(--ds-accent,#C49A3A)]" /> Combined
                                 </button>
                               </>
                             );
@@ -221,8 +221,8 @@ export default function InvoicesTable({ model }: { model: ScreenModel }) {
                             }}
                             className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap cursor-pointer shadow-2xs transition-colors ${
                               selectedInvoice?.id === inv.id
-                                ? 'bg-[#C49A3A] !text-[#17120F]'
-                                : 'bg-[#17120F] hover:bg-[#2A211B] !text-white'
+                                ? 'bg-[color:var(--ds-accent,#C49A3A)] !text-[color:var(--ds-primary,#17120F)]'
+                                : 'bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] !text-white'
                             }`}
                           >
                             View Bill

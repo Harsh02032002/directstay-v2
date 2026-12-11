@@ -196,7 +196,7 @@ export function useReservationPresentation(model: ReturnType<typeof createReserv
               }}
               className="w-full px-3.5 py-2 text-left hover:bg-[#FFFDF7] flex items-center gap-2.5 text-luxury-brown-950 cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <Eye className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               <span>View Details &amp; Folio</span>
             </button>
 
@@ -275,9 +275,9 @@ export function useReservationPresentation(model: ReturnType<typeof createReserv
                   setOpenMenuId(null);
                   handleOpenPaymentModal(item);
                 }}
-                className="w-full px-3.5 py-2 text-left hover:bg-amber-50/80 flex items-center gap-2.5 text-[#8B691E] cursor-pointer"
+                className="w-full px-3.5 py-2 text-left hover:bg-amber-50/80 flex items-center gap-2.5 text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
               >
-                <CreditCard className="w-3.5 h-3.5 text-[#C49A3A]" />
+                <CreditCard className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                 <span>Record Payment</span>
               </button>
             )}
@@ -290,7 +290,7 @@ export function useReservationPresentation(model: ReturnType<typeof createReserv
               }}
               className="w-full px-3.5 py-2 text-left hover:bg-[#FFFDF7] flex items-center gap-2.5 text-slate-800 cursor-pointer"
             >
-              <Receipt className="w-3.5 h-3.5 text-[#C49A3A]" />
+              <Receipt className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
               <span>{item.linkedInvoice ? 'View GST Invoice' : 'Generate Invoice'}</span>
             </button>
 

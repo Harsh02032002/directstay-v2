@@ -50,7 +50,7 @@ export default function ReservationsTable({ model }: { model: ScreenModel }) {
                           {bk.id}
                           <div
                             className={`text-[10px] font-sans font-bold ${
-                              item.primarySegment === 'Event / Banquet' ? 'text-purple-700' : 'text-[#8B691E]'
+                              item.primarySegment === 'Event / Banquet' ? 'text-purple-700' : 'text-[color:var(--ds-accent-dark,#8B691E)]'
                             }`}
                           >
                             {item.primarySegment}
@@ -82,7 +82,7 @@ export default function ReservationsTable({ model }: { model: ScreenModel }) {
                         <td className="py-3 px-3">
                           <span className="font-bold text-slate-800">{bk.bookingSource}</span>
                           {(bk.companyName || bk.travelAgentName) && (
-                            <div className="text-[10px] text-[#8B691E] truncate max-w-[140px]">
+                            <div className="text-[10px] text-[color:var(--ds-accent-dark,#8B691E)] truncate max-w-[140px]">
                               {bk.companyName || bk.travelAgentName}
                             </div>
                           )}

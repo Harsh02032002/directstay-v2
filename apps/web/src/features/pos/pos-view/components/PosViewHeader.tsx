@@ -122,11 +122,11 @@ export const PosViewHeader: React.FC = () => {
             onClick={() => setActiveTab('qr_menu')}
             className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-1.5 transition-all cursor-pointer ${
               activeTab === 'qr_menu'
-                ? 'bg-[#17120F] text-[#E5C158] border border-[#C49A3A] shadow-sm'
+                ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] border border-[color:var(--ds-accent,#C49A3A)] shadow-sm'
                 : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'
             }`}
           >
-            <QrCode className="w-4 h-4 text-[#C49A3A]" />
+            <QrCode className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
             <span>Digital Menu QR</span>
           </button>
 

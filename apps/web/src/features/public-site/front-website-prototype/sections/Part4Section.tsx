@@ -33,7 +33,7 @@ export const Part4Section: React.FC = () => {
 {isMainSixSectionPage && (
         <div
           id="hero"
-          className="relative w-full lg:h-screen lg:min-h-[600px] lg:max-h-[960px] pt-16 flex flex-col justify-between overflow-hidden border-b border-[#C5A059]/20"
+          className="relative w-full lg:h-screen lg:min-h-[600px] lg:max-h-[960px] pt-16 flex flex-col justify-between overflow-hidden border-b border-[color:var(--ds-accent-2,#C5A059)]/20"
         >
           {/* Background Resort Pool Image at Sunset (/hero-resort.jpg) */}
           <div className="absolute inset-0 z-0">
@@ -67,7 +67,7 @@ export const Part4Section: React.FC = () => {
           <section className="relative z-10 flex-1 flex items-center w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-2 overflow-hidden">
             <div className="w-full min-w-0 max-w-full sm:max-w-[720px] space-y-3.5 lg:space-y-4 text-left">
               {/* Eyebrow Pill */}
-              <div className="inline-flex items-center max-w-full px-3 sm:px-3.5 py-1 rounded-2xl sm:rounded-full bg-[#19110B]/80 border border-[#C5A059]/45 text-[#E5C687] text-[9px] sm:text-[10px] font-mono tracking-[0.07em] sm:tracking-[0.18em] uppercase font-semibold shadow-sm backdrop-blur-xs whitespace-normal break-words">
+              <div className="inline-flex items-center max-w-full px-3 sm:px-3.5 py-1 rounded-2xl sm:rounded-full bg-[#19110B]/80 border border-[color:var(--ds-accent-2,#C5A059)]/45 text-[color:var(--ds-accent-light,#E5C687)] text-[9px] sm:text-[10px] font-mono tracking-[0.07em] sm:tracking-[0.18em] uppercase font-semibold shadow-sm backdrop-blur-xs whitespace-normal break-words">
                 <span>Cloud-Based Hotel PMS Software • DirectStay</span>
               </div>
 
@@ -100,7 +100,7 @@ export const Part4Section: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigateToSeoRoute('gallery')}
-                  className="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 sm:gap-2.5 bg-[#150E09]/85 hover:bg-[#22170F]/95 border border-[#C5A059]/50 hover:border-[#DFBD78]/85 text-[#FAF6F0] font-serif font-bold text-[13px] sm:text-[13.5px] lg:text-[14.5px] px-4 sm:px-6 py-3 rounded-xl backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.35)] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DFBD78]"
+                  className="w-full sm:w-auto max-w-full inline-flex items-center justify-center gap-2 sm:gap-2.5 bg-[#150E09]/85 hover:bg-[#22170F]/95 border border-[color:var(--ds-accent-2,#C5A059)]/50 hover:border-[#DFBD78]/85 text-[#FAF6F0] font-serif font-bold text-[13px] sm:text-[13.5px] lg:text-[14.5px] px-4 sm:px-6 py-3 rounded-xl backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.35)] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#DFBD78]"
                 >
                   <span>Explore Product Demo</span>
                   <ArrowRight className="w-4 h-4 text-[#DFBD78] shrink-0" />
@@ -112,7 +112,7 @@ export const Part4Section: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleStartOnboard('Trial')}
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-serif font-bold text-[#E5C687] hover:text-[#FAF6F0] underline underline-offset-4 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)] hover:text-[#FAF6F0] underline underline-offset-4 cursor-pointer transition-colors"
                 >
                   <Hotel className="w-4 h-4 text-[#DFBD78] shrink-0" />
                   <span>Want to onboard your hotel? Click here to Register &amp; Onboard Your Property →</span>
@@ -123,7 +123,7 @@ export const Part4Section: React.FC = () => {
               <div className="w-full max-w-full flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-1.5 pt-1 text-[11px] sm:text-xs text-[#DFD3C3]/95 font-medium">
                 {heroTrustBadges.map((badge, idx) => (
                   <div key={idx} className="inline-flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full border border-[#C5A059]/70 bg-[#C5A059]/15 flex items-center justify-center text-[#DFBD78] shrink-0">
+                    <span className="w-4 h-4 rounded-full border border-[color:var(--ds-accent-2,#C5A059)]/70 bg-[color:var(--ds-accent-2,#C5A059)]/15 flex items-center justify-center text-[#DFBD78] shrink-0">
                       <Check className="w-2.5 h-2.5 stroke-[2.6]" />
                     </span>
                     <span>{badge}</span>
@@ -137,16 +137,16 @@ export const Part4Section: React.FC = () => {
           <div className="relative z-10 shrink-0 bg-gradient-to-t from-[#0A0604]/95 via-[#0E0906]/75 to-transparent pt-2 pb-4 lg:py-4">
             <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
               <MobileSwipeGallery
-                desktopGridClass="md:grid md:grid-cols-2 lg:grid-cols-4 md:divide-x divide-[#C5A059]/25"
+                desktopGridClass="md:grid md:grid-cols-2 lg:grid-cols-4 md:divide-x divide-[color:var(--ds-accent-2,#C5A059)]/25"
                 cardWidthClass="w-[78vw] max-w-[280px] md:w-auto md:max-w-none"
                 label="Swipe Highlights →"
               >
                 {heroBottomPillars.map((pillar, idx) => (
                   <div
                     key={pillar.id || idx}
-                    className="h-full px-4 lg:px-5 py-3.5 md:py-1 rounded-2xl md:rounded-none bg-[#160F0A]/90 md:bg-transparent border border-[#C5A059]/30 md:border-0 flex flex-col items-center text-center group"
+                    className="h-full px-4 lg:px-5 py-3.5 md:py-1 rounded-2xl md:rounded-none bg-[#160F0A]/90 md:bg-transparent border border-[color:var(--ds-accent-2,#C5A059)]/30 md:border-0 flex flex-col items-center text-center group"
                   >
-                    <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-[#1A120B]/85 border border-[#C5A059]/45 group-hover:border-[#DFBD78]/80 flex items-center justify-center text-[#DFBD78] mb-2 shadow-sm transition-colors">
+                    <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-[#1A120B]/85 border border-[color:var(--ds-accent-2,#C5A059)]/45 group-hover:border-[#DFBD78]/80 flex items-center justify-center text-[#DFBD78] mb-2 shadow-sm transition-colors">
                       {idx % 4 === 0 && (
                         <svg className="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M3 7v11m0-4h18m0 4V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2" />
@@ -189,7 +189,7 @@ export const Part4Section: React.FC = () => {
 {isMainSixSectionPage && (
       <section
         id="features"
-        className="relative py-12 sm:py-14 lg:py-16 px-4 sm:px-6 lg:px-10 border-b border-[#C5A059]/15 bg-gradient-to-b from-[#0E0906] via-[#140D08] to-[#0E0906] overflow-hidden"
+        className="relative py-12 sm:py-14 lg:py-16 px-4 sm:px-6 lg:px-10 border-b border-[color:var(--ds-accent-2,#C5A059)]/15 bg-gradient-to-b from-[#0E0906] via-[#140D08] to-[#0E0906] overflow-hidden"
       >
         <div className="relative z-10 w-full max-w-[1440px] mx-auto space-y-10 lg:space-y-12">
           {/* Section Header */}
@@ -213,10 +213,10 @@ export const Part4Section: React.FC = () => {
             {featureCards.map((card, idx) => (
               <div
                 key={card.id || idx}
-                className="group relative h-full flex flex-col justify-between bg-gradient-to-b from-[#1B130C]/95 to-[#120C07]/95 border border-[#C5A059]/25 hover:border-[#DFBD78]/60 rounded-2xl p-6 sm:p-7 shadow-[0_12px_32px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300"
+                className="group relative h-full flex flex-col justify-between bg-gradient-to-b from-[#1B130C]/95 to-[#120C07]/95 border border-[color:var(--ds-accent-2,#C5A059)]/25 hover:border-[#DFBD78]/60 rounded-2xl p-6 sm:p-7 shadow-[0_12px_32px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300"
               >
                 <div className="space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#231810] border border-[#C5A059]/40 group-hover:border-[#DFBD78]/75 flex items-center justify-center text-[#DFBD78] shadow-inner transition-colors shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[#231810] border border-[color:var(--ds-accent-2,#C5A059)]/40 group-hover:border-[#DFBD78]/75 flex items-center justify-center text-[#DFBD78] shadow-inner transition-colors shrink-0">
                     {idx % 4 === 0 && <RefreshCw className="w-5 h-5 stroke-[1.85]" />}
                     {idx % 4 === 1 && <Users className="w-5 h-5 stroke-[1.85]" />}
                     {idx % 4 === 2 && <BarChart3 className="w-5 h-5 stroke-[1.85]" />}
@@ -234,10 +234,10 @@ export const Part4Section: React.FC = () => {
                 </div>
 
                 {card.bullets && card.bullets.length > 0 && (
-                  <div className="pt-4 mt-5 border-t border-[#C5A059]/15 space-y-2 text-xs text-[#C8B8A4] font-medium">
+                  <div className="pt-4 mt-5 border-t border-[color:var(--ds-accent-2,#C5A059)]/15 space-y-2 text-xs text-[#C8B8A4] font-medium">
                     {card.bullets.map((bullet, bIdx) => (
                       <div key={bIdx} className="flex items-center gap-2">
-                        <span className="w-4 h-4 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/45 flex items-center justify-center text-[#DFBD78] shrink-0">
+                        <span className="w-4 h-4 rounded-full bg-[color:var(--ds-accent-2,#C5A059)]/15 border border-[color:var(--ds-accent-2,#C5A059)]/45 flex items-center justify-center text-[#DFBD78] shrink-0">
                           <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                         </span>
                         <span>{bullet}</span>
@@ -250,7 +250,7 @@ export const Part4Section: React.FC = () => {
           </MobileSwipeGallery>
 
           {/* Feature Section Product Module Internal Links Bar */}
-          <div className="mt-8 pt-6 border-t border-[#C9A65B]/15 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#140D09]/80 border border-[#C9A65B]/20 rounded-2xl p-5">
+          <div className="mt-8 pt-6 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#140D09]/80 border border-[color:var(--ds-accent-2,#C9A65B)]/20 rounded-2xl p-5">
             <div className="space-y-1 text-center sm:text-left">
               <p className="text-sm font-serif font-semibold text-[#FAF6F0]">
                 Explore Dedicated Hotel PMS Modules or Open the Interactive Product Walkthrough
@@ -262,7 +262,7 @@ export const Part4Section: React.FC = () => {
                     e.preventDefault();
                     navigateToSeoRoute('gallery');
                   }}
-                  className="text-[#E5C687] font-bold hover:text-[#FAF6F0] underline underline-offset-4"
+                  className="text-[color:var(--ds-accent-light,#E5C687)] font-bold hover:text-[#FAF6F0] underline underline-offset-4"
                 >
                   ★ Interactive Product Walkthrough
                 </a>
@@ -294,7 +294,7 @@ export const Part4Section: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateToSeoRoute('gallery')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E5C687] via-[#D4AF6A] to-[#B88E42] text-[#120C08] font-serif font-black text-xs tracking-wide shadow-md cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[color:var(--ds-accent-light,#E5C687)] via-[#D4AF6A] to-[#B88E42] text-[color:var(--ds-primary-2,#120C08)] font-serif font-black text-xs tracking-wide shadow-md cursor-pointer"
               >
                 <span>Open Full Product Demo</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -302,7 +302,7 @@ export const Part4Section: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowDemoModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#241911] hover:bg-[#2F2016] text-[#EAE0D3] border border-[#C9A65B]/30 text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#241911] hover:bg-[#2F2016] text-[#EAE0D3] border border-[color:var(--ds-accent-2,#C9A65B)]/30 text-xs font-semibold cursor-pointer"
               >
                 <span>Book a Free Demo</span>
               </button>

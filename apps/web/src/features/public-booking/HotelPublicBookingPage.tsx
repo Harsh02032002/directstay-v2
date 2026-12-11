@@ -418,17 +418,17 @@ export default function HotelPublicBookingPage({
   return (
     <div className="min-h-screen bg-[#FDFBF7] text-[#1C140E] font-sans">
       {/* Top Luxury Hotel Header */}
-      <header className="bg-[#17120F] text-white border-b border-[#C49A3A]/30 sticky top-0 z-40 shadow-xl">
+      <header className="bg-[color:var(--ds-primary,#17120F)] text-white border-b border-[color:var(--ds-accent,#C49A3A)]/30 sticky top-0 z-40 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             {hotel.logoUrl ? (
               <img
                 src={hotel.logoUrl}
                 alt={hotel.name}
-                className="w-12 h-12 rounded-xl object-cover border border-[#C49A3A]/50 shrink-0"
+                className="w-12 h-12 rounded-xl object-cover border border-[color:var(--ds-accent,#C49A3A)]/50 shrink-0"
               />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#C49A3A] to-[#9A721C] flex items-center justify-center text-[#17120F] font-serif font-bold text-xl shrink-0 shadow-md">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[color:var(--ds-accent,#C49A3A)] to-[#9A721C] flex items-center justify-center text-[color:var(--ds-primary,#17120F)] font-serif font-bold text-xl shrink-0 shadow-md">
                 <HotelIcon className="w-6 h-6" />
               </div>
             )}
@@ -437,23 +437,23 @@ export default function HotelPublicBookingPage({
                 <h1 className="text-xl md:text-2xl font-serif font-bold tracking-wide text-white">
                   {hotel.name}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#C49A3A]/20 border border-[#C49A3A]/40 text-[#E5C158] text-[10px] font-mono uppercase tracking-widest font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/40 text-[#E5C158] text-[10px] font-mono uppercase tracking-widest font-bold">
                   Direct Guest Booking & Check-In Portal
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#C7B8A5] mt-1">
                 {hotel.address && (
                   <span className="flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#C49A3A]" /> {hotel.address}
+                    <MapPin className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> {hotel.address}
                   </span>
                 )}
                 {hotel.phoneNumber && (
                   <span className="flex items-center gap-1 font-mono">
-                    <Phone className="w-3.5 h-3.5 text-[#C49A3A]" /> {hotel.phoneNumber}
+                    <Phone className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> {hotel.phoneNumber}
                   </span>
                 )}
                 <span className="flex items-center gap-1 font-mono">
-                  <Clock className="w-3.5 h-3.5 text-[#C49A3A]" /> Check-In: {hotel.checkInTime || '12:00 PM'} • Check-Out: {hotel.checkOutTime || '11:00 AM'}
+                  <Clock className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Check-In: {hotel.checkInTime || '12:00 PM'} • Check-Out: {hotel.checkOutTime || '11:00 AM'}
                 </span>
               </div>
             </div>
@@ -463,7 +463,7 @@ export default function HotelPublicBookingPage({
             <button
               type="button"
               onClick={handleCopyBookingLink}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-[#C49A3A]/30 text-[#E5C158] text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-[color:var(--ds-accent,#C49A3A)]/30 text-[#E5C158] text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
               title="Copy shareable booking link for this hotel"
             >
               <Copy className="w-3.5 h-3.5" />
@@ -481,7 +481,7 @@ export default function HotelPublicBookingPage({
               <button
                 type="button"
                 onClick={onBackToDashboard}
-                className="px-4 py-2 rounded-xl bg-[#C49A3A] hover:bg-[#d4a946] text-[#17120F] text-xs font-serif font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#d4a946] text-[color:var(--ds-primary,#17120F)] text-xs font-serif font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Hotel PMS</span>
@@ -494,7 +494,7 @@ export default function HotelPublicBookingPage({
       <main className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
         {/* Shareable Link Banner for Hotel Staff */}
         {isAuthenticatedStaff && (
-          <div className="bg-gradient-to-r from-[#1C140E] via-[#281D14] to-[#1C140E] text-white rounded-2xl p-4 md:p-5 border border-[#C49A3A]/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+          <div className="bg-gradient-to-r from-[#1C140E] via-[#281D14] to-[#1C140E] text-white rounded-2xl p-4 md:p-5 border border-[color:var(--ds-accent,#C49A3A)]/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[#E5C158] text-xs font-mono uppercase tracking-wider font-bold">
                 <ShieldCheck className="w-4 h-4" />
@@ -511,7 +511,7 @@ export default function HotelPublicBookingPage({
               <button
                 type="button"
                 onClick={handleCopyBookingLink}
-                className="px-3 py-1 bg-[#C49A3A] hover:bg-[#d4a946] text-[#17120F] font-bold text-xs rounded-lg cursor-pointer"
+                className="px-3 py-1 bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#d4a946] text-[color:var(--ds-primary,#17120F)] font-bold text-xs rounded-lg cursor-pointer"
               >
                 Copy
               </button>
@@ -527,7 +527,7 @@ export default function HotelPublicBookingPage({
                 <span className="text-[10px] font-mono uppercase tracking-wider font-extrabold text-amber-800 bg-amber-200/80 px-2.5 py-0.5 rounded-full">
                   Hotel Approval Required • {pendingHotelBookings.length} Pending Guest Booking{pendingHotelBookings.length > 1 ? 's' : ''}
                 </span>
-                <h3 className="text-sm font-serif font-bold text-[#17120F] mt-1">
+                <h3 className="text-sm font-serif font-bold text-[color:var(--ds-primary,#17120F)] mt-1">
                   Approve or Reject Direct Guest Booking Requests for {hotel.name}:
                 </h3>
               </div>
@@ -535,7 +535,7 @@ export default function HotelPublicBookingPage({
                 <button
                   type="button"
                   onClick={onOpenAdvanceBookings}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#17120F] hover:bg-black text-[#E5C158] text-xs font-mono font-bold cursor-pointer shrink-0"
+                  className="px-3.5 py-1.5 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#E5C158] text-xs font-mono font-bold cursor-pointer shrink-0"
                 >
                   Open Advance Bookings Ledger →
                 </button>
@@ -549,7 +549,7 @@ export default function HotelPublicBookingPage({
                 >
                   <div className="space-y-0.5 text-xs">
                     <div className="flex items-center gap-2">
-                      <strong className="font-serif text-sm text-[#17120F]">{pbk.guestName}</strong>
+                      <strong className="font-serif text-sm text-[color:var(--ds-primary,#17120F)]">{pbk.guestName}</strong>
                       <span className="font-mono text-[11px] text-slate-600">({pbk.mobile})</span>
                     </div>
                     <div className="font-mono text-[11px] text-[#5A4632]">
@@ -594,7 +594,7 @@ export default function HotelPublicBookingPage({
 
         {/* Submitted Confirmation Screen */}
         {submittedBooking ? (
-          <div className="bg-white border-2 border-[#C49A3A] rounded-3xl p-8 max-w-2xl mx-auto text-center space-y-6 shadow-2xl animate-fade-in">
+          <div className="bg-white border-2 border-[color:var(--ds-accent,#C49A3A)] rounded-3xl p-8 max-w-2xl mx-auto text-center space-y-6 shadow-2xl animate-fade-in">
             <div className="w-16 h-16 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-700 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-9 h-9" />
             </div>
@@ -602,7 +602,7 @@ export default function HotelPublicBookingPage({
               <span className="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-mono font-bold uppercase">
                 Awaiting Hotel Approval
               </span>
-              <h2 className="text-2xl font-serif font-bold text-[#17120F]">
+              <h2 className="text-2xl font-serif font-bold text-[color:var(--ds-primary,#17120F)]">
                 Booking & Check-In Request Submitted!
               </h2>
               <p className="text-xs text-slate-600 max-w-md mx-auto">
@@ -610,10 +610,10 @@ export default function HotelPublicBookingPage({
               </p>
             </div>
 
-            <div className="bg-[#FDF8ED] border border-[#C49A3A]/30 rounded-2xl p-5 text-left grid grid-cols-2 gap-3 text-xs">
+            <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/30 rounded-2xl p-5 text-left grid grid-cols-2 gap-3 text-xs">
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Booking Reference</span>
-                <strong className="font-mono text-sm text-[#17120F]">{submittedBooking.id}</strong>
+                <strong className="font-mono text-sm text-[color:var(--ds-primary,#17120F)]">{submittedBooking.id}</strong>
               </div>
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Approval Status</span>
@@ -621,11 +621,11 @@ export default function HotelPublicBookingPage({
               </div>
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Hotel Property</span>
-                <strong className="font-serif text-[#17120F]">{hotel.name}</strong>
+                <strong className="font-serif text-[color:var(--ds-primary,#17120F)]">{hotel.name}</strong>
               </div>
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Allocated Room</span>
-                <strong className="font-mono text-[#17120F]">Room {submittedBooking.roomNumber} ({submittedBooking.roomType})</strong>
+                <strong className="font-mono text-[color:var(--ds-primary,#17120F)]">Room {submittedBooking.roomNumber} ({submittedBooking.roomType})</strong>
               </div>
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Check-In Date</span>
@@ -637,11 +637,11 @@ export default function HotelPublicBookingPage({
               </div>
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Estimated Tariff</span>
-                <strong className="font-mono text-sm text-[#17120F]">₹{totalEstimatedAmount.toLocaleString('en-IN')}</strong>
+                <strong className="font-mono text-sm text-[color:var(--ds-primary,#17120F)]">₹{totalEstimatedAmount.toLocaleString('en-IN')}</strong>
               </div>
               <div>
                 <span className="text-slate-500 font-mono uppercase text-[10px] block">Guest Contact</span>
-                <strong className="font-mono text-[#17120F]">{submittedBooking.mobile}</strong>
+                <strong className="font-mono text-[color:var(--ds-primary,#17120F)]">{submittedBooking.mobile}</strong>
               </div>
             </div>
 
@@ -661,7 +661,7 @@ export default function HotelPublicBookingPage({
               <button
                 type="button"
                 onClick={() => setSubmittedBooking(null)}
-                className="px-5 py-2.5 rounded-xl bg-[#17120F] hover:bg-black text-[#E5C158] text-xs font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#E5C158] text-xs font-bold cursor-pointer"
               >
                 Create Another Booking
               </button>
@@ -669,7 +669,7 @@ export default function HotelPublicBookingPage({
                 <button
                   type="button"
                   onClick={onOpenAdvanceBookings || onBackToDashboard}
-                  className="px-5 py-2.5 rounded-xl bg-[#C49A3A] hover:bg-[#d4a946] text-[#17120F] text-xs font-bold cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#d4a946] text-[color:var(--ds-primary,#17120F)] text-xs font-bold cursor-pointer"
                 >
                   Approve in Advance Bookings →
                 </button>
@@ -686,7 +686,7 @@ export default function HotelPublicBookingPage({
                   onClick={() => setPageViewMode('form')}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                     pageViewMode === 'form'
-                      ? 'bg-[#17120F] text-[#E5C158] shadow-sm'
+                      ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-sm'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -698,7 +698,7 @@ export default function HotelPublicBookingPage({
                   onClick={() => setPageViewMode('calendar')}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                     pageViewMode === 'calendar'
-                      ? 'bg-[#17120F] text-[#E5C158] shadow-sm'
+                      ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-sm'
                       : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -708,8 +708,8 @@ export default function HotelPublicBookingPage({
               </div>
 
               {activeSelectedRoom && (
-                <div className="flex items-center gap-2 bg-[#FDF8ED] border border-[#C49A3A]/40 rounded-xl px-3 py-1.5 text-xs text-[#8B691E] font-semibold self-start md:self-auto">
-                  <QrCode className="w-4 h-4 text-[#C49A3A]" />
+                <div className="flex items-center gap-2 bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-xl px-3 py-1.5 text-xs text-[color:var(--ds-accent-dark,#8B691E)] font-semibold self-start md:self-auto">
+                  <QrCode className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
                   <span>
                     Selected: <strong>Room {activeSelectedRoom.number}</strong> ({activeSelectedRoom.category || 'Standard'}) • ₹{Number(activeSelectedRoom.rate || (activeSelectedRoom as any).price || 0).toLocaleString('en-IN')}/night
                   </span>
@@ -720,9 +720,9 @@ export default function HotelPublicBookingPage({
             {pageViewMode === 'form' ? (
               <div className="space-y-6">
                 {queryRoom && (
-                  <div className="bg-gradient-to-r from-[#17120F] via-[#2A2018] to-[#17120F] text-white p-4 sm:p-5 rounded-2xl border border-[#C49A3A]/40 shadow-md flex items-center justify-between flex-wrap gap-3">
+                  <div className="bg-gradient-to-r from-[color:var(--ds-primary,#17120F)] via-[#2A2018] to-[color:var(--ds-primary,#17120F)] text-white p-4 sm:p-5 rounded-2xl border border-[color:var(--ds-accent,#C49A3A)]/40 shadow-md flex items-center justify-between flex-wrap gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-[#C49A3A]/20 border border-[#C49A3A]/40 flex items-center justify-center text-[#E5C158] font-bold text-lg">
+                      <div className="w-12 h-12 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/40 flex items-center justify-center text-[#E5C158] font-bold text-lg">
                         <QrCode className="w-6 h-6 text-[#E5C158]" />
                       </div>
                       <div>
@@ -744,8 +744,8 @@ export default function HotelPublicBookingPage({
               <div className="lg:col-span-5 space-y-4">
                 <div className="bg-white border border-[#E6DEC8] rounded-3xl p-5 shadow-sm space-y-4">
                   <div className="border-b border-[#EFE8D5] pb-3">
-                    <h3 className="text-base font-serif font-bold text-[#17120F] flex items-center gap-2">
-                      <Bed className="w-5 h-5 text-[#C49A3A]" /> Rooms at {hotel.name} ({availableRoomsForSelectedDates.length} Available)
+                    <h3 className="text-base font-serif font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-2">
+                      <Bed className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" /> Rooms at {hotel.name} ({availableRoomsForSelectedDates.length} Available)
                     </h3>
                     <p className="text-xs text-slate-500">
                       Showing rooms exclusively for {hotel.name} from {checkInDate} to {checkOutDate}.
@@ -764,19 +764,19 @@ export default function HotelPublicBookingPage({
                           }}
                           className={`p-4 rounded-2xl border transition-all ${
                             isSelected
-                              ? 'border-2 border-[#C49A3A] bg-[#FDF8ED] shadow-md'
+                              ? 'border-2 border-[color:var(--ds-accent,#C49A3A)] bg-[#FDF8ED] shadow-md'
                               : isAvail
-                              ? 'border-[#E6DEC8] bg-white hover:border-[#C49A3A]/60 cursor-pointer'
+                              ? 'border-[#E6DEC8] bg-white hover:border-[color:var(--ds-accent,#C49A3A)]/60 cursor-pointer'
                               : 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <div className="flex items-center gap-2">
-                                <h4 className="font-serif font-bold text-base text-[#17120F]">
+                                <h4 className="font-serif font-bold text-base text-[color:var(--ds-primary,#17120F)]">
                                   Room {room.number}
                                 </h4>
-                                <span className="px-2 py-0.5 rounded bg-[#C49A3A]/15 text-[#8B691E] font-mono text-[10px] font-bold uppercase">
+                                <span className="px-2 py-0.5 rounded bg-[color:var(--ds-accent,#C49A3A)]/15 text-[color:var(--ds-accent-dark,#8B691E)] font-mono text-[10px] font-bold uppercase">
                                   {room.category}
                                 </span>
                               </div>
@@ -785,7 +785,7 @@ export default function HotelPublicBookingPage({
                               </p>
                             </div>
                             <div className="text-right">
-                              <span className="font-mono font-extrabold text-base text-[#17120F]">
+                              <span className="font-mono font-extrabold text-base text-[color:var(--ds-primary,#17120F)]">
                                 ₹{Number(room.rate || (room as any).price || 0).toLocaleString('en-IN')}
                               </span>
                               <span className="block text-[10px] font-mono text-slate-500">per night</span>
@@ -821,8 +821,8 @@ export default function HotelPublicBookingPage({
                                 onClick={() => setSelectedRoomNumber(room.number)}
                                 className={`px-3 py-1 rounded-lg font-bold text-xs cursor-pointer ${
                                   isSelected
-                                    ? 'bg-[#17120F] text-[#E5C158]'
-                                    : 'bg-[#C49A3A] text-[#17120F]'
+                                    ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158]'
+                                    : 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)]'
                                 }`}
                               >
                                 {isSelected ? '✓ Selected' : 'Select Room'}
@@ -840,18 +840,18 @@ export default function HotelPublicBookingPage({
               <div className="lg:col-span-7">
                 <form
                   onSubmit={handleSubmitBooking}
-                  className="bg-white border border-[#C49A3A]/40 rounded-3xl p-6 md:p-8 shadow-xl space-y-5"
+                  className="bg-white border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-3xl p-6 md:p-8 shadow-xl space-y-5"
                 >
                   <div className="border-b border-[#EFE8D5] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-mono uppercase tracking-widest text-[#9E7822] font-bold">
                         Direct Hotel Booking & Self Check-In
                       </span>
-                      <h3 className="text-xl font-serif font-bold text-[#17120F]">
+                      <h3 className="text-xl font-serif font-bold text-[color:var(--ds-primary,#17120F)]">
                         Book Your Stay at {hotel.name}
                       </h3>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-[#FDF8ED] border border-[#C49A3A]/40 text-[#8B691E] font-mono text-[11px] font-bold">
+                    <span className="px-3 py-1 rounded-full bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/40 text-[color:var(--ds-accent-dark,#8B691E)] font-mono text-[11px] font-bold">
                       Instant Request • Hotel Approval
                     </span>
                   </div>
@@ -863,7 +863,7 @@ export default function HotelPublicBookingPage({
                       onClick={() => setBookingCategoryType('Personal')}
                       className={`py-2 rounded-lg text-xs font-serif font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                         bookingCategoryType === 'Personal'
-                          ? 'bg-[#17120F] text-[#E5C158] shadow-xs'
+                          ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-xs'
                           : 'text-[#5A4632]'
                       }`}
                     >
@@ -874,7 +874,7 @@ export default function HotelPublicBookingPage({
                       onClick={() => setBookingCategoryType('Corporate')}
                       className={`py-2 rounded-lg text-xs font-serif font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                         bookingCategoryType === 'Corporate'
-                          ? 'bg-[#17120F] text-[#E5C158] shadow-xs'
+                          ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-xs'
                           : 'text-[#5A4632]'
                       }`}
                     >
@@ -883,7 +883,7 @@ export default function HotelPublicBookingPage({
                   </div>
 
                   {bookingCategoryType === 'Corporate' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FDF8ED]/70 p-3.5 rounded-2xl border border-[#C49A3A]/30">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FDF8ED]/70 p-3.5 rounded-2xl border border-[color:var(--ds-accent,#C49A3A)]/30">
                       <div className="space-y-1">
                         <label className="text-[11px] font-mono uppercase font-bold text-[#5A4632] block">
                           Company / Business Name
@@ -1076,8 +1076,8 @@ export default function HotelPublicBookingPage({
                   {/* Direct Guest Check-In ID Verification */}
                   <div className="bg-[#FDF8ED]/80 border border-[#E6DEC8] rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#8B691E] flex items-center gap-1.5">
-                        <FileCheck className="w-4 h-4 text-[#C49A3A]" /> Express Guest Check-In ID Details
+                      <span className="text-[11px] font-mono uppercase tracking-wider font-bold text-[color:var(--ds-accent-dark,#8B691E)] flex items-center gap-1.5">
+                        <FileCheck className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" /> Express Guest Check-In ID Details
                       </span>
                       <span className="text-[10px] text-slate-500">Speeds up arrival at reception</span>
                     </div>
@@ -1117,7 +1117,7 @@ export default function HotelPublicBookingPage({
                         <label className="text-[10px] font-mono uppercase font-bold text-[#5A4632] block">
                           Upload ID Card (Optional)
                         </label>
-                        <label className="w-full px-3 py-2 border border-dashed border-[#C49A3A] rounded-xl text-xs bg-white hover:bg-[#FDF8ED] text-[#8B691E] font-bold flex items-center justify-center gap-1.5 cursor-pointer truncate">
+                        <label className="w-full px-3 py-2 border border-dashed border-[color:var(--ds-accent,#C49A3A)] rounded-xl text-xs bg-white hover:bg-[#FDF8ED] text-[color:var(--ds-accent-dark,#8B691E)] font-bold flex items-center justify-center gap-1.5 cursor-pointer truncate">
                           <Upload className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{idProofFileName || 'Upload Aadhaar / ID'}</span>
                           <input
@@ -1146,7 +1146,7 @@ export default function HotelPublicBookingPage({
                   </div>
 
                   {/* Tariff Summary Box */}
-                  <div className="bg-[#17120F] text-white rounded-2xl p-4 space-y-2">
+                  <div className="bg-[color:var(--ds-primary,#17120F)] text-white rounded-2xl p-4 space-y-2">
                     <div className="flex justify-between text-xs text-[#C7B8A5]">
                       <span>
                         Room {activeSelectedRoom?.number || '-'} ({activeSelectedRoom?.category || 'Standard'}) × {nightsCount} Night{nightsCount > 1 ? 's' : ''} ({mealPlan})
@@ -1174,7 +1174,7 @@ export default function HotelPublicBookingPage({
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#C49A3A] to-[#A67C20] hover:from-[#d4a946] hover:to-[#b88a24] text-[#17120F] font-serif font-bold text-sm shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[color:var(--ds-accent,#C49A3A)] to-[#A67C20] hover:from-[#d4a946] hover:to-[#b88a24] text-[color:var(--ds-primary,#17120F)] font-serif font-bold text-sm shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Submit Direct Booking & Check-In Request (Hotel Approval)</span>
@@ -1193,7 +1193,7 @@ export default function HotelPublicBookingPage({
                     <Calendar className="w-4 h-4" />
                     <span>Live Room Availability Calendar • {hotel.name}</span>
                   </div>
-                  <h2 className="text-xl font-serif font-bold text-[#17120F] mt-0.5">
+                  <h2 className="text-xl font-serif font-bold text-[color:var(--ds-primary,#17120F)] mt-0.5">
                     Click Any Available Green Date Cell to Select Room & Dates
                   </h2>
                 </div>
@@ -1206,7 +1206,7 @@ export default function HotelPublicBookingPage({
                       d.setDate(d.getDate() - 7);
                       setCalendarStartDate(d);
                     }}
-                    className="p-2 rounded-xl border border-[#DCE3EC] hover:bg-[#FDF8ED] text-[#17120F] cursor-pointer"
+                    className="p-2 rounded-xl border border-[#DCE3EC] hover:bg-[#FDF8ED] text-[color:var(--ds-primary,#17120F)] cursor-pointer"
                     title="Previous 7 Days"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -1214,7 +1214,7 @@ export default function HotelPublicBookingPage({
                   <button
                     type="button"
                     onClick={() => setCalendarStartDate(new Date())}
-                    className="px-3 py-1.5 rounded-xl bg-[#FDF8ED] border border-[#C49A3A]/40 text-xs font-mono font-bold text-[#8B691E] cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/40 text-xs font-mono font-bold text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
                   >
                     Today ({getTodayStr()})
                   </button>
@@ -1225,7 +1225,7 @@ export default function HotelPublicBookingPage({
                       d.setDate(d.getDate() + 7);
                       setCalendarStartDate(d);
                     }}
-                    className="p-2 rounded-xl border border-[#DCE3EC] hover:bg-[#FDF8ED] text-[#17120F] cursor-pointer"
+                    className="p-2 rounded-xl border border-[#DCE3EC] hover:bg-[#FDF8ED] text-[color:var(--ds-primary,#17120F)] cursor-pointer"
                     title="Next 7 Days"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -1241,7 +1241,7 @@ export default function HotelPublicBookingPage({
                     onClick={() => setSelectedCategory('All')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-serif font-bold transition-all cursor-pointer ${
                       selectedCategory === 'All'
-                        ? 'bg-[#17120F] text-[#E5C158] shadow-xs'
+                        ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-xs'
                         : 'bg-[#FDF8ED] text-[#5A4632] border border-[#E6DEC8]'
                     }`}
                   >
@@ -1254,7 +1254,7 @@ export default function HotelPublicBookingPage({
                       onClick={() => setSelectedCategory(cat)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-serif font-bold transition-all cursor-pointer ${
                         selectedCategory === cat
-                          ? 'bg-[#17120F] text-[#E5C158] shadow-xs'
+                          ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] shadow-xs'
                           : 'bg-[#FDF8ED] text-[#5A4632] border border-[#E6DEC8]'
                       }`}
                     >
@@ -1280,7 +1280,7 @@ export default function HotelPublicBookingPage({
               <div className="overflow-x-auto rounded-2xl border border-[#E6DEC8]">
                 <table className="w-full min-w-[720px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="bg-[#17120F] text-white">
+                    <tr className="bg-[color:var(--ds-primary,#17120F)] text-white">
                       <th className="p-3.5 font-serif font-bold border-r border-white/10 w-48">
                         Room & Category
                       </th>
@@ -1313,7 +1313,7 @@ export default function HotelPublicBookingPage({
                         >
                           <td className="p-3 border-r border-[#EFE8D5]">
                             <div className="flex items-center justify-between">
-                              <span className="font-serif font-bold text-sm text-[#17120F]">
+                              <span className="font-serif font-bold text-sm text-[color:var(--ds-primary,#17120F)]">
                                 Room {room.number}
                               </span>
                               <span className="font-mono font-bold text-xs text-[#9E7822]">
@@ -1336,7 +1336,7 @@ export default function HotelPublicBookingPage({
                                 onClick={() => handleSelectCellOnCalendar(room, dStr)}
                                 className={`p-2 text-center border-r border-[#EFE8D5] transition-all cursor-pointer ${
                                   inSelectedRange
-                                    ? 'bg-[#C49A3A]/25 ring-2 ring-inset ring-[#C49A3A]'
+                                    ? 'bg-[color:var(--ds-accent,#C49A3A)]/25 ring-2 ring-inset ring-[color:var(--ds-accent,#C49A3A)]'
                                     : available
                                     ? 'hover:bg-emerald-50'
                                     : cellState === 'pending'
@@ -1348,7 +1348,7 @@ export default function HotelPublicBookingPage({
                                   <span
                                     className={`inline-block px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${
                                       inSelectedRange
-                                        ? 'bg-[#17120F] text-[#E5C158]'
+                                        ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158]'
                                         : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                     }`}
                                   >
@@ -1380,7 +1380,7 @@ export default function HotelPublicBookingPage({
                 <button
                   type="button"
                   onClick={() => setPageViewMode('form')}
-                  className="px-4 py-2 rounded-xl bg-[#C49A3A] hover:bg-[#b0862b] text-[#17120F] text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm"
+                  className="px-4 py-2 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#b0862b] text-[color:var(--ds-primary,#17120F)] text-xs font-bold flex items-center gap-2 cursor-pointer shadow-sm"
                 >
                   <FileText className="w-4 h-4" />
                   <span>Proceed to Direct Guest Booking & Check-In Form →</span>

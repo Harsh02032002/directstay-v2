@@ -34,7 +34,7 @@ export default function GuestDocuments({ model }: { model: ScreenModel }) {
                     onClick={() => setDocCategory(cat)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${
                       docCategory === cat
-                        ? 'bg-[#17120F] text-[#E0BD6B]'
+                        ? 'bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent-light,#E0BD6B)]'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -163,7 +163,7 @@ export default function GuestDocuments({ model }: { model: ScreenModel }) {
                       <button
                         type="button"
                         onClick={() => onOpenPreviewDocument(guest, booking.bookingNo)}
-                        className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-[#E0BD6B] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                        className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-[color:var(--ds-accent-light,#E0BD6B)] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                         title="Open Document Preview & Zoom Inspector"
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />

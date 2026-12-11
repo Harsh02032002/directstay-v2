@@ -29,7 +29,7 @@ export default function CheckInGuestActions({ model }: { model: ScreenModel }) {
                             value={guestSearchTerm}
                             onChange={e => setGuestSearchTerm(e.target.value)}
                             placeholder="Search guest by name, email or phone"
-                            className="w-full pl-8 pr-2.5 py-1.5 border border-[#DCE3EC] rounded-lg text-xs bg-[#F4F6F9]/60 focus:bg-white focus:border-[#C49A3A] focus:outline-none"
+                            className="w-full pl-8 pr-2.5 py-1.5 border border-[#DCE3EC] rounded-lg text-xs bg-[#F4F6F9]/60 focus:bg-white focus:border-[color:var(--ds-accent,#C49A3A)] focus:outline-none"
                           />
                           {guestSearchTerm.trim().length >= 2 && (() => {
                             const q = guestSearchTerm.trim().toLowerCase();
@@ -207,8 +207,8 @@ export default function CheckInGuestActions({ model }: { model: ScreenModel }) {
                           }}
                           className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
                             isCFormRequired
-                              ? 'bg-[#C49A3A] text-white border-[#C49A3A]'
-                              : 'bg-white text-[#8B691E] border-[#C49A3A]/50 hover:bg-[#FDF8ED]'
+                              ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white border-[color:var(--ds-accent,#C49A3A)]'
+                              : 'bg-white text-[color:var(--ds-accent-dark,#8B691E)] border-[color:var(--ds-accent,#C49A3A)]/50 hover:bg-[#FDF8ED]'
                           }`}
                         >
                           <Globe className="w-3.5 h-3.5" /> C-Form

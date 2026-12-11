@@ -100,7 +100,7 @@ export default function MonthlyCalendar({ model }: { model: CalendarBookingModel
                       title={`Open Daily View for ${formatHumanDate(md.iso)}`}
                       className={`w-[56px] min-w-[56px] max-w-[56px] z-20 py-2 px-1 text-center border-r border-slate-100 cursor-pointer transition ${
                         md.isToday
-                          ? 'bg-amber-50/90 border-x-2 border-x-[#C49A3A]'
+                          ? 'bg-amber-50/90 border-x-2 border-x-[color:var(--ds-accent,#C49A3A)]'
                           : md.isWeekend
                           ? 'bg-[#FBF8F1]'
                           : 'bg-white hover:bg-slate-50'
@@ -121,7 +121,7 @@ export default function MonthlyCalendar({ model }: { model: CalendarBookingModel
                         <span
                           className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-extrabold ${
                             md.isToday
-                              ? 'bg-[#C49A3A] text-white shadow-xs'
+                              ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white shadow-xs'
                               : md.isWeekend
                               ? 'text-amber-800'
                               : 'text-slate-900'
@@ -196,7 +196,7 @@ export default function MonthlyCalendar({ model }: { model: CalendarBookingModel
                               <td
                                 key={`cat-${catName}-${md.iso}`}
                                 className={`w-[56px] min-w-[56px] max-w-[56px] py-1.5 text-center border-r border-slate-200/60 ${
-                                  md.isToday ? 'bg-amber-100/50 border-x border-x-[#C49A3A]/50' : ''
+                                  md.isToday ? 'bg-amber-100/50 border-x border-x-[color:var(--ds-accent,#C49A3A)]/50' : ''
                                 }`}
                               >
                                 <span
@@ -301,7 +301,7 @@ export default function MonthlyCalendar({ model }: { model: CalendarBookingModel
                                         isHoverTarget
                                           ? 'bg-emerald-100/80 ring-2 ring-inset ring-emerald-500'
                                           : md.isToday
-                                          ? 'bg-amber-50/45 border-x border-x-[#C49A3A]/40'
+                                          ? 'bg-amber-50/45 border-x border-x-[color:var(--ds-accent,#C49A3A)]/40'
                                           : blkToday
                                           ? 'bg-rose-50/50'
                                           : isPastDateBlocked
@@ -315,7 +315,7 @@ export default function MonthlyCalendar({ model }: { model: CalendarBookingModel
                                     >
                                       {/* Today subtle vertical centerline */}
                                       {md.isToday && (
-                                        <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[1.5px] bg-[#C49A3A]/35 z-0" />
+                                        <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[1.5px] bg-[color:var(--ds-accent,#C49A3A)]/35 z-0" />
                                       )}
 
                                       {/* Maintenance / Blocked Indicator when no booking bar */}
@@ -339,7 +339,7 @@ export default function MonthlyCalendar({ model }: { model: CalendarBookingModel
                                             : barStatus === 'due_out'
                                             ? 'bg-orange-100 hover:bg-orange-200/95 border-orange-400 border-l-4 border-l-orange-600 text-orange-950'
                                             : barStatus === 'confirmed'
-                                            ? 'bg-amber-100 hover:bg-amber-200/95 border-amber-400 border-l-4 border-l-[#C49A3A] text-amber-950'
+                                            ? 'bg-amber-100 hover:bg-amber-200/95 border-amber-400 border-l-4 border-l-[color:var(--ds-accent,#C49A3A)] text-amber-950'
                                             : 'bg-slate-200/95 hover:bg-slate-300/90 border-slate-300 border-l-4 border-l-slate-500 text-slate-700';
 
                                         return (

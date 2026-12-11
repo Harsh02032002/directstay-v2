@@ -43,7 +43,7 @@ export default function ReservationPayments({ model }: { model: ScreenModel }) {
                         }}
                         className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                           bookingGstMode === 'non_gst'
-                            ? 'bg-amber-100 border-[#C49A3A] text-amber-950 font-bold shadow-xs'
+                            ? 'bg-amber-100 border-[color:var(--ds-accent,#C49A3A)] text-amber-950 font-bold shadow-xs'
                             : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
@@ -108,7 +108,7 @@ export default function ReservationPayments({ model }: { model: ScreenModel }) {
                                 setPaymentMethod(pm);
                               }}
                               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-all ${
-                                checked ? 'bg-[#FBF4E0] !text-[#17120F] border-[#C49A3A] ring-1 ring-[#C49A3A]' : 'bg-white !text-slate-700 border-slate-200 hover:bg-slate-50'
+                                checked ? 'bg-[#FBF4E0] !text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)] ring-1 ring-[color:var(--ds-accent,#C49A3A)]' : 'bg-white !text-slate-700 border-slate-200 hover:bg-slate-50'
                               }`}
                             >
                               <span>{pm === 'Bank Transfer' ? 'Bank' : pm}</span>
@@ -127,7 +127,7 @@ export default function ReservationPayments({ model }: { model: ScreenModel }) {
                           }}
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-all ${
                             isHybridAdvance
-                              ? 'bg-[#FBF4E0] !text-[#17120F] border-[#C49A3A] ring-1 ring-[#C49A3A]'
+                              ? 'bg-[#FBF4E0] !text-[color:var(--ds-primary,#17120F)] border-[color:var(--ds-accent,#C49A3A)] ring-1 ring-[color:var(--ds-accent,#C49A3A)]'
                               : 'bg-white !text-slate-700 border-slate-200 hover:bg-slate-50'
                           }`}
                         >

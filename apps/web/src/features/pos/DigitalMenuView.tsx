@@ -481,7 +481,7 @@ export default function DigitalMenuView({
   return (
     <div className={`${isEmbeddedPreview ? 'rounded-2xl border border-luxury-brown-200 overflow-hidden shadow-lg' : 'min-h-screen'} bg-[#FAF7F2] text-[#1C140E] pb-28`}>
       {/* TOP LUXURY HOTEL DIGITAL MENU BANNER */}
-      <div className="bg-gradient-to-r from-[#17120F] via-[#261D17] to-[#17120F] text-white px-4 py-5 border-b border-[#C49A3A]/30 sticky top-0 z-30 shadow-md">
+      <div className="bg-gradient-to-r from-[color:var(--ds-primary,#17120F)] via-[#261D17] to-[color:var(--ds-primary,#17120F)] text-white px-4 py-5 border-b border-[color:var(--ds-accent,#C49A3A)]/30 sticky top-0 z-30 shadow-md">
         <div className="max-w-4xl mx-auto space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -489,18 +489,18 @@ export default function DigitalMenuView({
                 <button
                   type="button"
                   onClick={onBackToAdmin}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#C49A3A] transition cursor-pointer"
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-[color:var(--ds-accent,#C49A3A)] transition cursor-pointer"
                   title="Back"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
               )}
-              <div className="w-10 h-10 rounded-xl bg-[#C49A3A]/20 border border-[#C49A3A]/40 flex items-center justify-center text-[#C49A3A] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/40 flex items-center justify-center text-[color:var(--ds-accent,#C49A3A)] shrink-0">
                 <Utensils className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#C49A3A]/20 text-[#E5C158] font-bold">
+                  <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-[color:var(--ds-accent,#C49A3A)]/20 text-[#E5C158] font-bold">
                     In-Room Digital Menu
                   </span>
                 </div>
@@ -511,7 +511,7 @@ export default function DigitalMenuView({
             </div>
 
             {roomNumberInput && (
-              <div className="px-3 py-1.5 rounded-xl bg-[#C49A3A]/20 border border-[#C49A3A]/40 text-right">
+              <div className="px-3 py-1.5 rounded-xl bg-[color:var(--ds-accent,#C49A3A)]/20 border border-[color:var(--ds-accent,#C49A3A)]/40 text-right">
                 <span className="text-[9px] uppercase font-mono text-[#E5C158] block">Ordering For</span>
                 <span className="text-xs font-extrabold text-white">Room {roomNumberInput}</span>
               </div>
@@ -520,13 +520,13 @@ export default function DigitalMenuView({
 
           {/* SEARCH BAR (As requested: "search karne pe QR code scan karenge hamara jitna menu rahega woh open hoga") */}
           <div className="relative">
-            <Search className="w-4 h-4 text-[#C49A3A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search dishes, biryani, snacks, beverages..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white text-[#17120F] placeholder-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#C49A3A] shadow-inner"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white text-[color:var(--ds-primary,#17120F)] placeholder-slate-400 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[color:var(--ds-accent,#C49A3A)] shadow-inner"
             />
             {searchQuery && (
               <button
@@ -548,7 +548,7 @@ export default function DigitalMenuView({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-[#C49A3A] text-[#17120F] shadow-sm'
+                    ? 'bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] shadow-sm'
                     : 'bg-white/10 text-slate-200 hover:bg-white/20'
                 }`}
               >
@@ -616,7 +616,7 @@ export default function DigitalMenuView({
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl p-4 border border-[#E6DEC8] hover:border-[#C49A3A] shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
+                className="bg-white rounded-2xl p-4 border border-[#E6DEC8] hover:border-[color:var(--ds-accent,#C49A3A)] shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3"
               >
                 <div className="space-y-1 flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -627,11 +627,11 @@ export default function DigitalMenuView({
                       <span className="text-[10px] font-mono text-slate-400">{item.code}</span>
                     )}
                   </div>
-                  <h3 className="font-bold text-sm sm:text-base text-[#17120F] truncate">
+                  <h3 className="font-bold text-sm sm:text-base text-[color:var(--ds-primary,#17120F)] truncate">
                     {item.name}
                   </h3>
                   <div className="flex items-baseline gap-1.5 pt-0.5">
-                    <span className="text-base font-extrabold font-mono text-[#17120F]">
+                    <span className="text-base font-extrabold font-mono text-[color:var(--ds-primary,#17120F)]">
                       ₹{item.price}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">
@@ -646,12 +646,12 @@ export default function DigitalMenuView({
                     <button
                       type="button"
                       onClick={() => handleUpdateQty(item.id, 1)}
-                      className="px-4 py-2 rounded-xl bg-[#17120F] hover:bg-[#2A211B] text-[#E5C158] font-extrabold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition active:scale-95 border border-[#C49A3A]/40"
+                      className="px-4 py-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-[#2A211B] text-[#E5C158] font-extrabold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition active:scale-95 border border-[color:var(--ds-accent,#C49A3A)]/40"
                     >
                       <Plus className="w-3.5 h-3.5" /> ADD
                     </button>
                   ) : (
-                    <div className="flex items-center bg-[#17120F] text-white rounded-xl p-1 border border-[#C49A3A] shadow-sm">
+                    <div className="flex items-center bg-[color:var(--ds-primary,#17120F)] text-white rounded-xl p-1 border border-[color:var(--ds-accent,#C49A3A)] shadow-sm">
                       <button
                         type="button"
                         onClick={() => handleUpdateQty(item.id, -1)}
@@ -678,7 +678,7 @@ export default function DigitalMenuView({
 
           {filteredItems.length === 0 && (
             <div className="col-span-full bg-white rounded-2xl p-10 text-center border border-[#E6DEC8] space-y-2">
-              <Utensils className="w-8 h-8 text-[#C49A3A] mx-auto opacity-70" />
+              <Utensils className="w-8 h-8 text-[color:var(--ds-accent,#C49A3A)] mx-auto opacity-70" />
               <p className="text-sm font-bold text-slate-700">No dishes match "{searchQuery}"</p>
               <button
                 type="button"
@@ -686,7 +686,7 @@ export default function DigitalMenuView({
                   setSearchQuery('');
                   setSelectedCategory('All');
                 }}
-                className="text-xs font-bold text-[#C49A3A] underline cursor-pointer"
+                className="text-xs font-bold text-[color:var(--ds-accent,#C49A3A)] underline cursor-pointer"
               >
                 Show Full Menu
               </button>
@@ -698,9 +698,9 @@ export default function DigitalMenuView({
       {/* FLOATING BOTTOM CART BAR */}
       {totalItemsCount > 0 && (
         <div className="fixed bottom-0 inset-x-0 z-40 p-3 sm:p-4 bg-gradient-to-t from-black/50 to-transparent pointer-events-none">
-          <div className="max-w-2xl mx-auto bg-[#17120F] text-white rounded-2xl p-3.5 sm:p-4 shadow-2xl border-2 border-[#C49A3A] flex items-center justify-between gap-4 pointer-events-auto">
+          <div className="max-w-2xl mx-auto bg-[color:var(--ds-primary,#17120F)] text-white rounded-2xl p-3.5 sm:p-4 shadow-2xl border-2 border-[color:var(--ds-accent,#C49A3A)] flex items-center justify-between gap-4 pointer-events-auto">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#C49A3A] text-[#17120F] flex items-center justify-center font-extrabold text-sm shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] text-[color:var(--ds-primary,#17120F)] flex items-center justify-center font-extrabold text-sm shrink-0">
                 {totalItemsCount}
               </div>
               <div>
@@ -717,7 +717,7 @@ export default function DigitalMenuView({
             <button
               type="button"
               onClick={() => setIsCheckoutOpen(true)}
-              className="px-5 py-2.5 rounded-xl bg-[#C49A3A] hover:bg-[#d4a942] text-[#17120F] font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-md cursor-pointer transition"
+              className="px-5 py-2.5 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[#d4a942] text-[color:var(--ds-primary,#17120F)] font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-md cursor-pointer transition"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>Proceed to Order</span>
@@ -732,10 +732,10 @@ export default function DigitalMenuView({
           <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-[#E6DEC8] max-h-[92vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#C49A3A] font-bold block">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[color:var(--ds-accent,#C49A3A)] font-bold block">
                   Express Room Service Checkout
                 </span>
-                <h3 className="text-lg font-serif font-bold text-[#17120F]">
+                <h3 className="text-lg font-serif font-bold text-[color:var(--ds-primary,#17120F)]">
                   Confirm Your Room Order
                 </h3>
               </div>
@@ -753,7 +753,7 @@ export default function DigitalMenuView({
               {cartEntries.map(({ item, quantity, lineTotal }) => (
                 <div key={item.id} className="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 last:border-0">
                   <div className="flex-1 min-w-0 pr-2">
-                    <span className="font-bold text-[#17120F] block truncate">{item.name}</span>
+                    <span className="font-bold text-[color:var(--ds-primary,#17120F)] block truncate">{item.name}</span>
                     <span className="text-[10px] text-slate-500 font-mono">₹{item.price} × {quantity}</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -785,8 +785,8 @@ export default function DigitalMenuView({
             {/* GUEST ROOM & MOBILE FORM */}
             <form onSubmit={handlePlaceOrder} className="space-y-3.5">
               <div>
-                <label className="text-xs font-bold text-[#17120F] flex items-center gap-1.5 mb-1">
-                  <Bed className="w-3.5 h-3.5 text-[#C49A3A]" />
+                <label className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5 mb-1">
+                  <Bed className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                   <span>Room Number / Room Name *</span>
                 </label>
                 <input
@@ -796,7 +796,7 @@ export default function DigitalMenuView({
                   value={roomNumberInput}
                   onChange={e => setRoomNumberInput(e.target.value)}
                   placeholder="Enter Room No. (e.g. 101, 102, Deluxe 201)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-[#17120F] focus:outline-none focus:ring-2 focus:ring-[#C49A3A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-[color:var(--ds-primary,#17120F)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ds-accent,#C49A3A)]"
                 />
                 <datalist id="digital-menu-rooms-list">
                   {effectiveRooms.map(r => (
@@ -815,7 +815,7 @@ export default function DigitalMenuView({
                         onClick={() => setRoomNumberInput(String(r.number))}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border cursor-pointer transition ${
                           String(roomNumberInput).trim() === String(r.number)
-                            ? 'bg-[#17120F] text-[#E5C158] border-[#C49A3A]'
+                            ? 'bg-[color:var(--ds-primary,#17120F)] text-[#E5C158] border-[color:var(--ds-accent,#C49A3A)]'
                             : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
                         }`}
                       >
@@ -827,8 +827,8 @@ export default function DigitalMenuView({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#17120F] flex items-center gap-1.5 mb-1">
-                  <Phone className="w-3.5 h-3.5 text-[#C49A3A]" />
+                <label className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5 mb-1">
+                  <Phone className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
                   <span>Mobile Number *</span>
                 </label>
                 <input
@@ -837,7 +837,7 @@ export default function DigitalMenuView({
                   value={mobileInput}
                   onChange={e => setMobileInput(e.target.value)}
                   placeholder="Enter 10-digit Mobile Number"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-[#17120F] focus:outline-none focus:ring-2 focus:ring-[#C49A3A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold text-[color:var(--ds-primary,#17120F)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ds-accent,#C49A3A)]"
                 />
               </div>
 
@@ -851,7 +851,7 @@ export default function DigitalMenuView({
                     value={guestNameInput}
                     onChange={e => setGuestNameInput(e.target.value)}
                     placeholder="Your Name"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[#17120F] focus:outline-none focus:ring-1 focus:ring-[#C49A3A]"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[color:var(--ds-primary,#17120F)] focus:outline-none focus:ring-1 focus:ring-[color:var(--ds-accent,#C49A3A)]"
                   />
                 </div>
                 <div>
@@ -863,7 +863,7 @@ export default function DigitalMenuView({
                     value={orderNotes}
                     onChange={e => setOrderNotes(e.target.value)}
                     placeholder="e.g. Less spicy, extra plates"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[#17120F] focus:outline-none focus:ring-1 focus:ring-[#C49A3A]"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[color:var(--ds-primary,#17120F)] focus:outline-none focus:ring-1 focus:ring-[color:var(--ds-accent,#C49A3A)]"
                   />
                 </div>
               </div>
@@ -878,7 +878,7 @@ export default function DigitalMenuView({
                   <span>GST (5%)</span>
                   <span className="font-mono">₹{cartTax.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between font-extrabold text-sm text-[#17120F] pt-1 border-t border-slate-200">
+                <div className="flex justify-between font-extrabold text-sm text-[color:var(--ds-primary,#17120F)] pt-1 border-t border-slate-200">
                   <span>Grand Total (Billed to Room)</span>
                   <span className="font-mono text-emerald-700">₹{cartGrandTotal.toFixed(2)}</span>
                 </div>
@@ -887,7 +887,7 @@ export default function DigitalMenuView({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-[#17120F] hover:bg-black text-[#E5C158] font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition disabled:opacity-50 border border-[#C49A3A]"
+                className="w-full py-3.5 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#E5C158] font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition disabled:opacity-50 border border-[color:var(--ds-accent,#C49A3A)]"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{isSubmitting ? 'Placing Order...' : `Place Room Order • ₹${cartGrandTotal.toFixed(2)}`}</span>

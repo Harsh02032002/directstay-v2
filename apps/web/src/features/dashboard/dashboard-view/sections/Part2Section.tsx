@@ -476,7 +476,7 @@ export const Part2Section: React.FC = () => {
                 </span>
                 <div className="w-6 md:w-10 bg-luxury-beige-100 hover:bg-luxury-gold-200 rounded-t h-32 flex items-end overflow-hidden">
                   <div 
-                    className="w-full bg-[#C5A059] group-hover:bg-luxury-gold-400 origin-bottom transition-all"
+                    className="w-full bg-[color:var(--ds-accent-2,#C5A059)] group-hover:bg-luxury-gold-400 origin-bottom transition-all"
                     style={{ height: `${hPerc}%` }}
                   />
                 </div>

@@ -9,7 +9,7 @@ export default function BillSummary({ model }: { model: EditCheckoutModel }) {
   return (
     <>
           {/* Bottom Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs bg-[#17120F] text-white p-4 rounded-xl">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs bg-[color:var(--ds-primary,#17120F)] text-white p-4 rounded-xl">
             <div>
               <span className="text-[10px] uppercase text-[#D6C7B2] block">Taxable + GST ({liveCalc.gstRate}%)</span>
               <strong className="text-sm text-white block mt-0.5">

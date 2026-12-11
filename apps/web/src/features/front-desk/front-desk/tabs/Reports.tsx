@@ -17,7 +17,7 @@ export default function Reports({ model }: { model: ScreenModel }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-luxury-brown-100 shadow-xs no-print">
             <div className="flex items-center gap-2">
-              <FileSpreadsheet className="w-5 h-5 text-[#C49A3A]" />
+              <FileSpreadsheet className="w-5 h-5 text-[color:var(--ds-accent,#C49A3A)]" />
               <h3 className="font-serif font-bold text-[#263449]">Front Desk Operational & Night Audit Reports</h3>
             </div>
             <div className="flex items-center gap-2">
@@ -26,7 +26,7 @@ export default function Reports({ model }: { model: ScreenModel }) {
                 onClick={() => setReportSubView('operational')}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   reportSubView === 'operational'
-                    ? 'bg-[#17120F] text-[#C49A3A] shadow-2xs'
+                    ? 'bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] shadow-2xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -37,7 +37,7 @@ export default function Reports({ model }: { model: ScreenModel }) {
                 onClick={() => setReportSubView('daily')}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   reportSubView === 'daily'
-                    ? 'bg-[#17120F] text-[#C49A3A] shadow-2xs'
+                    ? 'bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] shadow-2xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >

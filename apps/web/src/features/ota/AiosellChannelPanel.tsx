@@ -507,7 +507,7 @@ export const AiosellChannelPanel: React.FC<AiosellChannelPanelProps> = ({
     : { label: 'Configured (Paused)', cls: 'bg-slate-100 text-slate-700 border-slate-300' };
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-[#C49A3A]/40 shadow-sm p-4 sm:p-5 space-y-4">
+    <div className="bg-white rounded-2xl border-2 border-[color:var(--ds-accent,#C49A3A)]/40 shadow-sm p-4 sm:p-5 space-y-4">
       {/* Header + Copyable Webhook URL */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-200">
         <div>
@@ -523,11 +523,11 @@ export const AiosellChannelPanel: React.FC<AiosellChannelPanelProps> = ({
             </span>
           </div>
           <h2 className="text-base sm:text-lg font-black text-slate-900 mt-1 flex items-center gap-2">
-            <Globe className="w-4 h-4 text-[#C49A3A]" /> Aiosell REST API Connector &amp; Reservation Webhook
+            <Globe className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" /> Aiosell REST API Connector &amp; Reservation Webhook
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 bg-[#FAF7F2] px-3 py-2 rounded-xl border border-[#C49A3A]/40">
+        <div className="flex flex-wrap items-center gap-2 bg-[#FAF7F2] px-3 py-2 rounded-xl border border-[color:var(--ds-accent,#C49A3A)]/40">
           <div className="text-[10.5px]">
             <span className="font-bold text-slate-600 block uppercase font-mono">Share Webhook URL with Aiosell:</span>
             <code className="font-mono font-bold text-slate-900 break-all">{webhookUrl}</code>
@@ -538,7 +538,7 @@ export const AiosellChannelPanel: React.FC<AiosellChannelPanelProps> = ({
               navigator.clipboard?.writeText(webhookUrl);
               showToast('Aiosell Webhook URL copied to clipboard!', 'success');
             }}
-            className="px-2.5 py-1.5 rounded-lg bg-[#17120F] hover:bg-slate-800 text-[#E5C158] text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+            className="px-2.5 py-1.5 rounded-lg bg-[color:var(--ds-primary,#17120F)] hover:bg-slate-800 text-[#E5C158] text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
           >
             <Copy className="w-3.5 h-3.5" /> Copy URL
           </button>

@@ -31,12 +31,12 @@ export const Part7Section: React.FC = () => {
 {isMainSixSectionPage && (
       <section
         id="contact"
-        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[#120C08] to-[#080503] border-t border-[#C9A65B]/15"
+        className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[color:var(--ds-primary-2,#120C08)] to-[#080503] border-t border-[color:var(--ds-accent-2,#C9A65B)]/15"
       >
         <div className="max-w-6xl mx-auto space-y-8">
           {/* Section Header */}
           <div className="max-w-2xl mx-auto text-center space-y-2.5">
-            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[#E5C687] bg-[#1F150E] border border-[#C9A65B]/30 px-3 py-1 rounded-full">
+            <span className="inline-block text-[10px] font-mono uppercase tracking-[0.2em] text-[color:var(--ds-accent-light,#E5C687)] bg-[#1F150E] border border-[color:var(--ds-accent-2,#C9A65B)]/30 px-3 py-1 rounded-full">
               Contact DirectStay PMS
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-semibold text-[#FAF6F0] tracking-tight leading-[1.15]">
@@ -55,9 +55,9 @@ export const Part7Section: React.FC = () => {
             label="Swipe Contact Channels →"
           >
             {/* Card 1: Email Us */}
-            <div className="group h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[#C9A65B]/25 hover:border-[#DFBD78]/50 p-6 flex flex-col justify-between text-center shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300">
+            <div className="group h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[color:var(--ds-accent-2,#C9A65B)]/25 hover:border-[#DFBD78]/50 p-6 flex flex-col justify-between text-center shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300">
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2A1D13] to-[#17100A] border border-[#C9A65B]/35 flex items-center justify-center mx-auto text-[#E5C687] group-hover:border-[#E5C687]/60 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2A1D13] to-[#17100A] border border-[color:var(--ds-accent-2,#C9A65B)]/35 flex items-center justify-center mx-auto text-[color:var(--ds-accent-light,#E5C687)] group-hover:border-[color:var(--ds-accent-light,#E5C687)]/60 transition-colors">
                   <Mail className="w-4 h-4 stroke-[1.8]" />
                 </div>
                 <div>
@@ -70,10 +70,10 @@ export const Part7Section: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-[#C9A65B]/15">
+              <div className="pt-4 mt-4 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15">
                 <a
                   href={`mailto:${systemWebsite.supportEmail}`}
-                  className="text-xs sm:text-sm text-[#E5C687] hover:text-[#FAF6F0] hover:underline font-mono font-medium break-all transition-colors"
+                  className="text-xs sm:text-sm text-[color:var(--ds-accent-light,#E5C687)] hover:text-[#FAF6F0] hover:underline font-mono font-medium break-all transition-colors"
                 >
                   {systemWebsite.supportEmail}
                 </a>
@@ -81,9 +81,9 @@ export const Part7Section: React.FC = () => {
             </div>
 
             {/* Card 2: Call Helpline */}
-            <div className="group h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[#C9A65B]/25 hover:border-[#DFBD78]/50 p-6 flex flex-col justify-between text-center shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300">
+            <div className="group h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[color:var(--ds-accent-2,#C9A65B)]/25 hover:border-[#DFBD78]/50 p-6 flex flex-col justify-between text-center shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300">
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2A1D13] to-[#17100A] border border-[#C9A65B]/35 flex items-center justify-center mx-auto text-[#E5C687] group-hover:border-[#E5C687]/60 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2A1D13] to-[#17100A] border border-[color:var(--ds-accent-2,#C9A65B)]/35 flex items-center justify-center mx-auto text-[color:var(--ds-accent-light,#E5C687)] group-hover:border-[color:var(--ds-accent-light,#E5C687)]/60 transition-colors">
                   <Phone className="w-4 h-4 stroke-[1.8]" />
                 </div>
                 <div>
@@ -96,10 +96,10 @@ export const Part7Section: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-[#C9A65B]/15">
+              <div className="pt-4 mt-4 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15">
                 <a
                   href={telHref}
-                  className="text-sm sm:text-base text-[#E5C687] hover:text-[#FAF6F0] hover:underline font-mono font-bold tracking-wide transition-colors"
+                  className="text-sm sm:text-base text-[color:var(--ds-accent-light,#E5C687)] hover:text-[#FAF6F0] hover:underline font-mono font-bold tracking-wide transition-colors"
                 >
                   {formattedSupportPhone}
                 </a>
@@ -107,9 +107,9 @@ export const Part7Section: React.FC = () => {
             </div>
 
             {/* Card 3: Headquarters */}
-            <div className="group h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[#C9A65B]/25 hover:border-[#DFBD78]/50 p-6 flex flex-col justify-between text-center shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300">
+            <div className="group h-full rounded-2xl bg-gradient-to-b from-[#1D140E]/90 via-[#150E0A]/95 to-[#100A07] border border-[color:var(--ds-accent-2,#C9A65B)]/25 hover:border-[#DFBD78]/50 p-6 flex flex-col justify-between text-center shadow-[0_14px_35px_rgba(0,0,0,0.45)] hover:-translate-y-1 transition-all duration-300">
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2A1D13] to-[#17100A] border border-[#C9A65B]/35 flex items-center justify-center mx-auto text-[#E5C687] group-hover:border-[#E5C687]/60 transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2A1D13] to-[#17100A] border border-[color:var(--ds-accent-2,#C9A65B)]/35 flex items-center justify-center mx-auto text-[color:var(--ds-accent-light,#E5C687)] group-hover:border-[color:var(--ds-accent-light,#E5C687)]/60 transition-colors">
                   <MapPin className="w-4 h-4 stroke-[1.8]" />
                 </div>
                 <div>
@@ -122,7 +122,7 @@ export const Part7Section: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-[#C9A65B]/15">
+              <div className="pt-4 mt-4 border-t border-[color:var(--ds-accent-2,#C9A65B)]/15">
                 <p className="text-xs sm:text-sm text-[#EAE0D3] font-serif leading-relaxed">
                   {systemWebsite.contactAddress}
                 </p>
@@ -131,10 +131,10 @@ export const Part7Section: React.FC = () => {
           </MobileSwipeGallery>
 
           {/* Direct Contact & Demo Enquiry Form (Fires contact_form_submission event) */}
-          <div className="rounded-2xl bg-gradient-to-b from-[#1B120C]/90 to-[#120C08] border border-[#C9A65B]/25 p-6 sm:p-8 shadow-[0_14px_35px_rgba(0,0,0,0.45)]">
+          <div className="rounded-2xl bg-gradient-to-b from-[#1B120C]/90 to-[color:var(--ds-primary-2,#120C08)] border border-[color:var(--ds-accent-2,#C9A65B)]/25 p-6 sm:p-8 shadow-[0_14px_35px_rgba(0,0,0,0.45)]">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               <div className="lg:col-span-5 space-y-2.5">
-                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#E5C687] block">
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[color:var(--ds-accent-light,#E5C687)] block">
                   Demo &amp; Subscription Enquiry Desk
                 </span>
                 <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#FAF6F0]">
@@ -147,7 +147,7 @@ export const Part7Section: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleStartOnboard('Trial')}
-                    className="inline-flex items-center gap-1.5 text-xs font-serif font-bold text-[#E5C687] hover:text-[#FAF6F0] underline underline-offset-4 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)] hover:text-[#FAF6F0] underline underline-offset-4 cursor-pointer"
                   >
                     <Hotel className="w-3.5 h-3.5 text-[#D4AF6A]" />
                     <span>Want to onboard your hotel now? Click here to Register Property →</span>
@@ -162,14 +162,14 @@ export const Part7Section: React.FC = () => {
                   placeholder="Your Name *"
                   value={contactFormName}
                   onChange={(e) => setContactFormName(e.target.value)}
-                  className="w-full text-xs sm:text-sm bg-black/40 border border-[#C9A65B]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[#E5C687] focus:outline-none"
+                  className="w-full text-xs sm:text-sm bg-black/40 border border-[color:var(--ds-accent-2,#C9A65B)]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[color:var(--ds-accent-light,#E5C687)] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder="Hotel / Property Name"
                   value={contactFormHotel}
                   onChange={(e) => setContactFormHotel(e.target.value)}
-                  className="w-full text-xs sm:text-sm bg-black/40 border border-[#C9A65B]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[#E5C687] focus:outline-none"
+                  className="w-full text-xs sm:text-sm bg-black/40 border border-[color:var(--ds-accent-2,#C9A65B)]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[color:var(--ds-accent-light,#E5C687)] focus:outline-none"
                 />
                 <input
                   type="tel"
@@ -177,13 +177,13 @@ export const Part7Section: React.FC = () => {
                   placeholder="Phone / WhatsApp Number *"
                   value={contactFormPhone}
                   onChange={(e) => setContactFormPhone(e.target.value)}
-                  className="w-full text-xs sm:text-sm bg-black/40 border border-[#C9A65B]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[#E5C687] focus:outline-none"
+                  className="w-full text-xs sm:text-sm bg-black/40 border border-[color:var(--ds-accent-2,#C9A65B)]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[color:var(--ds-accent-light,#E5C687)] focus:outline-none"
                 />
                 <select
                   value={contactFormTopic}
                   onChange={(e) => setContactFormTopic(e.target.value)}
                   aria-label="Enquiry Topic"
-                  className="w-full text-xs sm:text-sm bg-[#140D09] border border-[#C9A65B]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] focus:border-[#E5C687] focus:outline-none"
+                  className="w-full text-xs sm:text-sm bg-[#140D09] border border-[color:var(--ds-accent-2,#C9A65B)]/25 rounded-xl px-3.5 py-2.5 text-[#FAF6F0] focus:border-[color:var(--ds-accent-light,#E5C687)] focus:outline-none"
                 >
                   <option value="Product Demo">Request Product Demo</option>
                   <option value="Hotel Property Onboarding">Hotel Property Onboarding</option>
@@ -195,7 +195,7 @@ export const Part7Section: React.FC = () => {
                   placeholder="Tell us about your hotel rooms or requirements (optional)"
                   value={contactFormMessage}
                   onChange={(e) => setContactFormMessage(e.target.value)}
-                  className="sm:col-span-2 w-full text-xs sm:text-sm bg-black/40 border border-[#C9A65B]/25 rounded-xl px-3.5 py-2 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[#E5C687] focus:outline-none resize-none"
+                  className="sm:col-span-2 w-full text-xs sm:text-sm bg-black/40 border border-[color:var(--ds-accent-2,#C9A65B)]/25 rounded-xl px-3.5 py-2 text-[#FAF6F0] placeholder-[#9E8D78] focus:border-[color:var(--ds-accent-light,#E5C687)] focus:outline-none resize-none"
                 />
                 <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
                   <span className="text-[11px] text-[#9E8D78]">
@@ -205,7 +205,7 @@ export const Part7Section: React.FC = () => {
                   </span>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#E5C687] via-[#D4AF6A] to-[#B88E42] text-[#120C08] font-serif font-black text-xs tracking-wide shadow-md cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[color:var(--ds-accent-light,#E5C687)] via-[#D4AF6A] to-[#B88E42] text-[color:var(--ds-primary-2,#120C08)] font-serif font-black text-xs tracking-wide shadow-md cursor-pointer"
                   >
                     <span>Submit Hotel Enquiry</span>
                     <ArrowRight className="w-3.5 h-3.5" />

@@ -106,7 +106,7 @@ export default function Departures({ model }: { model: ScreenModel }) {
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[900px] text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#17120F] text-white font-mono font-bold uppercase">
+                  <tr className="bg-[color:var(--ds-primary,#17120F)] text-white font-mono font-bold uppercase">
                     <th className="p-3.5 whitespace-nowrap">Room</th>
                     <th className="p-3.5 whitespace-nowrap">Guest Name</th>
                     <th className="p-3.5 whitespace-nowrap">Check-In</th>
@@ -143,7 +143,7 @@ export default function Departures({ model }: { model: ScreenModel }) {
                     return (
                       <tr key={guest.id} className="hover:bg-[#FDF8ED] transition-colors">
                         <td className="p-3.5 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#17120F] text-[#C49A3A] border border-[#C49A3A]/40 rounded-lg font-mono font-bold text-xs whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[color:var(--ds-primary,#17120F)] text-[color:var(--ds-accent,#C49A3A)] border border-[color:var(--ds-accent,#C49A3A)]/40 rounded-lg font-mono font-bold text-xs whitespace-nowrap">
                             Room {guest.roomNumber}
                           </span>
                         </td>
@@ -171,15 +171,15 @@ export default function Departures({ model }: { model: ScreenModel }) {
                               className="px-3 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-slate-300 font-bold rounded-lg text-xs shadow-2xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                               title="Print Official Guest Registration Card (GRC)"
                             >
-                              <Printer className="w-3.5 h-3.5 text-[#C49A3A]" /> Print GRC
+                              <Printer className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Print GRC
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenEditInHouseGuest(guest)}
-                              className="px-3 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-[#C49A3A] font-bold rounded-lg text-xs shadow-2xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              className="px-3 py-1.5 bg-white hover:bg-[#FDF8ED] text-[#263449] border border-[color:var(--ds-accent,#C49A3A)] font-bold rounded-lg text-xs shadow-2xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                               title="Edit stay dates, room transfer, extra bed, discount, or advance"
                             >
-                              <Edit className="w-3.5 h-3.5 text-[#C49A3A]" /> Edit Stay
+                              <Edit className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Edit Stay
                             </button>
                             <button
                               type="button"

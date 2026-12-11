@@ -419,8 +419,8 @@ export function usePublicOrAuthGateElement(): React.ReactElement | null {
     return (
       <div className="min-h-screen bg-[#FAF7F0] flex items-center justify-center">
         <div className="text-center space-y-2">
-          <RefreshCw className="w-7 h-7 text-[#C49A3A] animate-spin mx-auto" />
-          <p className="text-xs font-bold text-[#17120F]">Opening DirectStay POS Terminal...</p>
+          <RefreshCw className="w-7 h-7 text-[color:var(--ds-accent,#C49A3A)] animate-spin mx-auto" />
+          <p className="text-xs font-bold text-[color:var(--ds-primary,#17120F)]">Opening DirectStay POS Terminal...</p>
         </div>
       </div>
     );

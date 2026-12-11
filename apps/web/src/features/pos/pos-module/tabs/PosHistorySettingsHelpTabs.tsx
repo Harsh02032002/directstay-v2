@@ -38,7 +38,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
         <div className="bg-white p-5 rounded-2xl border border-[#E8DEC8] shadow-2xs space-y-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-base font-serif font-extrabold text-[#17120F]">
+              <h3 className="text-base font-serif font-extrabold text-[color:var(--ds-primary,#17120F)]">
                 POS Order History &amp; Invoices
               </h3>
               <p className="text-xs text-slate-500">
@@ -119,7 +119,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                   })
                   .map((ord) => (
                     <tr key={ord.id} className="hover:bg-[#FAF7F0]">
-                      <td className="py-2.5 px-3 font-mono font-bold text-[#17120F]">
+                      <td className="py-2.5 px-3 font-mono font-bold text-[color:var(--ds-primary,#17120F)]">
                         <div>{ord.orderNumber}</div>
                         {ord.kotNumber && posCapabilities.kotEnabled && (
                           <div className="text-[10px] text-[#8C7355]">{ord.kotNumber}</div>
@@ -160,7 +160,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                           GST: {formatCurrency(ord.taxAmount)}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-extrabold text-[#17120F]">
+                      <td className="py-2.5 px-3 text-right font-extrabold text-[color:var(--ds-primary,#17120F)]">
                         {formatCurrency(ord.grandTotal)}
                       </td>
                       <td className="py-2.5 px-3">
@@ -183,7 +183,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setPrintingFoodOrder(ord)}
-                            className="px-2.5 py-1 rounded-lg bg-[#17120F] text-[#F5D88A] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Printer className="w-3 h-3" /> Invoice
                           </button>
@@ -250,7 +250,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900">
                   Property-Scoped POS Settings
                 </span>
-                <h2 className="text-lg font-serif font-extrabold text-[#17120F] mt-1">
+                <h2 className="text-lg font-serif font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1">
                   POS Configuration Settings — {hotelName}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -271,8 +271,8 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm font-extrabold text-[#17120F] flex items-center gap-2">
-                      <ChefHat className="w-4 h-4 text-[#B08326]" />
+                    <div className="text-sm font-extrabold text-[color:var(--ds-primary,#17120F)] flex items-center gap-2">
+                      <ChefHat className="w-4 h-4 text-[color:var(--ds-accent-dark,#B08326)]" />
                       <span>In-House Kitchen Available?</span>
                     </div>
                     <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
@@ -339,8 +339,8 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm font-extrabold text-[#17120F] flex items-center gap-2">
-                      <Utensils className="w-4 h-4 text-[#B08326]" />
+                    <div className="text-sm font-extrabold text-[color:var(--ds-primary,#17120F)] flex items-center gap-2">
+                      <Utensils className="w-4 h-4 text-[color:var(--ds-accent-dark,#B08326)]" />
                       <span>In-House Café / Restaurant Available?</span>
                     </div>
                     <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
@@ -375,7 +375,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                       }
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
                         posCapabilities.inHouseRestaurantAvailable
-                          ? 'bg-[#17120F] text-[#F5D88A] shadow-2xs'
+                          ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -404,8 +404,8 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
             <div className="p-5 rounded-2xl border-2 border-[#DFC078] bg-[#FFFDF8] space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-extrabold text-[#17120F] flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#B08326]" />
+                  <div className="text-sm font-extrabold text-[color:var(--ds-primary,#17120F)] flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[color:var(--ds-accent-dark,#B08326)]" />
                     <span>POS Food Bill Invoice Format Settings (80mm Thermal &amp; A4 Invoice)</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">
@@ -484,7 +484,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                       onClick={() => handleSavePosFacilitySettings({ posDefaultInvoiceFormat: 'a4' })}
                       className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         posCapabilities.posA4InvoiceEnabled && posCapabilities.posDefaultInvoiceFormat === 'a4'
-                          ? 'bg-[#17120F] text-[#F5D88A] shadow-2xs'
+                          ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -506,7 +506,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                   value={outletNameInput}
                   onChange={(e) => setOutletNameInput(e.target.value)}
                   placeholder="e.g. Main Restaurant & Room Service"
-                  className="w-full px-3 py-2 rounded-xl border border-[#DFD3BA] bg-white font-bold text-[#17120F]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#DFD3BA] bg-white font-bold text-[color:var(--ds-primary,#17120F)]"
                 />
               </div>
               <div>
@@ -519,7 +519,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                   max={28}
                   value={fnbGstRateInput}
                   onChange={(e) => setFnbGstRateInput(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full px-3 py-2 rounded-xl border border-[#DFD3BA] bg-white font-bold text-[#17120F]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#DFD3BA] bg-white font-bold text-[color:var(--ds-primary,#17120F)]"
                 />
               </div>
               <div>
@@ -531,7 +531,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                       foodGstRate: fnbGstRateInput,
                     })
                   }
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#17120F] hover:bg-black text-[#F5D88A] font-extrabold text-xs cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#F5D88A] font-extrabold text-xs cursor-pointer"
                 >
                   Save Outlet &amp; Tax Preferences
                 </button>
@@ -543,7 +543,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
               <button
                 type="button"
                 onClick={() => onSubTabChange('catalog')}
-                className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F3E8D0] border border-[#DFC078] text-[#17120F] font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F3E8D0] border border-[#DFC078] text-[color:var(--ds-primary,#17120F)] font-bold text-xs cursor-pointer"
               >
                 Manage Menu &amp; Recipe Master ({menuItems.length} Products) →
               </button>
@@ -551,7 +551,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => onSubTabChange('tables')}
-                  className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F3E8D0] border border-[#DFC078] text-[#17120F] font-bold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F3E8D0] border border-[#DFC078] text-[color:var(--ds-primary,#17120F)] font-bold text-xs cursor-pointer"
                 >
                   Manage Restaurant Tables ({tableConfigs.length} Tables) →
                 </button>
@@ -559,7 +559,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
               <button
                 type="button"
                 onClick={() => onSubTabChange('reports')}
-                className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F3E8D0] border border-[#DFC078] text-[#17120F] font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-[#F3E8D0] border border-[#DFC078] text-[color:var(--ds-primary,#17120F)] font-bold text-xs cursor-pointer"
               >
                 View F&amp;B Sales &amp; Audit Summary →
               </button>
@@ -574,18 +574,18 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
       {activeSubTab === 'help' && (
         <div className="max-w-4xl mx-auto bg-white p-6 rounded-2xl border border-[#E8DEC8] shadow-2xs space-y-5 text-xs">
           <div className="border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-2 text-[#B08326] font-extrabold uppercase tracking-wider text-[11px]">
+            <div className="flex items-center gap-2 text-[color:var(--ds-accent-dark,#B08326)] font-extrabold uppercase tracking-wider text-[11px]">
               <HelpCircle className="w-4 h-4" />
               <span>DirectStay POS Operations Manual</span>
             </div>
-            <h2 className="text-lg font-serif font-extrabold text-[#17120F] mt-1">
+            <h2 className="text-lg font-serif font-extrabold text-[color:var(--ds-primary,#17120F)] mt-1">
               POS Quick Reference &amp; Cashier Guide
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#E8DEC8] space-y-1.5">
-              <div className="font-extrabold text-[#17120F] text-sm">
+              <div className="font-extrabold text-[color:var(--ds-primary,#17120F)] text-sm">
                 1. Taking Dine-In, Takeaway &amp; Room Service Orders
               </div>
               <p className="text-slate-600 leading-relaxed">
@@ -594,7 +594,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#E8DEC8] space-y-1.5">
-              <div className="font-extrabold text-[#17120F] text-sm">
+              <div className="font-extrabold text-[color:var(--ds-primary,#17120F)] text-sm">
                 2. Custom Product Price Per Order
               </div>
               <p className="text-slate-600 leading-relaxed">
@@ -603,7 +603,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#E8DEC8] space-y-1.5">
-              <div className="font-extrabold text-[#17120F] text-sm">
+              <div className="font-extrabold text-[color:var(--ds-primary,#17120F)] text-sm">
                 3. Room Service &amp; Guest Folio Sync
               </div>
               <p className="text-slate-600 leading-relaxed">
@@ -612,7 +612,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FAF7F0] border border-[#E8DEC8] space-y-1.5">
-              <div className="font-extrabold text-[#17120F] text-sm">
+              <div className="font-extrabold text-[color:var(--ds-primary,#17120F)] text-sm">
                 4. Kitchen &amp; Restaurant ON/OFF Modes
               </div>
               <p className="text-slate-600 leading-relaxed">
@@ -625,14 +625,14 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
             <button
               type="button"
               onClick={() => onSubTabChange('take_order')}
-              className="px-4 py-2 rounded-xl bg-[#17120F] text-[#F5D88A] font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] font-bold cursor-pointer"
             >
               Go to Take Order →
             </button>
             <button
               type="button"
               onClick={() => onSubTabChange('settings')}
-              className="px-4 py-2 rounded-xl border border-[#DFC078] bg-[#FAF6EE] text-[#17120F] font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#DFC078] bg-[#FAF6EE] text-[color:var(--ds-primary,#17120F)] font-bold cursor-pointer"
             >
               Open POS Settings →
             </button>

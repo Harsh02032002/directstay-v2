@@ -40,7 +40,7 @@ export const Part4Section: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <LogIn className="w-4 h-4 text-blue-600" />
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#17120F]">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ds-primary,#17120F)]">
                   Today&apos;s Arrivals
                 </h2>
               </div>
@@ -84,7 +84,7 @@ export const Part4Section: React.FC = () => {
                         }}
                         className="hover:bg-[#FAF7F0] transition cursor-pointer"
                       >
-                        <td className="py-2.5 pr-3 font-bold text-[#17120F]">
+                        <td className="py-2.5 pr-3 font-bold text-[color:var(--ds-primary,#17120F)]">
                           <div className="truncate max-w-[160px]">{row.guestName}</div>
                         </td>
                         <td className="py-2.5 px-2 text-slate-600 whitespace-nowrap">{row.eta}</td>
@@ -123,7 +123,7 @@ export const Part4Section: React.FC = () => {
             <button
               type="button"
               onClick={() => onNavigate('reports', 'arrivals_departures')}
-              className="text-xs font-bold text-[#17120F] hover:text-[#B08326] inline-flex items-center gap-1 transition cursor-pointer"
+              className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] hover:text-[color:var(--ds-accent-dark,#B08326)] inline-flex items-center gap-1 transition cursor-pointer"
             >
               <span>View all arrivals</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -136,8 +136,8 @@ export const Part4Section: React.FC = () => {
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <LogOut className="w-4 h-4 text-[#C49A3A]" />
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#17120F]">
+                <LogOut className="w-4 h-4 text-[color:var(--ds-accent,#C49A3A)]" />
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ds-primary,#17120F)]">
                   Today&apos;s Departures
                 </h2>
               </div>
@@ -181,7 +181,7 @@ export const Part4Section: React.FC = () => {
                         }}
                         className="hover:bg-[#FAF7F0] transition cursor-pointer"
                       >
-                        <td className="py-2.5 pr-3 font-bold text-[#17120F]">
+                        <td className="py-2.5 pr-3 font-bold text-[color:var(--ds-primary,#17120F)]">
                           <div className="truncate max-w-[160px]">{row.guestName}</div>
                         </td>
                         <td className="py-2.5 px-2 font-semibold text-slate-800 whitespace-nowrap">
@@ -226,7 +226,7 @@ export const Part4Section: React.FC = () => {
             <button
               type="button"
               onClick={() => onNavigate('frontDesk', 'checkout')}
-              className="text-xs font-bold text-[#17120F] hover:text-[#B08326] inline-flex items-center gap-1 transition cursor-pointer"
+              className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] hover:text-[color:var(--ds-accent-dark,#B08326)] inline-flex items-center gap-1 transition cursor-pointer"
             >
               <span>View all departures</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -247,36 +247,36 @@ export const Part4Section: React.FC = () => {
           <button
             type="button"
             onClick={triggerOpenNewReservation}
-            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[#C49A3A] transition flex items-center gap-2.5 text-left cursor-pointer group"
+            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[color:var(--ds-accent,#C49A3A)] transition flex items-center gap-2.5 text-left cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
               <PlusCircle className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-[#17120F] leading-snug">New Reservation</span>
+            <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] leading-snug">New Reservation</span>
           </button>
 
           {/* 2. Walk-in Check In */}
           <button
             type="button"
             onClick={() => onNavigate('frontDesk', 'checkin')}
-            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[#C49A3A] transition flex items-center gap-2.5 text-left cursor-pointer group"
+            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[color:var(--ds-accent,#C49A3A)] transition flex items-center gap-2.5 text-left cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 border border-blue-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
               <UserPlus className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-[#17120F] leading-snug">Walk-in Check In</span>
+            <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] leading-snug">Walk-in Check In</span>
           </button>
 
           {/* 3. Check Out */}
           <button
             type="button"
             onClick={() => onNavigate('frontDesk', 'checkout')}
-            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[#C49A3A] transition flex items-center gap-2.5 text-left cursor-pointer group"
+            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[color:var(--ds-accent,#C49A3A)] transition flex items-center gap-2.5 text-left cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 border border-purple-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
               <LogOut className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-[#17120F] leading-snug">Check Out</span>
+            <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] leading-snug">Check Out</span>
           </button>
 
           {/* 4. Assign Room */}
@@ -291,12 +291,12 @@ export const Part4Section: React.FC = () => {
                 onNavigate('calendar');
               }
             }}
-            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[#C49A3A] transition flex items-center gap-2.5 text-left cursor-pointer group"
+            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[color:var(--ds-accent,#C49A3A)] transition flex items-center gap-2.5 text-left cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 border border-teal-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
               <BedDouble className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-[#17120F] leading-snug">Assign Room</span>
+            <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] leading-snug">Assign Room</span>
           </button>
 
           {/* 5. Room Move */}
@@ -312,24 +312,24 @@ export const Part4Section: React.FC = () => {
                 onNavigate('calendar');
               }
             }}
-            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[#C49A3A] transition flex items-center gap-2.5 text-left cursor-pointer group"
+            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[color:var(--ds-accent,#C49A3A)] transition flex items-center gap-2.5 text-left cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
               <ArrowLeftRight className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-[#17120F] leading-snug">Room Move</span>
+            <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] leading-snug">Room Move</span>
           </button>
 
           {/* 6. POS Billing */}
           <button
             type="button"
             onClick={() => onNavigate('pos', 'terminal')}
-            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[#C49A3A] transition flex items-center gap-2.5 text-left cursor-pointer group"
+            className="p-3 rounded-xl border border-[#E8DEC8] bg-[#FDFBF7] hover:bg-[#FAF3E3] hover:border-[color:var(--ds-accent,#C49A3A)] transition flex items-center gap-2.5 text-left cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
               <Receipt className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-[#17120F] leading-snug">POS Billing</span>
+            <span className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] leading-snug">POS Billing</span>
           </button>
         </div>
       </div>
@@ -339,7 +339,7 @@ export const Part4Section: React.FC = () => {
 {assignModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-[#E8DEC8] shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 bg-[#17120F] text-[#FBF4E0] flex items-center justify-between">
+            <div className="px-5 py-4 bg-[color:var(--ds-primary,#17120F)] text-[#FBF4E0] flex items-center justify-between">
               <h3 className="text-sm font-serif font-bold">Assign Room to Reservation</h3>
               <button
                 type="button"
@@ -393,7 +393,7 @@ export const Part4Section: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleAssignRoomSubmit}
-                  className="px-4 py-2 rounded-xl bg-[#17120F] text-[#F5D88A] font-bold"
+                  className="px-4 py-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] font-bold"
                 >
                   Confirm Room Assignment
                 </button>
@@ -408,7 +408,7 @@ export const Part4Section: React.FC = () => {
 {roomMoveModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-[#E8DEC8] shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 bg-[#17120F] text-[#FBF4E0] flex items-center justify-between">
+            <div className="px-5 py-4 bg-[color:var(--ds-primary,#17120F)] text-[#FBF4E0] flex items-center justify-between">
               <h3 className="text-sm font-serif font-bold">Room Move (Transfer Guest Room)</h3>
               <button
                 type="button"
@@ -469,7 +469,7 @@ export const Part4Section: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRoomMoveSubmit}
-                  className="px-4 py-2 rounded-xl bg-[#17120F] text-[#F5D88A] font-bold"
+                  className="px-4 py-2 rounded-xl bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] font-bold"
                 >
                   Move Guest Room
                 </button>

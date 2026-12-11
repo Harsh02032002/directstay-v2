@@ -350,7 +350,7 @@ export const Part8Section: React.FC = () => {
                             setCategory('');
                           }
                         }}
-                        className="text-[10px] font-bold text-[#C49A3A] hover:underline cursor-pointer"
+                        className="text-[10px] font-bold text-[color:var(--ds-accent,#C49A3A)] hover:underline cursor-pointer"
                       >
                         {isCustomCategoryMode ? '← Choose Existing' : '+ New Category'}
                       </button>

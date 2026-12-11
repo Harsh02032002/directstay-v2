@@ -17,7 +17,7 @@ export default function GuestInformation({ model }: { model: EditCheckoutModel }
           <div className="bg-[#FAF7F2] p-4 rounded-xl border border-luxury-brown-200 space-y-3">
             <div className="flex items-center justify-between border-b border-luxury-brown-200/70 pb-2">
               <span className="text-[11px] font-mono uppercase font-bold text-luxury-brown-900 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#C49A3A]" /> Guest Information &amp; Corporate GST Details
+                <User className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> Guest Information &amp; Corporate GST Details
               </span>
               <span className="text-[10px] text-slate-500 font-mono">Invoice Recipient &amp; Tax Info</span>
             </div>
