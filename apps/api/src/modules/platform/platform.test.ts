@@ -26,3 +26,21 @@ test("answers known questions and offers a live agent otherwise", () => {
     assert.equal(unknown.matched, false);
     assert.match(unknown.answer, /live agent/);
 });
+
+test("help bot knows every admin module, in English and Hinglish", () => {
+    const cases: Array<[string, RegExp]> = [
+        ["Advance booking kaise karoon?", /New Reservation/],
+        ["checkout galat ho gaya edit kaise", /Edit Check-Out/],
+        ["staff ko sirf front office dikhe", /Roles & RBAC/],
+        ["kharcha kaise add kare", /Expense Register/],
+        ["salary kaise de", /Payroll/],
+        ["invoice whatsapp pe bhejna", /Invoices & Billing/],
+        ["daily sales report email", /Master Setup/],
+        ["naya hotel add karna", /Properties/],
+        ["room block karna maintenance", /Blocked Rooms/],
+        ["जीएसटी कहाँ डालें", /Tax Setup/],
+    ];
+    for (const [q, re] of cases) assert.match(answerSupportQuestion(q).answer, re, q);
+    const chip = answerSupportQuestion("How to take a payment / Settle Now?");
+    assert.match(chip.answer, /Settle Now/);
+});
