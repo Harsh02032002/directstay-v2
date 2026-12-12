@@ -6,7 +6,7 @@ import { filterNotificationsForRoleAndHotel } from '../../../features/notificati
 import { mapPosPathToSubTab } from '../../../features/pos/posConfigHelpers';
 import { PUBLIC_SEO_PAGES, resolvePublicSeoPageFromPath, trackSeoConversionEvent } from '../../../features/public-site/seoManager';
 import { setClientKnownStateRevision } from '../../../data/billingApi';
-import { SUPERADMIN_ROUTE_ALIASES, OWNER_ROUTE_ALIASES, ADMIN_ROUTE_ALIASES, getRoleBasePath, writeFastSessionSnapshot } from '../routingAndSnapshots';
+import { SUPERADMIN_ROUTE_ALIASES, OWNER_ROUTE_ALIASES, ADMIN_ROUTE_ALIASES, getRoleBasePath, writeFastSessionSnapshot, isAccountDeletionPath } from '../routingAndSnapshots';
 
 export function useAppSyncAndRouting(ctx: any): any {
   const {
@@ -303,6 +303,13 @@ export function useAppSyncAndRouting(ctx: any): any {
     const hasLoginQuery = searchParams.get('view') === 'login' || searchParams.has('login') || hash === '#login' || hash.includes('login');
     const hotelBookingQuery = searchParams.get('hotelBooking');
     const digitalMenuQuery = searchParams.get('digitalMenu');
+
+    // Public account-deletion page is rendered by AppPublicAndAuthGates; never treat it as a 404.
+    if (isAccountDeletionPath(cleanPath)) {
+      setIsNotFoundRoute(false);
+      setPortalLoginMode(null);
+      return;
+    }
 
     // Direct Hotel Digital Menu Page (`/?digitalMenu=<id>`, `/digital-menu/<id>`, `/menu/<id>`)
     if (

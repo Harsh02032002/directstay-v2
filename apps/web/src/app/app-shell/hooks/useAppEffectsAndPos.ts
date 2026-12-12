@@ -6,7 +6,7 @@ import { Booking, UserRole, SaaSPackage, CustomPage, InventoryProduct, Inventory
 import { mapPosSubTabToPath, prefetchPosHandoffCode } from '../../../features/pos/posConfigHelpers';
 import { resolvePublicSeoPageFromPath } from '../../../features/public-site/seoManager';
 import { subscribeAuthoritativeStatePatch, hasAuthSessionToken, getAuthoritativePatchSeq, getClientKnownStateRevision } from '../../../data/billingApi';
-import { VALID_ADMIN_TABS, writeFastSessionSnapshot } from '../routingAndSnapshots';
+import { VALID_ADMIN_TABS, writeFastSessionSnapshot, isAccountDeletionPath } from '../routingAndSnapshots';
 
 export function useAppEffectsAndPos(ctx: any): any {
   const [publicWebsiteConfigReady, setPublicWebsiteConfigReady] = useState(false);
@@ -358,6 +358,7 @@ export function useAppEffectsAndPos(ctx: any): any {
       if (
         firstSeg === 'prototype' ||
         firstSeg === 'mobile-prototype' ||
+        isAccountDeletionPath(currentCleanPath) ||
         Boolean(resolvePublicSeoPageFromPath(currentCleanPath).pageKey)
       ) {
         return;

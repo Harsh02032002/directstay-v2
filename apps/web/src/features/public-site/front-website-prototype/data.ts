@@ -243,7 +243,38 @@ We process platform data solely to:
 • Provide onboarding assistance, technical support, and system security audit logs.
 
 5. Data Security & Retention
-All passwords are encrypted using SHA-256 cryptographic hashing, and API transmissions occur over HTTPS/TLS encryption. Hotel owners retain full ownership of their property data and may export their ledgers (CSV/PDF) or request account deletion at any time by contacting contact@directstay.online or +91 79785 63771.`
+All passwords are encrypted using SHA-256 cryptographic hashing, and API transmissions occur over HTTPS/TLS encryption. Hotel owners retain full ownership of their property data and may export their ledgers (CSV/PDF) or request account deletion at any time by contacting contact@directstay.online or +91 79785 63771.
+
+6. DirectStay Mobile App (Android & iOS)
+The DirectStay Admin app is used only by hotel owners and hotel staff who have a DirectStay login. It is not a consumer app and is not meant for children. The app uses:
+• Login details: your username and a session token are stored securely on your phone so you stay signed in. They are removed when you sign out.
+• Camera and photos: only when you choose to capture or upload a guest ID proof, hotel logo or document. Photos are sent to your hotel's DirectStay workspace and are not used for any other purpose.
+• Push notifications: if you allow notifications, the app registers a device token with Google Firebase Cloud Messaging (FCM) so we can alert you about bookings, check-ins, check-outs, payments and support replies. The token is deleted when you sign out. You can turn notifications off at any time in your phone settings.
+• Files you share: invoices and GRC PDFs are created on your phone and shared only through the app you choose (WhatsApp, e-mail, print).
+The app does not show advertisements, does not track you across other apps or websites, and does not sell any data.
+
+7. Service Providers We Use
+We share data only with providers needed to run the service, under confidentiality obligations:
+• Cloud hosting and database (servers located in India or with equivalent safeguards).
+• Google Firebase Cloud Messaging, only for delivering push notifications (device token and notification text).
+• E-mail delivery (SMTP) for invoices, reports and account e-mails.
+• WhatsApp and payment apps, only when a user chooses to share a bill or pay through them.
+• Channel managers / OTAs (for example Aiosell), only for hotels that connect them, to sync rooms, rates and bookings.
+
+8. Account & Data Deletion
+A hotel owner or admin can ask for the hotel account and its data to be deleted:
+• In the app: More → Profile → Delete account.
+• On the web: https://directstay.online/delete-account/
+• By e-mail: contact@directstay.online
+We confirm the request with the registered phone or e-mail and complete deletion within 30 days. Login access, staff accounts, guest profiles, ID photos, rooms, rates and device tokens are deleted. GST tax invoices and payment records are kept for the period required by Indian tax law (up to 8 years) and are then deleted. A hotel staff member who only wants their own login removed can ask the hotel admin, who can delete the staff login from HRM → Staff.
+
+9. Data Retention
+Data is kept while the hotel account is active. After an account is closed or deleted, operational data is removed within 30 days and backups roll off within 90 days, except records we must keep by law.
+
+10. Your Rights & Contact
+You may ask to access, correct or delete your personal data, or withdraw consent for notifications, by writing to contact@directstay.online or calling +91 79785 63771. Guests of a hotel should first contact that hotel, which controls its guest records; we will assist the hotel in responding.
+
+Last updated: 12 December 2026`
   },
   terms: {
     id: 'legal-terms-of-service',
