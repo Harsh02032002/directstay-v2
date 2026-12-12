@@ -3,6 +3,8 @@
 //
 //   FIREBASE_SERVICE_ACCOUNT_JSON   service-account JSON (raw or base64)   — needed to SEND pushes
 //   FIREBASE_SERVICE_ACCOUNT_PATH   or a path to that JSON file
+//   or FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY (Admin SDK style)
+//   Web values may also use the VITE_FIREBASE_* / VITE_VAPID_PUBLIC_KEY names.
 //   FIREBASE_WEB_API_KEY, FIREBASE_WEB_AUTH_DOMAIN, FIREBASE_PROJECT_ID,
 //   FIREBASE_MESSAGING_SENDER_ID, FIREBASE_WEB_APP_ID, FIREBASE_WEB_VAPID_KEY — needed for browser push
 import { createSign } from "node:crypto";
@@ -28,7 +30,14 @@ function loadServiceAccount(): ServiceAccount | null {
   try {
     let raw = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
     if (!raw && process.env.FIREBASE_SERVICE_ACCOUNT_PATH) raw = readFileSync(String(process.env.FIREBASE_SERVICE_ACCOUNT_PATH), "utf8");
-    if (!raw) return null;
+    if (!raw) {
+      // Same style as a Firebase Admin SDK project: three separate variables.
+      const email = String(process.env.FIREBASE_CLIENT_EMAIL || "").trim();
+      const key = String(process.env.FIREBASE_PRIVATE_KEY || "").trim().replace(/^"|"$/g, "");
+      const pid = String(process.env.FIREBASE_PROJECT_ID || "").trim();
+      if (email && key && pid) cachedAccount = { project_id: pid, client_email: email, private_key: key.replace(/\\n/g, "\n") };
+      return cachedAccount;
+    }
     if (!raw.startsWith("{")) raw = Buffer.from(raw, "base64").toString("utf8");
     const json = JSON.parse(raw);
     if (json?.project_id && json?.client_email && json?.private_key) {
@@ -42,15 +51,15 @@ function loadServiceAccount(): ServiceAccount | null {
 
 /** Firebase web-app settings for the browser. These values are public by design (not secrets). */
 export function webPushConfig() {
-  const projectId = process.env.FIREBASE_PROJECT_ID || loadServiceAccount()?.project_id || "";
+  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || loadServiceAccount()?.project_id || "";
   const cfg = {
-    apiKey: process.env.FIREBASE_WEB_API_KEY || "",
-    authDomain: process.env.FIREBASE_WEB_AUTH_DOMAIN || (projectId ? `${projectId}.firebaseapp.com` : ""),
+    apiKey: process.env.FIREBASE_WEB_API_KEY || process.env.VITE_FIREBASE_API_KEY || "",
+    authDomain: process.env.FIREBASE_WEB_AUTH_DOMAIN || process.env.VITE_FIREBASE_AUTH_DOMAIN || (projectId ? `${projectId}.firebaseapp.com` : ""),
     projectId,
-    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "",
-    appId: process.env.FIREBASE_WEB_APP_ID || "",
+    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+    appId: process.env.FIREBASE_WEB_APP_ID || process.env.VITE_FIREBASE_APP_ID || "",
   };
-  const vapidKey = process.env.FIREBASE_WEB_VAPID_KEY || "";
+  const vapidKey = process.env.FIREBASE_WEB_VAPID_KEY || process.env.VITE_VAPID_PUBLIC_KEY || "";
   const ready = Boolean(cfg.apiKey && cfg.projectId && cfg.messagingSenderId && cfg.appId && vapidKey);
   return { ready, firebase: ready ? cfg : null, vapidKey: ready ? vapidKey : "" };
 }
