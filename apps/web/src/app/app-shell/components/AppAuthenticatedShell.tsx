@@ -3,6 +3,7 @@ import Sidebar from '../../Sidebar';
 import NotificationBellAndDrawer, { filterNotificationsForRoleAndHotel } from '../../../features/notifications/NotificationBellAndDrawer';
 import { SupportChatWidget } from '../../../features/platform/SupportChatWidget';
 import { HotelThemeLoader } from '../../../features/platform/ThemeSettingsCard';
+import { PushPermissionPrompt } from '../../../features/platform/PushPermissionPrompt';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER, buildDirectStayWhatsappUrl } from '../../../shared/ui/WhatsAppSupportWidget';
 import { resolvePosCapabilities } from '../../../features/pos/posConfigHelpers';
 import { Shield, ChevronRight } from 'lucide-react';
@@ -467,6 +468,7 @@ export const AppAuthenticatedShell: React.FC = () => {
 
         {currentRole !== 'SuperAdmin' && <SupportChatWidget hotelName={activeHotel?.name} userName={loggedInUser || currentRole} />}
         {currentRole !== 'SuperAdmin' && <HotelThemeLoader hotelId={activeHotel?.id} />}
+        <PushPermissionPrompt userKey={`${currentRole}:${currentRole === 'SuperAdmin' ? 'SUPERADMIN' : activeHotel?.id || ''}:${loggedInUser || ''}`} />
 
         {/* Standardized Global Luxury Toast Stack */}
         <AppToastOverlay />

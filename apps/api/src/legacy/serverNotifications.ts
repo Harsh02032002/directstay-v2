@@ -3,6 +3,7 @@ import type { Db } from "mongodb";
 import { awaitPendingStateFlush, getStateRevision } from "../db/statePersistence";
 import { mysqlPoolFromDb, queryAllNotificationsSql } from "../db/mysql/mysqlReadRepositories";
 import { startStateChangeWatcher } from "../realtime/liveStateEvents";
+import { notifyPushHook } from "../modules/push/pushHook";
 import {
   SseClient,
   ensureExistingColNames,
@@ -152,7 +153,10 @@ export function createServerNotifications(deps: {
         .catch(() => {});
     }
 
-    // 3. Broadcast each persisted notification ONLY to authorized SSE recipients
+    // 3. Phone / browser push (Firebase) for the same recipients; no-op until keys are configured
+    notifyPushHook(accepted);
+
+    // 4. Broadcast each persisted notification ONLY to authorized SSE recipients
     for (const notif of accepted) {
       const clean = sanitizeNotificationForClient(notif);
       broadcastSseEventToAuthorized("notification", clean, (client) =>

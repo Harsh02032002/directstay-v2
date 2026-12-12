@@ -62,6 +62,7 @@ import { registerOtaRoutes } from "../modules/ota/ota.routes";
 import { startAiosellAutoSyncWatcher } from "../modules/ota/aiosellAutoSync";
 import { registerAiRoutes } from "../modules/ai/ai.routes";
 import { registerPlatformRoutes } from "../modules/platform/platform.routes";
+import { registerPushRoutes } from "../modules/push/push.routes";
 
 
 
@@ -460,6 +461,7 @@ async function startServer() {
   // exactly where they were before the split
   registerStateRoutes(app, legacyRouteCtx, "early");
   registerPublicRoutes(app, legacyRouteCtx, "early");
+  registerPushRoutes(app, legacyRouteCtx, "early");
 
 
   // Request & Error Monitoring Middleware for /api routes.
@@ -552,6 +554,7 @@ async function startServer() {
   });
   registerAiRoutes(app, legacyRouteCtx, "main");
   registerPlatformRoutes(app, legacyRouteCtx, "main");
+  registerPushRoutes(app, legacyRouteCtx, "main");
 
 
 

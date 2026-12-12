@@ -32,9 +32,9 @@ export function useSuperAdminStateAndPages({
   onUpdateSystemWebsite,
   onUpdateHotels
 }: SuperAdminHubProps): any {
-  const [internalSubTab, setInternalSubTab] = useState<'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support'>('dashboard');
+  const [internalSubTab, setInternalSubTab] = useState<'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push'>('dashboard');
   const activeSubTab = propActiveSubTab || internalSubTab;
-  const setActiveSubTab = (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support') => {
+  const setActiveSubTab = (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push') => {
     setInternalSubTab(tab);
     if (onSubTabChange) {
       onSubTabChange(tab);

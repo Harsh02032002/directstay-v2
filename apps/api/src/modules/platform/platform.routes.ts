@@ -330,6 +330,33 @@ export function registerPlatformRoutes(app: Express, legacyCtx: LegacyRouteConte
       if (asAgent && !chat.assignedTo) Object.assign(set, { assignedTo: agentName, status: "active" });
       await db.collection(CHATS).updateOne({ _id: id as any }, { $push: { messages: msg }, $set: set } as any);
       const fresh = await db.collection(CHATS).findOne({ _id: id as any });
+      // Bell + push: the hotel hears about support replies, support hears about new hotel messages.
+      // The 60-second dedupe in persistNotificationsBatch keeps a fast conversation from spamming.
+      persistNotificationsBatch?.(db, [
+        asAgent
+          ? {
+              hotelId: chat.hotelId,
+              recipientRole: "All",
+              title: `DirectStay support replied`,
+              message: `${agentName}: ${text.slice(0, 140)}`,
+              type: "system",
+              severity: "info",
+              linkPath: "/admin",
+              entityId: chat._id,
+              dedupeKey: `chat-reply:${chat._id}`,
+            }
+          : {
+              hotelId: "SUPERADMIN",
+              recipientRole: "SuperAdmin",
+              title: `New chat message: ${chat.hotelName}`,
+              message: `${msg.name}: ${text.slice(0, 140)}`,
+              type: "system",
+              severity: "info",
+              linkPath: "/superadmin/support",
+              entityId: chat._id,
+              dedupeKey: `chat-msg:${chat._id}`,
+            },
+      ])?.catch?.(() => {});
       return res.json({ success: true, chat: chatFull(fresh, asAgent ? agentName : undefined) });
     } catch {
       return fail(res, "Could not send the message.");

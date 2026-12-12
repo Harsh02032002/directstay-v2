@@ -41,6 +41,7 @@ import {
   Utensils,
   Megaphone,
   MessageCircle,
+  BellRing,
 } from 'lucide-react';
 import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types/pms';
@@ -67,8 +68,8 @@ import {
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: any) => void;
-  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support';
-  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support') => void;
+  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push';
+  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push') => void;
   ownerSubTab?: HotelOwnerSubTab;
   onSelectOwnerSubTab?: (tab: HotelOwnerSubTab) => void;
   financeSubTab?: string;
@@ -620,6 +621,7 @@ export default function Sidebar({
       { id: 'pages', label: 'Custom Pages', icon: FileText },
       { id: 'banners', label: 'App Promo Banners', icon: Megaphone },
       { id: 'support', label: 'Support Live Chat', icon: MessageCircle },
+      { id: 'push', label: 'Push Notifications', icon: BellRing },
     ] as const;
 
     const ownerItems: { id: HotelOwnerSubTab; label: string; icon: any }[] = [
@@ -657,6 +659,8 @@ export default function Sidebar({
                 ? 'Banners'
                 : it.id === 'support'
                 ? 'Chat'
+                : it.id === 'push'
+                ? 'Push'
                 : 'Pages',
             icon: it.icon,
             active: activeTab === 'superAdminHub' && superAdminSubTab === it.id,

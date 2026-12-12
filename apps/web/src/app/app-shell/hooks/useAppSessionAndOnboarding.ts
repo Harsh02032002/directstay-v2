@@ -8,6 +8,7 @@ import { prefetchPosHandoffCode } from '../../../features/pos/posConfigHelpers';
 import { trackSeoConversionEvent, findMatchingSeoRedirect } from '../../../features/public-site/seoManager';
 import { getAuthoritativePatchSeq } from '../../../data/billingApi';
 import { clearFastSessionSnapshots } from '../routingAndSnapshots';
+import { unregisterBrowserPush } from '../../../features/platform/pushClient';
 
 export function useAppSessionAndOnboarding(ctx: any): any {
   const {
@@ -339,6 +340,7 @@ export function useAppSessionAndOnboarding(ctx: any): any {
   };
 
   const handleLogout = () => {
+    unregisterBrowserPush().catch(() => {});
     const activeUser = loggedInUser || sessionStorage.getItem('pms_user') || currentRole;
     const activeRole = currentRole;
     const activeHotel = activeRole === 'SuperAdmin' ? 'SUPERADMIN' : selectedHotelId;
