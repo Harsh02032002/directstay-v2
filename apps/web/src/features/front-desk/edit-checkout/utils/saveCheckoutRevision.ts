@@ -6,14 +6,14 @@ import { deduplicateInvoicesByBooking } from '@directstay/shared/billing/invoice
 import { showToast } from '@directstay/shared/lib/toast';
 import { callAuthoritativeBillingApi, generateIdempotencyKey, hasAuthSessionToken, publishAuthoritativeStatePatch } from '../../../../data/billingApi';
 import type { EditCheckoutModel } from '../hooks/useEditCheckout';
-import { toLocalYmd } from './inputFormat';
+import { toLocalYmd, toTime12 } from './inputFormat';
 
 export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
   const {
     revisionSavingRef, isSaving, paymentRows, liveCalc, guest, editCheckOutDate, hotelSettings,
     setIsSaving, revisionIntentRef, matchedBooking, editGuestName, editGuestMobile, editGuestEmail,
     editGuestCompanyName, editGuestGstNumber, editGuestAddress, editGuestIdType, editGuestIdNumber,
-    editGuestNumGuests, editCheckInDate, editRoomRate, editGstMode, editDiscount, editExtraCharges,
+    editGuestNumGuests, editCheckInDate, editCheckInTime, editCheckOutTime, editRoomRate, editGstMode, editDiscount, editExtraCharges,
     expectedCheckoutEntities, onClose, loggedInUser, checkins, onUpdateCheckins, onUpdateBookings,
     bookings, invoices, existingStayInv, onUpdateInvoices, onAddAuditLog,
   } = model;
@@ -70,6 +70,8 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
             numberOfGuests: editGuestNumGuests,
             checkInDate: editCheckInDate,
             checkOutDate: editCheckOutDate,
+            checkInTime: editCheckInTime || undefined,
+            checkOutTime: editCheckOutTime || undefined,
             roomRate: editRoomRate,
             gstMode: editGstMode,
             discount: r2(Math.max(0, Number(editDiscount) || 0)),
@@ -138,8 +140,9 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
       guest.checkedOutDateTime || (existingStayInv as any)?.checkedOutDateTime || '',
     );
     const prevOutYmd = toLocalYmd(prevCheckedOutIso);
-    const resolvedCheckedOutIso =
-      prevCheckedOutIso && prevOutYmd === editCheckOutDate
+    const resolvedCheckedOutIso = editCheckOutTime
+      ? `${editCheckOutDate}T${editCheckOutTime}:00+05:30`
+      : prevCheckedOutIso && prevOutYmd === editCheckOutDate
         ? prevCheckedOutIso
         : `${editCheckOutDate}T12:00:00`;
 
@@ -172,6 +175,8 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
       pendingAmount: liveCalc.balanceDue,
       checkedOutDateTime: resolvedCheckedOutIso,
       checkedOutBy: guest.checkedOutBy || loggedInUser || 'Front Desk',
+      ...(editCheckInTime ? { arrivalTime: toTime12(editCheckInTime) } : {}),
+      ...(editCheckOutTime ? { departureTime: toTime12(editCheckOutTime) } : {}),
     } as any;
 
     if (checkins.some((c) => c.id === guest.id)) {

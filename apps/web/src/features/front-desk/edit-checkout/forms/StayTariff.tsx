@@ -3,7 +3,8 @@ import type { EditCheckoutModel } from '../hooks/useEditCheckout';
 
 export default function StayTariff({ model }: { model: EditCheckoutModel }) {
   const {
-    editCheckInDate, setEditCheckInDate, editCheckOutDate, setEditCheckOutDate, guest, editRoomRateInput,
+    editCheckInDate, setEditCheckInDate, editCheckOutDate, setEditCheckOutDate, guest,
+    editCheckInTime, setEditCheckInTime, editCheckOutTime, setEditCheckOutTime, editRoomRateInput,
     setEditRoomRateInput, setEditRoomRate, editDiscount, setEditDiscount, editGstMode, liveCalc,
     setEditGstMode, hotelSettings, editRoomRate,
   } = model;
@@ -14,7 +15,7 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5 bg-[#FAF7F2] p-4 rounded-xl border border-luxury-brown-200">
             <div className="space-y-1">
               <label className="text-[10px] font-mono uppercase font-bold text-luxury-brown-800 block">
-                Check-In Date *
+                Check-In Date &amp; Time *
               </label>
               <input
                 type="date"
@@ -23,11 +24,18 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
                 onChange={(e) => setEditCheckInDate(e.target.value)}
                 className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-xs font-mono font-bold bg-white text-luxury-brown-950"
               />
+              <input
+                type="time"
+                aria-label="Check-in time"
+                value={editCheckInTime}
+                onChange={(e) => setEditCheckInTime(e.target.value)}
+                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-xs font-mono font-bold bg-white text-luxury-brown-950"
+              />
             </div>
 
             <div className="space-y-1">
               <label className="text-[10px] font-mono uppercase font-bold text-luxury-brown-800 block">
-                Check-Out Date *
+                Check-Out Date &amp; Time *
               </label>
               <input
                 type="date"
@@ -35,6 +43,13 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
                 value={editCheckOutDate}
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setEditCheckOutDate(e.target.value)}
+                className="w-full px-3 py-2 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-xs font-mono font-bold bg-white text-luxury-brown-950"
+              />
+              <input
+                type="time"
+                aria-label="Check-out time"
+                value={editCheckOutTime}
+                onChange={(e) => setEditCheckOutTime(e.target.value)}
                 className="w-full px-3 py-2 border border-[color:var(--ds-accent,#C49A3A)] rounded-lg text-xs font-mono font-bold bg-white text-luxury-brown-950"
               />
             </div>

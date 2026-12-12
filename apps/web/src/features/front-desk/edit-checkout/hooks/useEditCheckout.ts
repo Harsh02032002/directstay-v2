@@ -6,7 +6,7 @@ import { buildStayBill } from '@directstay/shared/billing/stayBilling';
 import { showToast } from '@directstay/shared/lib/toast';
 import { checkoutEditVersion } from '../../../../data/billingApi';
 import type { EditCheckoutModalProps, EditablePaymentRow } from '../types';
-import { toLocalYmd, normalizeMode } from '../utils/inputFormat';
+import { toLocalYmd, normalizeMode, toTime24 } from '../utils/inputFormat';
 
 export function useEditCheckout({
   guest,
@@ -75,6 +75,14 @@ export function useEditCheckout({
   );
   const [editCheckOutDate, setEditCheckOutDate] = useState<string>(() =>
     toLocalYmd(guest.checkOutDate || guest.checkedOutDateTime)
+  );
+  const [editCheckInTime, setEditCheckInTime] = useState<string>(() =>
+    toTime24((guest as any).arrivalTime || (guest as any).checkInTime || (matchedBooking as any)?.checkInTime) ||
+    toTime24((existingStayInv as any)?.arrivalTime)
+  );
+  const [editCheckOutTime, setEditCheckOutTime] = useState<string>(() =>
+    toTime24(guest.checkedOutDateTime || (existingStayInv as any)?.checkedOutDateTime) ||
+    toTime24((existingStayInv as any)?.departureTime || (guest as any).departureTime)
   );
   const [editRoomRate, setEditRoomRate] = useState<number>(() => {
     const fallback = rooms.find((r) => r.number === guest.roomNumber)?.rate || 2000;
@@ -378,7 +386,7 @@ export function useEditCheckout({
     bookings, invoices, existingStayInv, onUpdateInvoices, onAddAuditLog, setEditGuestName,
     setEditGuestMobile, setEditGuestEmail, setEditGuestCompanyName, setEditGuestGstNumber,
     setEditGuestNumGuests, setEditGuestIdType, setEditGuestIdNumber, setEditGuestAddress,
-    setEditCheckInDate, setEditCheckOutDate, editRoomRateInput, setEditRoomRateInput, setEditRoomRate,
+    setEditCheckInDate, setEditCheckOutDate, editCheckInTime, setEditCheckInTime, editCheckOutTime, setEditCheckOutTime, editRoomRateInput, setEditRoomRateInput, setEditRoomRate,
     setEditDiscount, setEditGstMode, newChargeCategory, setNewChargeCategory, newChargeDesc,
     setNewChargeDesc, newChargeAmt, setNewChargeAmt, handleAddExtraCharge, setEditExtraCharges,
     setPaymentRows,

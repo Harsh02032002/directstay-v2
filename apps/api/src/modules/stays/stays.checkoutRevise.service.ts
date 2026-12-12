@@ -51,6 +51,27 @@ export async function executeAuthoritativeCheckoutRevise(
     return { status: 400, body: { success: false, error: 'Check-Out date cannot be before Check-In date.' } };
   }
 
+  // Optional times from the Edit Check-Out form ("HH:mm", 24h, IST).
+  const parseHhmm = (v: unknown): string | null => {
+    if (v === undefined || v === null || String(v).trim() === '') return '';
+    const m = String(v).trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+    return m ? `${m[1]}:${m[2]}` : null;
+  };
+  const editInTime = parseHhmm(payload.checkInTime);
+  const editOutTime = parseHhmm(payload.checkOutTime);
+  if (editInTime === null || editOutTime === null) {
+    return { status: 400, body: { success: false, error: 'Check-In and Check-Out time must be like 14:30.' } };
+  }
+  if (checkInYmd && checkInYmd === checkOutYmd && editInTime && editOutTime && editOutTime < editInTime) {
+    return { status: 400, body: { success: false, error: 'Check-Out time cannot be before Check-In time on the same day.' } };
+  }
+  const to12h = (hhmm: string): string => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  };
+  const editArrivalTime = editInTime ? to12h(editInTime) : '';
+  const editDepartureTime = editOutTime ? to12h(editOutTime) : '';
+
   const effectiveIdemKey =
     params.idempotencyKey ||
     `revise:${stayId}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -237,8 +258,9 @@ export async function executeAuthoritativeCheckoutRevise(
                 ? getIstDateParts(prevCheckedOutDate).ymd
                 : prevCheckedOutRaw.slice(0, 10)
               : '';
-          const resolvedCheckedOutIso =
-            prevCheckedOutRaw && prevOutYmd === finalCheckOutDate
+          const resolvedCheckedOutIso = editOutTime
+            ? `${finalCheckOutDate}T${editOutTime}:00+05:30`
+            : prevCheckedOutRaw && prevOutYmd === finalCheckOutDate
               ? prevCheckedOutRaw
               : `${finalCheckOutDate}T12:00:00`;
 
@@ -321,6 +343,8 @@ export async function executeAuthoritativeCheckoutRevise(
                     checkOutTime: prevPrimaryInv.checkOutTime || prevPrimaryInv.departureTime,
                   }
                 : {}),
+              ...(editArrivalTime ? { arrivalTime: editArrivalTime } : {}),
+              ...(editDepartureTime ? { departureTime: editDepartureTime, checkOutTime: editDepartureTime } : {}),
               checkedOutDateTime: resolvedCheckedOutIso,
             },
           });
@@ -455,6 +479,8 @@ export async function executeAuthoritativeCheckoutRevise(
                 pendingAmount: finalBill.balance,
                 checkedOutDateTime: resolvedCheckedOutIso,
                 checkedOutBy: dbCheckin.checkedOutBy || caller.username || 'Front Desk',
+                ...(editArrivalTime ? { arrivalTime: editArrivalTime } : {}),
+                ...(editDepartureTime ? { departureTime: editDepartureTime } : {}),
               },
               dbCheckin,
               ctx.nowIso,
@@ -477,6 +503,8 @@ export async function executeAuthoritativeCheckoutRevise(
                 aadhaarNumber: idNumber || dbBooking.aadhaarNumber,
                 adults: numGuests,
                 checkInDate: finalCheckInDate,
+                ...(editArrivalTime ? { checkInTime: editArrivalTime } : {}),
+                ...(editDepartureTime ? { checkOutTime: editDepartureTime } : {}),
                 checkOutDate: finalCheckOutDate,
                 nights: nightsCount,
                 roomRate: finalRoomRate,
