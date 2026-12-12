@@ -4,7 +4,7 @@ import { authHeaders } from '../settings/profile/propertyAccount';
 import { getPushConfig, pushSupported, registerBrowserPush } from './pushClient';
 
 interface PushStatusResponse {
-  status: { serverReady: boolean; webReady: boolean; sendingAllowed: boolean; projectId: string };
+  status: { serverReady: boolean; webReady: boolean; sendingAllowed: boolean; projectId: string; webError?: string };
   devices: number;
   byPlatform: Record<string, number>;
   hotelsWithDevices: number;
@@ -135,6 +135,7 @@ export function SuperAdminPushTab() {
             <Pill ok={!!s?.sendingAllowed} label="Live mode" />
           </div>
           {s?.projectId && <p className="mt-2 text-xs text-stone-500">Firebase project: {s.projectId}</p>}
+          {s?.webError && <p className="mt-2 text-xs font-medium text-red-700">{s.webError}</p>}
         </div>
         <div className="rounded-2xl border border-stone-200 bg-white p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Registered devices</p>

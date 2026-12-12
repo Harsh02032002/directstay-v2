@@ -1,8 +1,8 @@
 /* DirectStay browser push (Firebase Cloud Messaging). The page passes the public Firebase web
    settings in the query string, so no keys are hard-coded here. */
 /* global importScripts, firebase */
-importScripts('https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging-compat.js');
+importScripts('/firebase/firebase-app-compat.js');
+importScripts('/firebase/firebase-messaging-compat.js');
 
 const params = new URL(self.location.href).searchParams;
 const config = {

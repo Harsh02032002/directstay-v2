@@ -84,6 +84,21 @@ function isAllowedEmailWebhook(input: unknown): boolean {
   }
 }
 
+/** DIRECTSTAY_SANDBOX_ALLOW_PUSH=true lets a test server reach Firebase (Google token + FCM) to send real pushes. */
+const isSandboxPushAllowed = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.DIRECTSTAY_SANDBOX_ALLOW_PUSH || '').trim().toLowerCase()
+);
+const PUSH_HOSTS = new Set(['oauth2.googleapis.com', 'fcm.googleapis.com']);
+function isAllowedPushHost(input: unknown): boolean {
+  if (!isSandboxPushAllowed) return false;
+  try {
+    const raw = typeof input === 'string' ? input : (input as any)?.url || String(input);
+    return PUSH_HOSTS.has(new URL(raw).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 export const blockedOutbound: { url: string; at: string }[] = [];
 
 function installSandbox() {
@@ -92,7 +107,7 @@ function installSandbox() {
   const realFetch = globalThis.fetch?.bind(globalThis);
   if (realFetch) {
     globalThis.fetch = (async (input: any, init?: any) => {
-      if (isLocalUrl(input) || isAllowedEmailWebhook(input)) return realFetch(input, init);
+      if (isLocalUrl(input) || isAllowedEmailWebhook(input) || isAllowedPushHost(input)) return realFetch(input, init);
       const url = typeof input === 'string' ? input : input?.url || String(input);
       blockedOutbound.push({ url, at: new Date().toISOString() });
       if (blockedOutbound.length > 200) blockedOutbound.shift();

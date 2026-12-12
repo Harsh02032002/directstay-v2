@@ -59,9 +59,15 @@ export function webPushConfig() {
     messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
     appId: process.env.FIREBASE_WEB_APP_ID || process.env.VITE_FIREBASE_APP_ID || "",
   };
-  const vapidKey = process.env.FIREBASE_WEB_VAPID_KEY || process.env.VITE_VAPID_PUBLIC_KEY || "";
-  const ready = Boolean(cfg.apiKey && cfg.projectId && cfg.messagingSenderId && cfg.appId && vapidKey);
-  return { ready, firebase: ready ? cfg : null, vapidKey: ready ? vapidKey : "" };
+  const vapidKey = String(process.env.FIREBASE_WEB_VAPID_KEY || process.env.VITE_VAPID_PUBLIC_KEY || "").trim().replace(/^"|"$/g, "");
+  // A Web Push public key is a 65-byte P-256 point (87 base64url characters, starting with "B").
+  let vapidKeyError = "";
+  if (vapidKey) {
+    const bytes = Buffer.from(vapidKey, "base64url").length;
+    if (bytes !== 65 || !vapidKey.startsWith("B")) vapidKeyError = `VAPID key looks incomplete (${vapidKey.length} characters, should be 87). Copy it again from Firebase → Cloud Messaging → Web Push certificates.`;
+  }
+  const ready = Boolean(cfg.apiKey && cfg.projectId && cfg.messagingSenderId && cfg.appId && vapidKey && !vapidKeyError);
+  return { ready, firebase: ready ? cfg : null, vapidKey: ready ? vapidKey : "", vapidKeyError };
 }
 
 export function pushStatus() {
@@ -70,6 +76,7 @@ export function pushStatus() {
     serverReady: Boolean(account),
     projectId: account?.project_id || process.env.FIREBASE_PROJECT_ID || "",
     webReady: webPushConfig().ready,
+    webError: webPushConfig().vapidKeyError,
     sendingAllowed: isProductionMode || isSandboxPushAllowed,
   };
 }

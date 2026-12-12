@@ -1,16 +1,41 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
-import {defineConfig} from 'vite';
+import path from 'path';
+import {createRequire} from 'module';
+import {defineConfig, type Plugin} from 'vite';
 
 // The Downloads path is a junction to D:. Vite otherwise compares C: and D: and
 // emits index.html with an absolute file name, which Rollup rejects.
 const root = fs.realpathSync(__dirname);
 
+// Firebase scripts for the push service worker are served from our own origin
+// (/firebase/*.js) instead of gstatic.com, so push works on networks that block it.
+const FIREBASE_SW_FILES = ['firebase-app-compat.js', 'firebase-messaging-compat.js'];
+function firebaseSwScripts(): Plugin {
+  const req = createRequire(import.meta.url);
+  const dir = path.dirname(req.resolve('firebase/package.json'));
+  const read = (name: string) => fs.readFileSync(path.join(dir, name));
+  return {
+    name: 'directstay-firebase-sw-scripts',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const name = (request.url || '').split('?')[0].replace(/^\/firebase\//, '');
+        if (!request.url?.startsWith('/firebase/') || !FIREBASE_SW_FILES.includes(name)) return next();
+        response.setHeader('Content-Type', 'application/javascript');
+        response.end(read(name));
+      });
+    },
+    generateBundle() {
+      for (const name of FIREBASE_SW_FILES) this.emitFile({type: 'asset', fileName: `firebase/${name}`, source: read(name)});
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     root,
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), firebaseSwScripts()],
     resolve: {
       alias: {
         '@': root,
