@@ -317,14 +317,22 @@ export function registerPushRoutes(app: Express, legacyCtx: LegacyRouteContext, 
     const caller = superAdmin(req, res);
     if (!caller) return;
     const status = pushStatus();
-    if (!status.serverReady) return res.status(409).json({ success: false, error: "Firebase key is not added on the server yet (FIREBASE_SERVICE_ACCOUNT_JSON)." });
+    if (!status.serverReady) return res.status(409).json({ success: false, error: "Firebase key is not added on the server yet (FIREBASE_SERVICE_ACCOUNT_PATH or FIREBASE_SERVICE_ACCOUNT_JSON)." });
     try {
       const db = await getMongoDatabase();
       const mine: any[] = (await db.collection(DEVICES).find({}).toArray()).filter((d: any) => d.role === "SuperAdmin");
       if (!mine.length) return res.status(409).json({ success: false, error: "No SuperAdmin device is registered yet. Allow notifications in this browser first." });
       const results = await Promise.all(mine.map((d) => sendPush(d.token, { title: "DirectStay test notification", body: "Push notifications are working.", link: `${PUBLIC_BASE}/superadmin` })));
+      // Drop browsers/phones that Firebase says are no longer registered.
+      let removed = 0;
+      for (let i = 0; i < mine.length; i++) {
+        if (results[i]?.unregistered) {
+          removed++;
+          await db.collection(DEVICES).deleteOne({ _id: mine[i]._id }).catch(() => {});
+        }
+      }
       const ok = results.filter((r) => r.ok).length;
-      res.json({ success: ok > 0, sent: ok, failed: results.length - ok, error: results.find((r) => !r.ok)?.error });
+      res.json({ success: ok > 0, sent: ok, failed: results.length - ok, removed, error: results.find((r) => !r.ok)?.error });
     } catch {
       res.status(500).json({ success: false, error: "Could not send the test." });
     }
