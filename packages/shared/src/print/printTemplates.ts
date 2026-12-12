@@ -160,10 +160,13 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
     .join('');
 
   const hotelGstin = String(h.gstNumber || (h as { gstin?: string }).gstin || '').trim();
-  const guestAddrParts = String(d.guestAddress || '')
-    .split(/\n|,(?=\s*[A-Za-z])/)
+  // Address prints on one line: "Durg, CG, India" (not one part per line).
+  const guestAddrLine = String(d.guestAddress || '')
+    .split(/\n|,/)
     .map((x) => x.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .join(', ');
+  const guestAddrParts = guestAddrLine ? [guestAddrLine] : [];
   if (guestAddrParts.length === 0) {
     const cityState = [d.guestCity, d.guestState].filter(Boolean).join(', ');
     if (cityState) guestAddrParts.push(cityState);
@@ -293,7 +296,7 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
   if (guestAddrParts.length > 0) {
     leftMetaRows.push({
       k: 'Address:',
-      v: guestAddrParts.map((p) => esc(p)).join('<br/>'),
+      v: guestAddrParts.map((p) => esc(p)).join(', '),
       rawHtml: true,
     });
   }
