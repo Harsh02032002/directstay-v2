@@ -85,6 +85,7 @@ export function createServerEmailDispatch() {
     dedupeKey?: string;
     dryRun?: boolean;
     forceResend?: boolean;
+    attachments?: { filename: string; content: string; contentType?: string }[];
   }): Promise<{ delivered: boolean; dryRun?: boolean; status: string; reason?: string; entry?: any }> {
     const email = String(params.recipientEmail || "").trim();
     if (!email) {
@@ -160,6 +161,7 @@ export function createServerEmailDispatch() {
             subject: params.subject,
             text: params.textBody,
             html: params.htmlBody,
+            ...(params.attachments?.length ? { attachments: params.attachments } : {}),
             eventType: params.eventType,
             bookingId: params.bookingId,
             hotelId: params.hotelId,
@@ -227,6 +229,15 @@ export function createServerEmailDispatch() {
             subject: params.subject,
             text: params.textBody,
             html: params.htmlBody || undefined,
+            ...(params.attachments?.length
+              ? {
+                  attachments: params.attachments.map((att) => ({
+                    filename: att.filename,
+                    content: att.content,
+                    contentType: att.contentType || "application/octet-stream",
+                  })),
+                }
+              : {}),
           });
         };
 

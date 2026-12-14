@@ -148,6 +148,12 @@ export function isDailySalesReportDue(params: {
   return { due: true, dateYmd: clock.dateYmd, timeHm: clock.timeHm, reason: 'due' };
 }
 
+export interface EmailAttachment {
+  filename: string;
+  content: string;
+  contentType?: string;
+}
+
 export interface EmailDispatcherFn {
   (params: {
     hotelId?: string;
@@ -158,7 +164,74 @@ export interface EmailDispatcherFn {
     htmlBody?: string;
     dedupeKey?: string;
     forceResend?: boolean;
+    attachments?: EmailAttachment[];
   }): Promise<{ delivered: boolean; dryRun?: boolean; status: string; reason?: string; entry?: any }>;
+}
+
+const csvCell = (v: unknown): string => {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  const s = String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+function daysLeftLabel(r: AnyRec): string {
+  if (r.stayStatus === 'checked_out') return 'CHECKED OUT';
+  if (r.stayStatus === 'checkout_today') return 'CHECKOUT TODAY';
+  if (r.stayStatus === 'overdue') return 'OVERDUE';
+  if (typeof r.daysLeft !== 'number') return '';
+  return `${r.daysLeft} ${r.daysLeft === 1 ? 'DAY' : 'DAYS'}`;
+}
+
+/** Daily Collection Sheet as CSV (same columns as the web "Download CSV"), attached to the daily sales email. */
+export function buildDailySalesCsv(params: {
+  hotelName: string;
+  dateYmd: string;
+  report: AnyRec;
+}): string {
+  const { report } = params;
+  const rows: AnyRec[] = Array.isArray(report.reportRows) ? report.reportRows : [];
+  const t: AnyRec = report.totals || {};
+  const opening = r2(report.openingBalance || 0);
+  const expenses = r2(report.totalExpenseAmt || 0);
+  const owner = r2(report.autoOwnerHandover || 0);
+  const cash = r2(t.cash || 0);
+  const headers = [
+    'SR. NO.', 'CUSTOMER NAME', 'ROOM NO.', 'NO OF DAYS', 'DAYS LEFT', 'OPENING BALANCE',
+    'ROOM TARIFF', 'GST', 'TOTAL ROOM TARIFF (+) GST',
+    'FOOD', 'WATER BOTTLE', 'LAUNDRY CHARGES', 'ANY OTHERS', 'TOTAL EXTRA SERVICE',
+    'TOTAL (ROOM TARIFF AND EXTRA SERVICE)',
+    'CASH', 'UPI', 'CARD / BANK', 'TOTAL PAYMENT', 'BALANCE DUE',
+  ];
+  const lines: unknown[][] = [
+    [`${params.hotelName} - Daily Collection Report`],
+    [`Date: ${params.dateYmd}`],
+    [],
+    headers,
+    ...rows.map((r) => [
+      r.no, r.guestName, r.roomNumber, r.nights, daysLeftLabel(r), r.openingBalance,
+      r.roomTariff, r.gst, r.totalRoom,
+      r.food, r.waterBottle, r.laundry, r.anyOthers, r.totalExtra,
+      r.grandTotal,
+      r.cash, r.upi, r.icici, r.totalPayment, r.balanceDue,
+    ]),
+    [
+      '', '', 'TOTAL', '', '', t.openingBalance,
+      t.roomTariff, t.gst, t.totalRoom,
+      t.food, t.waterBottle, t.laundry, t.anyOthers, t.totalExtra,
+      t.grandTotal,
+      t.cash, t.upi, t.icici, t.totalPayment, t.balanceDue,
+    ],
+    [],
+    ['OPENING CASH BALANCE', opening],
+    ['CASH COLLECTION TODAY', cash],
+    ['TOTAL', r2(opening + cash)],
+    ['LESS : EXPENSES', expenses],
+    ['LESS : TAKEN BY OWNER', owner],
+    ['CLOSING CASH BALANCE', r2(report.expectedClosingCash ?? opening + cash - expenses - owner)],
+  ];
+  // BOM so Excel opens the file as UTF-8 (₹, Hindi names).
+  return '﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
 /** Builds authoritative sales metrics + email HTML/text payload for a hotel & IST date. */
@@ -225,8 +298,19 @@ export async function composeAuthoritativeDailySalesEmail(params: {
     expectedClosingCash,
   });
 
+  const hotelName = String(params.hotel.name || 'DirectStay Partner Hotel');
+  const csv = buildDailySalesCsv({ hotelName, dateYmd: params.dateYmd, report });
+  const safeName = hotelName.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Hotel';
+
   return {
     email,
+    attachments: [
+      {
+        filename: `${safeName}_Daily_Sales_${params.dateYmd}.csv`,
+        content: csv,
+        contentType: 'text/csv; charset=utf-8',
+      },
+    ] as EmailAttachment[],
     summary: {
       date: params.dateYmd,
       occupancyPct,
@@ -441,6 +525,7 @@ export async function dispatchDailySalesReportForHotel(params: {
         subject: composed.email.subject,
         textBody: composed.email.text,
         htmlBody: composed.email.html,
+        attachments: composed.attachments,
         dedupeKey:
           params.triggerSource === 'scheduled'
             ? `daily-sales-auto:${hotelId}:${targetDate}:${emailAddr.toLowerCase()}`

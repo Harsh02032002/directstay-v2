@@ -266,8 +266,10 @@ export function getDailySalesReportEmail(data: {
     `Cash Expenses Out: ${fmtInr(data.cashExpensesOut)}`,
     `Cash Handovers: ${fmtInr(data.cashHandovers)}`,
     `Expected Closing Cash: ${fmtInr(data.expectedClosingCash)}`,
+    ``,
+    `The full guest-wise Daily Collection Sheet is attached as a CSV file (opens in Excel).`,
   ]
-    .filter(Boolean)
+    .filter((line) => line !== null)
     .join('\n');
 
   const salesRows: EmailDetailRow[] = [];
