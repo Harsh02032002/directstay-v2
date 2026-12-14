@@ -62,13 +62,14 @@ export const resolveActualCheckOutDate = (params: {
   const inStr = String(params.checkInDate || '').slice(0, 10);
   const outStr = String(params.plannedCheckOutDate || '').slice(0, 10);
 
+  // Once the guest has arrived, the stay is billed up to the day they actually check out:
+  // early check-out shortens it, and a guest still in the room after the planned
+  // check-out date (overstay) is billed for every extra day until check-out happens.
   if (!inStr || today >= inStr) {
-    if (Boolean(params.isOpenStay) || !outStr || today <= outStr) {
-      return {
-        effectiveCheckOutDate: today,
-        wasAutoUpdated: Boolean(outStr && outStr !== today) || Boolean(params.isOpenStay),
-      };
-    }
+    return {
+      effectiveCheckOutDate: today,
+      wasAutoUpdated: Boolean(outStr && outStr !== today) || Boolean(params.isOpenStay),
+    };
   }
   return {
     effectiveCheckOutDate: outStr || today,
