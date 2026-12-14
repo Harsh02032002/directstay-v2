@@ -7,6 +7,7 @@ export const FrontWebsite = lazyScreen(() => import('../../features/public-site/
 export const FrontWebsitePrototype = lazyScreen(() => import('../../features/public-site/FrontWebsitePrototype'), { fullPage: true });
 export const HotelPublicBookingPage = lazyScreen(() => import('../../features/public-booking/HotelPublicBookingPage'), { fullPage: true });
 export const DigitalMenuView = lazyScreen(() => import('../../features/pos/DigitalMenuView'), { fullPage: true });
+export const AccountDeletionPage = lazyScreen(() => import('../../features/public-site/AccountDeletionPage'), { fullPage: true });
 export const DashboardView = lazyScreen(() => import('../../features/dashboard/DashboardView'));
 export const TodayBookingsView = lazyScreen(() => import('../../features/front-desk/TodayBookingsView'));
 export const RoomManagementView = lazyScreen(() => import('../../features/rooms/RoomManagementView'));

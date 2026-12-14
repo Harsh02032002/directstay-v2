@@ -274,3 +274,9 @@ export function clearFastSessionSnapshots(): void {
     }
   } catch {}
 }
+
+/** /delete-account and /account-deletion (with or without a trailing slash). */
+export function isAccountDeletionPath(pathname: string): boolean {
+  const seg = String(pathname || '').replace(/\/+$/, '').toLowerCase();
+  return seg === '/delete-account' || seg === '/account-deletion';
+}

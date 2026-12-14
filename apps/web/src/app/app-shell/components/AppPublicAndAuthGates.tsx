@@ -4,8 +4,8 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { Booking, HotelSettings, Hotel } from '@directstay/shared/types/pms';
 import { PUBLIC_SEO_PAGES, trackSeoConversionEvent } from '../../../features/public-site/seoManager';
 import { RefreshCw, AlertTriangle, ArrowLeft, Home } from 'lucide-react';
-import { getRoleBasePath } from '../routingAndSnapshots';
-import { LoginView, FrontWebsite, FrontWebsitePrototype, HotelPublicBookingPage, DigitalMenuView } from '../lazyScreens';
+import { getRoleBasePath, isAccountDeletionPath } from '../routingAndSnapshots';
+import { LoginView, FrontWebsite, FrontWebsitePrototype, HotelPublicBookingPage, DigitalMenuView, AccountDeletionPage } from '../lazyScreens';
 import { useAppShell } from '../context';
 import { AppToastOverlay } from './AppToastOverlay';
 
@@ -57,6 +57,11 @@ export function usePublicOrAuthGateElement(): React.ReactElement | null {
     handleAddAuditLogDirectly,
     handleSwitchPortalLogin,
   } = useAppShell();
+
+  // Public account & data deletion page (Google Play / App Store requirement).
+  if (isAccountDeletionPath(window.location.pathname)) {
+    return <AccountDeletionPage />;
+  }
 
   if (isNotFoundRoute) {
     return (
