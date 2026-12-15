@@ -1,3 +1,4 @@
+import { paymentYmd } from '../utils/paymentYmd';
 import React from 'react';
 import { Search } from 'lucide-react';
 import { useReportsView } from '../context';
@@ -210,7 +211,7 @@ export const CashReportTab: React.FC = () => {
                     {filteredCashPayments.map(item => (
                       <tr key={item.payment.id} className="hover:bg-slate-50/50">
                         <td className="p-3 text-gray-500">{new Date(item.payment.dateTime).toLocaleTimeString()}</td>
-                        <td className="p-3 text-gray-700 font-bold">{item.payment.dateTime.substring(0, 10)}</td>
+                        <td className="p-3 text-gray-700 font-bold">{paymentYmd(item.payment)}</td>
                         <td className="p-3 font-sans font-bold text-luxury-brown-950">{item.checkin.guestName}</td>
                         <td className="p-3 font-bold text-luxury-brown-900">Room {item.checkin.roomNumber}</td>
                         <td className="p-3">

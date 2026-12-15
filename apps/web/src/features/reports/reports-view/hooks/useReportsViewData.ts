@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 import { GuestCheckIn, PaymentRecord } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { paymentYmd } from '../utils/paymentYmd';
 import { isRoomDirty } from '../../../housekeeping/DirtyRoomsPanel';
 import type { ReportsViewProps, ReportType } from '../types';
 import { computeSecondaryReportMetrics } from '../utils/reportsCalculations';
 import { exportReportsExcel } from '../utils/exportReportsExcel';
+
+const isCashExpense = (exp: any): boolean => String(exp?.description || '').toLowerCase().includes('cash');
 
 export function useReportsViewData({
   rooms,
@@ -190,7 +193,7 @@ export function useReportsViewData({
     checkins.forEach(c => {
       if (c.payments) {
         c.payments.forEach(p => {
-          const pDate = p.dateTime.substring(0, 10);
+          const pDate = paymentYmd(p);
           if (dates.includes(pDate)) {
             list.push({ checkin: c, payment: p });
           }
@@ -213,7 +216,7 @@ export function useReportsViewData({
   checkins.forEach(c => {
     if (c.payments) {
       c.payments.forEach(p => {
-        const pDate = p.dateTime.substring(0, 10);
+        const pDate = paymentYmd(p);
         if (p.paymentMethod === 'Cash' && pDate < earliestSelectedDate) {
           totalCashCollectedBefore += p.amount;
         }
@@ -223,7 +226,7 @@ export function useReportsViewData({
 
   // 2. Sum cash expenses BEFORE the earliest selected date
   const totalCashExpensesBefore = expenses
-    .filter(exp => exp.date < earliestSelectedDate && exp.description.toLowerCase().includes('cash'))
+    .filter(exp => exp.date < earliestSelectedDate && isCashExpense(exp))
     .reduce((sum, exp) => sum + exp.amount, 0);
 
   // Computed starting cash opening balance
@@ -245,7 +248,7 @@ export function useReportsViewData({
   const totalOtherOnlineCollectedSelected = otherOnlinePaymentsSelected.reduce((sum, item) => sum + item.payment.amount, 0);
 
   // Cash Expenses inside range
-  const cashExpensesSelected = expenses.filter(exp => selectedDates.includes(exp.date) && exp.description.toLowerCase().includes('cash'));
+  const cashExpensesSelected = expenses.filter(exp => selectedDates.includes(exp.date) && isCashExpense(exp));
   const totalCashExpensesSelected = cashExpensesSelected.reduce((sum, exp) => sum + exp.amount, 0);
 
   // Expected cash in drawer at end of range
@@ -258,7 +261,7 @@ export function useReportsViewData({
     checkins.forEach(c => {
       if (c.payments) {
         c.payments.forEach(p => {
-          const pDate = p.dateTime.substring(0, 10);
+          const pDate = paymentYmd(p);
           if (p.paymentMethod === 'Cash' && pDate < date) {
             priorCashIn += p.amount;
           }
@@ -268,16 +271,16 @@ export function useReportsViewData({
 
     // 2. Cash expenses before this date
     const priorCashOut = expenses
-      .filter(exp => exp.date < date && exp.description.toLowerCase().includes('cash'))
+      .filter(exp => exp.date < date && isCashExpense(exp))
       .reduce((sum, exp) => sum + exp.amount, 0);
 
     const dayOpening = INITIAL_DESK_VAULT + priorCashIn - priorCashOut;
 
     // Today's collections and expenses
-    const dayCashPayments = selectedPayments.filter(item => item.payment.paymentMethod === 'Cash' && item.payment.dateTime.startsWith(date));
+    const dayCashPayments = selectedPayments.filter(item => item.payment.paymentMethod === 'Cash' && paymentYmd(item.payment) === date);
     const dayInflow = dayCashPayments.reduce((sum, item) => sum + item.payment.amount, 0);
 
-    const dayCashExpenses = expenses.filter(exp => exp.date === date && exp.description.toLowerCase().includes('cash'));
+    const dayCashExpenses = expenses.filter(exp => exp.date === date && isCashExpense(exp));
     const dayOutflow = dayCashExpenses.reduce((sum, exp) => sum + exp.amount, 0);
 
     const dayClosing = dayOpening + dayInflow - dayOutflow;

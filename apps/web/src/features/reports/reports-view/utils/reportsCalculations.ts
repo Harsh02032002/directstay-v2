@@ -1,3 +1,4 @@
+import { paymentYmd } from './paymentYmd';
 import {
   computeOtaCommissionSummary,
   computeGstReturnSlabSummary,
@@ -51,7 +52,7 @@ export function computeSecondaryReportMetrics(input: any) {
 
     // Dynamic payments received on this date
     const paymentsReceivedOnDay = checkins.flatMap(c => c.payments || [])
-      .filter(p => p.dateTime.startsWith(date));
+      .filter(p => paymentYmd(p) === date);
     const totalPaymentsReceived = paymentsReceivedOnDay.reduce((sum, p) => sum + p.amount, 0);
 
     // Invoices generated on this date

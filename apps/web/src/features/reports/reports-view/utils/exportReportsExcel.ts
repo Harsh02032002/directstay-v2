@@ -1,3 +1,4 @@
+import { paymentYmd } from './paymentYmd';
 export function exportReportsExcel(ctx: any) {
   const { checkins, hotelSettings, reportType, taxMonth, computedRangeStart, computedRangeEnd, selectedDates, netCashOpeningBalance, cashPaymentsSelected, totalCashCollectedSelected, totalUpiCollectedSelected, totalOtherOnlineCollectedSelected, totalCashExpensesSelected, netCashInDrawer, dayByDayCashLogs, checkedInSelected, checkedOutSelected, totalPaymentsSelected, totalOnlineCollectedSelected, activePendingGuests, checkedOutPendingGuests, totalOutstandingActiveDues, totalOutstandingHistoricalDues, otaSummary, lodgingTaxableSum5, lodgingCGST5, lodgingSGST5, lodgingTaxableSum18, lodgingCGST18, lodgingSGST18, lodgingTaxableSum, totalLodgingCGST, totalLodgingSGST, foodTaxableSum, foodCGST, foodSGST, ancillaryTaxableSum, ancillaryCGST, ancillarySGST, totalGstInvoicesCollected, dailyRevenueLogs, waterBottlesSelected } = ctx;
     let csvContent = "";
@@ -25,7 +26,7 @@ export function exportReportsExcel(ctx: any) {
       csvContent += "Time,Date,Guest Name,Room Number,Payment Category,Notes,Amount\n";
       cashPaymentsSelected.forEach(item => {
         const time = new Date(item.payment.dateTime).toLocaleTimeString();
-        const date = item.payment.dateTime.substring(0, 10);
+        const date = paymentYmd(item.payment);
         csvContent += `"${time}","${date}","${item.checkin.guestName}","Room ${item.checkin.roomNumber}","${item.payment.paymentType}","${item.payment.notes || ''}",₹${item.payment.amount}\n`;
       });
     } else if (reportType === 'nightAudit') {
