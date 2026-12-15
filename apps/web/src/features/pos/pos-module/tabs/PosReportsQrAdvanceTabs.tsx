@@ -1,13 +1,15 @@
 import React from 'react';
-import { Printer, QrCode } from 'lucide-react';
+import { QrCode } from 'lucide-react';
 import FoodAdvanceBookingPanel from '../../FoodAdvanceBookingPanel';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { usePosModule } from '../context';
+import { DigitalMenuQrCard } from '../components/DigitalMenuQrCard';
 
 export const PosReportsQrAdvanceTabs: React.FC = () => {
   const {
     activeSubTab,
     onSubTabChange,
+    hotelId,
     hotelName,
     loggedInUser,
     posAdvanceBookings,
@@ -267,20 +269,7 @@ export const PosReportsQrAdvanceTabs: React.FC = () => {
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             Place this QR code standee on restaurant tables and inside guest rooms. Guests scan to browse live availability, place room-service orders and track KOT preparation.
           </p>
-          <div className="p-6 rounded-2xl bg-slate-900 text-white max-w-xs mx-auto space-y-2">
-            <div className="w-36 h-36 mx-auto bg-white rounded-xl p-3 flex items-center justify-center">
-              <QrCode className="w-28 h-28 text-slate-900" />
-            </div>
-            <div className="text-xs font-bold text-amber-400">SCAN FOR LIVE MENU</div>
-            <div className="text-[10px] text-slate-400">{hotelName} • Room Service &amp; Table Ordering</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="px-4 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" /> Print Table QR Standee Card
-          </button>
+          <DigitalMenuQrCard hotelId={hotelId || 'hotel-1'} hotelName={hotelName} />
         </div>
       )}
 
