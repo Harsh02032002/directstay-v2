@@ -948,6 +948,19 @@ ${BASE_CSS}
     Invoice Amount In Words: ${esc(b.amountInWords)}
   </div>
 
+  <!-- SIGNATURES -->
+  <table style="width:100%;border-collapse:collapse;border-top:1px solid #000;">
+    <tr>
+      <td style="width:50%;padding:42px 16px 8px;vertical-align:bottom;text-align:left;">
+        <div style="display:inline-block;min-width:170px;border-top:1px solid #000;padding-top:4px;font-weight:700;">Guest Signature</div>
+      </td>
+      <td style="width:50%;padding:8px 16px 8px;vertical-align:bottom;text-align:right;">
+        <div style="font-size:11.5px;margin-bottom:30px;">For ${esc(hotelDisplayName)}</div>
+        <div style="display:inline-block;min-width:170px;border-top:1px solid #000;padding-top:4px;font-weight:700;text-align:center;">Authorised Signatory</div>
+      </td>
+    </tr>
+  </table>
+
   <!-- THANK YOU FOOTER -->
   <div class="mm-footer-thanks">
     ${esc(footerThankYou)}
