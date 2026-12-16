@@ -293,6 +293,12 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
   if (d.reservationNo) {
     leftMetaRows.push({ k: 'Reservation No.:', v: d.reservationNo });
   }
+  if (d.companyName) {
+    leftMetaRows.push({ k: 'Company:', v: d.companyName, bold: true });
+  }
+  if (d.companyGstin && isTax) {
+    leftMetaRows.push({ k: 'Guest GSTIN:', v: d.companyGstin });
+  }
   leftMetaRows.push({ k: 'Guest Name:', v: d.guestName || '—', bold: true });
   if (d.guestMobile) {
     leftMetaRows.push({ k: 'Guest Mobile:', v: d.guestMobile, bold: true });
@@ -304,19 +310,14 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
       rawHtml: true,
     });
   }
-  if (d.companyName) {
-    leftMetaRows.push({ k: 'Company:', v: d.companyName });
-  }
-  if (d.companyGstin && isTax) {
-    leftMetaRows.push({ k: 'Guest GSTIN:', v: d.companyGstin });
-  }
   if (placeOfSupply) {
     leftMetaRows.push({ k: 'Place of Supply:', v: placeOfSupply });
   }
 
   const rightMetaRows: Array<{ k: string; v: string }> = [
     { k: 'Date:', v: d.invoiceDate || '—' },
-    { k: 'Room No:', v: d.roomLabel || d.roomNumber || '—' },
+    { k: 'Room No:', v: (d.roomType ? d.roomNumber || d.roomLabel : d.roomLabel || d.roomNumber) || '—' },
+    ...(d.roomType ? [{ k: 'Room Category:', v: d.roomType }] : []),
     { k: 'Pax:', v: paxDisplay },
     { k: 'Check In:', v: d.checkIn || '—' },
     { k: 'Check Out:', v: d.checkOut || '—' },

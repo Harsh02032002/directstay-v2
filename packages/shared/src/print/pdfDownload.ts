@@ -1375,7 +1375,7 @@ export function invoiceRecordToPrintHtml(
     ).trim() || undefined,
     roomLabel,
     roomNumber: roomBase,
-    roomType: roomType || 'Standard Room',
+    roomType: roomType || undefined,
     pax,
     adults: Number(checkinRecord?.adults || bookingRecord?.adults || 1),
     children: Number(checkinRecord?.children || bookingRecord?.children || 0),
