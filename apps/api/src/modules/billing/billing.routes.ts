@@ -4,6 +4,7 @@ import type { Express } from "express";
 import { computeAuthoritativePreview } from "./billing.service";
 import { executeAuthoritativeCheckIn, executeAuthoritativeCheckoutFinalize } from "../stays/stays.service";
 import { getMongoDatabase } from "../../legacy/core";
+import { executeNumberCorrection } from "../stays/stays.numberCorrection.service";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
 export function registerBillingRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
@@ -109,6 +110,22 @@ export function registerBillingRoutes(app: Express, legacyCtx: LegacyRouteContex
   app.post("/api/billing/invoices/:id/reissue", handleInvoiceReissueRoute);
     // ---- moved from legacy/server.ts line 6947
   app.post("/api/billing/invoices/reissue", handleInvoiceReissueRoute);
+  // Admin-only, audited correction of recently issued invoice / GRC numbers (amounts never change)
+  app.post("/api/billing/number-corrections", async (req, res) => {
+    const ctx = resolveAuthorizedHotelRequest(req, res);
+    if (!ctx) return;
+    try {
+      const db = await getMongoDatabase();
+      const out = await executeNumberCorrection(buildStayOpsDeps(db), {
+        hotelId: ctx.effectiveHotelId,
+        caller: ctx.caller,
+        payload: req.body || {},
+      });
+      return res.status(out.status).json(out.body);
+    } catch (err: any) {
+      return handleStayOpsHttpError(res, err, "Failed to correct numbers.");
+    }
+  });
     // ---- moved from legacy/server.ts line 7004
   app.post("/api/billing/checkout/:stayId/undo", handleUndoCheckoutRoute);
     // ---- moved from legacy/server.ts line 7005
