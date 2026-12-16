@@ -134,6 +134,7 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
       (isCreditNote && Math.abs(Number(b.totalTax || 0)) > 0)
   );
   const h = d.hotel;
+  const hotelEmail = String(h.email || (h as { emailAddress?: string }).emailAddress || '').trim();
 
   const fmtRs = (v: number, withDot = false) => {
     const n = Number(v) || 0;
@@ -290,9 +291,6 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
   if (d.grcNumber) {
     leftMetaRows.push({ k: 'GRC No.:', v: d.grcNumber });
   }
-  if (d.reservationNo) {
-    leftMetaRows.push({ k: 'Reservation No.:', v: d.reservationNo });
-  }
   if (d.companyName) {
     leftMetaRows.push({ k: 'Company:', v: d.companyName, bold: true });
   }
@@ -310,14 +308,10 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
       rawHtml: true,
     });
   }
-  if (placeOfSupply) {
-    leftMetaRows.push({ k: 'Place of Supply:', v: placeOfSupply });
-  }
 
   const rightMetaRows: Array<{ k: string; v: string }> = [
     { k: 'Date:', v: d.invoiceDate || '—' },
-    { k: 'Room No:', v: (d.roomType ? d.roomNumber || d.roomLabel : d.roomLabel || d.roomNumber) || '—' },
-    ...(d.roomType ? [{ k: 'Room Category:', v: d.roomType }] : []),
+    { k: 'Room No:', v: d.roomNumber || d.roomLabel || '—' },
     { k: 'Pax:', v: paxDisplay },
     { k: 'Check In:', v: d.checkIn || '—' },
     { k: 'Check Out:', v: d.checkOut || '—' },
@@ -326,6 +320,7 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
     rightMetaRows.push({ k: 'Planned Out:', v: d.plannedCheckOutDate });
   }
   rightMetaRows.push({ k: 'No. of Night(s):', v: nightsDisplay });
+  if (placeOfSupply) rightMetaRows.push({ k: 'Place of Supply:', v: placeOfSupply });
   if (d.comingFrom) rightMetaRows.push({ k: 'Coming From:', v: d.comingFrom });
   if (d.goingTo) rightMetaRows.push({ k: 'Going To:', v: d.goingTo });
   if (d.tourNo) rightMetaRows.push({ k: 'Tour No.:', v: d.tourNo });
@@ -668,15 +663,15 @@ ${BASE_CSS}
     gap: 10px;
   }
   .mm-logo {
-    width: 130px;
+    width: 170px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: flex-start;
   }
   .mm-logo img {
-    max-width: 125px;
-    max-height: 68px;
+    max-width: 165px;
+    max-height: 105px;
     object-fit: contain;
   }
   .mm-hotel-center {
@@ -693,7 +688,7 @@ ${BASE_CSS}
     margin-bottom: 3px;
   }
   .mm-logo-spacer {
-    width: 130px;
+    width: 170px;
     flex-shrink: 0;
   }
   .mm-title-bar {
@@ -843,7 +838,7 @@ ${BASE_CSS}
       <div class="mm-hotel-name">${esc(String(hotelDisplayName).toUpperCase())}</div>
       ${addressLinesHtml}
       ${h.phone ? `<div>Phone No. :- ${esc(h.phone)}</div>` : ''}
-      ${isTax && hotelGstin ? `<div>GST No.:- ${esc(hotelGstin)}</div>` : ''}
+      ${hotelEmail ? `<div>Email :- ${esc(hotelEmail)}</div>` : ''}
     </div>
     <div class="mm-logo-spacer"></div>
   </div>
@@ -851,7 +846,8 @@ ${BASE_CSS}
   <!-- GST / PAN | TAX INVOICE | ORIGINAL FOR RECIPIENT -->
   <table class="mm-title-bar">
     <tr>
-      <td style="width:36%;line-height:1.55;">
+      <td style="width:36%;line-height:1.55;font-size:12px;font-weight:700;">
+        ${isTax && hotelGstin ? `GST No.:- ${esc(hotelGstin)}` : ''}
       </td>
       <td style="width:28%;text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.3px;color:${isCreditNote ? '#991B1B' : '#000'};">
         ${esc(resolvedDocTitle)}
