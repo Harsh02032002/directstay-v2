@@ -1310,6 +1310,10 @@ export function invoiceRecordToPrintHtml(
         checkinRecord?.id ||
         ''
     ),
+    grcNumber:
+      String(
+        (checkinRecord as any)?.grcNumber || (bookingRecord as any)?.grcNumber || (invoice as any).grcNumber || ''
+      ).trim() || undefined,
     guestName: String(
       invoice.guestName || checkinRecord?.guestName || bookingRecord?.guestName || 'Guest'
     ),

@@ -646,6 +646,7 @@ export function toInvoicePrintData(params: {
     invoiceNumber: params.invoiceNumber,
     invoiceDate: formatDateLabel(params.invoiceDate || getTodayIst()),
     reservationNo: String(b.bookingNo || b.id || c.bookingId || c.id || ''),
+    grcNumber: String(c.grcNumber || b.grcNumber || inv.grcNumber || '').trim() || undefined,
     guestName: String(c.guestName || b.guestName || b.customerName || inv.guestName || inv.customerName || 'Guest'),
     guestMobile: String(c.mobile || c.phone || b.mobile || inv.guestMobile || inv.mobile || ''),
     guestEmail: String(inv.guestEmail || inv.email || c.emailAddress || c.email || b.emailAddress || b.email || b.guestEmail || ''),

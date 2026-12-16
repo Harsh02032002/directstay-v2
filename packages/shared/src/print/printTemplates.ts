@@ -21,6 +21,7 @@ export interface InvoicePrintData {
   invoiceNumber: string;
   invoiceDate: string; // "05-Nov-2025"
   reservationNo?: string;
+  grcNumber?: string;
   guestName: string;
   guestMobile?: string;
   guestEmail?: string;
@@ -285,6 +286,9 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
   ];
   if (isCreditNote && origInvoiceRef) {
     leftMetaRows.push({ k: 'Original Invoice:', v: origInvoiceRef });
+  }
+  if (d.grcNumber) {
+    leftMetaRows.push({ k: 'GRC No.:', v: d.grcNumber });
   }
   if (d.reservationNo) {
     leftMetaRows.push({ k: 'Reservation No.:', v: d.reservationNo });
