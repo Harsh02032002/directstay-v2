@@ -110,6 +110,12 @@ export async function executeAuthoritativeCheckIn(
             const alloc = await deps.allocateGrc(deps.db, {
               hotelId,
               prefix: billSettings.grcPrefix,
+              // Honour the hotel's "Next GRC #" (e.g. a hotel continuing its old software's series).
+              minSeq: Math.max(
+                1,
+                Number(hotel?.nextGrcSequence) || 0,
+                Number(billSettings.nextGrcSequence) || 0
+              ),
               checkinId: targetId,
               bookingId: linkedBkg?.id || null,
             });
