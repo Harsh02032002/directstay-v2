@@ -250,7 +250,10 @@ export function createServerAllocators() {
     const seriesPrefix = opts.series === "GST" ? opts.settings.gstPrefix : opts.settings.nonGstPrefix;
     const startNum = opts.series === "GST" ? opts.settings.gstStartingNumber : opts.settings.nonGstStartingNumber;
     const counterScope = opts.settings.autoResetOnFinancialYear ? fy.fyLabel : "CONTINUOUS";
-    const counterId = `${opts.hotelId}:${opts.series}:${counterScope}`;
+    // One counter per prefix: a new prefix (e.g. a hotel moving its old software's series over)
+    // starts from its own starting number instead of the old prefix's last sequence. Numbers can
+    // never collide across prefixes because the prefix is part of the invoice number.
+    const counterId = `${opts.hotelId}:${opts.series}:${counterScope}:${String(seriesPrefix || "").toUpperCase()}`;
 
     const scanned = getMaxSequenceForSeries({
       existingInvoices: opts.existingInvoices || [],

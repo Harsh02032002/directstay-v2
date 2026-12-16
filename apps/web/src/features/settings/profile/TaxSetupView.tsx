@@ -383,9 +383,13 @@ export default function TaxSetupView({
         savedInvNumSettings.nonGstStartingNumber === candidate.nonGstStartingNumber
     );
 
+    // "Last issued" is counted for the saved prefix. A new prefix is a separate series, so its
+    // starting number is checked by the server against that prefix's own invoices.
+    const gstPrefixChanged = savedInvNumSettings.gstPrefix !== candidate.gstPrefix;
+    const nonGstPrefixChanged = savedInvNumSettings.nonGstPrefix !== candidate.nonGstPrefix;
     const check = validateInvoiceNumberingSettings(candidate, {
-      maxExistingGstSeq: gstUnchanged ? 0 : invNumMeta.maxExistingGstSeq,
-      maxExistingNonGstSeq: nonGstUnchanged ? 0 : invNumMeta.maxExistingNonGstSeq,
+      maxExistingGstSeq: gstUnchanged || gstPrefixChanged ? 0 : invNumMeta.maxExistingGstSeq,
+      maxExistingNonGstSeq: nonGstUnchanged || nonGstPrefixChanged ? 0 : invNumMeta.maxExistingNonGstSeq,
     });
     if (!check.valid) {
       return { candidate: null, errors: check.errors };
