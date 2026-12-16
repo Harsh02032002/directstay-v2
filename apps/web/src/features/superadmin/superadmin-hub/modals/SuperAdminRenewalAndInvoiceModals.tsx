@@ -28,7 +28,28 @@ export const SuperAdminRenewalAndInvoiceModals: React.FC<any> = () => {
     viewingSubscriptionInvoice,
     setViewingSubscriptionInvoice,
     handleConfirmRenewalAndGenerateInvoice,
+    hotels,
+    onUpdateHotels,
   } = useSuperAdminHub();
+
+  const handleSaveInvoiceEdit = (edited: any) => {
+    if (!onUpdateHotels || !Array.isArray(hotels)) return;
+    const updated = hotels.map((h: any) => {
+      const list = Array.isArray(h?.subscriptionInvoices) ? h.subscriptionInvoices : [];
+      const idx = list.findIndex((i: any) => i && i.id === edited.id);
+      if (idx < 0) return h;
+      const nextList = list.map((i: any, k: number) => (k === idx ? edited : i));
+      return {
+        ...h,
+        subscriptionInvoices: nextList,
+        ...(idx === 0 ? { subscriptionPrice: edited.baseAmount } : {}),
+      };
+    });
+    onUpdateHotels(updated);
+    setViewingSubscriptionInvoice(edited);
+    setUserActionToast(`✓ Invoice #${edited.invoiceNumber} updated: ₹${Number(edited.totalAmount || 0).toLocaleString('en-IN')}`);
+    setTimeout(() => setUserActionToast(null), 5000);
+  };
   return (
     <>
       {renewalModalHotel && (
@@ -270,6 +291,7 @@ export const SuperAdminRenewalAndInvoiceModals: React.FC<any> = () => {
       <SubscriptionInvoiceModal
         invoice={viewingSubscriptionInvoice}
         onClose={() => setViewingSubscriptionInvoice(null)}
+        onSaveEdit={handleSaveInvoiceEdit}
         businessName={systemWebsite.businessName || 'DirectStay SaaS Hub'}
         supportPhone={systemWebsite.supportPhone}
         supportEmail={systemWebsite.supportEmail}

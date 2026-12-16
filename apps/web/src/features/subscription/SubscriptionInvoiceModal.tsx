@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Printer, Download, X, CheckCircle2, Crown, ShieldCheck, Building2, Calendar, CreditCard, Sparkles, Receipt } from 'lucide-react';
+import { Printer, Download, X, Pencil, CheckCircle2, Crown, ShieldCheck, Building2, Calendar, CreditCard, Sparkles, Receipt } from 'lucide-react';
 import { SubscriptionInvoice } from '@directstay/shared/types/pms';
 import { downloadSubscriptionInvoicePdf } from '@directstay/shared/print/pdfDownload';
 
@@ -11,6 +11,8 @@ interface SubscriptionInvoiceModalProps {
   supportEmail?: string;
   gstNumber?: string;
   sacCode?: string;
+  /** SuperAdmin only: correct the amount / payment reference of this invoice (validity is not changed). */
+  onSaveEdit?: (invoice: SubscriptionInvoice) => void;
 }
 
 export default function SubscriptionInvoiceModal({
@@ -21,9 +23,46 @@ export default function SubscriptionInvoiceModal({
   supportEmail = 'contact@directstay.online',
   gstNumber = '21AABCU9603R1ZM',
   sacCode = '998315',
+  onSaveEdit,
 }: SubscriptionInvoiceModalProps) {
   const [docMode, setDocMode] = useState<'invoice' | 'receipt'>('invoice');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTotal, setEditTotal] = useState('');
+  const [editIncludesGst, setEditIncludesGst] = useState(true);
+  const [editRef, setEditRef] = useState('');
+  const [editMethod, setEditMethod] = useState('');
+  const [editNotes, setEditNotes] = useState('');
   if (!invoice) return null;
+
+  const openEdit = () => {
+    setEditTotal(String(Number(invoice.totalAmount || 0)));
+    setEditIncludesGst(Number(invoice.gstRate || 0) > 0);
+    setEditRef(String(invoice.transactionReference || ''));
+    setEditMethod(String(invoice.paymentMethod || 'UPI'));
+    setEditNotes(String(invoice.notes || ''));
+    setEditOpen(true);
+  };
+
+  const saveEdit = () => {
+    const total = Math.round(Math.max(0, Number(editTotal) || 0) * 100) / 100;
+    const rate = editIncludesGst ? 5 : 0;
+    const base = rate ? Math.round((total / (1 + rate / 100)) * 100) / 100 : total;
+    const gst = Math.round((total - base) * 100) / 100;
+    const half = Math.round((gst / 2) * 100) / 100;
+    onSaveEdit?.({
+      ...invoice,
+      baseAmount: base,
+      gstRate: rate,
+      gstAmount: gst,
+      cgstAmount: half,
+      sgstAmount: Math.round((gst - half) * 100) / 100,
+      totalAmount: total,
+      paymentMethod: (editMethod.trim() || invoice.paymentMethod) as any,
+      transactionReference: editRef.trim() || invoice.transactionReference,
+      notes: editNotes.trim(),
+    });
+    setEditOpen(false);
+  };
 
   const receiptNumber =
     (invoice as any).receiptNumber ||
@@ -77,6 +116,16 @@ export default function SubscriptionInvoiceModal({
                 <Receipt className="w-3.5 h-3.5" /> Payment Receipt
               </button>
             </div>
+            {onSaveEdit && (
+              <button
+                type="button"
+                onClick={openEdit}
+                className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Pencil className="w-4 h-4" />
+                <span>Edit Amount</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDownloadPdf}
@@ -102,6 +151,69 @@ export default function SubscriptionInvoiceModal({
             </button>
           </div>
         </div>
+
+        {editOpen && (
+          <div className="no-print border-b border-luxury-brown-100 bg-luxury-beige-50 px-6 py-4 space-y-3 text-xs">
+            <p className="font-bold text-luxury-brown-900">
+              Correct this invoice (amount actually received). Validity and plan are not changed.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="space-y-1">
+                <span className="font-bold text-luxury-brown-700 block">Total received (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editTotal}
+                  onChange={(e) => setEditTotal(e.target.value)}
+                  className="w-full border border-luxury-brown-200 rounded-xl px-3 py-2 font-mono font-bold"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-luxury-brown-700 block">Payment method</span>
+                <input
+                  value={editMethod}
+                  onChange={(e) => setEditMethod(e.target.value)}
+                  className="w-full border border-luxury-brown-200 rounded-xl px-3 py-2"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="font-bold text-luxury-brown-700 block">UTR / Reference</span>
+                <input
+                  value={editRef}
+                  onChange={(e) => setEditRef(e.target.value)}
+                  className="w-full border border-luxury-brown-200 rounded-xl px-3 py-2 font-mono"
+                />
+              </label>
+            </div>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={editIncludesGst} onChange={(e) => setEditIncludesGst(e.target.checked)} />
+              <span>Total includes 5% GST (base and CGST/SGST are worked out from the total)</span>
+            </label>
+            <input
+              value={editNotes}
+              onChange={(e) => setEditNotes(e.target.value)}
+              placeholder="Notes (optional)"
+              className="w-full border border-luxury-brown-200 rounded-xl px-3 py-2"
+            />
+            <div className="flex gap-2 justify-end">
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="px-4 py-2 rounded-xl border border-luxury-brown-200 font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveEdit}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer"
+              >
+                Save Invoice
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Printable Invoice Sheet */}
         <div className="p-6 md:p-10 space-y-7 bg-white print:p-6" id="printable-subscription-invoice">
