@@ -67,6 +67,22 @@ test("resolveEffectiveAiosellMappings derives real PMS categories instead of unt
   );
 });
 
+test("resolveEffectiveAiosellMappings keeps real categories deliberately mapped to sandbox rooms (demo)", () => {
+  const demo = [
+    { pmsCategory: "Deluxe", roomCode: "executive", ratePlans: [{ rateplanCode: "executive-s-ep", mealPlan: "EP", baseRate: 2000 }] },
+    { pmsCategory: "Family Room", roomCode: "suite", ratePlans: [{ rateplanCode: "suite-s-cp", mealPlan: "CP", baseRate: 5000 }] },
+  ];
+  const hotelRooms = [
+    { id: "r1", hotelId: "h1", number: "101", category: "Deluxe", rate: 2000 },
+    { id: "r2", hotelId: "h1", number: "102", category: "Family Room", rate: 5000 },
+  ];
+  const mapped = resolveEffectiveAiosellMappings({ savedMappings: demo, tab2Mappings: [], hotelRooms });
+  assert.deepEqual(
+    mapped.map((m) => `${m.pmsCategory}->${m.roomCode}/${m.ratePlans[0].rateplanCode}`),
+    ["Deluxe->executive/executive-s-ep", "Family Room->suite/suite-s-cp"]
+  );
+});
+
 test("sanitizeAiosellConfigForClient never leaks plaintext password or webhookPassword", () => {
   const cfg: AiosellHotelConfig = {
     enabled: true,

@@ -189,7 +189,14 @@ export function normalizeAiosellRatePlans(raw: unknown, roomCode: string, fallba
 function isOnlyDefaultSandboxMappings(raw: any[]): boolean {
   if (!Array.isArray(raw) || raw.length === 0) return true;
   if (raw.length !== 2) return false;
-  return raw.every((m) => m && DEFAULT_SANDBOX_ROOM_CODES.has(String(m.roomCode || "").toLowerCase()));
+  // Untouched defaults = sandbox room code mapped to its own name (Executive -> executive). A real PMS category
+  // deliberately mapped to a sandbox room (Deluxe -> executive, for a demo) is a user choice and must be kept.
+  return raw.every((m) => {
+    if (!m) return false;
+    const code = String(m.roomCode || "").toLowerCase();
+    const cat = slugifyAiosellCode(String(m.pmsCategory || m.pmsCategoryName || code));
+    return DEFAULT_SANDBOX_ROOM_CODES.has(code) && cat === code;
+  });
 }
 
 /**
