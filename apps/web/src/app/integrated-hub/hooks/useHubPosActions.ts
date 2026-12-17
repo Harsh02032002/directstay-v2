@@ -456,6 +456,7 @@ export function useHubPosActions(ctx: any): any {
         advanceBookingId: enrichedOrder.advanceBookingId,
         advanceDepositApplied: enrichedOrder.advanceDepositApplied,
         isWithoutGst: enrichedOrder.isWithoutGst,
+        pricesIncludeGst: enrichedOrder.pricesIncludeGst,
         customerGstin: enrichedOrder.customerGstin,
         companyName: enrichedOrder.companyName,
         customerAddress: enrichedOrder.customerAddress,

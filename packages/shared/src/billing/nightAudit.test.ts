@@ -37,3 +37,10 @@ test('no early check-in charge on top of the extra night for arrivals before 6 A
   assert.equal(calculateEarlyCheckIn('03:00 AM', s).chargeAmount, 0);
   assert.equal(calculateEarlyCheckIn('09:00 AM', s).chargeAmount, 300);
 });
+
+test('invoice duration label counts a 3 AM arrival from the previous night', async () => {
+  const { resolveStayDurationInfo } = await import('./stayBilling');
+  const info = resolveStayDurationInfo({ checkInDate: '2026-12-18', checkInTime: '03:00 AM', checkOutDate: '2026-12-19', billableNights: 2 });
+  assert.ok(!/Early Check-Out/i.test(info.durationLabel), info.durationLabel);
+  assert.match(info.durationLabel, /^2 Nights/);
+});

@@ -19,7 +19,7 @@ import {
   normalizeBillSettings,
   r2,
 } from './billCalculator';
-import { collectStayCharges, CollectStayInput, CollectStayResult, stayNights } from './folioCollector';
+import { collectStayCharges, CollectStayInput, CollectStayResult, stayNights, nightAuditCheckInDate } from './folioCollector';
 import { GrcPrintData, InvoicePrintData, PrintHotel } from '../print/printTemplates';
 import {
   allocateDynamicInvoiceNumberLocal,
@@ -471,6 +471,7 @@ export function resolveInvoiceSnapshotSchedule(params: {
 
   const durationInfo = resolveStayDurationInfo({
     checkInDate,
+    checkInTime,
     checkOutDate,
     plannedCheckOutDate: plannedCheckOutDate || undefined,
     billableNights,
@@ -519,6 +520,8 @@ function diffIsoDays(startIso?: string, endIso?: string): number | null {
  */
 export function resolveStayDurationInfo(params: {
   checkInDate?: string;
+  /** Arrival time: before 6 AM the stay counts from the previous date's night (night-audit rule). */
+  checkInTime?: string;
   checkOutDate?: string;
   plannedCheckOutDate?: string;
   billableNights?: number;
@@ -526,7 +529,7 @@ export function resolveStayDurationInfo(params: {
   stayHours?: number | string;
   isFoodOnlyInvoice?: boolean;
 }): StayDurationInfo {
-  const inIso = String(params.checkInDate || '').slice(0, 10);
+  const inIso = nightAuditCheckInDate(String(params.checkInDate || '').slice(0, 10), params.checkInTime);
   const outIso = String(params.checkOutDate || '').slice(0, 10);
   const plannedIso = String(params.plannedCheckOutDate || '').slice(0, 10);
   const rawDiff = diffIsoDays(inIso, outIso);
@@ -654,7 +657,10 @@ export function toInvoicePrintData(params: {
     guestCity: String(c.city || b.city || ''),
     guestState: String(c.state || b.state || ''),
     guestNationality: String(inv.nationality || c.nationality || b.nationality || '').trim() || undefined,
-    placeOfSupply: String(c.state || b.state || (params.hotel as AnyRec)?.state || ''),
+    // Place of Supply set in Tax Setup wins (hotel stays are supplied where the property is); else the guest's state.
+    placeOfSupply: String(
+      (params.hotel as AnyRec)?.placeOfSupply || c.state || b.state || (params.hotel as AnyRec)?.state || ''
+    ),
     companyName: String(inv.companyName || c.companyName || b.companyName || ''),
     companyGstin: isNonGstPrint
       ? ''

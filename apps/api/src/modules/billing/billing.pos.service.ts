@@ -250,6 +250,16 @@ export function computeAuthoritativePosBill(params: {
         : settlementTarget,
   });
 
+  // Inclusive pricing: a paisa or two of "discount" from converting each line to pre-tax is only rounding.
+  // Fold it into the subtotal so the bill never shows a ₹0.01 discount the guest didn't get.
+  if (pricesIncludeGst) {
+    const roundingDisc = r2(solved.bill.discount - combinedDiscount);
+    if (roundingDisc !== 0 && Math.abs(roundingDisc) <= 0.05 && settlementTargetNum === null) {
+      solved.bill.subtotal = r2(solved.bill.subtotal - roundingDisc);
+      solved.bill.discount = r2(solved.bill.discount - roundingDisc);
+    }
+  }
+
   // Also compute computePosBill metrics cleanly when single-rate order matches
   const posSummary = computePosBill({
     lines: lineDetails.map((l) => ({ unitPrice: l.unitPrice, qty: l.quantity })),

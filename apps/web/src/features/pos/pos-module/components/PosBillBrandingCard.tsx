@@ -76,7 +76,7 @@ export const PosBillBrandingCard: React.FC<Props> = ({ fssaiNumber, logoUrl, hot
             value={fssai}
             onChange={(e) => setFssai(e.target.value.replace(/[^\d\s]/g, ''))}
             placeholder="14-digit FSSAI number"
-            className={`w-full px-3 py-2 rounded-xl border bg-white font-bold text-[color:var(--ds-primary,#17120F)] ${
+            className={`w-full px-3 py-2 rounded-xl border bg-white text-sm font-bold text-[color:var(--ds-primary,#17120F)] ${
               fssaiInvalid ? 'border-red-400' : 'border-[#DFD3BA]'
             }`}
           />

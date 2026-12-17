@@ -58,3 +58,12 @@ test('inclusive pricing ignored on a without-GST bill', () => {
   assert.equal(r.pricesIncludeGst, false);
   assert.equal(r.bill.grandTotal, 210);
 });
+
+test('inclusive rounding never shows up as a paisa discount', () => {
+  const st = { hotels: [{ id: 'h1', isGstEnabled: true, foodGstRate: 5, posPricesIncludeGst: true }], posItems: [{ id: 'm', hotelId: 'h1', name: 'Paneer', price: 250 }] };
+  const r = computeAuthoritativePosBill({ stateData: st, hotelId: 'h1', payload: { items: [{ itemId: 'm', quantity: 1 }, { itemId: 'm', quantity: 1 }] } });
+  assert.equal(r.bill.grandTotal, 500);
+  assert.equal(r.bill.discount, 0);
+  assert.equal(r.bill.totalTax, 23.81);
+  assert.equal(r.bill.subtotal, 476.19);
+});

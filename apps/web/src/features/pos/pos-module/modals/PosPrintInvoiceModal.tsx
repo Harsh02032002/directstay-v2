@@ -259,7 +259,19 @@ export const PosPrintInvoiceModal: React.FC = () => {
               ) : (
                 <>
               <div className="text-center border-b border-slate-200 pb-3">
+                {String((hotelSettings as any)?.posLogoUrl || (hotelSettings as any)?.logoUrl || '').trim() && (
+                  <img
+                    src={String((hotelSettings as any)?.posLogoUrl || (hotelSettings as any)?.logoUrl).trim()}
+                    alt=""
+                    className="mx-auto mb-1.5 max-h-14 max-w-[140px] object-contain"
+                  />
+                )}
                 <div className="text-base font-extrabold text-slate-900 uppercase">{hotelName}</div>
+                {String((hotelSettings as any)?.posFssaiNumber || '').trim() && (
+                  <div className="text-[10px] font-mono text-slate-600 mt-0.5">
+                    FSSAI Lic. No.: {String((hotelSettings as any).posFssaiNumber).trim()}
+                  </div>
+                )}
                 <div className="mt-2 inline-block px-3 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] uppercase">
                   {printingFoodOrder.isWithoutGst
                     ? 'Restaurant Food Bill (Bill of Supply)'
@@ -354,7 +366,10 @@ export const PosPrintInvoiceModal: React.FC = () => {
 
               <div className="border-t border-slate-200 pt-2.5 space-y-1 text-xs">
                 <div className="flex justify-between text-slate-600">
-                  <span>Food Subtotal</span>
+                  <span>
+                    Food Subtotal
+                    {printingFoodOrder.pricesIncludeGst && !printingFoodOrder.isWithoutGst ? ' (excl. GST)' : ''}
+                  </span>
                   <span>{formatCurrency(printingFoodOrder.subtotal)}</span>
                 </div>
                 {(printingFoodOrder.discount || 0) > 0 && (
@@ -415,6 +430,9 @@ export const PosPrintInvoiceModal: React.FC = () => {
                 <div className="text-[11px] font-bold text-emerald-700 pt-1">
                   Settlement Status: {printingFoodOrder.paymentStatus}
                 </div>
+                {printingFoodOrder.pricesIncludeGst && !printingFoodOrder.isWithoutGst && (
+                  <div className="text-[10px] text-slate-500">Item prices are inclusive of GST.</div>
+                )}
               </div>
                 </>
               )}

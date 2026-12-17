@@ -219,6 +219,7 @@ export function hydrateOpsFinanceStaff(ctx: any) {
           advanceBookingId: anyPo.advanceBookingId,
           advanceDepositApplied: anyPo.advanceDepositApplied,
           isWithoutGst: Boolean(po.isWithoutGst),
+          pricesIncludeGst: anyPo.pricesIncludeGst === true ? true : undefined,
           gstRate: anyPo.gstRate,
           customerGstin: anyPo.customerGstin,
           companyName: anyPo.companyName,
