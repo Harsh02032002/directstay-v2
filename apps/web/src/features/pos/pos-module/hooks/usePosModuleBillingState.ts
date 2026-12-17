@@ -222,6 +222,10 @@ export function usePosModuleBillingState(ctx: any): any {
   );
   const extraPkg = orderType === 'Takeaway' ? Math.max(0, r2(Number(packagingCharge) || 0)) : 0;
 
+  // Existing orders keep the pricing mode they were billed with; new orders follow the POS setting.
+  const pricesIncludeGst = editingOrder
+    ? Boolean((editingOrder as any).pricesIncludeGst)
+    : Boolean(posCapabilities.posPricesIncludeGst);
   const bill = computePosBill({
     lines: [
       ...cart.map((c) => ({ unitPrice: getEffectiveLineUnitPrice(c), qty: c.qty })),
@@ -234,6 +238,7 @@ export function usePosModuleBillingState(ctx: any): any {
     gstPct: effectiveGstPct,
     settlementEnabled,
     settlementFinal,
+    pricesIncludeGst,
   });
   const subtotal = bill.subtotal;
   const taxAmount = bill.tax;

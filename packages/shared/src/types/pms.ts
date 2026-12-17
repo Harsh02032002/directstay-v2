@@ -223,6 +223,9 @@ export interface Hotel {
   posOutletName?: string;
   posA4InvoiceEnabled?: boolean;
   posDefaultInvoiceFormat?: 'thermal' | 'a4';
+  posFssaiNumber?: string;
+  posLogoUrl?: string;
+  posPricesIncludeGst?: boolean;
   roomRateIncludesGst?: boolean;
   taxOnAncillary?: boolean;
   waterBottleEnabled?: boolean;
@@ -1211,6 +1214,9 @@ export interface HotelSettings {
   posOutletName?: string;
   posA4InvoiceEnabled?: boolean;
   posDefaultInvoiceFormat?: 'thermal' | 'a4';
+  posFssaiNumber?: string;
+  posLogoUrl?: string;
+  posPricesIncludeGst?: boolean;
   roomRateIncludesGst?: boolean;
   taxOnAncillary?: boolean;
   waterBottleEnabled?: boolean;

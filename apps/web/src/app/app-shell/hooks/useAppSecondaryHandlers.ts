@@ -289,6 +289,10 @@ export function useAppSecondaryHandlers(ctx: any): any {
             updated.posDefaultInvoiceFormat !== undefined
               ? updated.posDefaultInvoiceFormat
               : (h.posDefaultInvoiceFormat ?? 'thermal'),
+          posFssaiNumber: updated.posFssaiNumber !== undefined ? updated.posFssaiNumber : h.posFssaiNumber,
+          posLogoUrl: updated.posLogoUrl !== undefined ? updated.posLogoUrl : h.posLogoUrl,
+          posPricesIncludeGst:
+            updated.posPricesIncludeGst !== undefined ? Boolean(updated.posPricesIncludeGst) : h.posPricesIncludeGst,
           gstSlabs: Array.isArray(updated.gstSlabs) && updated.gstSlabs.length > 0 ? updated.gstSlabs : h.gstSlabs,
           // Single Bill Calculator settings (My Profile Settings → Billing)
           invoicePrefix: updated.invoicePrefix !== undefined ? updated.invoicePrefix : h.invoicePrefix,

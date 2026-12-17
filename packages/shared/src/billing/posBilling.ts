@@ -14,6 +14,8 @@ export interface PosBillInput {
   settlementEnabled: boolean;
   /** Agreed final GST-inclusive payable amount ('' = not used). */
   settlementFinal: number | '';
+  /** Menu prices (and discounts / packaging) already include GST: tax is carved out of them, not added on top. */
+  pricesIncludeGst?: boolean;
 }
 
 export interface PosBillResult {
@@ -47,6 +49,37 @@ export function computePosBill(input: PosBillInput): PosBillResult {
     : 0;
   const discountEntered = r2(Math.min(subtotal, itemDisc + rawOrderDisc));
   const gst = Math.max(0, Number(input.gstPct) || 0);
+  const inclusive = Boolean(input.pricesIncludeGst) && gst > 0;
+  if (inclusive) {
+    // Entered amounts are GST-inclusive: the guest pays exactly (items - discount); the GST is carved out of it.
+    const grossPayable = r2(Math.max(0, subtotal - discountEntered));
+    const exSubtotal = r2(subtotal / (1 + gst / 100));
+    const finalIncl = input.settlementFinal === '' ? NaN : Number(input.settlementFinal);
+    const settled =
+      input.settlementEnabled && Number.isFinite(finalIncl) && finalIncl >= 0 && finalIncl < grossPayable - 0.004;
+    const payable = settled ? r2(finalIncl) : grossPayable;
+    const taxable = r2(payable / (1 + gst / 100));
+    const tax = r2(payable - taxable);
+    const cgst = r2(tax / 2);
+    const sgst = r2(tax - cgst);
+    const taxableBeforeIncl = r2(grossPayable / (1 + gst / 100));
+    const exDiscountEntered = r2(Math.max(0, exSubtotal - taxableBeforeIncl));
+    return {
+      subtotal: exSubtotal,
+      discountEntered: exDiscountEntered,
+      taxableBeforeSettlement: taxableBeforeIncl,
+      taxBeforeSettlement: r2(grossPayable - taxableBeforeIncl),
+      grandBeforeSettlement: grossPayable,
+      settlementApplied: settled,
+      settlementAdjustment: settled ? r2(grossPayable - payable) : 0,
+      taxable,
+      tax,
+      cgst,
+      sgst,
+      discount: r2(Math.max(0, exSubtotal - taxable)),
+      payable,
+    };
+  }
   const taxableBefore = r2(Math.max(0, subtotal - discountEntered));
   const taxBefore = r2((taxableBefore * gst) / 100);
   const grandBefore = r2(taxableBefore + taxBefore);
@@ -384,6 +417,7 @@ export function computeSettledPosOrderTotals(
     isWithoutGst?: boolean;
     taxAmount?: number;
     items?: Array<{ total?: number; taxRate?: number }>;
+    pricesIncludeGst?: boolean;
   },
   discountVal: number,
   defaultFoodGstRate: number
@@ -397,7 +431,9 @@ export function computeSettledPosOrderTotals(
     ? r2(
         order.items.reduce((sum, oi) => {
           const rate = oi.taxRate ?? defaultFoodGstRate;
-          const lineBase = Number(oi.total || 0) * factor;
+          // GST-inclusive orders keep inclusive line totals: take the pre-tax part before applying the rate.
+          const lineTotal = Number(oi.total || 0) / (order.pricesIncludeGst && rate > 0 ? 1 + rate / 100 : 1);
+          const lineBase = lineTotal * factor;
           return sum + (lineBase * rate) / 100;
         }, 0)
       )

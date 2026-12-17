@@ -73,6 +73,7 @@ export function buildPosA4InvoicePdfBytes(
     hotel.phone ? `Phone: ${hotel.phone}` : '',
     hotel.email ? `Email: ${hotel.email}` : '',
     hotel.website ? `Web: ${hotel.website}` : '',
+    hotel.fssai ? `FSSAI Lic. No.: ${hotel.fssai}` : '',
   ].filter(Boolean);
   const contactLines =
     contactParts.length > 0
@@ -434,7 +435,7 @@ export function buildPosA4InvoicePdfBytes(
     sy += rh;
   };
 
-  drawTotalRow('Food Subtotal', fmtInrAscii(totals.subtotal), { bold: false });
+  drawTotalRow((order as any).pricesIncludeGst && !totals.isNoGst ? 'Food Subtotal (excl. GST)' : 'Food Subtotal', fmtInrAscii(totals.subtotal), { bold: false });
   if (totals.discount > 0) {
     drawTotalRow('Less Discount', `- ${fmtInrAscii(totals.discount)}`, {
       bold: true,
@@ -486,7 +487,7 @@ export function buildPosA4InvoicePdfBytes(
   pdf.text(
     `This is a computer-generated Food & Beverage ${
       totals.isNoGst ? 'Bill of Supply' : 'GST Tax Invoice'
-    }. E. & O.E.`,
+    }. E. & O.E.${(order as any).pricesIncludeGst && !totals.isNoGst ? ' Item prices are inclusive of GST.' : ''}`,
     innerLeft,
     footerY + 49,
     7.5,

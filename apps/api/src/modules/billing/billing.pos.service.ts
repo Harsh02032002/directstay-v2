@@ -50,6 +50,16 @@ export function computeAuthoritativePosBill(params: {
       : baseSettings.foodGstRate
     : 0;
 
+  // "Menu prices include GST": entered prices/discounts/packaging are GST-inclusive; GST is carved out of them.
+  const pricesIncludeGst =
+    gstEnabled &&
+    (p.pricesIncludeGst !== undefined && p.pricesIncludeGst !== null
+      ? Boolean(p.pricesIncludeGst)
+      : Boolean(hotel?.posPricesIncludeGst));
+  const exGst = (amount: number, rate: number) => (pricesIncludeGst && rate > 0 ? r2(amount / (1 + rate / 100)) : amount);
+  let inclusiveSubtotal = 0;
+  let inclusiveDiscount = 0;
+
   const rawItems: AnyRec[] = Array.isArray(p.items) ? p.items : [];
   const lineDetails: Array<{
     itemId?: string;
@@ -126,8 +136,6 @@ export function computeAuthoritativePosBill(params: {
 
     const lineGross = r2(effectiveUnitPrice * qty);
     const lineItemDisc = Math.min(lineGross, Math.max(0, r2(rawLine.itemDiscount ?? rawLine.discount ?? 0)));
-    itemLevelDiscountPaise += toPaise(lineItemDisc);
-
     const itemTaxRate = !gstEnabled
       ? 0
       : rawLine.taxRate !== undefined && Number.isFinite(Number(rawLine.taxRate)) && params.allowManualPriceOverride
@@ -135,6 +143,9 @@ export function computeAuthoritativePosBill(params: {
       : menuItem?.taxRate !== undefined && Number.isFinite(Number(menuItem.taxRate))
       ? Math.max(0, r2(menuItem.taxRate))
       : foodGstRate;
+    inclusiveSubtotal = r2(inclusiveSubtotal + lineGross);
+    inclusiveDiscount = r2(inclusiveDiscount + lineItemDisc);
+    itemLevelDiscountPaise += toPaise(exGst(lineItemDisc, itemTaxRate));
 
     lineDetails.push({
       itemId: menuItem?.id || rawLine.itemId,
@@ -154,9 +165,9 @@ export function computeAuthoritativePosBill(params: {
         kind: 'food',
         description: `${String(menuItem?.name || rawLine.itemName || 'Food Item')}`,
         itemName: String(menuItem?.name || rawLine.itemName || 'Food Item'),
-        amount: lineGross,
+        amount: exGst(lineGross, itemTaxRate),
         quantity: qty,
-        rate: effectiveUnitPrice,
+        rate: exGst(effectiveUnitPrice, itemTaxRate),
         gstExempt: !gstEnabled || itemTaxRate <= 0,
         explicitGstRate: itemTaxRate,
         date: String(p.date || getTodayIst()).slice(0, 10),
@@ -165,12 +176,13 @@ export function computeAuthoritativePosBill(params: {
   });
 
   const packagingCharge = Math.max(0, r2(p.packagingCharge ?? 0));
+  inclusiveSubtotal = r2(inclusiveSubtotal + packagingCharge);
   if (packagingCharge > 0) {
     charges.push({
       id: 'pos-packaging',
       kind: 'service',
       description: 'Packaging Charges',
-      amount: packagingCharge,
+      amount: exGst(packagingCharge, gstEnabled ? foodGstRate : 0),
       gstExempt: !gstEnabled || foodGstRate <= 0,
       explicitGstRate: gstEnabled ? foodGstRate : 0,
       date: String(p.date || getTodayIst()).slice(0, 10),
@@ -194,7 +206,25 @@ export function computeAuthoritativePosBill(params: {
       ? r2((netAfterItemDisc * Math.min(100, orderDiscInput)) / 100)
       : Math.min(netAfterItemDisc, r2(orderDiscInput));
 
-  const combinedDiscount = Math.min(subtotalBeforeDisc, r2(itemLevelDiscount + orderDiscountAmt));
+  // Order discount is entered on the (inclusive) amounts the guest sees; convert it the same way.
+  const orderDiscountInclAmt = pricesIncludeGst
+    ? p.discountType === 'percent' || p.discountType === 'percentage'
+      ? r2(((inclusiveSubtotal - inclusiveDiscount) * Math.min(100, orderDiscInput)) / 100)
+      : Math.min(Math.max(0, r2(inclusiveSubtotal - inclusiveDiscount)), r2(orderDiscInput))
+    : orderDiscountAmt;
+  const combinedDiscount = Math.min(
+    subtotalBeforeDisc,
+    pricesIncludeGst ? r2(itemLevelDiscount + exGst(orderDiscountInclAmt, foodGstRate)) : r2(itemLevelDiscount + orderDiscountAmt)
+  );
+  // Inclusive: the guest pays exactly (items - discounts); the solver absorbs paisa rounding.
+  const inclusivePayable = pricesIncludeGst
+    ? r2(Math.max(0, inclusiveSubtotal - inclusiveDiscount - orderDiscountInclAmt))
+    : null;
+  const settlementTarget = p.settlementEnabled ? p.settlementFinalAmount ?? p.negotiatedTargetGrandTotal : p.negotiatedTargetGrandTotal;
+  const settlementTargetNum =
+    settlementTarget !== undefined && settlementTarget !== null && settlementTarget !== '' && Number.isFinite(Number(settlementTarget))
+      ? Number(settlementTarget)
+      : null;
 
   const payments: BillPayment[] = (Array.isArray(p.payments) ? p.payments : [])
     .filter((pay) => pay && n(pay.amount) !== 0)
@@ -212,7 +242,12 @@ export function computeAuthoritativePosBill(params: {
     gstEnabled,
     settings: posSettings,
     baseDiscount: combinedDiscount,
-    targetGrandTotal: p.settlementEnabled ? p.settlementFinalAmount ?? p.negotiatedTargetGrandTotal : p.negotiatedTargetGrandTotal,
+    targetGrandTotal:
+      inclusivePayable !== null
+        ? settlementTargetNum !== null
+          ? Math.min(settlementTargetNum, inclusivePayable)
+          : inclusivePayable
+        : settlementTarget,
   });
 
   // Also compute computePosBill metrics cleanly when single-rate order matches
@@ -220,8 +255,9 @@ export function computeAuthoritativePosBill(params: {
     lines: lineDetails.map((l) => ({ unitPrice: l.unitPrice, qty: l.quantity })),
     discountEnabled: combinedDiscount > 0,
     discountType: 'fixed',
-    discountValue: combinedDiscount,
+    discountValue: pricesIncludeGst ? r2(inclusiveDiscount + orderDiscountInclAmt) : combinedDiscount,
     gstPct: foodGstRate,
+    pricesIncludeGst,
     settlementEnabled: Boolean(p.settlementEnabled),
     settlementFinal:
       p.settlementFinalAmount !== undefined && p.settlementFinalAmount !== '' && Number.isFinite(Number(p.settlementFinalAmount))
@@ -233,7 +269,8 @@ export function computeAuthoritativePosBill(params: {
     lineDetails,
     packagingCharge,
     itemLevelDiscount,
-    orderDiscount: orderDiscountAmt,
+    orderDiscount: pricesIncludeGst ? orderDiscountInclAmt : orderDiscountAmt,
+    pricesIncludeGst,
     gstEnabled,
     foodGstRate,
     resolvedSettings: posSettings,

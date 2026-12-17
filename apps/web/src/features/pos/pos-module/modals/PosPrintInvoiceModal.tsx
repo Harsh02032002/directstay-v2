@@ -73,10 +73,15 @@ export const PosPrintInvoiceModal: React.FC = () => {
             printingFoodOrder.isWithoutGst || Number(printingFoodOrder.taxAmount || 0) <= 0
           );
           const hotelGstinThermal = String(hotelSettings?.gstin || (hotelSettings as any)?.gstNumber || '').trim();
+          const thermalLogo = String((hotelSettings as any)?.posLogoUrl || (hotelSettings as any)?.logoUrl || '').trim();
+          const thermalFssai = String((hotelSettings as any)?.posFssaiNumber || '').trim();
+          const thermalInclGst = Boolean((printingFoodOrder as any).pricesIncludeGst) && !isNonGstThermal;
           const bodyHtml = `
             <div class="center">
+              ${thermalLogo ? `<img src="${escapeHtml(thermalLogo)}" alt="" style="max-width:120px;max-height:60px;object-fit:contain;margin:0 auto 3px;display:block;" />` : ''}
               <div class="xbold" style="font-size:13px;">${escapeHtml(hotelName)}</div>
               ${!isNonGstThermal && hotelGstinThermal ? `<div class="mono" style="font-size:9.5px;">GSTIN: ${escapeHtml(hotelGstinThermal)}</div>` : ''}
+              ${thermalFssai ? `<div class="mono" style="font-size:9.5px;">FSSAI Lic. No.: ${escapeHtml(thermalFssai)}</div>` : ''}
               <div class="tag">${
                 isNonGstThermal
                   ? 'BILL OF SUPPLY'
@@ -157,6 +162,7 @@ export const PosPrintInvoiceModal: React.FC = () => {
             }
             <div class="divider"></div>
             <div class="center bold" style="font-size:10px;">Status: ${escapeHtml(printingFoodOrder.paymentStatus)}</div>
+            ${thermalInclGst ? '<div class="center" style="font-size:9.5px;margin-top:2px;">Item prices are inclusive of GST.</div>' : ''}
             <div class="center" style="font-size:9.5px;margin-top:2px;">Thank you for dining at ${escapeHtml(hotelName)}!</div>
           `;
 

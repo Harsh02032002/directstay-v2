@@ -262,6 +262,7 @@ export function finalizeNewPosOrder(ctx: any) {
         advanceBookingId: linkedAdvanceId || undefined,
         advanceDepositApplied: advanceDepositCredit > 0 ? advanceDepositCredit : undefined,
         isWithoutGst: !gstEnabled,
+        pricesIncludeGst: gstEnabled && Boolean(posCapabilities.posPricesIncludeGst),
         gstRate: effectiveGstPct,
         customerGstin:
           customerGstin.trim() ||

@@ -476,6 +476,8 @@ export interface PosOrderRecord {
   advanceBookingId?: string;
   advanceDepositApplied?: number;
   isWithoutGst?: boolean;
+  /** Menu prices on this order were GST-inclusive (tax carved out of the item totals). */
+  pricesIncludeGst?: boolean;
   gstRate?: number;
   customerGstin?: string;
   companyName?: string;

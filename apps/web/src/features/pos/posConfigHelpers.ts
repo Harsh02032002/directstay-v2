@@ -8,6 +8,12 @@ export interface PosFacilitySettings {
   posOutletName: string;
   posA4InvoiceEnabled: boolean;
   posDefaultInvoiceFormat: PosInvoiceFormat;
+  /** FSSAI licence number printed on restaurant / food bills. */
+  posFssaiNumber?: string;
+  /** Restaurant logo for POS bills (falls back to the hotel logo when empty). */
+  posLogoUrl?: string;
+  /** Menu prices already include GST (tax is carved out, not added on top). */
+  posPricesIncludeGst?: boolean;
 }
 
 export interface PosResolvedCapabilities extends PosFacilitySettings {
@@ -172,6 +178,9 @@ export function normalizePosFacilitySettings(
     posOutletName,
     posA4InvoiceEnabled,
     posDefaultInvoiceFormat,
+    posFssaiNumber: String((hotelSettings as any)?.posFssaiNumber || '').trim(),
+    posLogoUrl: String((hotelSettings as any)?.posLogoUrl || '').trim(),
+    posPricesIncludeGst: Boolean((hotelSettings as any)?.posPricesIncludeGst),
   };
 }
 

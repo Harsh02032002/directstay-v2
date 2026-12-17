@@ -36,6 +36,7 @@ export function buildPosA4InvoiceHtml(
     hotel.phone ? `Phone: ${escHtml(hotel.phone)}` : '',
     hotel.email ? `Email: ${escHtml(hotel.email)}` : '',
     hotel.website ? `Web: ${escHtml(hotel.website)}` : '',
+    hotel.fssai ? `<strong>FSSAI Lic. No.: ${escHtml(hotel.fssai)}</strong>` : '',
   ].filter(Boolean);
 
   // Only include non-empty optional customer detail rows
@@ -234,7 +235,7 @@ ${buildPosA4InvoiceStyles(customerDetailRows.length > 0)}
 
         <table class="totals-tbl">
           <tr>
-            <td>Food Subtotal</td>
+            <td>Food Subtotal${(order as any).pricesIncludeGst && !totals.isNoGst ? ' (excl. GST)' : ''}</td>
             <td class="right mono bold">${fmtInr(totals.subtotal)}</td>
           </tr>
           ${
@@ -295,6 +296,11 @@ ${buildPosA4InvoiceStyles(customerDetailRows.length > 0)}
           <div>This is a computer-generated Food &amp; Beverage ${
             totals.isNoGst ? 'Bill of Supply' : 'GST Tax Invoice'
           }. E. &amp; O.E.</div>
+          ${
+            (order as any).pricesIncludeGst && !totals.isNoGst
+              ? '<div class="bold" style="color:#17120F;">Item prices are inclusive of GST.</div>'
+              : ''
+          }
         </div>
         <div class="sig-box">
           <div>For <strong>${escHtml(hotel.name)}</strong></div>

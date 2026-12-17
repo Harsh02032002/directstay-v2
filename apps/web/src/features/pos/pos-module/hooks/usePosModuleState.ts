@@ -49,6 +49,9 @@ export function usePosModuleState({
     posOutletName?: string;
     posA4InvoiceEnabled?: boolean;
     posDefaultInvoiceFormat?: PosInvoiceFormat;
+    posFssaiNumber?: string;
+    posLogoUrl?: string;
+    posPricesIncludeGst?: boolean;
   }>({});
 
   useEffect(() => {
@@ -60,6 +63,9 @@ export function usePosModuleState({
     hotelSettings?.posOutletName,
     hotelSettings?.posA4InvoiceEnabled,
     hotelSettings?.posDefaultInvoiceFormat,
+    (hotelSettings as any)?.posFssaiNumber,
+    (hotelSettings as any)?.posLogoUrl,
+    (hotelSettings as any)?.posPricesIncludeGst,
   ]);
 
   const posCapabilities = useMemo(
@@ -89,6 +95,9 @@ export function usePosModuleState({
     foodGstRate?: number;
     posA4InvoiceEnabled?: boolean;
     posDefaultInvoiceFormat?: PosInvoiceFormat;
+    posFssaiNumber?: string;
+    posLogoUrl?: string;
+    posPricesIncludeGst?: boolean;
   }) => {
     const nextKitchen =
       patch.inHouseKitchenAvailable !== undefined
@@ -114,7 +123,16 @@ export function usePosModuleState({
     const nextDefaultFormat: PosInvoiceFormat =
       nextA4Enabled && requestedDefaultFmt === 'a4' ? 'a4' : 'thermal';
 
+    const nextFssai =
+      patch.posFssaiNumber !== undefined ? patch.posFssaiNumber.trim().toUpperCase() : posCapabilities.posFssaiNumber || '';
+    const nextLogo = patch.posLogoUrl !== undefined ? patch.posLogoUrl : posCapabilities.posLogoUrl || '';
+    const nextInclGst =
+      patch.posPricesIncludeGst !== undefined ? patch.posPricesIncludeGst : Boolean(posCapabilities.posPricesIncludeGst);
+
     setFacilityOverrides({
+      posFssaiNumber: nextFssai,
+      posLogoUrl: nextLogo,
+      posPricesIncludeGst: nextInclGst,
       inHouseKitchenAvailable: nextKitchen,
       inHouseRestaurantAvailable: nextRestaurant,
       posOutletName: nextOutlet,
@@ -140,6 +158,9 @@ export function usePosModuleState({
         posOutletName: nextOutlet,
         posA4InvoiceEnabled: nextA4Enabled,
         posDefaultInvoiceFormat: nextDefaultFormat,
+        posFssaiNumber: nextFssai,
+        posLogoUrl: nextLogo,
+        posPricesIncludeGst: nextInclGst,
         ...(patch.foodGstRate !== undefined ? { foodGstRate: patch.foodGstRate } : {}),
       });
     }
@@ -151,7 +172,9 @@ export function usePosModuleState({
           nextKitchen ? 'YES' : 'NO'
         }, In-House Café/Restaurant = ${nextRestaurant ? 'YES' : 'NO'}, A4 Food Invoice = ${
           nextA4Enabled ? 'ON' : 'OFF'
-        }, Default Format = ${nextDefaultFormat.toUpperCase()}, Outlet = "${nextOutlet}".`
+        }, Default Format = ${nextDefaultFormat.toUpperCase()}, Outlet = "${nextOutlet}", FSSAI = "${
+          nextFssai || '-'
+        }", Menu prices include GST = ${nextInclGst ? 'YES' : 'NO'}.`
       );
     }
     showToast(

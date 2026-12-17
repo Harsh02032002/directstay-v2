@@ -77,6 +77,9 @@ export async function executeAuthoritativePosOrder(
               orderDiscountValue: orderInput.discountMeta?.value ?? orderInput.orderDiscountValue ?? orderInput.discount ?? 0,
               applyGst: orderInput.isWithoutGst === true ? false : payload.applyGst ?? hotel?.isGstEnabled !== false,
               gstRate: orderInput.gstRate,
+              // Keep an existing order on the pricing mode it was billed with; new orders follow the hotel setting.
+              pricesIncludeGst:
+                orderInput.pricesIncludeGst ?? (prevOrder ? Boolean(prevOrder.pricesIncludeGst) : undefined),
               settlementEnabled: Boolean(
                 orderInput.settlement?.enabled ?? (orderInput.settlement?.finalAmount !== undefined)
               ),
@@ -123,6 +126,7 @@ export async function executeAuthoritativePosOrder(
               id: orderId,
               hotelId,
               items: mergedItems,
+              pricesIncludeGst: authPos.pricesIncludeGst || undefined,
               subtotal: authPos.bill.subtotal,
               discount: authPos.bill.discount,
               taxAmount: authPos.bill.totalTax,

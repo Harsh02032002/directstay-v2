@@ -3,6 +3,7 @@ import { Utensils, Trash2, Printer, ChefHat, Search, FileText, HelpCircle } from
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { showToast } from '@directstay/shared/lib/toast';
 import { usePosModule } from '../context';
+import { PosBillBrandingCard } from '../components/PosBillBrandingCard';
 
 export const PosHistorySettingsHelpTabs: React.FC = () => {
   const {
@@ -18,6 +19,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
     fnbGstRateInput,
     setFnbGstRateInput,
     handleSavePosFacilitySettings,
+    hotelSettings,
     historySearch,
     setHistorySearch,
     historyDateFilter,
@@ -537,6 +539,14 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            <PosBillBrandingCard
+              fssaiNumber={posCapabilities.posFssaiNumber || ''}
+              logoUrl={posCapabilities.posLogoUrl || ''}
+              hotelLogoUrl={(hotelSettings as any)?.logoUrl || ''}
+              pricesIncludeGst={Boolean(posCapabilities.posPricesIncludeGst)}
+              onSave={(patch) => handleSavePosFacilitySettings(patch)}
+            />
 
             {/* Quick Management Links */}
             <div className="flex flex-wrap items-center gap-2.5 pt-2">

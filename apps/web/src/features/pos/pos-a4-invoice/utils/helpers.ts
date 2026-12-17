@@ -12,6 +12,8 @@ export interface PosA4HotelInfo {
   email?: string;
   website?: string;
   foodGstRate?: number;
+  /** FSSAI licence number of the restaurant / kitchen. */
+  fssai?: string;
 }
 
 export interface PosA4InvoiceOptions {
@@ -115,7 +117,9 @@ export function resolvePosHotelInfo(
   return {
     name: String(hotelSettings?.name || hotelSettings?.hotelName || hotelName || 'DirectStay Hotel').trim(),
     outletName: String(outletName || hotelSettings?.posOutletName || '').trim() || undefined,
-    logoUrl: String(hotelSettings?.logoUrl || '').trim() || undefined,
+    // Restaurant logo (POS settings) wins; otherwise the hotel logo.
+    logoUrl: String(hotelSettings?.posLogoUrl || hotelSettings?.logoUrl || '').trim() || undefined,
+    fssai: String(hotelSettings?.posFssaiNumber || hotelSettings?.fssai || '').trim() || undefined,
     address: String(hotelSettings?.address || '').trim() || undefined,
     gstin: String(hotelSettings?.gstNumber || hotelSettings?.gstin || '').trim().toUpperCase() || undefined,
     phone: String(hotelSettings?.phoneNumber || hotelSettings?.phone || '').trim() || undefined,

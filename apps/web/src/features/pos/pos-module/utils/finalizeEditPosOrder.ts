@@ -281,6 +281,7 @@ export function finalizeEditPosOrder(ctx: any) {
           isOpenCheck: isOpenCheckEdit,
           pickupTime: orderType === 'Takeaway' ? pickupTime || undefined : undefined,
           isWithoutGst: !gstEnabled,
+          pricesIncludeGst: gstEnabled && Boolean((editingOrder as any).pricesIncludeGst),
           gstRate: effectiveGstPct,
           customerGstin:
             customerGstin.trim() ||
