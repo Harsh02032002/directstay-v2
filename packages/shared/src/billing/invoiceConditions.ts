@@ -501,7 +501,12 @@ export function evaluateAndBuildInvoice(rawInput: EvaluateInvoiceInput): Evaluat
   const nights =
     booking?.nights && !checkin && !input.overrideCheckInDate && !input.overrideCheckOutDate
       ? Math.max(1, Number(booking.nights) || 1)
-      : stayNights(checkInDate, checkOutDate);
+      : stayNights(
+          checkInDate,
+          checkOutDate,
+          undefined,
+          String((checkin as any)?.arrivalTime || (checkin as any)?.checkInTime || (booking as any)?.arrivalTime || (booking as any)?.checkInTime || '')
+        );
 
   const roomNumber =
     input.overrideRoomNumber || checkin?.roomNumber || booking?.roomNumber || '101';

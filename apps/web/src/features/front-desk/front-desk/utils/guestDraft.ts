@@ -46,10 +46,12 @@ export function buildEditedGuestDraftCheckin(params: {
   extraPersonChargeApplied: number;
 } {
   const { guest } = params;
-  const origNights = stayNights(guest.checkInDate, guest.checkOutDate);
+  const origNights = stayNights(guest.checkInDate, guest.checkOutDate, undefined, String((guest as any).arrivalTime || (guest as any).checkInTime || ''));
   const draftNights = stayNights(
     params.checkInDate || guest.checkInDate,
-    params.checkOutDate || guest.checkOutDate
+    params.checkOutDate || guest.checkOutDate,
+    undefined,
+    String((guest as any).arrivalTime || (guest as any).checkInTime || '')
   );
 
   // Recalculate Extra Bed & Extra Person nights whenever stay dates change (BUG-P2-02)

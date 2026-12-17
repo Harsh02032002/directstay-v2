@@ -37,7 +37,7 @@ export function computeAuthoritativeBookingPricing(params: {
   const isNc = Boolean(params.allowExplicitZeroOrOverride && p.isNc === true);
   const checkInDate = String(p.checkInDate || getTodayIst()).slice(0, 10);
   const checkOutDate = String(p.checkOutDate || checkInDate).slice(0, 10);
-  const nights = stayNights(checkInDate, checkOutDate, p.nights);
+  const nights = stayNights(checkInDate, checkOutDate, p.nights, String(p.arrivalTime || p.checkInTime || ''));
 
   const baseSettings = resolveAuthoritativeBillSettings(hotel, params.stateData, params.hotelId);
   const gstInfo = resolveGstModeAndRates({

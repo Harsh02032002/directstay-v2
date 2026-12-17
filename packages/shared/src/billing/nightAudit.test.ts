@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { collectStayCharges, nightAuditCheckInDate, stayNights } from './folioCollector';
+import { calculateEarlyCheckIn } from '../dates/stayTimeUtils';
+
+test('arrival before 6 AM is billed from the previous date night', () => {
+  // In 16-Dec 03:00, out 17-Dec: nights of 15-Dec and 16-Dec
+  assert.equal(stayNights('2026-12-16', '2026-12-17', undefined, '03:00 AM'), 2);
+  // In 16-Dec 00:30 (midnight), out 17-Dec 10 PM: 2 nights
+  assert.equal(stayNights('2026-12-16', '2026-12-17', undefined, '12:30 AM'), 2);
+  assert.equal(stayNights('2026-12-16', '2026-12-17', undefined, '00:30'), 2);
+  // 6 AM or later: normal
+  assert.equal(stayNights('2026-12-16', '2026-12-17', undefined, '06:00 AM'), 1);
+  assert.equal(stayNights('2026-12-16', '2026-12-17', undefined, '02:00 PM'), 1);
+  // No time known: unchanged
+  assert.equal(stayNights('2026-12-16', '2026-12-17'), 1);
+  // Same day, before 6 AM: one night (of the previous date)
+  assert.equal(stayNights('2026-12-16', '2026-12-16', undefined, '03:00 AM'), 1);
+  assert.equal(nightAuditCheckInDate('2026-01-01', '01:00 AM'), '2025-12-31');
+  assert.equal(nightAuditCheckInDate('2026-12-16', '2026-12-16T03:10:00+05:30'), '2026-12-15');
+});
+
+test('folio uses the arrival time for nights', () => {
+  const folio = collectStayCharges({
+    booking: null,
+    checkin: { id: 'c1', checkInDate: '2026-12-16', checkOutDate: '2026-12-17', arrivalTime: '03:00 AM', roomNumber: '101', roomRate: 2000 },
+    payments: [],
+    posOrders: [],
+    extraCharges: [],
+    settings: {},
+  } as any);
+  assert.equal(folio.nights, 2);
+});
+
+test('no early check-in charge on top of the extra night for arrivals before 6 AM', () => {
+  const s = { earlyCheckInEnabled: true, checkInTime: '12:00 PM', earlyCheckInType: 'hourly', earlyCheckInHourlyRate: 100 } as any;
+  assert.equal(calculateEarlyCheckIn('03:00 AM', s).chargeAmount, 0);
+  assert.equal(calculateEarlyCheckIn('09:00 AM', s).chargeAmount, 300);
+});

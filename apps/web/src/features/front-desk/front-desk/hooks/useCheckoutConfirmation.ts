@@ -242,7 +242,7 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     ov: Record<string, string> = coOv
   ) => {
     const effectiveOut = guest.checkOutDate || getTodayIst();
-    const nights = stayNights(guest.checkInDate, effectiveOut, (guest as any).nights);
+    const nights = stayNights(guest.checkInDate, effectiveOut, (guest as any).nights, String((guest as any).arrivalTime || (guest as any).checkInTime || ''));
     const baseSettings = normalizeBillSettings(hotelSettings);
 
     // STRICT IMMUTABILITY: If an invoice already exists for this stay, lock GST rate to that invoice's tax mode

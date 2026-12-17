@@ -4,6 +4,7 @@ import { Booking, GuestCheckIn, Room, RoomCategory, SecondaryGuest, PaymentRecor
 import { showToast } from '@directstay/shared/lib/toast';
 import { hasBookingDateOverlap } from '../../../../shared/lib/formatters';
 import { calculateEarlyCheckIn } from '@directstay/shared/dates/stayTimeUtils';
+import { nightAuditCheckInDate } from '@directstay/shared/billing/folioCollector';
 import { BillCharge, calculateBill, normalizeBillSettings } from '@directstay/shared/billing/billCalculator';
 import { calculateCheckInExtraCharges } from '../../checkInExtraCharges';
 import { isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
@@ -665,7 +666,11 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   };
 
   const todayIstStr = getTodayDateStr();
-  const rawDateNights = calcStayDays(checkInDate, checkOutDate);
+  // Hotel day changes at 6 AM: arriving before 06:00 counts the previous date's night (e.g. in 16-Dec 03:00 = night of 15-Dec)
+  const rawDateNights =
+    checkInDate && checkOutDate && checkInDate !== checkOutDate
+      ? calcStayDays(nightAuditCheckInDate(checkInDate, arrivalTime), checkOutDate)
+      : calcStayDays(checkInDate, checkOutDate);
   // Preserve billable nights when viewing a same-day early-checked-out stay (e.g. checked in 30-Nov, planned 02-Dec, checked out 30-Nov)
   const stayNights =
     editingCheckIn &&

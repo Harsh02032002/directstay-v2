@@ -290,7 +290,12 @@ export async function executeAuthoritativeCheckoutRevise(
               ? modeKeys.map((k) => `${k} ₹${modeBuckets[k]}`).join(' + ')
               : modeKeys[0] || String(dbCheckin?.paymentMethod || 'Cash');
 
-          const nightsCount = stayNights(finalCheckInDate, finalCheckOutDate);
+          const nightsCount = stayNights(
+            finalCheckInDate,
+            finalCheckOutDate,
+            undefined,
+            String(editArrivalTime || dbCheckin?.arrivalTime || dbCheckin?.checkInTime || dbBooking?.checkInTime || '')
+          );
           const roomNumsList =
             stayBill.folio.roomNumbers.length > 0 ? stayBill.folio.roomNumbers : [roomNumPrimary];
           const isRoomOnlyPostFood = Boolean(settledFood.hasSettledFoodInvoice && finalBill.legacy.foodCharges <= 0);

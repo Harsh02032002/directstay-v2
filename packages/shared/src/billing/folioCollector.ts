@@ -59,9 +59,39 @@ const n = (v: unknown): number => {
   return Number.isFinite(x) ? x : 0;
 };
 
-export function stayNights(checkIn?: string, checkOut?: string, fallback?: number): number {
+/** Hotel day changes at 6 AM: a guest arriving before 06:00 is billed from the previous date's night. */
+export const NIGHT_AUDIT_HOUR = 6;
+
+/** Minutes after midnight for "03:00 AM", "3am", "15:30" or an ISO date-time; null when no time is given. */
+export function checkInMinutesOfDay(time?: string): number | null {
+  const raw = String(time || '').trim();
+  if (!raw) return null;
+  const iso = raw.match(/T(\d{2}):(\d{2})/);
+  if (iso) return Number(iso[1]) * 60 + Number(iso[2]);
+  const m = raw.match(/^(\d{1,2})(?::(\d{2}))?\s*([AaPp][Mm])?$/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = m[2] ? Number(m[2]) : 0;
+  const ap = (m[3] || '').toUpperCase();
+  if (ap === 'PM' && h < 12) h += 12;
+  if (ap === 'AM' && h === 12) h = 0;
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+
+/** The date whose night a check-in belongs to: arrivals before 6 AM count as the previous date's night. */
+export function nightAuditCheckInDate(checkInDate?: string, checkInTime?: string): string {
+  const d = String(checkInDate || '').slice(0, 10);
+  const mins = checkInMinutesOfDay(checkInTime);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || mins === null || mins >= NIGHT_AUDIT_HOUR * 60) return d;
+  const t = new Date(d + 'T00:00:00Z');
+  t.setUTCDate(t.getUTCDate() - 1);
+  return t.toISOString().slice(0, 10);
+}
+
+export function stayNights(checkIn?: string, checkOut?: string, fallback?: number, checkInTime?: string): number {
   if (checkIn && checkOut) {
-    const a = new Date(String(checkIn).slice(0, 10) + 'T00:00:00');
+    const a = new Date(nightAuditCheckInDate(String(checkIn).slice(0, 10), checkInTime) + 'T00:00:00');
     const b = new Date(String(checkOut).slice(0, 10) + 'T00:00:00');
     const d = Math.round((b.getTime() - a.getTime()) / 86400000);
     if (Number.isFinite(d) && d > 0) return d;
@@ -131,7 +161,12 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
 
   const checkInDate = String(c?.checkInDate || b?.checkInDate || '').slice(0, 10);
   const checkOutDate = String(c?.checkOutDate || b?.checkOutDate || '').slice(0, 10);
-  const nights = stayNights(checkInDate, checkOutDate, c?.nights ?? b?.nights);
+  const nights = stayNights(
+    checkInDate,
+    checkOutDate,
+    c?.nights ?? b?.nights,
+    String((c as AnyRec)?.arrivalTime || (c as AnyRec)?.checkInTime || (b as AnyRec)?.arrivalTime || (b as AnyRec)?.checkInTime || '')
+  );
 
   const roomNumbers: string[] = Array.from(
     new Set(

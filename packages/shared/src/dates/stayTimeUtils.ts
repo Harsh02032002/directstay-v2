@@ -58,6 +58,11 @@ export const calculateEarlyCheckIn = (
   const checkInMin = parseTimeToMinutes(checkInTimeStr || getCurrentTimeStr());
   const standardMin = parseTimeToMinutes(standardTime);
 
+  // Before 6 AM the previous date's full night is billed instead, so no early check-in charge on top of it.
+  if (checkInMin < 6 * 60) {
+    return { isEarly: false, earlyHours: 0, chargeAmount: 0, standardTime, reason: 'Arrival before 6 AM is billed as the previous night' };
+  }
+
   if (checkInMin < standardMin) {
     const diffMin = standardMin - checkInMin;
     const earlyHours = Math.max(1, Math.ceil(diffMin / 60));
@@ -114,7 +119,10 @@ export const calculateStayDuration = (
     };
   }
 
+  // Hotel day changes at 6 AM: an arrival before 06:00 is billed from the previous date's night.
+  const inMin = parseTimeToMinutes(checkInTime);
   const d1 = new Date(checkInDate);
+  if (String(checkInTime || '').trim() && inMin < 6 * 60) d1.setDate(d1.getDate() - 1);
   const d2 = new Date(checkOutDate);
   const diffDays = Math.ceil(Math.abs(d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
   const nights = Math.max(1, isNaN(diffDays) ? 1 : diffDays);

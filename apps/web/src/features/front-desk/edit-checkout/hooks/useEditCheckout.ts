@@ -311,7 +311,7 @@ export function useEditCheckout({
     });
 
     return {
-      nights: stayNights(editCheckInDate || guest.checkInDate, editCheckOutDate),
+      nights: stayNights(editCheckInDate || guest.checkInDate, editCheckOutDate, undefined, editCheckInTime),
       charges: stayBill.folio.charges,
       roomNumbers:
         stayBill.folio.roomNumbers.length > 0 ? stayBill.folio.roomNumbers : [guest.roomNumber],

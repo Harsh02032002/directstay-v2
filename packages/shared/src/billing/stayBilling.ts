@@ -455,12 +455,12 @@ export function resolveInvoiceSnapshotSchedule(params: {
   const billableNights = isHistoricalSnapshot
     ? Number(inv.nights) > 0
       ? Number(inv.nights)
-      : stayNights(checkInDate, checkOutDate)
+      : stayNights(checkInDate, checkOutDate, undefined, checkInTime)
     : Number(inv.nights) > 0
     ? Number(inv.nights)
     : Number(f.nights) > 0
     ? Number(f.nights)
-    : stayNights(checkInDate, checkOutDate);
+    : stayNights(checkInDate, checkOutDate, undefined, checkInTime);
 
   const isHourlyStay = isHistoricalSnapshot
     ? Boolean(inv.isHourlyStay)

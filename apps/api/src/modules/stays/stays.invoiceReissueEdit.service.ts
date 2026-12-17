@@ -122,7 +122,7 @@ export async function runEditInvoiceReissue(args: {
           const nights =
             checkInDate === origInDate && checkOutDate === origOutDate && Number(clickedInv.nights) > 0
               ? Number(clickedInv.nights)
-              : stayNights(checkInDate, checkOutDate);
+              : stayNights(checkInDate, checkOutDate, undefined, String(clickedInv.arrivalTime || clickedInv.checkInTime || ''));
 
           const roomChargesAmt = Math.max(0, r2(payload.roomCharges ?? 0));
           const extraBedAmt = Math.max(0, r2(payload.extraBedCharges ?? 0));

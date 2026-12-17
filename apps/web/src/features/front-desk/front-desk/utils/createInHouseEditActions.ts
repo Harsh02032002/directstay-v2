@@ -73,7 +73,7 @@ export function createInHouseEditActions(model: ReturnType<typeof createUndoChec
     const roomObjForEdit = rooms.find(r => r.number === guest.roomNumber);
     const epAmtExisting = Number(guest.extraPersonChargeApplied || 0);
     const hasEpExisting = Boolean(guest.hasExtraPerson || epAmtExisting > 0);
-    const guestNightsInit = stayNights(guest.checkInDate, guest.checkOutDate);
+    const guestNightsInit = stayNights(guest.checkInDate, guest.checkOutDate, undefined, String((guest as any).arrivalTime || (guest as any).checkInTime || ''));
     const epCntExisting =
       Number(guest.extraPersonCount) > 0
         ? Number(guest.extraPersonCount)
