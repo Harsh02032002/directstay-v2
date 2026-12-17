@@ -99,6 +99,25 @@ function isAllowedPushHost(input: unknown): boolean {
   }
 }
 
+/**
+ * DIRECTSTAY_SANDBOX_ALLOW_OTA=true lets a test server reach the Aiosell channel manager (*.aiosell.com) so
+ * calendar / rate / inventory pushes and room-type fetches work for a demo. Everything else stays blocked.
+ */
+export const isSandboxOtaAllowed = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.DIRECTSTAY_SANDBOX_ALLOW_OTA || '').trim().toLowerCase()
+);
+export function isAllowedOtaHost(input: unknown): boolean {
+  if (!isSandboxOtaAllowed) return false;
+  try {
+    const raw = typeof input === 'string' ? input : (input as any)?.url || String(input);
+    const u = new URL(raw);
+    const host = u.hostname.toLowerCase();
+    return u.protocol === 'https:' && (host === 'aiosell.com' || host.endsWith('.aiosell.com'));
+  } catch {
+    return false;
+  }
+}
+
 export const blockedOutbound: { url: string; at: string }[] = [];
 
 function installSandbox() {
@@ -107,7 +126,9 @@ function installSandbox() {
   const realFetch = globalThis.fetch?.bind(globalThis);
   if (realFetch) {
     globalThis.fetch = (async (input: any, init?: any) => {
-      if (isLocalUrl(input) || isAllowedEmailWebhook(input) || isAllowedPushHost(input)) return realFetch(input, init);
+      if (isLocalUrl(input) || isAllowedEmailWebhook(input) || isAllowedPushHost(input) || isAllowedOtaHost(input)) {
+        return realFetch(input, init);
+      }
       const url = typeof input === 'string' ? input : input?.url || String(input);
       blockedOutbound.push({ url, at: new Date().toISOString() });
       if (blockedOutbound.length > 200) blockedOutbound.shift();
@@ -135,6 +156,7 @@ function installSandbox() {
       return transport;
     };
   }
+  if (isSandboxOtaAllowed) console.log('[sandbox] DIRECTSTAY_SANDBOX_ALLOW_OTA is on: Aiosell (*.aiosell.com) calls are let through.');
   console.log(
     `[sandbox] Non-production mode: test database only, outbound HTTP disabled, e-mail ${isSandboxEmailAllowed ? 'ENABLED' : 'disabled'}, scheduled hotel e-mails (reminders, daily sales) disabled.`
   );

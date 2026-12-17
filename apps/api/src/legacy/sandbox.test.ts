@@ -47,3 +47,24 @@ test('refuses to start against a non-test database', () => {
   });
   assert.equal(ok.status, 0, ok.stderr);
 });
+
+test('DIRECTSTAY_SANDBOX_ALLOW_OTA only lets https *.aiosell.com through', () => {
+  const script = `
+    process.env.DIRECTSTAY_SANDBOX_ALLOW_OTA = 'true';
+    const m = await import(${JSON.stringify(path.join(here, 'sandbox.ts'))});
+    console.log(JSON.stringify([
+      m.isAllowedOtaHost('https://live.aiosell.com/api/v2/cm/update/x'),
+      m.isAllowedOtaHost('https://aiosell.com/x'),
+      m.isAllowedOtaHost('http://live.aiosell.com/x'),
+      m.isAllowedOtaHost('https://evil-aiosell.com/x'),
+      m.isAllowedOtaHost('https://live.aiosell.com.evil.io/x'),
+      m.isAllowedOtaHost('https://api.razorpay.com/v1'),
+    ]));
+  `;
+  const r = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+    encoding: 'utf8',
+    env: { ...process.env, DIRECTSTAY_MODE: '', MONGODB_URI: '' },
+  });
+  const line = String(r.stdout).trim().split('\n').pop() || '';
+  assert.deepEqual(JSON.parse(line), [true, true, false, false, false, false]);
+});
