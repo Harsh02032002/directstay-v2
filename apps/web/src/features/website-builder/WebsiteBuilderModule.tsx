@@ -667,7 +667,12 @@ export function WebsiteBuilderModule() {
     setError('');
     websiteApi
       .load()
-      .then((r) => setBoot(r))
+      .then((r) => {
+        // Guard against an unexpected response shape so the page shows a retry instead of crashing.
+        if (!r || !Array.isArray(r.templates) || !Array.isArray(r.rooms) || !r.hotel || !r.dns) throw new Error('Could not load the website builder.');
+        if (r.site && (!r.site.draft || !Array.isArray(r.site.draft.pages))) throw new Error('Could not load your website. Please try again.');
+        setBoot(r);
+      })
       .catch((e) => setError(e?.message || 'Could not load the website builder.'));
   }, []);
   useEffect(load, [load]);
