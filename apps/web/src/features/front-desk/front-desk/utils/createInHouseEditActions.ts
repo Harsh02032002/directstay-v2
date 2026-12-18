@@ -4,6 +4,21 @@ import { stayNights } from '@directstay/shared/billing/folioCollector';
 import { buildStayBill } from '@directstay/shared/billing/stayBilling';
 import { buildEditedGuestDraftCheckin } from '../utils/guestDraft';
 import { SplitMode } from '../utils/paymentTypes';
+import { showToast } from '@directstay/shared/lib/toast';
+
+const istTodayIso = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const addDaysIso = (iso: string, n: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const roomListOf = (rec: any): string[] => {
+  const out = new Set<string>();
+  for (const br of Array.isArray(rec?.bookedRooms) ? rec.bookedRooms : []) if (br?.roomNumber) out.add(String(br.roomNumber).trim());
+  for (const rn of Array.isArray(rec?.roomNumbers) ? rec.roomNumbers : []) if (rn) out.add(String(rn).trim());
+  for (const rn of String(rec?.roomNumber || '').split(',')) if (rn.trim()) out.add(rn.trim());
+  return Array.from(out);
+};
 import type { createUndoCheckout } from '../utils/createUndoCheckout';
 
 export function createInHouseEditActions(model: ReturnType<typeof createUndoCheckout>) {
@@ -24,11 +39,13 @@ export function createInHouseEditActions(model: ReturnType<typeof createUndoChec
     editGuestExtraPersonCount, editGuestExtraPersonRate, editGuestExtraCharges, editGuestDiscount,
     editExtraChargesDirty, waterBottles, posOrders, chargeMatchesPosOrder, editPaymentDirty,
     editHybridPay, editSplitTotal, editGuestAdvance, editGuestPaymentMethod, editSplit,
+    setContinueStayFrom,
   } = model;
 
   const handleOpenEditInHouseGuest = (guest: GuestCheckIn) => {
     if (checkoutRevisionSavingRef.current) return;
     checkoutRevisionIntentRef.current = null;
+    setContinueStayFrom(null);
     setEditingInHouseGuest(guest);
     setEditPaymentDirty(false);
     setEditGuestName(guest.guestName || '');
@@ -347,8 +364,47 @@ export function createInHouseEditActions(model: ReturnType<typeof createUndoChec
     }
   };
 
+  /**
+   * Continue Stay: the guest stays on past the planned check-out. Opens the same edit box with the check-out date
+   * moved one night later (from today if the planned date has already passed), so the bill is recalculated and
+   * saved by the normal in-house save. Blocked when another booking needs the room on those dates.
+   */
+  const handleContinueStay = (guest: GuestCheckIn, extraNights = 1): boolean => {
+    if (checkoutRevisionSavingRef.current) return false;
+    const today = istTodayIso();
+    const planned = String(guest.checkOutDate || '').slice(0, 10);
+    const base = planned && planned > today ? planned : today;
+    const newCheckOut = addDaysIso(base, Math.max(1, Math.floor(extraNights) || 1));
+    const guestRooms = roomListOf(guest);
+    const linkedIds = new Set([guest.id, (guest as any).bookingId].filter(Boolean).map(String));
+    const conflict = (bookings || []).find((b: any) => {
+      if (!b || linkedIds.has(String(b.id))) return false;
+      const st = String(b.status || '').toLowerCase();
+      if (b.isCompleted || b.isCheckedOut || st.includes('cancel') || st.includes('no-show') || st.includes('checked out') || st.includes('checked-out')) return false;
+      if (b.isCheckedIn) return false; // the stay in this room right now (this guest's own booking)
+      const rooms = roomListOf(b);
+      if (!rooms.some((r) => guestRooms.includes(r))) return false;
+      const bIn = String(b.checkInDate || '').slice(0, 10);
+      const bOut = String(b.checkOutDate || bIn).slice(0, 10);
+      return Boolean(bIn) && bIn < newCheckOut && bOut > base;
+    });
+    if (conflict) {
+      showToast(
+        `Room ${guestRooms.join(', ')} is booked for ${(conflict as any).guestName || 'another guest'} from ${String((conflict as any).checkInDate).slice(0, 10)}. Transfer the guest to another room or change that booking first.`,
+        'error',
+        8000,
+        'Cannot continue stay'
+      );
+      return false;
+    }
+    handleOpenEditInHouseGuest(guest);
+    setEditGuestCheckOutDate(newCheckOut);
+    setContinueStayFrom(planned || base);
+    return true;
+  };
+
   return {
     ...model,
-    computeEditGuestBill, handleOpenEditInHouseGuest, handleToggleHybridPay, getEditGrandTotal,
+    computeEditGuestBill, handleOpenEditInHouseGuest, handleToggleHybridPay, getEditGrandTotal, handleContinueStay,
   };
 }

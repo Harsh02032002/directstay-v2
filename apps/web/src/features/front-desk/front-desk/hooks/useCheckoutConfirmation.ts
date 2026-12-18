@@ -34,6 +34,8 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
   const [editGuestRoomNo, setEditGuestRoomNo] = useState('');
   const [editGuestCheckInDate, setEditGuestCheckInDate] = useState('');
   const [editGuestCheckOutDate, setEditGuestCheckOutDate] = useState('');
+  // Set when the edit box was opened by "Continue Stay": the check-out date before extending.
+  const [continueStayFrom, setContinueStayFrom] = useState<string | null>(null);
   const [editGuestNumGuests, setEditGuestNumGuests] = useState(2);
   const [editGuestRoomRate, setEditGuestRoomRate] = useState(2000);
   const [editGuestAdvance, setEditGuestAdvance] = useState(0);
@@ -572,7 +574,7 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     coFoodSettleAmt, coMarkPaid, coPayAmountTouched, coPayAmount, coOvNum, preCheckoutGuestSnapRef,
     checkoutRevisionSavingRef, checkoutRevisionIntentRef, setEditingInHouseGuest, setEditPaymentDirty,
     setEditGuestName, setEditGuestMobile, setEditGuestEmail, setEditGuestAddress, setEditGuestIdType,
-    setEditGuestIdNumber, setEditGuestRoomNo, setEditGuestCheckInDate, setEditGuestCheckOutDate,
+    setEditGuestIdNumber, setEditGuestRoomNo, setEditGuestCheckInDate, setEditGuestCheckOutDate, continueStayFrom, setContinueStayFrom,
     setEditGuestNumGuests, setEditGuestRoomRate, setEditGuestCompanyName, setEditGuestGstNumber,
     setEditGuestBookingType, setEditGuestBookingSource, setEditGuestHasExtraBed,
     setEditGuestExtraBedCount, setEditGuestExtraBedRate, setEditGuestHasExtraPerson,

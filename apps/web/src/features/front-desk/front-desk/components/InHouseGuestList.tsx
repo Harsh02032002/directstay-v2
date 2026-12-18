@@ -1,6 +1,6 @@
 import React from 'react';
 import { Booking } from '@directstay/shared/types/pms';
-import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft, CreditCard } from 'lucide-react';
+import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft, CreditCard, CalendarPlus } from 'lucide-react';
 import type { ScreenModel } from '../types';
 
 export default function InHouseGuestList({ model }: { model: ScreenModel }) {
@@ -11,7 +11,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
     setInHouseToDate, activeInHouseGuests, computeConfirmGuestFinancials, bookings, todayStr,
     handleOpenGuestOnCheckInForm, handleOpenEditInHouseGuest, setSelectedBookingForInvoice,
     onSelectSubTab, setViewingGrc, handlePrintGuestGrc, handleOpenCheckoutConfirmModal,
-    onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow,
+    onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow, handleContinueStay,
   } = model;
 
   return (
@@ -330,6 +330,14 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                                   <CreditCard className="w-3.5 h-3.5" /> Settle Now
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => handleContinueStay(guest, 1)}
+                                title="Continue Stay: guest is staying on. Extend check-out by 1 night and recalculate the bill (no check-out)."
+                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                              >
+                                <CalendarPlus className="w-3.5 h-3.5" /> Continue Stay
+                              </button>
                               <button
                                 onClick={() => handleOpenCheckoutConfirmModal(guest)}
                                 title="Open Check-Out Confirmation & Room Damage / Fine Inspection Box"
