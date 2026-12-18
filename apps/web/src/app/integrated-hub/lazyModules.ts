@@ -13,6 +13,7 @@ export const ReportsModule = lazyNamed(() => import('../../features/reports/Repo
 export const StaffModule = lazyNamed(() => import('../../features/staff/StaffModule'), 'StaffModule');
 export const AuditLogsModule = lazyNamed(() => import('../../features/audit-logs/AuditLogsModule'), 'AuditLogsModule');
 export const ServerAuditLogsPanel = lazyNamed(() => import('../../features/audit-logs/ServerAuditLogsPanel'), 'ServerAuditLogsPanel');
+export const WebsiteBuilderModule = lazyNamed(() => import('../../features/website-builder/WebsiteBuilderModule'), 'WebsiteBuilderModule');
 export const PublicBookingModule = lazyNamed(() => import('../../features/public-booking/PublicBookingModule'), 'PublicBookingModule');
 export const HousekeepingModule = lazyNamed(() => import('../../features/housekeeping/HousekeepingModule'), 'HousekeepingModule');
 export const InventoryView = lazyScreen(() => import('../../features/inventory/InventoryView'));

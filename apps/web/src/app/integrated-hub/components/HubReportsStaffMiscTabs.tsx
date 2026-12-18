@@ -3,7 +3,7 @@ import { isValidEmailAddress } from '../../../features/notifications/bookingEmai
 import { sendStaffCredentialsEmail, sendSalaryPayslipEmail } from '../../../features/notifications/pmsEmailDispatcher';
 import { FinanceExpenseRecord, FinanceVoucherRecord } from '@directstay/shared/types/hub';
 import { type Staff } from '@directstay/shared/types/pms';
-import { ReportsModule, StaffModule, ServerAuditLogsPanel, PublicBookingModule } from '../lazyModules';
+import { ReportsModule, StaffModule, ServerAuditLogsPanel, PublicBookingModule, WebsiteBuilderModule } from '../lazyModules';
 import { useIntegratedHub } from '../context';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
@@ -329,6 +329,8 @@ export const HubReportsStaffMiscTabs: React.FC = () => {
       {activeTab === 'auditLogs' && (
         <ServerAuditLogsPanel appAuditLogs={appAuditLogs} currentRole={String(currentRole || '')} />
       )}
+
+      {activeTab === 'websiteBuilder' && <WebsiteBuilderModule />}
 
       {activeTab === 'bookingEngine' && (
         <PublicBookingModule

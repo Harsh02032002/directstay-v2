@@ -1,14 +1,14 @@
 import { UserRole } from '@directstay/shared/types/pms';
 import { type HotelOwnerSubTab } from '../../features/owner/HotelOwnerView';
 
-export type SuperAdminSubTabType = 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push';
+export type SuperAdminSubTabType = 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites';
 
-export const VALID_SUPERADMIN_SUBTABS = new Set<SuperAdminSubTabType>(['dashboard', 'hotels', 'packages', 'users', 'leads', 'website', 'blogs', 'pages', 'banners', 'support', 'push']);
+export const VALID_SUPERADMIN_SUBTABS = new Set<SuperAdminSubTabType>(['dashboard', 'hotels', 'packages', 'users', 'leads', 'website', 'blogs', 'pages', 'banners', 'support', 'push', 'hotelWebsites']);
 export const VALID_OWNER_SUBTABS = new Set<HotelOwnerSubTab>(['dashboard', 'property', 'bookings', 'financials', 'occupancy', 'staff', 'subscription', 'auditLogs']);
 export const VALID_ADMIN_TABS = new Set<string>([
   'dashboard', 'frontDesk', 'todayBookings', 'rooms', 'housekeeping',
   'calendar', 'bookings', 'checkin', 'invoice', 'pos', 'inventory',
-  'otaManager', 'bookingEngine', 'finance', 'expenses', 'handover', 'staff', 'userList', 'policies',
+  'otaManager', 'bookingEngine', 'websiteBuilder', 'finance', 'expenses', 'handover', 'staff', 'userList', 'policies',
   'reports', 'dailyReport', 'auditLogs', 'notifications', 'profile'
 ]);
 
@@ -26,6 +26,8 @@ export const SUPERADMIN_ROUTE_ALIASES: Record<string, SuperAdminSubTabType | 'pr
   blog: 'blogs',
   pages: 'pages',
   banners: 'banners',
+  hotelWebsites: 'hotelWebsites',
+  'hotel-websites': 'hotelWebsites',
   support: 'support',
   push: 'push',
   notifications: 'notifications',
@@ -125,6 +127,9 @@ export const ADMIN_ROUTE_ALIASES: Record<string, { tab: string; subTab?: string 
   bookingEngine: { tab: 'bookingEngine' },
   bookingengine: { tab: 'bookingEngine' },
   'booking-engine': { tab: 'bookingEngine' },
+  website: { tab: 'websiteBuilder' },
+  websiteBuilder: { tab: 'websiteBuilder' },
+  'website-builder': { tab: 'websiteBuilder' },
   dailyReport: { tab: 'dailyReport' },
   dailyreport: { tab: 'dailyReport' },
   auditLogs: { tab: 'auditLogs' },
@@ -143,6 +148,7 @@ export const INTEGRATED_PMS_TABS = new Set<string>([
   'inventory',
   'otaManager',
   'bookingEngine',
+  'websiteBuilder',
   'finance',
   'expenses',
   'reports',

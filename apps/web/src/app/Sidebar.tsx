@@ -42,6 +42,7 @@ import {
   Megaphone,
   MessageCircle,
   BellRing,
+  LayoutTemplate,
 } from 'lucide-react';
 import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types/pms';
@@ -68,8 +69,8 @@ import {
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: any) => void;
-  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push';
-  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push') => void;
+  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites';
+  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites') => void;
   ownerSubTab?: HotelOwnerSubTab;
   onSelectOwnerSubTab?: (tab: HotelOwnerSubTab) => void;
   financeSubTab?: string;
@@ -183,6 +184,8 @@ function renderSidebarIcon(iconKey: string, isActive: boolean): React.ReactNode 
       return <BarChart3 className={cls} />;
     case 'bookingEngine':
       return <Globe className={cls} />;
+    case 'websiteBuilder':
+      return <LayoutTemplate className={cls} />;
     case 'channelManager':
       return <Share2 className={cls} />;
     case 'financialHub':
@@ -622,6 +625,7 @@ export default function Sidebar({
       { id: 'banners', label: 'App Promo Banners', icon: Megaphone },
       { id: 'support', label: 'Support Live Chat', icon: MessageCircle },
       { id: 'push', label: 'Push Notifications', icon: BellRing },
+      { id: 'hotelWebsites', label: 'Hotel Websites', icon: LayoutTemplate },
     ] as const;
 
     const ownerItems: { id: HotelOwnerSubTab; label: string; icon: any }[] = [
@@ -655,6 +659,8 @@ export default function Sidebar({
                 ? 'Website'
                 : it.id === 'blogs'
                 ? 'Blogs'
+                : it.id === 'hotelWebsites'
+                ? 'Sites'
                 : it.id === 'banners'
                 ? 'Banners'
                 : it.id === 'support'

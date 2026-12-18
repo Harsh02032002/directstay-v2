@@ -31,6 +31,7 @@ import {
   hotelIdForSlug,
   invalidateHostMap,
   isKnownSiteHost,
+  customDomainsEnabled,
   listRevisions,
   liveStatus,
   nowIso,
@@ -91,7 +92,7 @@ const subdomainsOn = () => String(process.env.WEBSITE_SUBDOMAINS || '').trim() =
 
 /** The one URL search engines should index for this site (avoids duplicates across subdomain / custom domain). */
 function canonicalBaseFor(site: SiteDoc): string {
-  const primary = (site.domains || []).find((d) => d.status === 'verified' && d.isPrimary);
+  const primary = customDomainsEnabled() ? (site.domains || []).find((d) => d.status === 'verified' && d.isPrimary) : null;
   if (primary) return `https://${primary.host}`;
   if (subdomainsOn()) return `https://${site.slug}.${rootDomain()}`;
   return `${publicOrigin()}/site/${site.slug}`;
@@ -216,7 +217,7 @@ export function registerWebsiteRoutes(app: Express, legacyCtx: LegacyRouteContex
         rooms: roomCategoriesFor(ctx.state, ctx.hotelId),
         hotel: hotelBasics(ctx.hotel),
         suggestedSlug: validateSiteSlug(String(ctx.hotel?.name || '')).slug || '',
-        dns: { ...dnsTargets(), rootDomain: rootDomain() },
+        dns: { ...dnsTargets(), rootDomain: rootDomain(), customDomainsEnabled: customDomainsEnabled() },
         today: todayIst(),
       });
     } catch (err) {
@@ -464,6 +465,7 @@ export function registerWebsiteRoutes(app: Express, legacyCtx: LegacyRouteContex
     try {
       const ctx = await loadEditable(req, res, { requireSite: true });
       if (!ctx) return;
+      if (!customDomainsEnabled()) return res.status(503).json({ success: false, error: 'Custom domains are being set up by DirectStay. Please try again later or contact support.' });
       const v = validateCustomDomain(req.body?.host);
       if (v.error) return res.status(400).json({ success: false, error: v.error });
       const host = v.host!;
@@ -858,7 +860,7 @@ export function registerWebsiteRoutes(app: Express, legacyCtx: LegacyRouteContex
       const site = await getSite(db, hotelId);
       const rest = req.path.slice(`/site/${req.params.slug}`.length) || '/';
       // When the hotel has its own domain, the directstay.online copy forwards there (no duplicate pages in Google).
-      const primary = site?.domains?.find((d) => d.status === 'verified' && d.isPrimary);
+      const primary = customDomainsEnabled() ? site?.domains?.find((d) => d.status === 'verified' && d.isPrimary) : null;
       if (primary && site?.published) {
         const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
         return res.redirect(301, `https://${primary.host}${rest}${qs}`);

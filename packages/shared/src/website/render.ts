@@ -454,7 +454,7 @@ function documentHtml(content: WebsiteContent, ctx: RenderContext, meta: DocMeta
     base: ctx.basePath,
     currency: st.currency,
     preview: ctx.mode === 'preview',
-    payNote: [st.payment.payAtHotel ? 'Pay at the hotel.' : '', st.payment.showUpi && st.payment.upiId ? `UPI: ${st.payment.upiId}.` : '', st.payment.note].filter(Boolean).join(' '),
+    payNote: [st.payment.payAtHotel && !/pay at the hotel/i.test(st.payment.note) ? 'Pay at the hotel.' : '', st.payment.showUpi && st.payment.upiId ? `UPI: ${st.payment.upiId}.` : '', st.payment.note].filter(Boolean).join(' '),
   };
   const jsonLd = meta.jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('');
   const wa = st.whatsappButton.enabled && st.whatsapp
@@ -729,7 +729,7 @@ function renderBookingView(content: WebsiteContent, ctx: RenderContext, descFall
       <div>Stay: <b>${esc(b.checkInDate)} → ${esc(b.checkOutDate)}</b> (${b.nights} night${b.nights > 1 ? 's' : ''})</div>
       <div>Total: <b>${esc(fmtMoney(b.total, st.currency))}</b></div>
     </div>
-    ${!cancelled && st.payment.payAtHotel ? '<p style="margin-top:14px">No advance needed. Pay at the hotel.</p>' : ''}
+    ${!cancelled && st.payment.payAtHotel && !/pay at the hotel/i.test(st.payment.note) ? '<p style="margin-top:14px">No advance needed. Pay at the hotel.</p>' : ''}
     ${!cancelled && upi ? `<p><a class="btn btn-outline" href="${esc(upi)}">Pay by UPI (${esc(st.payment.upiId)})</a></p>` : ''}
     ${st.payment.note && !cancelled ? `<p class="muted small">${esc(st.payment.note)}</p>` : ''}
     <p>Questions? ${st.phone ? `Call <a href="tel:${esc(digits(st.phone))}">${esc(st.phone)}</a>` : ''}${st.whatsapp ? ` or <a href="https://wa.me/${esc(waNumber(st.whatsapp))}" target="_blank" rel="noopener">WhatsApp us</a>` : ''}.</p>

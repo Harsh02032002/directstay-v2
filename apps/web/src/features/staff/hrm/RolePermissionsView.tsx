@@ -32,7 +32,7 @@ export interface HrmRbacModuleDef {
 
 export const HRM_RBAC_MODULES: HrmRbacModuleDef[] = [
   { id: 'dashboard', label: 'Dashboard', desc: 'KPI cards, occupancy & shift overview', sidebarTabs: ['dashboard'], actions: ['view'] },
-  { id: 'frontDesk', label: 'Front Desk & Reservations', desc: 'Bookings, check-in, in-house, checkout', sidebarTabs: ['frontDesk', 'todayBookings', 'bookingEngine', 'userList'], legacyKey: 'canManageBookings', actions: ['view', 'create', 'edit', 'delete', 'manage'] },
+  { id: 'frontDesk', label: 'Front Desk & Reservations', desc: 'Bookings, check-in, in-house, checkout', sidebarTabs: ['frontDesk', 'todayBookings', 'bookingEngine', 'websiteBuilder', 'userList'], legacyKey: 'canManageBookings', actions: ['view', 'create', 'edit', 'delete', 'manage'] },
   { id: 'calendar', label: 'Stay Overview (Calendar)', desc: 'Room grid, drag-drop & quick bookings', sidebarTabs: ['calendar'], legacyKey: 'canManageBookings', actions: ['view', 'create', 'edit'] },
   { id: 'rooms', label: 'Room Management & Floors', desc: 'Rooms, bulk creation, custom floors, blocked rooms', sidebarTabs: ['rooms'], legacyKey: 'canManageRooms', actions: ['view', 'create', 'edit', 'delete', 'manage'] },
   { id: 'housekeeping', label: 'Housekeeping & Lost/Found', desc: 'Cleaning logs, laundry, Lost & Found register', sidebarTabs: ['housekeeping'], legacyKey: 'canManageRooms', actions: ['view', 'create', 'edit', 'manage'] },

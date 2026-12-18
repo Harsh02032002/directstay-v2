@@ -71,6 +71,11 @@ export function publicOrigin(): string {
   return String(process.env.PUBLIC_APP_URL || `https://${rootDomain()}`).replace(/\/+$/, '');
 }
 
+/** Custom domains need Caddy (on-demand TLS) on the server; until it is set up they stay off. */
+export function customDomainsEnabled(): boolean {
+  return String(process.env.WEBSITE_CUSTOM_DOMAINS || '').trim() === '1';
+}
+
 /** Where custom domains must point: a CNAME host (default) and/or the server's IPv4 address. */
 export function dnsTargets(): { cname: string; ips: string[] } {
   const cname = String(process.env.WEBSITE_DNS_CNAME || `sites.${rootDomain()}`).trim().toLowerCase();
@@ -231,7 +236,7 @@ async function loadHostMap(db: Db) {
   for (const s of all) {
     if (!s?.slug) continue;
     bySlug.set(String(s.slug), String(s._id));
-    const verified: SiteDomain[] = (Array.isArray(s.domains) ? s.domains : []).filter((d: SiteDomain) => d.status === 'verified');
+    const verified: SiteDomain[] = customDomainsEnabled() ? (Array.isArray(s.domains) ? s.domains : []).filter((d: SiteDomain) => d.status === 'verified') : [];
     const primary = verified.find((d) => d.isPrimary)?.host || '';
     for (const d of verified) byHost.set(d.host, { hotelId: String(s._id), slug: String(s.slug), primary });
   }
