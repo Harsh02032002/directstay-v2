@@ -376,6 +376,7 @@ export function quoteAvailability(
   return { categories: out };
 }
 
+// eslint-disable-next-line no-control-regex -- strips control characters on purpose
 const cleanStr = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 export type WebsiteBookingInput = {

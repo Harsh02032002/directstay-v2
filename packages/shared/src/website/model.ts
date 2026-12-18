@@ -201,6 +201,7 @@ export function escapeHtml(value: unknown): string {
 /** Plain single-line text: strips control characters and angle brackets' meaning is kept for escaping at render. */
 export function cleanText(value: unknown, max: number = LIMITS.shortText): string {
   return String(value ?? '')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -211,6 +212,7 @@ export function cleanText(value: unknown, max: number = LIMITS.shortText): strin
 export function cleanMultiline(value: unknown, max: number = LIMITS.longText): string {
   return String(value ?? '')
     .replace(/\r\n?/g, '\n')
+    // eslint-disable-next-line no-control-regex -- strips control characters on purpose
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()

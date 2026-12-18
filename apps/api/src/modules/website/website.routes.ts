@@ -181,7 +181,7 @@ export function registerWebsiteRoutes(app: Express, legacyCtx: LegacyRouteContex
       published: Boolean(site.published),
       publishedAt: site.publishedAt,
       publishedVersion: site.publishedVersion,
-      hasUnpublishedChanges: Boolean(site.published) ? site.publishedVersion !== site.version : true,
+      hasUnpublishedChanges: site.published ? site.publishedVersion !== site.version : true,
       status: site.status,
       suspendedReason: site.suspendedReason,
       live: st.live,
@@ -606,7 +606,7 @@ export function registerWebsiteRoutes(app: Express, legacyCtx: LegacyRouteContex
       const hotelId = String(req.params.hotelId);
       const state = await readState(db, 0);
       if (!findHotel(state, hotelId)) return res.status(404).json({ success: false, error: 'Hotel not found.' });
-      let site = await getSite(db, hotelId);
+      const site = await getSite(db, hotelId);
       const b = req.body || {};
       if (!site) {
         return res.status(404).json({ success: false, error: 'This hotel has not created a website yet.' });
@@ -750,6 +750,7 @@ export function registerWebsiteRoutes(app: Express, legacyCtx: LegacyRouteContex
       if (String(req.body?.website || '').trim()) return res.json({ success: true });
       const p = await publicSite(String(req.params.slug || '').toLowerCase());
       if (!p || !p.status.live) return res.status(404).json({ success: false, error: 'Website not available.' });
+      // eslint-disable-next-line no-control-regex -- strips control characters on purpose
       const clean = (v: unknown, n: number) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
       const name = clean(req.body?.name, 80);
       const mobile = String(req.body?.mobile || '').replace(/\D/g, '').slice(-10);

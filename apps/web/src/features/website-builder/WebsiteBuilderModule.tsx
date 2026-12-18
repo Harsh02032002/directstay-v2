@@ -414,7 +414,7 @@ function PagesPanel({ content, update, pageId, setPageId, sectionId, setSectionI
 
 // ------------------------------------------------------------------------------------------------ builder
 
-function Builder({ boot, initialSite, onSiteReplaced }: { boot: WebsiteBootstrap; initialSite: SiteInfo; onSiteReplaced: (s: SiteInfo) => void }) {
+function Builder({ boot, initialSite, onSiteReplaced: _onSiteReplaced }: { boot: WebsiteBootstrap; initialSite: SiteInfo; onSiteReplaced: (s: SiteInfo) => void }) {
   const [site, setSite] = useState<SiteInfo>(initialSite);
   const hist = useHistory(initialSite.draft);
   const { content, update, undo, redo, canUndo, canRedo, reset } = hist;

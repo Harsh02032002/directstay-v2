@@ -168,7 +168,6 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
   const cls = `sec bg-${s.style.background} pad-${s.style.paddingY} al-${s.style.align}${s.style.hideOnMobile ? ' hide-m' : ''}`;
   const wrap = (inner: string, extraCls = '', id = '') =>
     `<section class="${cls} sec-${s.type}${extraCls}" data-sec="${esc(s.id)}"${id ? ` id="${id}"` : ''}><div class="wrap">${inner}</div></section>`;
-  const cur = content.settings.currency;
 
   switch (s.type) {
     case 'hero': {
