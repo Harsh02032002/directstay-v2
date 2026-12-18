@@ -5,7 +5,7 @@ import { buildXlsx } from '@directstay/shared/lib/xlsxWriter';
 import { parseCsv, readXlsxFirstSheet, rowsToRecords } from '@directstay/shared/lib/xlsxReader';
 import { authHeaders } from './propertyAccount';
 
-type Kind = 'guests' | 'reservations';
+type Kind = 'guests' | 'reservations' | 'posOrders' | 'menu' | 'rooms' | 'expenses' | 'inventory' | 'vendors';
 interface Field { key: string; label: string; labels: string[]; required?: boolean; example: string }
 
 const GUEST_FIELDS: Field[] = [
@@ -45,9 +45,126 @@ const RES_FIELDS: Field[] = [
   { key: 'notes', label: 'Special Requests', labels: ['notes', 'special requests', 'remarks'], example: 'Early check-in' },
 ];
 
+const POS_ORDER_FIELDS: Field[] = [
+  { key: 'orderNumber', label: 'Order No *', labels: ['order no', 'order number', 'bill no', 'kot no', 'order'], required: true, example: 'OLD-1001' },
+  { key: 'date', label: 'Date * (DD-MM-YYYY)', labels: ['date', 'order date', 'bill date'], required: true, example: '15-12-2026' },
+  { key: 'time', label: 'Time (HH:MM)', labels: ['time'], example: '20:30' },
+  { key: 'orderType', label: 'Order Type * (Dine In / Room Service / Takeaway / Delivery)', labels: ['order type', 'type'], required: true, example: 'Takeaway' },
+  { key: 'tableNo', label: 'Table No', labels: ['table', 'table no'], example: '' },
+  { key: 'roomNumber', label: 'Room No (Room Service)', labels: ['room', 'room no', 'room number'], example: '' },
+  { key: 'guestName', label: 'Guest Name', labels: ['guest', 'guest name', 'customer', 'customer name', 'name'], example: 'Amit' },
+  { key: 'mobile', label: 'Mobile', labels: ['mobile', 'phone'], example: '' },
+  { key: 'itemName', label: 'Item Name *', labels: ['item', 'item name', 'dish'], required: true, example: 'Paneer Butter Masala' },
+  { key: 'quantity', label: 'Qty *', labels: ['qty', 'quantity'], required: true, example: '2' },
+  { key: 'rate', label: 'Rate (blank = menu price)', labels: ['rate', 'price', 'unit price'], example: '250' },
+  { key: 'gstRate', label: 'GST % (blank = hotel setting, 0 = no GST)', labels: ['gst', 'gst %', 'gst rate', 'tax'], example: '5' },
+  { key: 'pricesIncludeGst', label: 'Rate includes GST (Yes/No)', labels: ['rate includes gst', 'inclusive', 'incl gst'], example: '' },
+  { key: 'discount', label: 'Discount ₹ (whole order)', labels: ['discount'], example: '' },
+  { key: 'paymentMethod', label: 'Payment Mode (Cash / UPI / Card / Credit / Room Charge)', labels: ['payment mode', 'payment', 'mode', 'paid by'], example: 'UPI' },
+  { key: 'notes', label: 'Notes', labels: ['notes', 'remarks'], example: '' },
+];
+const MENU_FIELDS: Field[] = [
+  { key: 'name', label: 'Item Name *', labels: ['item', 'item name', 'name', 'dish'], required: true, example: 'Veg Biryani' },
+  { key: 'category', label: 'Category *', labels: ['category'], required: true, example: 'Main Course' },
+  { key: 'price', label: 'Price *', labels: ['price', 'rate', 'mrp'], required: true, example: '220' },
+  { key: 'taxRate', label: 'GST %', labels: ['gst', 'gst %', 'tax'], example: '5' },
+  { key: 'isVeg', label: 'Veg (Yes/No)', labels: ['veg', 'is veg'], example: 'Yes' },
+  { key: 'code', label: 'Item Code', labels: ['code', 'item code'], example: '' },
+  { key: 'kitchenStation', label: 'Kitchen Station', labels: ['kitchen', 'station', 'kitchen station'], example: 'Main Kitchen' },
+  { key: 'available', label: 'Available (Yes/No)', labels: ['available'], example: 'Yes' },
+  { key: 'description', label: 'Description', labels: ['description'], example: '' },
+];
+const ROOM_FIELDS: Field[] = [
+  { key: 'number', label: 'Room No *', labels: ['room', 'room no', 'room number'], required: true, example: '101' },
+  { key: 'category', label: 'Category *', labels: ['category', 'room type', 'type'], required: true, example: 'Deluxe' },
+  { key: 'rate', label: 'Rate per Night *', labels: ['rate', 'tariff', 'price'], required: true, example: '2500' },
+  { key: 'floor', label: 'Floor', labels: ['floor'], example: '1st Floor' },
+  { key: 'bedType', label: 'Bed Type', labels: ['bed', 'bed type'], example: 'King' },
+  { key: 'baseOccupancy', label: 'Base Occupancy', labels: ['base occupancy', 'base pax'], example: '2' },
+  { key: 'maxOccupancy', label: 'Max Occupancy', labels: ['max occupancy', 'max pax'], example: '3' },
+  { key: 'extraPersonCharge', label: 'Extra Person Charge', labels: ['extra person', 'extra person charge'], example: '500' },
+];
+const EXPENSE_FIELDS: Field[] = [
+  { key: 'date', label: 'Date * (DD-MM-YYYY)', labels: ['date'], required: true, example: '10-12-2026' },
+  { key: 'category', label: 'Category *', labels: ['category', 'head', 'expense head'], required: true, example: 'Electricity & Power' },
+  { key: 'description', label: 'Description', labels: ['description', 'details', 'particulars'], example: 'December bill' },
+  { key: 'amount', label: 'Total Amount *', labels: ['amount', 'total', 'total amount'], required: true, example: '1180' },
+  { key: 'gstAmount', label: 'GST Amount', labels: ['gst', 'gst amount', 'tax'], example: '180' },
+  { key: 'vendorName', label: 'Vendor', labels: ['vendor', 'vendor name', 'paid to'], example: 'Power Co.' },
+  { key: 'invoiceReference', label: 'Bill / Invoice No', labels: ['bill no', 'invoice no', 'reference'], example: '' },
+  { key: 'paymentMethod', label: 'Payment Mode', labels: ['payment mode', 'mode'], example: 'Cash' },
+  { key: 'paid', label: 'Paid (Yes/No)', labels: ['paid', 'status'], example: 'Yes' },
+  { key: 'department', label: 'Department', labels: ['department'], example: '' },
+];
+const INVENTORY_FIELDS: Field[] = [
+  { key: 'name', label: 'Item Name *', labels: ['item', 'item name', 'name', 'product'], required: true, example: 'Soap Bar' },
+  { key: 'category', label: 'Category', labels: ['category'], example: 'Housekeeping' },
+  { key: 'unit', label: 'Unit', labels: ['unit', 'uom'], example: 'Pcs' },
+  { key: 'purchasePrice', label: 'Purchase Price', labels: ['price', 'purchase price', 'rate'], example: '50' },
+  { key: 'currentStock', label: 'Current Stock', labels: ['stock', 'current stock', 'qty', 'quantity'], example: '100' },
+  { key: 'minimumStock', label: 'Minimum Stock', labels: ['minimum stock', 'min stock', 'reorder level'], example: '10' },
+  { key: 'code', label: 'Item Code', labels: ['code', 'sku'], example: '' },
+  { key: 'supplierName', label: 'Supplier', labels: ['supplier', 'vendor'], example: '' },
+];
+const VENDOR_FIELDS: Field[] = [
+  { key: 'name', label: 'Vendor Name *', labels: ['vendor', 'vendor name', 'name'], required: true, example: 'Sharma Traders' },
+  { key: 'companyName', label: 'Company', labels: ['company', 'company name'], example: '' },
+  { key: 'category', label: 'Category', labels: ['category'], example: 'Groceries' },
+  { key: 'mobile', label: 'Mobile', labels: ['mobile', 'phone'], example: '9876543210' },
+  { key: 'email', label: 'Email', labels: ['email'], example: '' },
+  { key: 'gstNumber', label: 'GSTIN', labels: ['gstin', 'gst', 'gst number'], example: '' },
+  { key: 'address', label: 'Address', labels: ['address'], example: '' },
+  { key: 'openingBalance', label: 'Opening Balance', labels: ['opening balance', 'balance'], example: '0' },
+];
+
 interface RowResult { row: number; ok: boolean; errors: string[]; label: string; extra?: string }
 
-const CONFIG: Record<Kind, { title: string; fields: Field[]; file: string; help: string }> = {
+const CONFIG: Record<Kind, { title: string; fields: Field[]; file: string; help: string; server?: boolean; unit?: string }> = {
+  posOrders: {
+    title: 'POS Orders',
+    unit: 'orders',
+    server: true,
+    fields: POS_ORDER_FIELDS,
+    file: 'DirectStay-POS-Orders-Import-Template.xlsx',
+    help: 'Dine In, Room Service, Takeaway and Delivery. One row per item; rows with the same Order No make one order. Room Charge adds the order to the bill of the guest staying in that room now. GST and totals are worked out like the POS screen.',
+  },
+  menu: {
+    title: 'POS Menu',
+    unit: 'menu items',
+    server: true,
+    fields: MENU_FIELDS,
+    file: 'DirectStay-POS-Menu-Import-Template.xlsx',
+    help: 'Menu items with category, price and GST. Items whose name already exists are skipped.',
+  },
+  rooms: {
+    title: 'Rooms',
+    server: true,
+    fields: ROOM_FIELDS,
+    file: 'DirectStay-Rooms-Import-Template.xlsx',
+    help: 'Room number, category and rate. Room numbers that already exist are skipped.',
+  },
+  expenses: {
+    title: 'Expenses',
+    server: true,
+    fields: EXPENSE_FIELDS,
+    file: 'DirectStay-Expenses-Import-Template.xlsx',
+    help: 'Past expenses with date, category and amount. They are saved as approved.',
+  },
+  inventory: {
+    title: 'Inventory Items',
+    unit: 'items',
+    server: true,
+    fields: INVENTORY_FIELDS,
+    file: 'DirectStay-Inventory-Import-Template.xlsx',
+    help: 'Stock items with unit, price and current stock. Names that already exist are skipped.',
+  },
+  vendors: {
+    title: 'Vendors',
+    server: true,
+    fields: VENDOR_FIELDS,
+    file: 'DirectStay-Vendors-Import-Template.xlsx',
+    help: 'Suppliers with contact and GSTIN. Names that already exist are skipped.',
+  },
   guests: {
     title: 'Guests',
     fields: GUEST_FIELDS,
@@ -97,6 +214,12 @@ const ImportCard: React.FC<{ kind: Kind; hotelId: string }> = ({ kind, hotelId }
   };
 
   const preview = async (recs: Record<string, string>[]) => {
+    if (cfg.server) {
+      const res = await fetch(`/api/import/${kind}`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ hotelId, dryRun: true, rows: recs }) });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.success) throw new Error(body?.error || 'Could not check the sheet');
+      return body.results as RowResult[];
+    }
     if (kind === 'reservations') {
       const res = await fetch('/api/import/reservations', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ hotelId, dryRun: true, rows: recs }) });
       const body = await res.json().catch(() => null);
@@ -147,7 +270,12 @@ const ImportCard: React.FC<{ kind: Kind; hotelId: string }> = ({ kind, hotelId }
     if (!okRows.length) return;
     setBusy(true);
     try {
-      if (kind === 'reservations') {
+      if (cfg.server) {
+        const res = await fetch(`/api/import/${kind}`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ hotelId, dryRun: false, rows: records }) });
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body?.success) throw new Error(body?.error || 'Import failed');
+        setDone(`${body.summary.ok} ${cfg.unit || cfg.title.toLowerCase()} imported. ${body.summary.failed} skipped. Refresh the page to see them.`);
+      } else if (kind === 'reservations') {
         const res = await fetch('/api/import/reservations', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ hotelId, dryRun: false, rows: records }) });
         const body = await res.json().catch(() => null);
         if (!res.ok || !body?.success) throw new Error(body?.error || 'Import failed');
@@ -197,7 +325,7 @@ const ImportCard: React.FC<{ kind: Kind; hotelId: string }> = ({ kind, hotelId }
       {results && (
         <div className="space-y-2">
           <p className="text-xs text-luxury-brown-700">
-            <b>{fileName}</b>: {results.length} row(s) · <span className="text-emerald-700 font-bold">{okRows.length} ready</span> ·{' '}
+            <b>{fileName}</b>: {results.length} {kind === 'posOrders' ? 'order(s)' : 'row(s)'} · <span className="text-emerald-700 font-bold">{okRows.length} ready</span> ·{' '}
             <span className="text-rose-700 font-bold">{results.length - okRows.length} with problems</span>
           </p>
           <div className="max-h-72 overflow-y-auto rounded-xl border border-luxury-brown-100 divide-y divide-luxury-brown-50">
@@ -214,7 +342,7 @@ const ImportCard: React.FC<{ kind: Kind; hotelId: string }> = ({ kind, hotelId }
           </div>
           <div className="flex gap-2">
             <button type="button" disabled={busy || !okRows.length} onClick={doImport} className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer">
-              <Upload className="w-3.5 h-3.5" /> {busy ? 'Importing…' : `Import ${okRows.length} ${cfg.title.toLowerCase()}`}
+              <Upload className="w-3.5 h-3.5" /> {busy ? 'Importing…' : `Import ${okRows.length} ${cfg.unit || cfg.title.toLowerCase()}`}
             </button>
             <button type="button" disabled={busy} onClick={() => { setResults(null); setRecords([]); setFileName(''); }} className="px-4 py-2 rounded-xl border border-luxury-brown-200 text-xs font-bold text-luxury-brown-700 cursor-pointer">
               Cancel
@@ -236,8 +364,9 @@ export const BulkImportPanel: React.FC<{ hotelId: string }> = ({ hotelId }) => (
         anything is saved. Every import is written to the Activity Log.
       </p>
     </div>
-    <ImportCard kind="reservations" hotelId={hotelId} />
-    <ImportCard kind="guests" hotelId={hotelId} />
+    {(['reservations', 'guests', 'posOrders', 'menu', 'rooms', 'expenses', 'inventory', 'vendors'] as Kind[]).map((k) => (
+      <ImportCard key={k} kind={k} hotelId={hotelId} />
+    ))}
   </div>
 );
 
