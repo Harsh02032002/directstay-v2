@@ -9,7 +9,14 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
     editingInHouseGuest, editGuestRoomNo, isSavingCheckoutRevision, setEditingInHouseGuest,
     handleSaveEditInHouseGuest, editGuestGstMode, hotelSettings, setEditGuestGstMode, editGuestRoomRate,
     editGuestAddress, setEditGuestAddress, computeEditGuestBill, applyEditInHouseGuestChanges,
+    continueStayFrom, editGuestCheckOutDate, setEditGuestCheckOutDate,
   } = model;
+  const continueCalc = continueStayFrom && editingInHouseGuest ? computeEditGuestBill() : null;
+  const addOneDay = (iso: string, n: number) => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
 
   return (
     <>
@@ -19,7 +26,7 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
             <div className="flex justify-between items-center border-b border-luxury-brown-200 pb-3">
               <div>
                 <h3 className="text-lg font-serif font-bold text-[#263449]">
-                  Edit Checked-In Guest / Stay / Room Transfer
+                  {continueStayFrom ? 'Continue Stay' : 'Edit Checked-In Guest / Stay / Room Transfer'}
                 </h3>
                 <p className="text-xs text-slate-500 font-mono">
                   Ref: {editingInHouseGuest.id} • Current Room: Room {editingInHouseGuest.roomNumber}
@@ -39,6 +46,44 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {continueStayFrom && (
+              <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3.5 text-emerald-900 text-xs space-y-2">
+                <p className="font-bold text-sm">Guest is staying on. No check-out.</p>
+                <p>
+                  Check-out: <span className="line-through">{continueStayFrom}</span> →{' '}
+                  <span className="font-bold">{editGuestCheckOutDate}</span>
+                  {continueCalc && (
+                    <>
+                      {' '}· Nights: <span className="font-bold">{continueCalc.nights}</span> · New total:{' '}
+                      <span className="font-bold">₹{Math.round(continueCalc.grandTotal).toLocaleString('en-IN')}</span>
+                      {continueCalc.netDue > 0 && (
+                        <> · Balance due: <span className="font-bold">₹{Math.round(continueCalc.netDue).toLocaleString('en-IN')}</span></>
+                      )}
+                    </>
+                  )}
+                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span>Extend by:</span>
+                  <button
+                    type="button"
+                    disabled={!editGuestCheckOutDate || addOneDay(editGuestCheckOutDate, -1) <= continueStayFrom}
+                    onClick={() => setEditGuestCheckOutDate(addOneDay(editGuestCheckOutDate, -1))}
+                    className="px-2.5 py-1 rounded-lg border border-emerald-400 bg-white font-bold disabled:opacity-40 cursor-pointer"
+                  >
+                    − 1 night
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditGuestCheckOutDate(addOneDay(editGuestCheckOutDate, 1))}
+                    className="px-2.5 py-1 rounded-lg border border-emerald-400 bg-white font-bold cursor-pointer"
+                  >
+                    + 1 night
+                  </button>
+                  <span className="text-emerald-800">Check the details below and press Save.</span>
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSaveEditInHouseGuest} className="space-y-4 text-xs">
         <GuestEditDetails model={model} />

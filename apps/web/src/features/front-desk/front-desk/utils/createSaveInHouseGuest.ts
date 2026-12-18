@@ -55,10 +55,14 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
       showToast('Check-out date cannot be earlier than check-in date.', 'warning');
       return;
     }
-    const stayNights = Math.max(1, Math.ceil(Math.abs(d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)) || 1);
     const targetRoomObj = rooms.find(r => r.number === editGuestRoomNo);
     const editCalc = computeEditGuestBill();
     if (!editCalc) return;
+    // Nights as the bill counts them (6 AM night-audit rule), so the saved stay and the bill always agree.
+    const stayNights = Math.max(
+      1,
+      Number(editCalc.nights) || Math.ceil(Math.abs(d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)) || 1
+    );
 
     const {
       bill: editBill,
@@ -294,6 +298,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
       roomType: (targetRoomObj?.category || editingInHouseGuest.roomType || 'Standard') as any,
       checkInDate: editGuestCheckInDate,
       checkOutDate: editGuestCheckOutDate,
+      nights: stayNights,
       numGuests: Number(editGuestNumGuests) || 1,
       roomRate: Number(editGuestRoomRate) || 0,
       roomRateIncludesGst: isInclusive,
@@ -434,6 +439,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
           gstRate: dynamicGstPercent,
           gstAmount: gstTax,
           totalAmount: newTotalAmount,
+          totalPayable: newTotalAmount,
           dueAmount: newPendingAmount,
           ...(editPaymentDirty
             ? {
