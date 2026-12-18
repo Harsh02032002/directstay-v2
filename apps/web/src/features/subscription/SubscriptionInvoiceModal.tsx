@@ -77,10 +77,10 @@ export default function SubscriptionInvoiceModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-3xl border border-luxury-brown-200 shadow-2xl w-full max-w-3xl my-8 overflow-hidden animate-fade-in text-luxury-brown-950">
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/75 p-4 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white rounded-3xl border border-luxury-brown-200 shadow-2xl w-full max-w-3xl my-4 animate-fade-in text-luxury-brown-950">
         {/* Top Action Bar (Hidden in Print) */}
-        <div className="bg-gradient-to-r from-luxury-brown-900 via-luxury-brown-950 to-[#140D09] text-white px-6 py-4 flex items-center justify-between border-b border-luxury-gold-500/20 no-print">
+        <div className="sticky top-0 z-10 rounded-t-3xl bg-gradient-to-r from-luxury-brown-900 via-luxury-brown-950 to-[#140D09] text-white px-6 py-4 flex items-center justify-between gap-3 border-b border-luxury-gold-500/20 no-print">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-luxury-gold-500/20 border border-luxury-gold-500/40 text-luxury-gold-400">
               <Crown className="w-5 h-5" />
@@ -145,7 +145,8 @@ export default function SubscriptionInvoiceModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 hover:bg-white/10 rounded-xl text-luxury-brown-300 hover:text-white transition-colors cursor-pointer"
+              aria-label="Close invoice"
+              className="shrink-0 p-2 hover:bg-white/10 rounded-xl text-luxury-brown-300 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
