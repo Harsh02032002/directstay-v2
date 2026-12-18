@@ -318,6 +318,13 @@ export function useAppSyncAndRouting(ctx: any): any {
       segments[0]?.toLowerCase() === 'menu'
     ) {
       const targetMenuHotelId = digitalMenuQuery || segments[1] || selectedHotelId || 'hotel-1';
+      // Keep the room of a room-wise QR (`?room=101`); the address bar can be cleaned up later on.
+      try {
+        const qrRoom = new URLSearchParams(window.location.search).get('room');
+        const roomKey = `ds_menu_room:${targetMenuHotelId}`;
+        if (qrRoom && qrRoom.trim()) window.sessionStorage.setItem(roomKey, qrRoom.trim().slice(0, 40));
+        else window.sessionStorage.removeItem(roomKey);
+      } catch { /* storage blocked: the guest types the room */ }
       setIsNotFoundRoute(false);
       setPortalLoginMode(null);
       setPublicDigitalMenuHotelId(targetMenuHotelId);

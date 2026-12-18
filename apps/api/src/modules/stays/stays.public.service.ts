@@ -214,11 +214,12 @@ export async function executeAuthoritativeDigitalMenuOrder(
   params: { targetHotelId: string; order: AnyRec; idempotencyKey?: string }
 ) {
   const { targetHotelId, order } = params;
-  if (!order || !order.roomNumber || !Array.isArray(order.items) || order.items.length === 0) {
-    return { status: 400, body: { success: false, error: 'Room number and order items are required.' } };
+  if (!order || !Array.isArray(order.items) || order.items.length === 0) {
+    return { status: 400, body: { success: false, error: 'Please add at least one item to the order.' } };
   }
   const orderId = String(order.id || `order-qr-${Date.now()}`);
-  const cleanRoom = String(order.roomNumber).trim();
+  // Room / table is optional: only a checked-in room puts the order on a room bill.
+  const cleanRoom = String(order.roomNumber ?? '').trim().slice(0, 40);
 
   const exec = await withIdempotency(
     deps,
@@ -254,7 +255,7 @@ export async function executeAuthoritativeDigitalMenuOrder(
           }
 
           const existingCheckins: AnyRec[] = Array.isArray(stateData.checkins) ? stateData.checkins : [];
-          const activeStay = existingCheckins.find(
+          const activeStay = !cleanRoom ? undefined : existingCheckins.find(
             (c) =>
               c &&
               (c.hotelId || 'hotel-1') === targetHotelId &&
@@ -310,7 +311,9 @@ export async function executeAuthoritativeDigitalMenuOrder(
               gstRate: authPos.gstEnabled ? authPos.foodGstRate : 0,
               isWithoutGst: !authPos.gstEnabled,
               date: todayIst,
-              paymentMethod: 'Room Charge',
+              orderType: activeStay ? 'Room Service' : (order.orderType === 'Takeaway' ? 'Takeaway' : 'Dine In'),
+              ...(activeStay || !cleanRoom ? {} : { tableNumber: cleanRoom }),
+              paymentMethod: activeStay ? 'Room Charge' : 'Cash',
               paymentStatus: 'Unpaid',
               postToRoomBill: Boolean(activeStay),
             },

@@ -141,7 +141,7 @@ export const Part5Section: React.FC = () => {
                                 <input
                                   type="number"
                                   min={0}
-                                  step={500}
+                                  step={1}
                                   value={sal}
                                   onChange={(e) => handleUpdateMemberSalary(member.id, parseInt(e.target.value, 10) || 0)}
                                   className="w-28 px-2.5 py-1.5 border border-luxury-brown-200 rounded-lg font-mono font-bold text-luxury-brown-950 bg-white focus:outline-none focus:border-luxury-gold-500"

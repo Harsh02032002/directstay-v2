@@ -186,13 +186,16 @@ export default function DigitalMenuView({
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   // Guest Order Form (Room Name/No + Mobile Number as requested)
-  const [roomNumberInput, setRoomNumberInput] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const sp = new URLSearchParams(window.location.search);
-      return sp.get('room') || '';
-    }
-    return '';
-  });
+  const readQrRoom = () => {
+    if (typeof window === 'undefined') return '';
+    const fromUrl = (new URLSearchParams(window.location.search).get('room') || '').trim();
+    if (fromUrl) return fromUrl;
+    try { return (window.sessionStorage.getItem(`ds_menu_room:${hotelId || 'hotel-1'}`) || '').trim(); } catch { return ''; }
+  };
+  const [roomNumberInput, setRoomNumberInput] = useState(readQrRoom);
+  // A room-wise QR (?room=101) fixes the room; the general QR leaves it optional.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const roomFromQr = useMemo(readQrRoom, []);
   const [mobileInput, setMobileInput] = useState('');
   const [guestNameInput, setGuestNameInput] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
@@ -331,10 +334,6 @@ export default function DigitalMenuView({
     const cleanRoom = roomNumberInput.trim();
     const cleanMobile = mobileInput.trim();
 
-    if (!cleanRoom) {
-      showToast('Please enter your Room Number / Room Name.', 'warning');
-      return;
-    }
     if (!cleanMobile || cleanMobile.replace(/\D/g, '').length < 10) {
       showToast('Please enter a valid 10-digit Mobile Number.', 'warning');
       return;
@@ -342,15 +341,15 @@ export default function DigitalMenuView({
 
     setIsSubmitting(true);
 
-    const activeStay = checkins.find(
+    const activeStay = cleanRoom ? checkins.find(
       c =>
         !c.checkedOutDateTime &&
         (String(c.roomNumber).trim().toLowerCase() === cleanRoom.toLowerCase() ||
           (c.bookedRooms || []).some(br => String(br.roomNumber).trim().toLowerCase() === cleanRoom.toLowerCase()))
-    );
+    ) : undefined;
 
     const resolvedGuestName =
-      guestNameInput.trim() || activeStay?.guestName || `Room ${cleanRoom} Guest`;
+      guestNameInput.trim() || activeStay?.guestName || (cleanRoom ? `Room ${cleanRoom} Guest` : 'QR Menu Guest');
 
     const orderId = `order-qr-${Date.now()}`;
     const orderNumber = `QR-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -371,7 +370,7 @@ export default function DigitalMenuView({
     const newOrder: PosOrder = {
       id: orderId,
       orderNumber,
-      orderType: 'Room Service',
+      orderType: activeStay ? 'Room Service' : 'Dine In',
       roomNumber: cleanRoom,
       checkinId: activeStay?.id,
       checkInId: activeStay?.id,
@@ -385,7 +384,7 @@ export default function DigitalMenuView({
       sgst: parseFloat((cartTax - parseFloat((cartTax / 2).toFixed(2))).toFixed(2)),
       discount: 0,
       grandTotal: cartGrandTotal,
-      paymentMethod: 'Room Charge',
+      paymentMethod: activeStay ? 'Room Charge' : 'Cash',
       paymentStatus: 'Unpaid',
       status: 'KOT Sent',
       date: todayStr,
@@ -589,8 +588,8 @@ export default function DigitalMenuView({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-black/25 p-3 rounded-xl border border-white/10">
               <div>
-                <span className="text-emerald-300/80 block text-[10px]">Room Number</span>
-                <strong className="font-mono text-sm">Room {confirmedOrder.roomNumber}</strong>
+                <span className="text-emerald-300/80 block text-[10px]">Room / Table</span>
+                <strong className="font-mono text-sm">{confirmedOrder.roomNumber ? `Room ${confirmedOrder.roomNumber}` : '—'}</strong>
               </div>
               <div>
                 <span className="text-emerald-300/80 block text-[10px]">Mobile Number</span>
@@ -604,7 +603,9 @@ export default function DigitalMenuView({
 
             <div className="text-xs text-emerald-200 flex items-center gap-2">
               <ChefHat className="w-4 h-4 text-[#E5C158] shrink-0" />
-              <span>Your fresh food order is being prepared by our kitchen and will be delivered to Room {confirmedOrder.roomNumber}.</span>
+              <span>{confirmedOrder.roomNumber
+                ? `Your fresh food order is being prepared by our kitchen and will be delivered to Room ${confirmedOrder.roomNumber}.`
+                : 'Your fresh food order is being prepared by our kitchen. Please pay at the counter.'}</span>
             </div>
           </div>
         )}
@@ -787,15 +788,15 @@ export default function DigitalMenuView({
               <div>
                 <label className="text-xs font-bold text-[color:var(--ds-primary,#17120F)] flex items-center gap-1.5 mb-1">
                   <Bed className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" />
-                  <span>Room Number / Room Name *</span>
+                  <span>{roomFromQr ? 'Room Number' : 'Room / Table Number (optional)'}</span>
                 </label>
                 <input
                   type="text"
-                  required
                   list="digital-menu-rooms-list"
                   value={roomNumberInput}
-                  onChange={e => setRoomNumberInput(e.target.value)}
-                  placeholder="Enter Room No. (e.g. 101, 102, Deluxe 201)"
+                  readOnly={Boolean(roomFromQr)}
+                  onChange={e => { if (!roomFromQr) setRoomNumberInput(e.target.value); }}
+                  placeholder="Room or table no. (leave blank to pay at counter)"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-[color:var(--ds-primary,#17120F)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ds-accent,#C49A3A)]"
                 />
                 <datalist id="digital-menu-rooms-list">
@@ -805,7 +806,7 @@ export default function DigitalMenuView({
                     </option>
                   ))}
                 </datalist>
-                {effectiveRooms.length > 0 && (
+                {!roomFromQr && effectiveRooms.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                     <span className="text-[10px] text-slate-400 font-medium">Quick Select:</span>
                     {effectiveRooms.slice(0, 8).map(r => (

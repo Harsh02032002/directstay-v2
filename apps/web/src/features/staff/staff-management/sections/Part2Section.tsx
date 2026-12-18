@@ -241,7 +241,7 @@ export const Part2Section: React.FC = () => {
                   <input
                     type="number"
                     min={0}
-                    step={500}
+                    step={1}
                     placeholder="15000"
                     value={salaryInput}
                     onChange={(e) => setSalaryInput(Math.max(0, parseInt(e.target.value, 10) || 0))}
