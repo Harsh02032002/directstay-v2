@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import BulkImportPanel from './BulkImportPanel';
 import { Download, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { showToast } from '@directstay/shared/lib/toast';
 import { buildHotelExportSheets } from '@directstay/shared/lib/hotelDataExport';
@@ -44,6 +45,7 @@ export const DataBackupView: React.FC<Props> = ({ hotelId, hotelName }) => {
   };
 
   return (
+    <div className="space-y-5">
     <div className="bg-white border border-luxury-brown-100 rounded-3xl p-6 shadow-sm space-y-5">
       <div className="flex items-start gap-3">
         <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
@@ -80,6 +82,8 @@ export const DataBackupView: React.FC<Props> = ({ hotelId, hotelName }) => {
           </div>
         </div>
       )}
+    </div>
+    <BulkImportPanel hotelId={hotelId} />
     </div>
   );
 };
