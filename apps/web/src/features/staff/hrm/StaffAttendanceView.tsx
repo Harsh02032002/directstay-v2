@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Clock,
   Calendar,
@@ -15,11 +15,14 @@ import {
 import { Staff } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { attendanceStatusOf, type AttendanceEntry } from '@directstay/shared/lib/staffSalary';
 
 interface StaffAttendanceViewProps {
   staff: Staff[];
   hotelName?: string;
   onAddAuditLog?: (action: string, details: string) => void;
+  /** Saves the staff list (attendance is stored per date on each staff record). */
+  onUpdateStaff?: (updated: Staff[]) => void;
 }
 
 export interface AttendanceRecord {
@@ -38,30 +41,51 @@ export default function StaffAttendanceView({
   staff = [],
   hotelName = 'DirectStay Hotel',
   onAddAuditLog,
+  onUpdateStaff,
 }: StaffAttendanceViewProps) {
   const todayStr = getTodayIst();
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [searchTerm, setSearchTerm] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
 
-  // Simulated in-memory attendance state with defaults for all staff
-  const [attendanceRecords, setAttendanceRecords] = useState<Record<string, AttendanceRecord>>(() => {
-    const initial: Record<string, AttendanceRecord> = {};
-    staff.forEach((s, idx) => {
-      initial[s.id] = {
+  // Saved attendance for the selected date, read from each staff record
+  const attendanceRecords = useMemo(() => {
+    const out: Record<string, AttendanceRecord> = {};
+    staff.forEach((s) => {
+      const raw = (s as any).attendanceLog?.[selectedDate];
+      const st = attendanceStatusOf(raw);
+      if (!st) return;
+      const o: Partial<AttendanceEntry> = raw && typeof raw === 'object' ? raw : {};
+      out[s.id] = {
         staffId: s.id,
         staffName: s.name,
         department: s.department,
-        shift: s.designation?.includes('Night') ? 'Night (11PM–7AM)' : idx % 2 === 0 ? 'Morning (7AM–3PM)' : 'Evening (3PM–11PM)',
-        date: todayStr,
-        status: idx === 2 ? 'Half Day' : idx === 4 ? 'On Leave' : 'Present',
-        punchIn: idx === 4 ? undefined : idx === 2 ? '10:15 AM' : '07:05 AM',
-        punchOut: idx === 2 ? '02:00 PM' : undefined,
-        notes: idx === 2 ? 'Approved medical half-day' : idx === 4 ? 'Pre-applied causal leave' : 'Normal duty punch',
+        shift: s.shiftTiming || s.shift || '',
+        date: selectedDate,
+        status: st,
+        punchIn: o.punchIn,
+        punchOut: o.punchOut,
+        notes: o.note,
       };
     });
-    return initial;
-  });
+    return out;
+  }, [staff, selectedDate]);
+
+  const saveAttendance = (staffId: string, patch: Partial<AttendanceEntry> & { status: AttendanceEntry['status'] }) => {
+    if (!onUpdateStaff) {
+      showToast('Attendance could not be saved. Please reload the page.', 'error');
+      return false;
+    }
+    const updated = staff.map((s) => {
+      if (s.id !== staffId) return s;
+      const log = { ...((s as any).attendanceLog || {}) };
+      const prev = log[selectedDate] && typeof log[selectedDate] === 'object' ? log[selectedDate] : {};
+      log[selectedDate] = { ...prev, ...patch, markedAt: new Date().toISOString() };
+      return { ...s, attendanceLog: log } as Staff;
+    });
+    onUpdateStaff(updated);
+    return true;
+  };
 
   // Quick punch form
   const [selectedStaffId, setSelectedStaffId] = useState(staff[0]?.id || '');
@@ -93,7 +117,7 @@ export default function StaffAttendanceView({
       notes: punchNote || existing.notes,
     };
 
-    setAttendanceRecords((prev) => ({ ...prev, [selectedStaffId]: updated }));
+    if (!saveAttendance(selectedStaffId, { status: updated.status, punchIn: updated.punchIn, punchOut: updated.punchOut, note: updated.notes })) return;
     const logMsg = `Attendance punch recorded: ${targetStaff.name} (${punchAction} at ${punchTime}, Status: ${punchStatus}).`;
     onAddAuditLog?.('Staff Attendance Recorded', logMsg);
     showToast(logMsg, 'success', 4000, 'Attendance Logged');
@@ -116,8 +140,9 @@ export default function StaffAttendanceView({
       status,
       punchIn: status === 'Present' || status === 'Half Day' ? (rec.punchIn || '07:30 AM') : undefined,
     };
-    setAttendanceRecords((prev) => ({ ...prev, [staffId]: updated }));
-    showToast(`Marked ${s.name} as ${status}.`, 'info', 3000);
+    if (!saveAttendance(staffId, { status: updated.status, punchIn: updated.punchIn })) return;
+    onAddAuditLog?.('Staff Attendance Recorded', `${s.name} marked ${status} for ${selectedDate}.`);
+    showToast(`Marked ${s.name} as ${status} for ${selectedDate}.`, 'info', 3000);
   };
 
   const filteredStaff = staff.filter((s) => {
@@ -134,6 +159,7 @@ export default function StaffAttendanceView({
   const halfDayCount = Object.values(attendanceRecords).filter((r: AttendanceRecord) => r.status === 'Half Day').length;
   const leaveCount = Object.values(attendanceRecords).filter((r: AttendanceRecord) => r.status === 'On Leave').length;
   const absentCount = Object.values(attendanceRecords).filter((r: AttendanceRecord) => r.status === 'Absent').length;
+  const unmarkedCount = staff.filter((s) => !attendanceRecords[s.id]).length;
 
   return (
     <div className="space-y-6">
@@ -171,7 +197,7 @@ export default function StaffAttendanceView({
           <span className="text-2xl font-serif font-bold text-luxury-brown-950">{totalCount}</span>
         </div>
         <div className="bg-white border border-emerald-200 p-4 rounded-2xl shadow-3xs text-center">
-          <span className="text-[10px] font-mono uppercase font-bold text-emerald-600 block mb-1">Present Today</span>
+          <span className="text-[10px] font-mono uppercase font-bold text-emerald-600 block mb-1">Present</span>
           <span className="text-2xl font-serif font-bold text-emerald-700">{presentCount}</span>
         </div>
         <div className="bg-white border border-amber-200 p-4 rounded-2xl shadow-3xs text-center">
@@ -185,6 +211,9 @@ export default function StaffAttendanceView({
         <div className="bg-white border border-rose-200 p-4 rounded-2xl shadow-3xs text-center">
           <span className="text-[10px] font-mono uppercase font-bold text-rose-600 block mb-1">Absent</span>
           <span className="text-2xl font-serif font-bold text-rose-700">{absentCount}</span>
+          {unmarkedCount > 0 && (
+            <span className="block text-[10px] text-rose-600 mt-1">+{unmarkedCount} not marked (counted absent)</span>
+          )}
         </div>
       </div>
 
@@ -193,7 +222,7 @@ export default function StaffAttendanceView({
         <div className="flex items-center justify-between pb-3 border-b border-luxury-brown-50">
           <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-luxury-brown-800 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-luxury-gold-600" />
-            Quick Punch Simulator / Manual Override
+            Punch In / Out
           </h3>
           <span className="text-[10px] font-mono text-luxury-brown-400">Date: {selectedDate}</span>
         </div>
@@ -307,14 +336,14 @@ export default function StaffAttendanceView({
             </thead>
             <tbody className="divide-y divide-luxury-brown-100">
               {filteredStaff.map((s) => {
-                const rec = attendanceRecords[s.id] || {
+                const saved = attendanceRecords[s.id];
+                const rec = saved || {
                   staffId: s.id,
                   staffName: s.name,
                   department: s.department,
-                  shift: 'Morning (7AM–3PM)',
+                  shift: s.shiftTiming || s.shift || '',
                   date: selectedDate,
-                  status: 'Present',
-                  punchIn: '07:05 AM',
+                  status: 'Absent' as const,
                 };
                 return (
                   <tr key={s.id} className="hover:bg-luxury-beige-50/40">
@@ -354,7 +383,7 @@ export default function StaffAttendanceView({
                       >
                         {rec.status === 'Present' && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                         {rec.status === 'Absent' && <XCircle className="w-3 h-3 text-rose-600" />}
-                        {rec.status}
+                        {saved ? rec.status : 'Not marked'}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">

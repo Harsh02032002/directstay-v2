@@ -816,6 +816,8 @@ export interface Staff {
   salaryStatus?: 'Paid' | 'Pending';
   lastSalaryPaidDate?: string;
   shiftTiming?: string;
+  /** Daily attendance by date (YYYY-MM-DD). Unmarked days count as absent for salary. */
+  attendanceLog?: Record<string, { status: 'Present' | 'Absent' | 'Half Day' | 'On Leave'; punchIn?: string; punchOut?: string; note?: string; markedAt?: string }>;
   // Performance attributes
   checkInsCount?: number;
   checkOutsCount?: number;

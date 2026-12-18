@@ -154,6 +154,7 @@ export const Part1Section: React.FC = () => {
           staff={staff}
           hotelName={hotelName}
           onAddAuditLog={onUpdateAuditLogs}
+          onUpdateStaff={onUpdateStaff}
         />
       )}
 {internalSubTab === 'roster' && (

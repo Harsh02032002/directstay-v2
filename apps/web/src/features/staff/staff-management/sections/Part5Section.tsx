@@ -1,6 +1,7 @@
 import React from 'react';
 import { Staff } from '@directstay/shared/types/pms';
 import { useStaffManagement } from '../context';
+import { computeMonthlySalary } from '@directstay/shared/lib/staffSalary';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const Part5Section: React.FC = () => {
@@ -22,8 +23,11 @@ export const Part5Section: React.FC = () => {
         const getSalary = (m: Staff) => Number(m.salary ?? 15000) || 0;
         const getPayStatus = (m: Staff): 'Paid' | 'Pending' => m.salaryStatus === 'Paid' ? 'Paid' : 'Pending';
         const filteredSalaryStaff = staff.filter(m => salaryFilter === 'All' ? true : getPayStatus(m) === salaryFilter);
-        const totalMonthlyPayroll = staff.reduce((sum, m) => sum + getSalary(m), 0);
-        const totalPaidPayroll = staff.filter(m => getPayStatus(m) === 'Paid').reduce((sum, m) => sum + getSalary(m), 0);
+        const todayIst = getTodayIst();
+        const breakdownOf = (m: Staff) =>
+          computeMonthlySalary({ salary: getSalary(m), month: salaryMonth, today: todayIst, attendanceLog: m.attendanceLog, joiningDate: m.joiningDate || m.joinDate });
+        const totalMonthlyPayroll = staff.reduce((sum, m) => sum + breakdownOf(m).payable, 0);
+        const totalPaidPayroll = staff.filter(m => getPayStatus(m) === 'Paid').reduce((sum, m) => sum + breakdownOf(m).payable, 0);
         const totalPendingPayroll = Math.max(0, totalMonthlyPayroll - totalPaidPayroll);
 
         const handleUpdateMemberSalary = (staffId: string, nextSalary: number) => {
@@ -41,7 +45,8 @@ export const Part5Section: React.FC = () => {
           );
           onUpdateStaff(updated);
           if (onUpdateAuditLogs) {
-            onUpdateAuditLogs('Staff Salary Updated', `${member.name} salary (₹${getSalary(member)}) marked ${nextSt} for ${salaryMonth}.`);
+            const bd = breakdownOf(member);
+            onUpdateAuditLogs('Staff Salary Updated', `${member.name} salary ₹${bd.payable.toLocaleString('en-IN')} (base ₹${getSalary(member)}, ${bd.leaveDays} leave day(s), adjustment ₹${bd.leaveAdjustment}) marked ${nextSt} for ${salaryMonth}.`);
           }
           triggerSuccess(`${member.name} salary marked as ${nextSt}.`);
         };
@@ -53,6 +58,10 @@ export const Part5Section: React.FC = () => {
               <div>
                 <h2 className="text-lg font-serif font-bold text-luxury-brown-950">Monthly Staff Salary & Payroll</h2>
                 <p className="text-xs text-luxury-brown-500">Configure monthly salary per staff member and track Paid vs Pending payouts</p>
+                <p className="text-[11px] text-luxury-brown-600 mt-1">
+                  Rule: 4 paid leaves a month. Each unused leave is paid extra (salary ÷ 30 per day); each leave above 4 is cut.
+                  Days without attendance count as absent; Half Day counts as half.
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 bg-luxury-beige-50 px-3 py-1.5 rounded-xl border border-luxury-brown-200 text-xs">
@@ -88,7 +97,7 @@ export const Part5Section: React.FC = () => {
                 <p className="text-2xl font-serif font-bold text-luxury-brown-950 mt-1">{staff.length}</p>
               </div>
               <div className="bg-white p-4 rounded-xl border border-luxury-gold-300 shadow-xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-luxury-gold-700">Total Monthly Payroll</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-luxury-gold-700">Total Payable ({salaryMonth})</span>
                 <p className="text-2xl font-mono font-bold text-luxury-brown-950 mt-1">₹{totalMonthlyPayroll.toLocaleString('en-IN')}</p>
               </div>
               <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-xs">
@@ -110,6 +119,9 @@ export const Part5Section: React.FC = () => {
                       <th className="py-3.5 px-4">Staff Name</th>
                       <th className="py-3.5 px-4">Department & Role</th>
                       <th className="py-3.5 px-4">Monthly Salary (₹)</th>
+                      <th className="py-3.5 px-4">Attendance</th>
+                      <th className="py-3.5 px-4">Leave Adjustment</th>
+                      <th className="py-3.5 px-4">Payable</th>
                       <th className="py-3.5 px-4 text-center">Status</th>
                       <th className="py-3.5 px-4 text-right">Action</th>
                     </tr>
@@ -117,7 +129,7 @@ export const Part5Section: React.FC = () => {
                   <tbody className="divide-y divide-luxury-brown-100">
                     {filteredSalaryStaff.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="p-8 text-center text-luxury-brown-400 font-mono font-bold">
+                        <td colSpan={8} className="p-8 text-center text-luxury-brown-400 font-mono font-bold">
                           No staff salary records match this filter.
                         </td>
                       </tr>
@@ -125,6 +137,7 @@ export const Part5Section: React.FC = () => {
                       filteredSalaryStaff.map(member => {
                         const sal = getSalary(member);
                         const st = getPayStatus(member);
+                        const bd = breakdownOf(member);
                         return (
                           <tr key={member.id} className="hover:bg-luxury-beige-50/50 transition-colors">
                             <td className="py-3.5 px-4">
@@ -147,6 +160,26 @@ export const Part5Section: React.FC = () => {
                                   className="w-28 px-2.5 py-1.5 border border-luxury-brown-200 rounded-lg font-mono font-bold text-luxury-brown-950 bg-white focus:outline-none focus:border-luxury-gold-500"
                                 />
                               </div>
+                            </td>
+                            <td className="py-3.5 px-4 text-[11px] text-luxury-brown-700 whitespace-nowrap">
+                              <div><b className="text-emerald-700">{bd.present}</b> present{bd.halfDays ? <>, <b className="text-amber-700">{bd.halfDays}</b> half</> : null}</div>
+                              <div>
+                                <b className="text-rose-700">{bd.leaveDays}</b> leave
+                                {bd.unmarked ? <span className="text-rose-600"> ({bd.unmarked} not marked)</span> : null}
+                              </div>
+                              <div className="text-[10px] text-luxury-brown-400">{bd.countedDays} of {bd.daysInMonth} days{bd.monthComplete ? '' : ' · month running'}</div>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono font-bold whitespace-nowrap">
+                              <span className={bd.leaveAdjustment > 0 ? 'text-emerald-700' : bd.leaveAdjustment < 0 ? 'text-rose-700' : 'text-luxury-brown-500'}>
+                                {bd.leaveAdjustment > 0 ? '+' : bd.leaveAdjustment < 0 ? '−' : ''}₹{Math.abs(bd.leaveAdjustment).toLocaleString('en-IN')}
+                              </span>
+                              <div className="text-[10px] font-sans font-normal text-luxury-brown-500">
+                                {bd.countedDays === 0 ? (bd.basePay === 0 && sal > 0 ? 'not joined yet' : 'month not started') : bd.leaveAdjustmentDays > 0 ? `${bd.leaveAdjustmentDays} unused leave paid` : bd.leaveAdjustmentDays < 0 ? `${-bd.leaveAdjustmentDays} extra leave cut` : '4 leaves used'}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono font-extrabold text-luxury-brown-950 whitespace-nowrap">
+                              ₹{bd.payable.toLocaleString('en-IN')}
+                              {bd.basePay !== sal && bd.basePay > 0 ? <div className="text-[10px] font-sans font-normal text-luxury-brown-500">joined mid-month</div> : null}
                             </td>
                             <td className="py-3.5 px-4 text-center">
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
