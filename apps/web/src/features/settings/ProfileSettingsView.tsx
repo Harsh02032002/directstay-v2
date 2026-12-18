@@ -14,7 +14,8 @@ import {
   Save,
   CheckCircle2,
   AlertCircle,
-  Building
+  Building,
+  Database
 } from 'lucide-react';
 import { Hotel, HotelSettings, SaaSPackage, Staff, SubscriptionInvoice, SystemWebsiteConfig, UserRole } from '@directstay/shared/types/pms';
 import SubscriptionInvoiceModal from '../subscription/SubscriptionInvoiceModal';
@@ -27,6 +28,7 @@ import ShiftSetupView from './profile/ShiftSetupView';
 import CouponsView from './profile/CouponsView';
 import MasterSetupView from './profile/MasterSetupView';
 import PropertiesView from './profile/PropertiesView';
+import DataBackupView from './profile/DataBackupView';
 import { showToast } from '@directstay/shared/lib/toast';
 import { ThemeSettingsCard } from '../platform/ThemeSettingsCard';
 
@@ -40,7 +42,8 @@ export type ConfigurationSectionType =
   | 'shift'
   | 'coupons'
   | 'renewal'
-  | 'compliance';
+  | 'compliance'
+  | 'data';
 
 interface ProfileSettingsViewProps {
   currentRole: UserRole;
@@ -433,6 +436,7 @@ export default function ProfileSettingsView({
     { id: 'properties', label: 'Properties', icon: Building },
     { id: 'renewal', label: 'SaaS Invoices & Renewal', icon: RefreshCw },
     { id: 'compliance', label: 'Regulatory Docs', icon: FileCheck },
+    ...(isHotelAdminOrOwner ? [{ id: 'data' as ConfigurationSectionType, label: 'Data Backup & Import', icon: Database }] : []),
   ];
 
   const effectiveSec = internalSection === 'general' ? 'master' : internalSection;
@@ -811,6 +815,10 @@ export default function ProfileSettingsView({
         </div>
         );
       })()}
+
+      {effectiveSec === 'data' && isHotelAdminOrOwner && (
+        <DataBackupView hotelId={activeHotel.id} hotelName={activeHotel.name} />
+      )}
 
       {effectiveSec === 'compliance' && (
         <div className="bg-white border border-luxury-brown-100 rounded-3xl p-6 shadow-sm space-y-4">

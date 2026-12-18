@@ -267,7 +267,7 @@ export function useAppBootAndState(): any {
     initialRouteInfo.tab === 'invoice' && initialRouteInfo.sub ? initialRouteInfo.sub : 'all'
   );
   const [profileSection, setProfileSection] = useState<
-    'general' | 'tax' | 'payment_mode' | 'whatsapp' | 'properties' | 'master' | 'shift' | 'coupons' | 'renewal' | 'compliance'
+    'general' | 'tax' | 'payment_mode' | 'whatsapp' | 'properties' | 'master' | 'shift' | 'coupons' | 'renewal' | 'compliance' | 'data'
   >(() => {
     if (initialRouteInfo.tab === 'profile' && initialRouteInfo.sub) {
       return initialRouteInfo.sub as any;
