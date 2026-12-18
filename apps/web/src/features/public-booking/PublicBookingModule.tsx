@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Globe,
   Star,
@@ -35,6 +35,31 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<'Only Rooms' | 'Meals Included'>('Only Rooms');
   const [copied, setCopied] = useState(false);
+
+  // Cards come from the configured room categories plus any category that only exists on rooms
+  // (e.g. rooms added or imported without setting up the category list), so no live room is hidden.
+  const groups: AssetGroup[] = useMemo(() => {
+    const out = [...assetGroups];
+    const known = new Set(out.map((g) => g.name.trim().toLowerCase()));
+    for (const r of rooms) {
+      const name = String(r.category || '').trim();
+      if (!name || known.has(name.toLowerCase())) continue;
+      known.add(name.toLowerCase());
+      const same = rooms.filter((x) => String(x.category || '').trim().toLowerCase() === name.toLowerCase());
+      const rates = same.map((x) => Number(x.rate) || 0).filter((n) => n > 0);
+      out.push({
+        id: `room-category-${name}`,
+        name,
+        description: `${same.length} room${same.length === 1 ? '' : 's'}`,
+        basePrice: rates.length ? Math.min(...rates) : 0,
+        taxRate: 0,
+        pricingMode: 'Match Pricing',
+        planPrices: [],
+        assetCount: same.length,
+      });
+    }
+    return out;
+  }, [assetGroups, rooms]);
 
   const publicUrl =
     typeof window !== 'undefined'
@@ -133,7 +158,7 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
       </div>
 
       {/* Room Category Cards */}
-      {assetGroups.length === 0 ? (
+      {groups.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-[#DFC078] p-8 text-center space-y-2">
           <div className="text-sm font-bold text-[color:var(--ds-primary,#17120F)]">No Room Categories Configured Yet</div>
           <p className="text-xs text-slate-500">
@@ -142,9 +167,12 @@ export const PublicBookingModule: React.FC<PublicBookingModuleProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {assetGroups.map((grp) => {
+          {groups.map((grp) => {
             const availRooms = rooms.filter(
-              (r) => r.category === grp.name && r.status === 'Available' && r.isLive
+              (r) =>
+                String(r.category || '').trim().toLowerCase() === grp.name.trim().toLowerCase() &&
+                r.status === 'Available' &&
+                r.isLive !== false
             );
             const planObj =
               grp.planPrices.find((p) => p.planName === selectedPlan) || grp.planPrices[0];

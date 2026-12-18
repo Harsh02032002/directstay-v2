@@ -275,7 +275,7 @@ function buildSimpleRecords(kind: Exclude<ImportKind, 'posOrders'>, stateData: A
   }
 
   // vendors
-  const names = new Set(existing('vendors').map((x: AnyRec) => lc(x.name)));
+  const names = new Set([...existing('vendors'), ...existing('inventorySuppliers')].map((x: AnyRec) => lc(x.name)));
   rows.forEach((raw, idx) => {
     const row = rowNoOf(raw, idx);
     const errors: string[] = [];
@@ -341,7 +341,7 @@ export async function executeBulkImport(
     mongoClient: deps.mongoClient,
     isSandbox: deps.isSandbox,
     withLock: deps.withLock,
-    changedKeys: new Set([kind === 'menu' ? 'posItems' : kind === 'inventory' ? 'inventoryProducts' : kind, 'auditLogs']),
+    changedKeys: new Set([kind === 'menu' ? 'posItems' : kind === 'inventory' ? 'inventoryProducts' : kind, ...(kind === 'vendors' ? ['inventorySuppliers'] : []), 'auditLogs']),
     syncMemState: deps.syncMemState,
     syncDomains: deps.syncDomains,
     mutate: async (stateData, ctx) => {
@@ -355,6 +355,18 @@ export async function executeBulkImport(
 
       const stamped = records.map((r) => stampEntityVersion(r, null, ctx.nowIso, params.actorName));
       stateData[key] = [...stamped, ...(Array.isArray(stateData[key]) ? stateData[key] : [])];
+      if (kind === 'vendors') {
+        // The supplier directory people see (Inventory -> Suppliers, purchase orders) reads inventorySuppliers.
+        const suppliers = records.map((v) =>
+          stampEntityVersion(
+            { id: `SUP-${String(v.id).replace(/^VND-/, '')}`, hotelId: hid, name: v.name, mobile: v.mobile || '', gst: v.gstNumber || '', address: v.address || '' },
+            null,
+            ctx.nowIso,
+            params.actorName
+          )
+        );
+        stateData.inventorySuppliers = [...suppliers, ...(Array.isArray(stateData.inventorySuppliers) ? stateData.inventorySuppliers : [])];
+      }
       const audit = {
         id: deps.generateAuditId('AUD'),
         hotelId: hid,
