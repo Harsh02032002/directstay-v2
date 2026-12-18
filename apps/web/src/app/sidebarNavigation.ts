@@ -297,6 +297,13 @@ export const DIRECTSTAY_PMS_SIDEBAR_TREE: SidebarMenuNode[] = [
     target: { activeTab: 'bookingEngine' },
   },
   {
+    id: 'website-builder',
+    label: 'Website Builder',
+    iconKey: 'websiteBuilder',
+    rbacTab: 'frontDesk',
+    target: { activeTab: 'websiteBuilder' },
+  },
+  {
     id: 'channel-manager',
     label: 'Channel Manager',
     iconKey: 'channelManager',

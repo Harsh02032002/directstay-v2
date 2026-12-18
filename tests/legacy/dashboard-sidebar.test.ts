@@ -29,6 +29,7 @@ test('Left Sidebar matches approved structure including Financial Hub & Point of
     'Front Office',
     'Reports & Graphs',
     'Booking Engine',
+    'Website Builder',
     'Channel Manager',
     'Financial Hub',
     'HRM Module', // added to the live sidebar after this test was written
@@ -173,6 +174,7 @@ test('All 63 leaf sidebar items resolve to valid DirectStay modules and active s
     'calendar',
     'housekeeping',
     'frontDesk',
+    'websiteBuilder',
     'rooms',
     'userList',
     'invoice',
@@ -188,7 +190,7 @@ test('All 63 leaf sidebar items resolve to valid DirectStay modules and active s
   ]);
 
   const leaves = flattenSidebarLeafNodes();
-  assert.equal(leaves.length, 69); // +6 HRM Module leaves, -1 User Roles (moved into HRM)
+  assert.equal(leaves.length, 70); // +6 HRM Module leaves, -1 User Roles (moved into HRM), +1 Website Builder
   for (const leaf of leaves) {
     assert.ok(leaf.target?.activeTab, `Missing target on ${leaf.label}`);
     assert.equal(

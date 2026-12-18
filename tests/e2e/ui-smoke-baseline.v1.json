@@ -596,6 +596,21 @@
  },
  {
   "path": [
+   "Website Builder"
+  ],
+  "id": "website-builder",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [],
+  "buttons": 0,
+  "inputs": 0,
+  "tables": 0,
+  "textLength": 0,
+  "errorScreen": false
+ },
+ {
+  "path": [
    "Channel Manager"
   ],
   "id": "channel-manager",

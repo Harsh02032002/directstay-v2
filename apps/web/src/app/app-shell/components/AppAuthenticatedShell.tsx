@@ -146,6 +146,7 @@ export const AppAuthenticatedShell: React.FC = () => {
     inventory: 'Inventory Store',
     otaManager: 'Channel Manager',
     bookingEngine: 'Booking Engine',
+    websiteBuilder: 'Website Builder',
     finance: 'Finance Hub',
     reports: 'Reports & Graphs',
     staff: 'Administration & Users',
