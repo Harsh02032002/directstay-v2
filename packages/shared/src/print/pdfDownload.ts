@@ -1203,7 +1203,7 @@ export function invoiceRecordToPrintHtml(
           ? [{ rate: roomGstPct, taxable: roomTaxable, cgst: roomCgst, sgst: roomSgst, tax: roomTax }]
           : [],
     };
-    docTitle = roomGstPct > 0 ? 'ROOM TARIFF TAX INVOICE' : 'ROOM TARIFF BILL OF SUPPLY';
+    docTitle = roomGstPct > 0 ? 'TAX INVOICE' : 'BILL OF SUPPLY';
   } else if (
     effectiveFilterKind === 'all' &&
     !isAlreadyStandaloneFoodInv &&
@@ -1337,9 +1337,7 @@ export function invoiceRecordToPrintHtml(
     guestCity: String(checkinRecord?.city || (bookingRecord as any)?.city || ''),
     guestState: String(checkinRecord?.state || (bookingRecord as any)?.state || ''),
     placeOfSupply: String(
-      checkinRecord?.state ||
-        (bookingRecord as any)?.state ||
-        (hotelSettings as any)?.placeOfSupply ||
+      (hotelSettings as any)?.placeOfSupply ||
         (hotelSettings as any)?.state ||
         ''
     ),

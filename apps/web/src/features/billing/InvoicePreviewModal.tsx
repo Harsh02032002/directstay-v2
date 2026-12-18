@@ -572,8 +572,8 @@ export default function InvoicePreviewModal({
         : 'RESTAURANT & FOOD BILL OF SUPPLY'
       : isRoomBillView
       ? effectiveBill.isGstInvoice
-        ? 'ROOM TARIFF TAX INVOICE'
-        : 'ROOM TARIFF BILL OF SUPPLY'
+        ? 'TAX INVOICE'
+        : 'BILL OF SUPPLY'
       : undefined;
 
     const html = renderInvoiceHtml({

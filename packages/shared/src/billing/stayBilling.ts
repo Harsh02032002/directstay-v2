@@ -659,7 +659,7 @@ export function toInvoicePrintData(params: {
     guestNationality: String(inv.nationality || c.nationality || b.nationality || '').trim() || undefined,
     // Place of Supply set in Tax Setup wins (hotel stays are supplied where the property is); else the guest's state.
     placeOfSupply: String(
-      (params.hotel as AnyRec)?.placeOfSupply || c.state || b.state || (params.hotel as AnyRec)?.state || ''
+      (params.hotel as AnyRec)?.placeOfSupply || (params.hotel as AnyRec)?.state || ''
     ),
     companyName: String(inv.companyName || c.companyName || b.companyName || ''),
     companyGstin: isNonGstPrint

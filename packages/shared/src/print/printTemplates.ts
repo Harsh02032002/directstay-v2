@@ -173,11 +173,8 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
     const cityState = [d.guestCity, d.guestState].filter(Boolean).join(', ');
     if (cityState) guestAddrParts.push(cityState);
   }
-  const placeOfSupply =
-    d.placeOfSupply ||
-    d.guestCity ||
-    d.guestState ||
-    (String(h.address || '').split(/,|\n/).map((s) => s.trim()).filter(Boolean).slice(-1)[0] || '');
+  // Place of Supply is always the hotel's own (Tax Setup), never the guest's state or city.
+  const placeOfSupply = d.placeOfSupply || '';
 
   const extractDateToken = (s?: string) => {
     const m = String(s || '').trim().match(/^(\d{1,2}[\s-][A-Za-z]{3}[\s-]\d{4}|\d{4}-\d{2}-\d{2})/);
