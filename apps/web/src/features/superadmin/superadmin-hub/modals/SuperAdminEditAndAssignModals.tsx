@@ -3,6 +3,7 @@ import { Building, X, Edit, Sliders, Check } from 'lucide-react';
 import { useSuperAdminHub } from '../context';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
 import { showToast } from '@directstay/shared/lib/toast';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
   const {
@@ -16,6 +17,7 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
     setAssignPkgModal,
     handleAssignPackageToHotel,
     handleChangePackage,
+    handleSetValidity,
     handleSaveProfile,
   } = useSuperAdminHub();
   return (
@@ -452,6 +454,12 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
                 ))}
               </div>
 
+              <CustomValidityEditor
+                key={packageChangingHotel.id}
+                hotel={packageChangingHotel}
+                onSave={(start: string, end: string) => handleSetValidity(packageChangingHotel.id, start, end)}
+              />
+
               <div className="pt-2 flex justify-end gap-3">
                 <button
                   onClick={() => setPackageChangingHotel(null)}
@@ -530,5 +538,52 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
         </div>
       )}
     </>
+  );
+};
+
+const addMonthsYmd = (ymd: string, months: number, days = 0): string => {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return ymd;
+  d.setUTCMonth(d.getUTCMonth() + months);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+// Set the membership validity by hand: any start date and end date, with 1/2/3/6/12 month shortcuts.
+const CustomValidityEditor: React.FC<{ hotel: any; onSave: (start: string, end: string) => void }> = ({ hotel, onSave }) => {
+  const todayYmd = getTodayIst();
+  const [start, setStart] = React.useState<string>(todayYmd);
+  const [end, setEnd] = React.useState<string>(String(hotel?.subscriptionEndDate || '').slice(0, 10) || addMonthsYmd(todayYmd, 1, -1));
+  const days = start && end ? Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1 : 0;
+  return (
+    <div className="rounded-xl border border-luxury-brown-100 bg-luxury-beige-50/60 p-4 space-y-3">
+      <p className="text-xs font-bold text-luxury-brown-950">Set validity manually</p>
+      <p className="text-[11px] text-luxury-brown-500">Plan and price do not change. Only the start and end date of the membership.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-[11px] text-luxury-brown-600">Start date
+          <input type="date" aria-label="Validity start date" value={start} onChange={(e) => setStart(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-luxury-brown-200 px-2 py-1.5 text-xs" />
+        </label>
+        <label className="text-[11px] text-luxury-brown-600">End date
+          <input type="date" aria-label="Validity end date" value={end} min={start} onChange={(e) => setEnd(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-luxury-brown-200 px-2 py-1.5 text-xs" />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {[1, 2, 3, 6, 12].map((m) => (
+          <button key={m} type="button" onClick={() => setEnd(addMonthsYmd(start, m, -1))}
+            className="px-2.5 py-1 rounded-lg border border-luxury-brown-200 text-[11px] text-luxury-brown-700 hover:bg-white cursor-pointer">
+            {m === 12 ? '1 year' : `${m} month${m > 1 ? 's' : ''}`}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] text-luxury-brown-600">{days > 0 ? `${days} days` : 'End date must be on or after start'}</span>
+        <button type="button" disabled={days <= 0} onClick={() => onSave(start, end)}
+          className="px-3 py-1.5 rounded-lg bg-luxury-brown-900 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
+          Save Validity
+        </button>
+      </div>
+    </div>
   );
 };

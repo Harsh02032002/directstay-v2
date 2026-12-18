@@ -82,10 +82,8 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     if (!renewalModalHotel) return;
 
     const todayStr = getTodayIst();
-    const currentEnd = renewalModalHotel.subscriptionEndDate
-      ? new Date(renewalModalHotel.subscriptionEndDate)
-      : new Date();
-    const startBase = currentEnd.getTime() < Date.now() ? new Date() : currentEnd;
+    // The plan runs from today for its own length; remaining days are not stacked on top.
+    const startBase = new Date();
     const validFromStr = startBase.toISOString().split('T')[0];
 
     const endObj = new Date(startBase);
@@ -278,6 +276,23 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     setPackageChangingHotel(null);
   };
 
+  // SuperAdmin sets the membership validity by hand (any start and end date); plan and price stay as they are.
+  const handleSetValidity = (hotelId: string, startYmd: string, endYmd: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startYmd) || !/^\d{4}-\d{2}-\d{2}$/.test(endYmd) || endYmd < startYmd) {
+      showToast('Choose a valid start and end date (end on or after start).', 'error');
+      return;
+    }
+    const updated = hotels.map(h => h.id === hotelId ? {
+      ...h,
+      subscriptionActivatedAt: startYmd,
+      subscriptionEndDate: endYmd,
+      subscriptionStatus: (endYmd >= getTodayIst() ? 'Active' : 'Expired') as any,
+    } : h);
+    if (onUpdateHotels) onUpdateHotels(updated);
+    showToast(`Validity set: ${startYmd} to ${endYmd}`, 'success');
+    setPackageChangingHotel(null);
+  };
+
   const handleSaveProfile = (updatedHotel: Hotel) => {
     const updated = hotels.map(h => {
       if (h.id === updatedHotel.id) {
@@ -440,6 +455,7 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     handleRejectRenewalRequest,
     handleRenewMembership,
     handleChangePackage,
+    handleSetValidity,
     handleSaveProfile,
     newHotelName,
     setNewHotelName,

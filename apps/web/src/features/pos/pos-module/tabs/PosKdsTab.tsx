@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { getTodayIst, getYesterdayIst, getIstDateParts } from '@directstay/shared/dates/reportingDates';
 import { Printer, Pencil, Receipt } from 'lucide-react';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { r2 } from '@directstay/shared/billing/billCalculator';
@@ -31,6 +32,24 @@ export const PosKdsTab: React.FC = () => {
     kdsStationFilter,
     setKdsStationFilter,
   } = usePosModule();
+  // Orders are shown one day at a time (today by default) so old orders don't pile up with today's.
+  const today = getTodayIst();
+  const [orderDay, setOrderDay] = useState<string>(today);
+  const yesterday = getYesterdayIst();
+  // createdAt is a UTC timestamp: read it as an Indian date so a 1 AM order counts for that day, not the day before.
+  const orderDayOf = (o: any) => {
+    const raw = String(o.dateTime || o.date || o.createdAt || '');
+    if (/T\d{2}:\d{2}/.test(raw) && /(Z|[+-]\d{2}:?\d{2})$/.test(raw)) {
+      const d = new Date(raw);
+      if (!Number.isNaN(d.getTime())) return getIstDateParts(d).ymd;
+    }
+    return raw.slice(0, 10);
+  };
+  const dayChips: { id: string; label: string }[] = [
+    { id: today, label: 'Today' },
+    { id: yesterday, label: 'Yesterday' },
+    { id: '', label: 'All Dates' },
+  ];
   return (
     <>
       {(activeSubTab === 'kds' ||
@@ -49,6 +68,28 @@ export const PosKdsTab: React.FC = () => {
                   ? 'Workflow: Order Created → KOT Sent → Kitchen Accepted → Preparing → Ready → Served / Delivered → Paid / Closed'
                   : 'In-House Kitchen is OFF — Direct Order Fulfillment, Delivery & Settlement'}
               </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Order date filter">
+              {dayChips.map((c) => (
+                <button
+                  key={c.label}
+                  type="button"
+                  onClick={() => setOrderDay(c.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                    orderDay === c.id ? 'bg-amber-400 text-slate-900' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+              <input
+                type="date"
+                aria-label="Show orders of date"
+                value={orderDay}
+                max={today}
+                onChange={(e) => setOrderDay(e.target.value)}
+                className="px-2 py-1 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
+              />
             </div>
             {posCapabilities.kdsEnabled && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -73,6 +114,7 @@ export const PosKdsTab: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {orders
               .filter((o) => {
+                if (orderDay && orderDayOf(o) !== orderDay) return false;
                 if (activeSubTab === 'orders_current') {
                   if (o.kotStatus === 'Cancelled') return false;
                   const isClosed =

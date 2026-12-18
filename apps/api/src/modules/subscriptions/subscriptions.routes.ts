@@ -267,10 +267,9 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
         const totalAmount = Number(targetPayment.totalAmount || targetPayment.amount || baseAmount + gstAmount);
 
         const targetHotel = existingHotels.find((h) => h && h.id === targetPayment.hotelId);
-        const existingEnd = targetHotel?.subscriptionEndDate ? new Date(targetHotel.subscriptionEndDate) : null;
-        const baseStart = existingEnd && !Number.isNaN(existingEnd.getTime()) && existingEnd.getTime() > Date.now()
-          ? existingEnd
-          : new Date();
+        // The paid plan runs from today for exactly its own length: a 1-month payment gives 1 month. Days left on an
+        // earlier period are not added on top (SuperAdmin can set a different validity by hand if ever needed).
+        const baseStart = new Date();
         const validFromStr = baseStart.toISOString().split("T")[0];
         const nextEnd = new Date(baseStart.getTime());
         nextEnd.setDate(nextEnd.getDate() + durationDays);

@@ -3,7 +3,7 @@ import { r2 } from '@directstay/shared/billing/billCalculator';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export function hydrateOpsFinanceStaff(ctx: any) {
-  const { mappedRooms, currentRole, appExpenses, appStaff, appAuditLogs, appWaterBottles, appPosItems, appPosOrders, appInventoryProducts, appInventorySuppliers, appInventoryPurchases, appInventoryStockMovements, appPettyCash, appCashBankAccounts, appVouchers, appOwnerPayments, appReimbursements, appDailyClosings, appLaundryOrders, appLostAndFoundItems, appCleaningLogs, billSettings, setTasks, setLaundryOrders, setLostFound, setPosMenu, setPosOrders, setInventoryItems, setSuppliers, setPurchases, setStockMovements, setExpenses, setVouchers, setAccounts, setPettyCash, setOwnerPayments, setReimbursements, setDailyClosings, setStaff, setWaterLogs, setAuditLogs } = ctx;
+  const { mappedRooms, appCheckins = [], appBookings = [], appInvoices = [], currentRole, appExpenses, appStaff, appAuditLogs, appWaterBottles, appPosItems, appPosOrders, appInventoryProducts, appInventorySuppliers, appInventoryPurchases, appInventoryStockMovements, appPettyCash, appCashBankAccounts, appVouchers, appOwnerPayments, appReimbursements, appDailyClosings, appLaundryOrders, appLostAndFoundItems, appCleaningLogs, billSettings, setTasks, setLaundryOrders, setLostFound, setPosMenu, setPosOrders, setInventoryItems, setSuppliers, setPurchases, setStockMovements, setExpenses, setVouchers, setAccounts, setPettyCash, setOwnerPayments, setReimbursements, setDailyClosings, setStaff, setWaterLogs, setAuditLogs } = ctx;
     // Map housekeeping tasks from cleaningLogs
     const mappedTasks: HousekeepingTask[] = appCleaningLogs.map((cl) => {
       const matchedRm = mappedRooms.find((r) => r.number === cl.roomNumber);
@@ -141,12 +141,18 @@ export function hydrateOpsFinanceStaff(ctx: any) {
         recipeIngredients: Array.isArray((pi as any).recipeIngredients) ? (pi as any).recipeIngredients : undefined,
       }))
     );
+    // A food order posted to the room is paid once that stay's bill is cleared (checked out with nothing due, or a
+    // paid checkout invoice), so POS shows it as Paid instead of a room-folio balance.
+    const settledStayIds = settledRoomStayIds(appCheckins, appBookings, appInvoices);
     setPosOrders(
       appPosOrders.map((po) => {
         const anyPo = po as any;
+        const isRoomPosted = po.paymentMethod === 'Room Charge' || anyPo.postToRoomBill;
+        const roomBillCleared = isRoomPosted && Boolean(anyPo.bookingId) && settledStayIds.has(String(anyPo.bookingId));
         const resolvedPaySt: PosOrderRecord['paymentStatus'] =
+          (roomBillCleared ? 'Paid' : '') ||
           anyPo.paymentStatusDetail ||
-          (po.paymentMethod === 'Room Charge' || anyPo.postToRoomBill
+          (isRoomPosted
             ? 'Unpaid (Room Folio)'
             : po.paymentStatus === 'Paid'
             ? 'Paid'
@@ -515,4 +521,36 @@ export function hydrateOpsFinanceStaff(ctx: any) {
         severity: a.outcome === 'failed' || (a.outcome as string) === 'failure' ? 'warning' : 'info',
       }))
     );
+}
+
+/**
+ * Ids of stays (check-in / booking ids) whose room bill is fully cleared: the live checkout invoice is paid, or, with no
+ * live invoice yet (guest still in house after Settle Now), the stay's booking shows nothing due.
+ */
+export function settledRoomStayIds(checkins: any[], bookings: any[], invoices: any[]): Set<string> {
+  const out = new Set<string>();
+  const withLiveInvoice = new Set<string>();
+  const ids = (x: any) => [x?.bookingId, x?.checkInId, x?.checkinId, x?.stayId].filter(Boolean).map(String);
+  for (const inv of Array.isArray(invoices) ? invoices : []) {
+    if (!inv || /cancel|void|supersed|credit/i.test(`${inv.invoiceStatus || ''} ${inv.status || ''}`)) continue;
+    const stay = ids(inv);
+    // Only a final (checkout) invoice decides; the in-house draft stay invoice ("Generated") can lag behind payments.
+    if (/final|paid|issued/i.test(String(inv.invoiceStatus || ''))) stay.forEach((id) => withLiveInvoice.add(id));
+    const total = Number(inv.totalAmount ?? inv.grandTotal ?? 0);
+    const paid = Number(inv.amountPaid ?? inv.paidAmount ?? 0);
+    if (inv.isPaid === true || /^(fully )?paid$/i.test(String(inv.paymentStatus || '')) || (total > 0 && paid >= total - 0.5)) {
+      stay.forEach((id) => out.add(id));
+    }
+  }
+  const lists = [...(Array.isArray(bookings) ? bookings : []), ...(Array.isArray(checkins) ? checkins : [])];
+  for (const b of lists) {
+    if (!b) continue;
+    const stay = [b.id, b.bookingId].filter(Boolean).map(String);
+    if (stay.some((id) => withLiveInvoice.has(id))) continue; // the invoice decides once there is one
+    const due = Number(b.dueAmount ?? b.balanceAmount ?? NaN);
+    if (/^fully paid$/i.test(String(b.paymentStatus || '')) || (Number.isFinite(due) && due <= 0.5 && Number(b.amountPaid || 0) > 0)) {
+      stay.forEach((id) => out.add(id));
+    }
+  }
+  return out;
 }
