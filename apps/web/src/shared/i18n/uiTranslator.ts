@@ -20,7 +20,6 @@ export const UI_LANGUAGES: Array<{ id: UiLanguage; label: string; native: string
   { id: 'ur', label: 'Urdu', native: 'اردو (Urdu)' },
   { id: 'gu', label: 'Gujarati', native: 'ગુજરાતી (Gujarati)' },
   { id: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ (Kannada)' },
-  { id: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ (Odia)' },
   { id: 'ml', label: 'Malayalam', native: 'മലയാളം (Malayalam)' },
   { id: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ (Punjabi)' },
   { id: 'as', label: 'Assamese', native: 'অসমীয়া (Assamese)' },
