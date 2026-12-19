@@ -295,7 +295,8 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
     theme: t.theme,
     settings: {
       hotelName: name,
-      tagline: city ? `${t.name} in ${city}` : t.name,
+      // A style name like "Heritage Classic" is not a kind of stay, so it never goes into the hotel's tagline/title.
+      tagline: ((kind) => (city ? `${kind} in ${city}` : kind))(t.id === 'heritage' ? 'Hotel' : t.name),
       logo: /^\/api\/media\/|^https:\/\//.test(String(hotel.logoUrl || '')) ? hotel.logoUrl : '',
       phone,
       email: hotel.emailAddress || '',

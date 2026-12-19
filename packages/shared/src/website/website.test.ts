@@ -188,3 +188,10 @@ test('menu and footer: links, dropdowns, footer columns and announcement bar', (
   assert.doesNotMatch(foot, /Empty/);
   assert.doesNotMatch(foot, new RegExp(`href="/site/demo/${about.slug}"`));
 });
+
+test('heritage: the template name never becomes the hotel tagline', () => {
+  const c = buildTemplateContent('heritage', { name: 'Raj Residency', city: 'Bhatapara' } as any);
+  assert.equal(c.settings.tagline, 'Hotel in Bhatapara');
+  const html = renderWebsitePath(c, ctx()).html;
+  assert.doesNotMatch(html, /Heritage Classic/);
+});
