@@ -12,8 +12,18 @@ import { UI_DICTIONARY, type UiLanguage } from './uiDictionary';
 export type { UiLanguage };
 export const UI_LANGUAGES: Array<{ id: UiLanguage; label: string; native: string }> = [
   { id: 'en', label: 'English', native: 'English' },
-  { id: 'hi', label: 'Hindi', native: 'हिन्दी' },
-  { id: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ' },
+  { id: 'hi', label: 'Hindi', native: 'हिन्दी (Hindi)' },
+  { id: 'bn', label: 'Bengali', native: 'বাংলা (Bengali)' },
+  { id: 'te', label: 'Telugu', native: 'తెలుగు (Telugu)' },
+  { id: 'mr', label: 'Marathi', native: 'मराठी (Marathi)' },
+  { id: 'ta', label: 'Tamil', native: 'தமிழ் (Tamil)' },
+  { id: 'ur', label: 'Urdu', native: 'اردو (Urdu)' },
+  { id: 'gu', label: 'Gujarati', native: 'ગુજરાતી (Gujarati)' },
+  { id: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ (Kannada)' },
+  { id: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ (Odia)' },
+  { id: 'ml', label: 'Malayalam', native: 'മലയാളം (Malayalam)' },
+  { id: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ (Punjabi)' },
+  { id: 'as', label: 'Assamese', native: 'অসমীয়া (Assamese)' },
 ];
 
 const STORAGE_KEY = 'ds_ui_language';
@@ -22,7 +32,8 @@ const EVENT = 'ds-ui-language';
 export function getUiLanguage(): UiLanguage {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    if (v === 'hi' || v === 'or' || v === 'en') return v;
+    const hit = UI_LANGUAGES.find((l) => l.id === v);
+    if (hit) return hit.id;
   } catch {
     /* storage unavailable */
   }

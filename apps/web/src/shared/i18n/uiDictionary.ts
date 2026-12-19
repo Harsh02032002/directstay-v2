@@ -3,8 +3,10 @@
  * text exactly as shown (matching ignores case and extra spaces). Only add
  * fixed UI labels here, never data such as names or amounts.
  */
-export type UiLanguage = 'en' | 'hi' | 'or';
-type Entry = { hi: string; or: string };
+import { MORE_LANGUAGES } from './moreLanguages';
+
+export type UiLanguage = 'en' | 'hi' | 'bn' | 'te' | 'mr' | 'ta' | 'ur' | 'gu' | 'kn' | 'or' | 'ml' | 'pa' | 'as';
+type Entry = Partial<Record<Exclude<UiLanguage, 'en'>, string>>;
 
 export const UI_DICTIONARY: Record<string, Entry> = {
   // Sidebar
@@ -140,3 +142,12 @@ export const UI_DICTIONARY: Record<string, Entry> = {
   'Billable Nights': { hi: 'बिल की रातें', or: 'ବିଲ ରାତି' },
   'Guest pays (final ₹)': { hi: 'अतिथि देगा (अंतिम ₹)', or: 'ଅତିଥି ଦେବେ (ଶେଷ ₹)' },
 };
+
+// Merge the other Indian languages (stored as lists in the same key order).
+const KEYS = Object.keys(UI_DICTIONARY);
+for (const [code, list] of Object.entries(MORE_LANGUAGES)) {
+  if (list.length !== KEYS.length) continue; // misaligned list: skip rather than show wrong words
+  KEYS.forEach((k, i) => {
+    (UI_DICTIONARY[k] as Record<string, string>)[code] = list[i];
+  });
+}
