@@ -21,6 +21,7 @@ export interface CheckoutClearanceModalProps {
     bookingId: string;
     addedServices: OtherServiceItem[];
     updatedDiscount: number;
+    billableNightsOverride?: number;
     withGst: boolean;
     roomRateIncludesGst?: boolean;
     updatedGstRate: number;

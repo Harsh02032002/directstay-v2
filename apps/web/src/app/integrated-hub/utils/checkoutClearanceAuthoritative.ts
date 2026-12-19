@@ -21,6 +21,7 @@ export async function runAuthoritativeCheckoutClearance(ctx: any): Promise<boole
               : 'gst_extra',
             overrideGstRate: effectiveGstEnabled ? Number(payload.updatedGstRate ?? billSettings.roomGstRate) : 0,
             discountOverride: payload.updatedDiscount,
+            ...(payload.billableNightsOverride !== undefined ? { billableNightsOverride: payload.billableNightsOverride } : {}),
             addedServices: trulyNewServices,
             additionalCharges,
             additionalPayments,

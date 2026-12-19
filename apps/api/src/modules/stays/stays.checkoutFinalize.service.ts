@@ -4,6 +4,7 @@ import {
   calculateBill,
   r2,
 } from '@directstay/shared/billing/billCalculator';
+import { applyBillableNightsOverride } from '@directstay/shared/billing/folioCollector';
 import { deduplicateInvoicesByBooking } from '@directstay/shared/billing/invoiceConditions';
 import { normalizeInvoiceNumberingSettings } from '@directstay/shared/billing/invoiceNumbering';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
@@ -75,6 +76,19 @@ export async function executeAuthoritativeCheckoutFinalize(
           const hotelInvoices = invoicesList.filter((i) => i && (i.hotelId || 'hotel-1') === hotelId);
           const _hotelRooms = roomsList.filter((r) => r && (r.hotelId || 'hotel-1') === hotelId);
           const _hotelPos = posList.filter((o) => o && (o.hotelId || 'hotel-1') === hotelId);
+
+          // Manual "billable nights" (early check-in etc.): set on the cloned
+          // stay records before pricing so the preview, invoice and saved
+          // stay all use the same nights.
+          if (payload.billableNightsOverride !== undefined) {
+            applyBillableNightsOverride(
+              payload.billableNightsOverride,
+              bookingsList.find((b) => b && (b.hotelId || 'hotel-1') === hotelId && b.id === bookingId),
+              checkinsList.find(
+                (c) => c && (c.hotelId || 'hotel-1') === hotelId && (c.id === checkinId || c.bookingId === bookingId)
+              )
+            );
+          }
 
           const preview = computeAuthoritativePreview({
             stateData,

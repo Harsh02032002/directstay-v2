@@ -19,7 +19,7 @@ import {
   normalizeBillSettings,
   r2,
 } from './billCalculator';
-import { collectStayCharges, CollectStayInput, CollectStayResult, stayNights, nightAuditCheckInDate } from './folioCollector';
+import { collectStayCharges, CollectStayInput, CollectStayResult, stayNights, nightAuditCheckInDate, billableNightsOverrideOf } from './folioCollector';
 import { GrcPrintData, InvoicePrintData, PrintHotel } from '../print/printTemplates';
 import {
   allocateDynamicInvoiceNumberLocal,
@@ -456,6 +456,8 @@ export function resolveInvoiceSnapshotSchedule(params: {
     ? Number(inv.nights) > 0
       ? Number(inv.nights)
       : stayNights(checkInDate, checkOutDate, undefined, checkInTime)
+    : billableNightsOverrideOf(c, b) > 0
+    ? billableNightsOverrideOf(c, b)
     : Number(inv.nights) > 0
     ? Number(inv.nights)
     : Number(f.nights) > 0
@@ -478,6 +480,7 @@ export function resolveInvoiceSnapshotSchedule(params: {
     isHourlyStay,
     stayHours,
     isFoodOnlyInvoice: Boolean(params.isFoodOnlyInvoice || isSeparateFoodOnlyInvoiceRecord(inv)),
+    manualNights: billableNightsOverrideOf(c, b) > 0 && Number(billableNightsOverrideOf(c, b)) === Number(billableNights),
   });
 
   return {
@@ -528,6 +531,8 @@ export function resolveStayDurationInfo(params: {
   isHourlyStay?: boolean;
   stayHours?: number | string;
   isFoodOnlyInvoice?: boolean;
+  /** Nights were set by hand by staff: show them plainly, never as an early check-out. */
+  manualNights?: boolean;
 }): StayDurationInfo {
   const inIso = nightAuditCheckInDate(String(params.checkInDate || '').slice(0, 10), params.checkInTime);
   const outIso = String(params.checkOutDate || '').slice(0, 10);
@@ -541,7 +546,7 @@ export function resolveStayDurationInfo(params: {
   const plannedDiff = plannedIso ? diffIsoDays(inIso, plannedIso) : null;
   const plannedNights = plannedDiff !== null && plannedDiff > 0 ? plannedDiff : undefined;
   const isPlannedEarlier = Boolean(plannedIso && outIso && outIso < plannedIso);
-  const isEarlyCheckOut = Boolean(
+  const isEarlyCheckOut = !params.manualNights && Boolean(
     isPlannedEarlier || (rawDiff !== null && calendarNights < billableNights)
   );
   const isExplicitHourly = Boolean(

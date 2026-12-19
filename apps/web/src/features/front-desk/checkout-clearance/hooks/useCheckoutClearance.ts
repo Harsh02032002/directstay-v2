@@ -3,6 +3,8 @@ import { OtherServiceItem, PaymentMethod } from '@directstay/shared/types/hub';
 import { useHotelTaxSettings } from '../../../../shared/lib/taxSettings';
 import { BillCharge, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
 import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
+import { billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
+import { solveDiscountForTotal } from '@directstay/shared/billing/negotiate';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { useHotelPaymentModes, buildPaymentOptions } from '../../../billing/PaymentModeDetailsCard';
 import { HybridSplitRow, createInitialHybridRows, getValidHybridSplits, getHybridTotal } from '../../../billing/HybridSplitPaymentBox';
@@ -111,6 +113,10 @@ export function useCheckoutClearance({
     : false;
 
   const [discount, setDiscount] = useState<number>(booking.discountAmount || 0);
+  // Manual billable nights (e.g. early check-in at 6 AM billed as 2 nights).
+  // 0 = automatic (date-based 6 AM rule).
+  const initialNightsOverride = billableNightsOverrideOf(rawCheckin as any, rawBooking as any, booking as any);
+  const [nightsOverride, setNightsOverride] = useState<number>(initialNightsOverride);
   const [isGstEnabled, setIsGstEnabled] = useState<boolean>(
     isGstLockedByExistingInvoice
       ? existingInvHasGst
@@ -157,6 +163,7 @@ export function useCheckoutClearance({
     if (booking) {
       setAddedServices([]);
       setDiscount(booking.discountAmount || 0);
+      setNightsOverride(initialNightsOverride);
       if (isGstLockedByExistingInvoice) {
         setIsGstEnabled(existingInvHasGst);
       } else {
@@ -205,11 +212,17 @@ export function useCheckoutClearance({
   );
 
   // Single Source of Truth Bill Calculation
-  const stayBill = useMemo(
-    () =>
+  const withNights = (rec: any) => {
+    if (!rec) return rec;
+    const next = { ...rec };
+    if (nightsOverride > 0) next.billableNightsOverride = nightsOverride;
+    else delete next.billableNightsOverride;
+    return next;
+  };
+  const buildBillWith = (discountValue: number) =>
       buildStayBill({
-        booking: rawBooking || booking,
-        checkin: rawCheckin || null,
+        booking: withNights(rawBooking || booking),
+        checkin: withNights(rawCheckin || null),
         posOrders,
         laundryOrders,
         waterBottles,
@@ -217,7 +230,7 @@ export function useCheckoutClearance({
         settings: { ...settings, roomRateIncludesGst: isInclusiveGst },
         additionalCharges: additionalBillCharges,
         gstEnabledOverride: isGstEnabled,
-        discountOverride: discount,
+        discountOverride: discountValue,
         ...(settledFood.hasSettledFoodInvoice
           ? {
               excludeFoodOrderNumbers: settledFood.billedPosOrderNumbers,
@@ -226,8 +239,13 @@ export function useCheckoutClearance({
               excludePaymentIds: settledFood.settledFoodPaymentIds,
             }
           : {}),
-      }),
+      });
+  const stayBill = useMemo(
+    () => buildBillWith(discount),
+    // buildBillWith is rebuilt each render from exactly the inputs listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
+      nightsOverride,
       rawBooking,
       booking,
       rawCheckin,
@@ -246,6 +264,21 @@ export function useCheckoutClearance({
 
   const { folio, bill } = stayBill;
   const nights = folio.nights || Math.max(1, Number(booking.nights) || 1);
+  const autoNights = stayNights(
+    String((rawCheckin as any)?.checkInDate || booking.checkInDate || '').slice(0, 10),
+    String((rawCheckin as any)?.checkOutDate || booking.checkOutDate || '').slice(0, 10),
+    Number(booking.nights) || undefined,
+    String((rawCheckin as any)?.arrivalTime || (rawCheckin as any)?.checkInTime || (rawBooking as any)?.checkInTime || '')
+  );
+
+  // "Guest pays" negotiation: find the discount that makes the grand total
+  // equal the agreed amount (GST recalculated on the discounted value).
+  const applyNegotiatedTotal = (target: number): number | null => {
+    const d = solveDiscountForTotal((v) => buildBillWith(v).bill.grandTotal, Number(target));
+    if (d === null) return null;
+    setDiscount(d);
+    return d;
+  };
   const roomTariffTotal = r2(
     bill.legacy.roomCharges +
       bill.legacy.extraBedCharges +
@@ -457,6 +490,7 @@ export function useCheckoutClearance({
       bookingId: booking.id,
       addedServices, // ONLY newly added checkout charges!
       updatedDiscount: r2(discount),
+      billableNightsOverride: nightsOverride > 0 ? nightsOverride : initialNightsOverride > 0 ? 0 : undefined,
       withGst: isGstEnabled,
       roomRateIncludesGst: isGstEnabled && isInclusiveGst,
       updatedGstRate: isGstEnabled ? configuredRoomGst : 0,
@@ -475,7 +509,7 @@ export function useCheckoutClearance({
     coLfLoggedItems, coLfItemName, setCoLfItemName, coLfCategory, setCoLfCategory, coLfStorage,
     setCoLfStorage, handleLogCheckoutFoundItem, coLfNotes, setCoLfNotes, handleAddCharge, chargeCategory,
     setChargeCategory, chargeDesc, setChargeDesc, chargeAmt, setChargeAmt, handleRemoveAddedCharge,
-    extrasTotal, discount, setDiscount, isGstLockedByExistingInvoice, existingInvoice, gstAmount,
+    extrasTotal, discount, setDiscount, nightsOverride, setNightsOverride, autoNights, applyNegotiatedTotal, isGstLockedByExistingInvoice, existingInvoice, gstAmount,
     isInclusiveGst, configuredRoomGst, setIsGstEnabled, setIsInclusiveGst, cgstAmt, sgstAmt, grandTotal,
     paymentsList, alreadyPaid, refundableExcess, foodPreTaxAuth, rawCheckin, rawBooking, posOrders,
     useConfiguredPay, hotelPayCfg, splitFoodGrandTotal, splitFoodRoomBill, setSplitFoodRoomBill,

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { GuestCheckIn, Booking, ExtraCharge } from '@directstay/shared/types/pms';
 import { BillPayment, BillSettings, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
-import { stayNights } from '@directstay/shared/billing/folioCollector';
+import { billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
 import { buildStayBill } from '@directstay/shared/billing/stayBilling';
 import { showToast } from '@directstay/shared/lib/toast';
 import { checkoutEditVersion } from '../../../../data/billingApi';
@@ -98,6 +98,11 @@ export function useEditCheckout({
       0,
       Number(existingStayInv?.discount ?? guest.discount ?? (matchedBooking as any)?.discount ?? 0) || 0
     )
+  );
+
+  // Manual billable nights; 0 = automatic from dates (6 AM rule).
+  const [editNights, setEditNights] = useState<number>(() =>
+    billableNightsOverrideOf(guest as any, matchedBooking as any)
   );
 
   type GstOptionMode = 'non_gst' | 'gst_extra' | 'including_gst';
@@ -253,6 +258,8 @@ export function useEditCheckout({
       cashAmountPaid: 0,
       onlineAmountPaid: 0,
     };
+    if (editNights > 0) (tempCheckin as any).billableNightsOverride = editNights;
+    else delete (tempCheckin as any).billableNightsOverride;
 
     const tempBooking = matchedBooking
       ? ({
@@ -271,6 +278,10 @@ export function useEditCheckout({
         } as Booking)
       : null;
 
+    if (tempBooking) {
+      if (editNights > 0) (tempBooking as any).billableNightsOverride = editNights;
+      else delete (tempBooking as any).billableNightsOverride;
+    }
     const stayBill = buildStayBill({
       booking: tempBooking,
       checkin: tempCheckin,
@@ -311,7 +322,8 @@ export function useEditCheckout({
     });
 
     return {
-      nights: stayNights(editCheckInDate || guest.checkInDate, editCheckOutDate, undefined, editCheckInTime),
+      nights: editNights > 0 ? editNights : stayNights(editCheckInDate || guest.checkInDate, editCheckOutDate, undefined, editCheckInTime),
+      autoNights: stayNights(editCheckInDate || guest.checkInDate, editCheckOutDate, undefined, editCheckInTime),
       charges: stayBill.folio.charges,
       roomNumbers:
         stayBill.folio.roomNumbers.length > 0 ? stayBill.folio.roomNumbers : [guest.roomNumber],
@@ -328,6 +340,7 @@ export function useEditCheckout({
       cardBankTotal: r2(cardBankTotal),
     };
   }, [
+    editNights,
     guest,
     matchedBooking,
     existingStayInv,
@@ -387,7 +400,7 @@ export function useEditCheckout({
     setEditGuestMobile, setEditGuestEmail, setEditGuestCompanyName, setEditGuestGstNumber,
     setEditGuestNumGuests, setEditGuestIdType, setEditGuestIdNumber, setEditGuestAddress,
     setEditCheckInDate, setEditCheckOutDate, editCheckInTime, setEditCheckInTime, editCheckOutTime, setEditCheckOutTime, editRoomRateInput, setEditRoomRateInput, setEditRoomRate,
-    setEditDiscount, setEditGstMode, newChargeCategory, setNewChargeCategory, newChargeDesc,
+    setEditDiscount, editNights, setEditNights, setEditGstMode, newChargeCategory, setNewChargeCategory, newChargeDesc,
     setNewChargeDesc, newChargeAmt, setNewChargeAmt, handleAddExtraCharge, setEditExtraCharges,
     setPaymentRows,
   };

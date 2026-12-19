@@ -273,7 +273,8 @@ export function createFinalizeCheckout(model: ReturnType<typeof createCheckoutCh
       onlineAmountPaid: finalOnlinePaid,
       pendingAmount: finalPending,
       checkedOutDateTime: nowIso,
-      checkedOutBy: loggedInUser || currentRole || 'Front Desk'
+      checkedOutBy: loggedInUser || currentRole || 'Front Desk',
+      ...(calc.nightsOverride ? ({ billableNightsOverride: calc.nightsOverride } as any) : {}),
     };
 
     if (hasAuthSessionToken()) {
@@ -331,6 +332,7 @@ export function createFinalizeCheckout(model: ReturnType<typeof createCheckoutCh
             overrideGstRate: calc.roomGstRate,
             overrideFoodGstRate: calc.settings.foodGstRate,
             discountOverride: calc.discountVal,
+            ...(calc.nightsOverride ? { billableNightsOverride: calc.nightsOverride } : {}),
             splitRoomAndFood: isSplitFoodCheckout,
             ...(isSplitFoodCheckout
               ? {

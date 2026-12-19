@@ -13,7 +13,7 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
     revisionSavingRef, isSaving, paymentRows, liveCalc, guest, editCheckOutDate, hotelSettings,
     setIsSaving, revisionIntentRef, matchedBooking, editGuestName, editGuestMobile, editGuestEmail,
     editGuestCompanyName, editGuestGstNumber, editGuestAddress, editGuestIdType, editGuestIdNumber,
-    editGuestNumGuests, editCheckInDate, editCheckInTime, editCheckOutTime, editRoomRate, editGstMode, editDiscount, editExtraCharges,
+    editGuestNumGuests, editCheckInDate, editCheckInTime, editCheckOutTime, editRoomRate, editGstMode, editDiscount, editNights, editExtraCharges,
     expectedCheckoutEntities, onClose, loggedInUser, checkins, onUpdateCheckins, onUpdateBookings,
     bookings, invoices, existingStayInv, onUpdateInvoices, onAddAuditLog,
   } = model;
@@ -75,6 +75,7 @@ export function createCheckoutRevisionHandler(model: EditCheckoutModel) {
             roomRate: editRoomRate,
             gstMode: editGstMode,
             discount: r2(Math.max(0, Number(editDiscount) || 0)),
+            billableNightsOverride: Number(editNights) > 0 ? Number(editNights) : 0,
             extraCharges: editExtraCharges,
             payments: nextPayments,
             expectedCheckoutEntities: expectedCheckoutEntities.current,

@@ -6,7 +6,7 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
     editCheckInDate, setEditCheckInDate, editCheckOutDate, setEditCheckOutDate, guest,
     editCheckInTime, setEditCheckInTime, editCheckOutTime, setEditCheckOutTime, editRoomRateInput,
     setEditRoomRateInput, setEditRoomRate, editDiscount, setEditDiscount, editGstMode, liveCalc,
-    setEditGstMode, hotelSettings, editRoomRate,
+    setEditGstMode, hotelSettings, editRoomRate, editNights, setEditNights,
   } = model;
 
   return (
@@ -75,6 +75,36 @@ export default function StayTariff({ model }: { model: EditCheckoutModel }) {
                 />
               </div>
             )}
+
+            <div className="space-y-1">
+              <label className="text-[10px] font-mono uppercase font-bold text-luxury-brown-800 block">
+                Billable Nights{' '}
+                {editNights > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditNights(0)}
+                    className="normal-case text-sky-700 underline"
+                  >
+                    reset to auto ({liveCalc.autoNights})
+                  </button>
+                ) : (
+                  <span className="normal-case text-slate-500">(auto)</span>
+                )}
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={366}
+                aria-label="Billable nights"
+                value={liveCalc.nights}
+                onWheel={(e) => e.currentTarget.blur()}
+                onChange={(e) => {
+                  const n = Math.floor(Number(e.target.value));
+                  if (Number.isFinite(n) && n >= 1 && n <= 366) setEditNights(n);
+                }}
+                className="w-full px-3 py-2 border border-luxury-brown-200 rounded-lg text-xs font-mono font-bold bg-white"
+              />
+            </div>
 
             <div className="space-y-1">
               <label className="text-[10px] font-mono uppercase font-bold text-rose-800 block">

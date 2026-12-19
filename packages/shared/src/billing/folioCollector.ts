@@ -99,6 +99,46 @@ export function stayNights(checkIn?: string, checkOut?: string, fallback?: numbe
   return Math.max(1, Math.floor(n(fallback)) || 1);
 }
 
+/** A nights count typed in by staff (e.g. 2 nights for a 6-7 AM early arrival); 0 when not set. */
+export function billableNightsOverrideOf(...recs: Array<AnyRec | null | undefined>): number {
+  for (const r of recs) {
+    const v = Math.floor(Number(r?.billableNightsOverride));
+    if (Number.isFinite(v) && v >= 1 && v <= 366) return v;
+  }
+  return 0;
+}
+
+export type NightRate = { from: string; rate: number };
+
+/** Valid per-night rate changes ("from this date the rate is X"), oldest first. */
+export function nightRatesOf(rec: AnyRec | null | undefined): NightRate[] {
+  const list = Array.isArray(rec?.nightRates) ? rec!.nightRates : [];
+  return list
+    .map((x: AnyRec) => ({ from: String(x?.from || '').slice(0, 10), rate: Number(x?.rate) }))
+    .filter((x: NightRate) => /^\d{4}-\d{2}-\d{2}$/.test(x.from) && Number.isFinite(x.rate) && x.rate >= 0)
+    .sort((a: NightRate, b: NightRate) => a.from.localeCompare(b.from));
+}
+
+/**
+ * Splits `nights` nights starting on `firstNight` into runs of equal rate: the base rate until a
+ * nightRates entry starts, then that entry's rate. Returns one run when there are no rate changes.
+ */
+export function roomRateRuns(baseRate: number, nights: number, firstNight: string, changes: NightRate[]): Array<{ rate: number; nights: number }> {
+  if (!changes.length || !/^\d{4}-\d{2}-\d{2}$/.test(firstNight)) return [{ rate: baseRate, nights }];
+  const runs: Array<{ rate: number; nights: number }> = [];
+  const day = new Date(firstNight + 'T00:00:00Z');
+  for (let i = 0; i < nights; i++) {
+    const iso = day.toISOString().slice(0, 10);
+    let rate = baseRate;
+    for (const ch of changes) if (ch.from <= iso) rate = ch.rate;
+    const last = runs[runs.length - 1];
+    if (last && last.rate === rate) last.nights += 1;
+    else runs.push({ rate, nights: 1 });
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return runs;
+}
+
 const splitRooms = (v: unknown): string[] =>
   String(v || '')
     .split(',')
@@ -161,12 +201,9 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
 
   const checkInDate = String(c?.checkInDate || b?.checkInDate || '').slice(0, 10);
   const checkOutDate = String(c?.checkOutDate || b?.checkOutDate || '').slice(0, 10);
-  const nights = stayNights(
-    checkInDate,
-    checkOutDate,
-    c?.nights ?? b?.nights,
-    String((c as AnyRec)?.arrivalTime || (c as AnyRec)?.checkInTime || (b as AnyRec)?.arrivalTime || (b as AnyRec)?.checkInTime || '')
-  );
+  const checkInClock = String((c as AnyRec)?.arrivalTime || (c as AnyRec)?.checkInTime || (b as AnyRec)?.arrivalTime || (b as AnyRec)?.checkInTime || '');
+  // Staff can set the billable nights by hand (e.g. bill 2 nights for a 6-7 AM arrival); otherwise dates + 6 AM rule.
+  const nights = billableNightsOverrideOf(c, b) || stayNights(checkInDate, checkOutDate, c?.nights ?? b?.nights, checkInClock);
 
   const roomNumbers: string[] = Array.from(
     new Set(
@@ -245,7 +282,20 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
         (!b || n(b.roomSubtotal ?? b.bookingAmount) <= 0)))
   ) {
     const rate = Math.max(0, n(c.roomRate));
-    push({ id: `room-${primaryRoom}`, kind: 'room', description: 'Room Charges', amount: rate * nights, rate, nights, roomNumber: primaryRoom, sourceKey: `room:${primaryRoom}` });
+    const runs = roomRateRuns(rate, nights, nightAuditCheckInDate(checkInDate, checkInClock), nightRatesOf(c));
+    runs.forEach((run, i) => {
+      const suffix = i === 0 ? '' : `-r${i}`;
+      push({
+        id: `room-${primaryRoom}${suffix}`,
+        kind: 'room',
+        description: runs.length > 1 ? `Room Charges @ ₹${run.rate}` : 'Room Charges',
+        amount: run.rate * run.nights,
+        rate: run.rate,
+        nights: run.nights,
+        roomNumber: primaryRoom,
+        sourceKey: `room:${primaryRoom}${suffix}`,
+      });
+    });
   } else if (reqs.length > 0) {
     let base = 0;
     reqs.forEach((r, i) => {
@@ -816,4 +866,23 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
     checkOutDate,
     stayIds,
   };
+}
+
+/**
+ * Apply a manual "billable nights" choice from a checkout payload onto stay
+ * records (in place). `undefined` leaves records untouched; 0/null/'' clears
+ * the override so nights fall back to the date-based 6 AM rule.
+ */
+export function applyBillableNightsOverride(
+  value: unknown,
+  ...recs: Array<AnyRec | null | undefined>
+): void {
+  if (value === undefined) return;
+  const n = Math.floor(Number(value));
+  const valid = Number.isFinite(n) && n >= 1 && n <= 366;
+  for (const r of recs) {
+    if (!r) continue;
+    if (valid) r.billableNightsOverride = n;
+    else delete r.billableNightsOverride;
+  }
 }

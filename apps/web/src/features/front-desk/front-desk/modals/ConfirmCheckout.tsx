@@ -81,6 +81,7 @@ export default function ConfirmCheckout({ model }: { model: ScreenModel }) {
             : null,
           checkin: {
             ...checkoutConfirmGuest,
+            ...(calc.nightsOverride ? ({ billableNightsOverride: calc.nightsOverride } as any) : {}),
             checkedOutDateTime: new Date().toISOString()
           },
           rooms,

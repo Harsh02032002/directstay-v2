@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { GuestCheckIn, ExtraCharge, PaymentRecord } from '@directstay/shared/types/pms';
 import { BillCharge, BillPayment, BillSettings, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
-import { stayNights } from '@directstay/shared/billing/folioCollector';
+import { billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord, requestAtomicGrcNumber, toGrcPrintData } from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
@@ -36,6 +36,8 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
   const [editGuestCheckOutDate, setEditGuestCheckOutDate] = useState('');
   // Set when the edit box was opened by "Continue Stay": the check-out date before extending.
   const [continueStayFrom, setContinueStayFrom] = useState<string | null>(null);
+  // Optional new per-night rate for the extended nights (blank = same rate).
+  const [continueRate, setContinueRate] = useState('');
   const [editGuestNumGuests, setEditGuestNumGuests] = useState(2);
   const [editGuestRoomRate, setEditGuestRoomRate] = useState(2000);
   const [editGuestAdvance, setEditGuestAdvance] = useState(0);
@@ -244,7 +246,15 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     ov: Record<string, string> = coOv
   ) => {
     const effectiveOut = guest.checkOutDate || getTodayIst();
-    const nights = stayNights(guest.checkInDate, effectiveOut, (guest as any).nights, String((guest as any).arrivalTime || (guest as any).checkInTime || ''));
+    const autoNights = stayNights(guest.checkInDate, effectiveOut, (guest as any).nights, String((guest as any).arrivalTime || (guest as any).checkInTime || ''));
+    // Manual billable nights (e.g. 6 AM early check-in billed as 2 nights).
+    const ovNightsRaw = coOvNum(ov, 'nights');
+    const ovNights =
+      ovNightsRaw !== undefined && Math.floor(ovNightsRaw) >= 1 && Math.floor(ovNightsRaw) <= 366
+        ? Math.floor(ovNightsRaw)
+        : 0;
+    const nightsOverride = ovNights || billableNightsOverrideOf(guest as any);
+    const nights = nightsOverride || autoNights;
     const baseSettings = normalizeBillSettings(hotelSettings);
 
     // STRICT IMMUTABILITY: If an invoice already exists for this stay, lock GST rate to that invoice's tax mode
@@ -325,6 +335,7 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
       roomRateIncludesGst: isInclusiveRate,
       isWithoutGst: !gstEnabled,
       gstRate: resolvedGstRate,
+      ...(nightsOverride ? ({ billableNightsOverride: nightsOverride } as any) : {}),
       roomRate:
         (guest as any).isNc === true
           ? 0
@@ -368,8 +379,12 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     }
 
     const ovDiscount = coOvNum(ov, 'discount');
+    const bookingForFolio =
+      matchedBooking && nightsOverride
+        ? ({ ...matchedBooking, billableNightsOverride: nightsOverride } as any)
+        : matchedBooking;
     const stayBill = buildStayBill({
-      booking: matchedBooking,
+      booking: bookingForFolio,
       checkin: checkinForFolio,
       posOrders,
       waterBottles,
@@ -529,6 +544,8 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     const balanceDue = finalBill.balance;
 
     return {
+      autoNights,
+      nightsOverride,
       nights,
       roomCharges,
       extraBedTotal,
@@ -574,7 +591,7 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     coFoodSettleAmt, coMarkPaid, coPayAmountTouched, coPayAmount, coOvNum, preCheckoutGuestSnapRef,
     checkoutRevisionSavingRef, checkoutRevisionIntentRef, setEditingInHouseGuest, setEditPaymentDirty,
     setEditGuestName, setEditGuestMobile, setEditGuestEmail, setEditGuestAddress, setEditGuestIdType,
-    setEditGuestIdNumber, setEditGuestRoomNo, setEditGuestCheckInDate, setEditGuestCheckOutDate, continueStayFrom, setContinueStayFrom,
+    setEditGuestIdNumber, setEditGuestRoomNo, setEditGuestCheckInDate, setEditGuestCheckOutDate, continueStayFrom, setContinueStayFrom, continueRate, setContinueRate,
     setEditGuestNumGuests, setEditGuestRoomRate, setEditGuestCompanyName, setEditGuestGstNumber,
     setEditGuestBookingType, setEditGuestBookingSource, setEditGuestHasExtraBed,
     setEditGuestExtraBedCount, setEditGuestExtraBedRate, setEditGuestHasExtraPerson,

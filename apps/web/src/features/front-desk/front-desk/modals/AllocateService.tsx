@@ -92,6 +92,12 @@ export default function AllocateService({ model }: { model: ScreenModel }) {
                     </option>
                   ))}
                 </select>
+                {savedServices.length === 0 && (
+                  <p className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                    No saved services yet. Add one first (e.g. "Extra Bed ₹500", "Extra Pillow", "Heater") with{' '}
+                    <span className="font-bold">Add Service</span> in Front Office → Guest Services.
+                  </p>
+                )}
               </div>
 
               {/* Display Service Amount */}

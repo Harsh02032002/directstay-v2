@@ -134,12 +134,13 @@ export function selectFrontDeskGuests(model: ReturnType<typeof createWaterBottle
   };
 
   // 2. Allocate Service to an Occupied Room
-  const handleOpenAllocateServiceModal = () => {
+  const handleOpenAllocateServiceModal = (roomNo?: unknown) => {
     if (currentRole === 'Housekeeping') {
       showToast('Only authorized Front Desk / Admin staff can allocate services.', 'error');
       return;
     }
-    const defaultRoom = occupiedRoomsWithStay[0]?.number || '';
+    const presetRoom = typeof roomNo === 'string' ? roomNo : '';
+    const defaultRoom = presetRoom || occupiedRoomsWithStay[0]?.number || '';
     const defaultSrv = savedServices[0]?.id || '';
     setSelectedServiceRoomNo(defaultRoom);
     setSelectedServiceId(defaultSrv);

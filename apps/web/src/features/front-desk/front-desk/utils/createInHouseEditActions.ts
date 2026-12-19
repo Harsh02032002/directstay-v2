@@ -39,13 +39,32 @@ export function createInHouseEditActions(model: ReturnType<typeof createUndoChec
     editGuestExtraPersonCount, editGuestExtraPersonRate, editGuestExtraCharges, editGuestDiscount,
     editExtraChargesDirty, waterBottles, posOrders, chargeMatchesPosOrder, editPaymentDirty,
     editHybridPay, editSplitTotal, editGuestAdvance, editGuestPaymentMethod, editSplit,
-    setContinueStayFrom,
+    setContinueStayFrom, continueStayFrom, continueRate, setContinueRate,
   } = model;
+
+  /**
+   * Per-night rate changes for the stay. Continue Stay may set a new rate from
+   * the first extended night; earlier changes are kept.
+   */
+  const resolveNightRates = (): Array<{ from: string; rate: number }> | undefined => {
+    if (!editingInHouseGuest) return undefined;
+    const existing = (Array.isArray((editingInHouseGuest as any).nightRates) ? (editingInHouseGuest as any).nightRates : [])
+      .filter((r: any) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.from)) && Number(r.rate) >= 0);
+    if (!continueStayFrom) return existing.length ? existing : undefined;
+    const kept = existing.filter((r: any) => String(r.from) < continueStayFrom);
+    const rate = Number(continueRate);
+    const baseRate = Math.max(0, Number(editGuestRoomRate) || 0);
+    if (String(continueRate).trim() !== '' && Number.isFinite(rate) && rate >= 0 && rate !== baseRate) {
+      kept.push({ from: continueStayFrom, rate: Math.round(rate * 100) / 100 });
+    }
+    return kept.length ? kept : undefined;
+  };
 
   const handleOpenEditInHouseGuest = (guest: GuestCheckIn) => {
     if (checkoutRevisionSavingRef.current) return;
     checkoutRevisionIntentRef.current = null;
     setContinueStayFrom(null);
+    setContinueRate('');
     setEditingInHouseGuest(guest);
     setEditPaymentDirty(false);
     setEditGuestName(guest.guestName || '');
@@ -285,6 +304,9 @@ export function createInHouseEditActions(model: ReturnType<typeof createUndoChec
         ? posOrders.filter((po) => !removedEditExtras.some((ec) => chargeMatchesPosOrder(ec, po)))
         : posOrders;
 
+    const nightRates = resolveNightRates();
+    if (nightRates) (draftCheckin as any).nightRates = nightRates;
+    else delete (draftCheckin as any).nightRates;
     const stay = buildStayBill({
       booking: matchedBooking,
       checkin: draftCheckin,
@@ -405,6 +427,6 @@ export function createInHouseEditActions(model: ReturnType<typeof createUndoChec
 
   return {
     ...model,
-    computeEditGuestBill, handleOpenEditInHouseGuest, handleToggleHybridPay, getEditGrandTotal, handleContinueStay,
+    computeEditGuestBill, resolveNightRates, handleOpenEditInHouseGuest, handleToggleHybridPay, getEditGrandTotal, handleContinueStay,
   };
 }

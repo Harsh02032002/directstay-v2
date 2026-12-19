@@ -44,3 +44,40 @@ test('invoice duration label counts a 3 AM arrival from the previous night', asy
   assert.ok(!/Early Check-Out/i.test(info.durationLabel), info.durationLabel);
   assert.match(info.durationLabel, /^2 Nights/);
 });
+
+test('manual billable nights override wins over dates (early check-in billed as 2 nights)', () => {
+  const base = { id: 'c2', checkInDate: '2026-12-16', checkOutDate: '2026-12-17', arrivalTime: '07:00 AM', roomNumber: '101', roomRate: 1000 };
+  const auto = collectStayCharges({ booking: null, checkin: base, payments: [], posOrders: [], extraCharges: [], settings: {} } as any);
+  assert.equal(auto.nights, 1);
+  const manual = collectStayCharges({ booking: null, checkin: { ...base, billableNightsOverride: 2 }, payments: [], posOrders: [], extraCharges: [], settings: {} } as any);
+  assert.equal(manual.nights, 2);
+  const roomTotal = manual.charges.filter((c: any) => c.kind === 'room').reduce((s: number, c: any) => s + Number(c.amount), 0);
+  assert.equal(roomTotal, 2000);
+});
+
+test('per-night rate changes split room charges (continue stay at a new rate)', () => {
+  const folio = collectStayCharges({
+    booking: null,
+    checkin: {
+      id: 'c3', checkInDate: '2026-12-16', checkOutDate: '2026-12-21', roomNumber: '101', roomRate: 1000,
+      nightRates: [{ from: '2026-12-17', rate: 900 }],
+    },
+    payments: [], posOrders: [], extraCharges: [], settings: {},
+  } as any);
+  assert.equal(folio.nights, 5);
+  const rooms = folio.charges.filter((c: any) => c.kind === 'room');
+  assert.equal(rooms.reduce((s: number, c: any) => s + Number(c.amount), 0), 1000 + 4 * 900);
+});
+
+test('applyBillableNightsOverride sets and clears', async () => {
+  const { applyBillableNightsOverride, billableNightsOverrideOf } = await import('./folioCollector');
+  const c: any = {};
+  applyBillableNightsOverride(undefined, c);
+  assert.equal('billableNightsOverride' in c, false);
+  applyBillableNightsOverride(2, c);
+  assert.equal(billableNightsOverrideOf(c), 2);
+  applyBillableNightsOverride(0, c);
+  assert.equal(billableNightsOverrideOf(c), 0);
+  applyBillableNightsOverride(9999, c);
+  assert.equal(billableNightsOverrideOf(c), 0);
+});

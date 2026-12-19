@@ -9,7 +9,7 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
     editingInHouseGuest, editGuestRoomNo, isSavingCheckoutRevision, setEditingInHouseGuest,
     handleSaveEditInHouseGuest, editGuestGstMode, hotelSettings, setEditGuestGstMode, editGuestRoomRate,
     editGuestAddress, setEditGuestAddress, computeEditGuestBill, applyEditInHouseGuestChanges,
-    continueStayFrom, editGuestCheckOutDate, setEditGuestCheckOutDate,
+    continueStayFrom, editGuestCheckOutDate, setEditGuestCheckOutDate, continueRate, setContinueRate,
   } = model;
   const continueCalc = continueStayFrom && editingInHouseGuest ? computeEditGuestBill() : null;
   const addOneDay = (iso: string, n: number) => {
@@ -81,6 +81,23 @@ export default function EditInHouseGuest({ model }: { model: ScreenModel }) {
                     + 1 night
                   </button>
                   <span className="text-emerald-800">Check the details below and press Save.</span>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <label htmlFor="continue-rate">Rate for extra nights (₹/night):</label>
+                  <input
+                    id="continue-rate"
+                    type="number"
+                    min={0}
+                    step="any"
+                    placeholder={String(editGuestRoomRate || '')}
+                    value={continueRate}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    onChange={(e) => setContinueRate(e.target.value)}
+                    className="w-28 px-2 py-1 border border-emerald-400 rounded-lg bg-white font-mono font-bold"
+                  />
+                  <span className="text-emerald-800">
+                    Blank = same rate (₹{Number(editGuestRoomRate || 0).toLocaleString('en-IN')}). Nights before {continueStayFrom} keep their rate.
+                  </span>
                 </div>
               </div>
             )}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { solveDiscountForTotal } from '@directstay/shared/billing/negotiate';
 import { calculateBill, r2 } from '@directstay/shared/billing/billCalculator';
 import { isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { STANDARD_EXEMPTION_REASONS } from '@directstay/shared/billing/invoiceNumbering';
@@ -13,7 +14,21 @@ export default function CheckoutBillSplit({ model, calc, liveEval, matchedBookin
     hotelPayCfg, coSplitFoodBill, setCoSplitFoodBill, setCoRoomSettleMode, setCoRoomSettleAmt,
     setCoRoomHybridRows, setCoFoodSettleMode, setCoFoodSettleAmt, setCoFoodHybridRows, coRoomSettleMode,
     coRoomSettleAmt, coRoomHybridRows, coFoodSettleMode, coFoodSettleAmt, coFoodHybridRows,
+    computeConfirmGuestFinancials, coDamageAmount,
   } = model;
+  const [agreedTotal, setAgreedTotal] = React.useState('');
+  // "Guest pays" negotiation: find the discount that makes the grand total equal the agreed amount.
+  const applyAgreedTotal = () => {
+    const want = Math.round((Number(agreedTotal) || 0) * 100) / 100;
+    if (!checkoutConfirmGuest || !(want > 0)) return;
+    const fine = Number(coDamageAmount) || 0;
+    const totalWith = (d: number) =>
+      computeConfirmGuestFinancials(checkoutConfirmGuest, fine, { ...coOv, discount: String(d) }).grandTotal;
+    const d = solveDiscountForTotal(totalWith, want);
+    if (d === null) return;
+    setCoOv((prev) => ({ ...prev, discount: String(d) }));
+    setAgreedTotal('');
+  };
 
   return (
     <>
@@ -174,6 +189,65 @@ export default function CheckoutBillSplit({ model, calc, liveEval, matchedBookin
                     );
                   })()}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-mono uppercase font-bold text-[#263449] block mb-1">
+                        Billable Nights{' '}
+                        <span className="normal-case font-normal text-slate-500">
+                          (auto: {calc.autoNights})
+                        </span>
+                      </label>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label="One night less"
+                          onClick={() => setCoOv((prev) => ({ ...prev, nights: String(Math.max(1, calc.nights - 1)) }))}
+                          className="w-9 py-2 border border-slate-300 rounded-lg bg-white font-bold"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={366}
+                          aria-label="Billable nights"
+                          value={'nights' in coOv ? coOv.nights : String(calc.nights)}
+                          onChange={(e) => setCoOv((prev) => ({ ...prev, nights: e.target.value }))}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono font-bold text-sm text-[#263449] text-center"
+                        />
+                        <button
+                          type="button"
+                          aria-label="One night more"
+                          onClick={() => setCoOv((prev) => ({ ...prev, nights: String(Math.min(366, calc.nights + 1)) }))}
+                          className="w-9 py-2 border border-slate-300 rounded-lg bg-white font-bold"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-mono uppercase font-bold text-emerald-800 block mb-1">
+                        Guest pays (final ₹) → auto discount
+                      </label>
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          placeholder="e.g. 4500"
+                          aria-label="Final amount agreed with guest"
+                          value={agreedTotal}
+                          onChange={(e) => setAgreedTotal(e.target.value)}
+                          className="w-full px-3 py-2 border border-emerald-300 rounded-lg bg-white font-mono font-bold text-sm text-[#263449]"
+                        />
+                        <button
+                          type="button"
+                          onClick={applyAgreedTotal}
+                          className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    </div>
                     {([
                       ['room', '1. Room Rent Total (₹)', calc.roomCharges],
                       ['extraBed', '2. Extra Bed / Mattress (₹)', calc.extraBedTotal],

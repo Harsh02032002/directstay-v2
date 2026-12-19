@@ -20,7 +20,7 @@ import {
   normalizeBillSettings,
   r2,
 } from './billCalculator';
-import { collectStayCharges, stayNights } from './folioCollector';
+import { billableNightsOverrideOf, collectStayCharges, stayNights } from './folioCollector';
 import { allocateInvoiceNumber, buildInvoiceRecord, buildStayBill } from './stayBilling';
 
 export const DEFAULT_INVOICE_CONDITIONS: InvoiceConditionsConfig = {
@@ -498,15 +498,15 @@ export function evaluateAndBuildInvoice(rawInput: EvaluateInvoiceInput): Evaluat
     input.overrideCheckInDate || checkin?.checkInDate || booking?.checkInDate || todayIso;
   const checkOutDate =
     input.overrideCheckOutDate || checkin?.checkOutDate || booking?.checkOutDate || todayIso;
-  const nights =
-    booking?.nights && !checkin && !input.overrideCheckInDate && !input.overrideCheckOutDate
+  const nights = billableNightsOverrideOf(checkin, booking) ||
+    (booking?.nights && !checkin && !input.overrideCheckInDate && !input.overrideCheckOutDate
       ? Math.max(1, Number(booking.nights) || 1)
       : stayNights(
           checkInDate,
           checkOutDate,
           undefined,
           String((checkin as any)?.arrivalTime || (checkin as any)?.checkInTime || (booking as any)?.arrivalTime || (booking as any)?.checkInTime || '')
-        );
+        ));
 
   const roomNumber =
     input.overrideRoomNumber || checkin?.roomNumber || booking?.roomNumber || '101';

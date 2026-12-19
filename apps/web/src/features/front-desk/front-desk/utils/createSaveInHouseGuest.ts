@@ -18,7 +18,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
     editGuestExtraCharges, setEditingInHouseGuest, setSelectedBookingForInvoice, onSelectSubTab,
     editGuestBookingType, editGuestBookingSource, onUpdateCheckins, editExtraChargesDirty,
     cancelLinkedPosOrdersForRemovedCharges, bookings, onUpdateBookings, invoices, onUpdateInvoices,
-    onUpdateRooms, onAddAuditLog,
+    onUpdateRooms, onAddAuditLog, resolveNightRates,
   } = model;
 
   const applyEditInHouseGuestChanges = (openInvoiceAfterSave = false) => {
@@ -301,6 +301,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
       nights: stayNights,
       numGuests: Number(editGuestNumGuests) || 1,
       roomRate: Number(editGuestRoomRate) || 0,
+      nightRates: resolveNightRates(),
       roomRateIncludesGst: isInclusive,
       isWithoutGst: editGuestGstMode === 'non_gst',
       gstRate: dynamicGstPercent,

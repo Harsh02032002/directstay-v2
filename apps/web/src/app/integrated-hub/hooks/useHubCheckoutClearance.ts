@@ -55,6 +55,7 @@ export function useHubCheckoutClearance(ctx: any): any {
     bookingId: string;
     addedServices: BookingRecord['otherServices'];
     updatedDiscount: number;
+    billableNightsOverride?: number;
     withGst?: boolean;
     roomRateIncludesGst?: boolean;
     updatedGstRate: number;

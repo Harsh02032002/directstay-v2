@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { formatINRDecimal } from '../../../../shared/lib/formatters';
 import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
@@ -8,8 +8,10 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
     nights, roomTariffTotal, waterBottleEnabled, extrasTotal, discount, setDiscount,
     isGstLockedByExistingInvoice, existingInvoice, isGstEnabled, gstAmount, isInclusiveGst,
     configuredRoomGst, setIsGstEnabled, setIsInclusiveGst, cgstAmt, sgstAmt, grandTotal, paymentsList,
-    alreadyPaid, refundableExcess, netOutstanding,
+    alreadyPaid, refundableExcess, netOutstanding, nightsOverride, setNightsOverride, autoNights,
+    applyNegotiatedTotal,
   } = model;
+  const [agreedTotal, setAgreedTotal] = useState('');
 
   return (
     <>
@@ -20,6 +22,53 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
                 Checkout Bill Calculation
               </h5>
               <div className="space-y-1.5">
+                <div className="flex justify-between items-center gap-2">
+                  <span>
+                    Billable Nights
+                    {nightsOverride > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setNightsOverride(0)}
+                        className="ml-1.5 text-[10px] font-bold text-sky-700 underline"
+                        title="Use nights from check-in/check-out dates"
+                      >
+                        Reset to auto ({autoNights})
+                      </button>
+                    ) : (
+                      <span className="ml-1.5 text-[10px] text-slate-500">(auto)</span>
+                    )}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="One night less"
+                      onClick={() => setNightsOverride(Math.max(1, nights - 1))}
+                      className="w-6 h-6 rounded border bg-white font-bold"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      max={366}
+                      aria-label="Billable nights"
+                      value={nights}
+                      onChange={(e) => {
+                        const n = Math.floor(Number(e.target.value));
+                        if (Number.isFinite(n) && n >= 1 && n <= 366) setNightsOverride(n);
+                      }}
+                      className="w-14 px-1 py-1 border rounded text-center font-mono font-bold bg-white"
+                    />
+                    <button
+                      type="button"
+                      aria-label="One night more"
+                      onClick={() => setNightsOverride(Math.min(366, nights + 1))}
+                      className="w-6 h-6 rounded border bg-white font-bold"
+                    >
+                      +
+                    </button>
+                  </span>
+                </div>
                 <div className="flex justify-between">
                   <span>Room & Stay Charges ({nights} Night(s)):</span>
                   <span className="font-mono font-bold">{formatINRDecimal(roomTariffTotal)}</span>
@@ -37,6 +86,31 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
                     onChange={(e) => setDiscount(Math.max(0, Number(e.target.value)))}
                     className="w-24 px-2 py-1 border rounded text-right font-mono font-bold text-emerald-700 bg-white"
                   />
+                </div>
+                <div className="flex justify-between items-center gap-2">
+                  <span title="Enter the final amount agreed with the guest; the discount is calculated for you.">
+                    Guest pays (final ₹):
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="e.g. 4500"
+                      aria-label="Final amount agreed with guest"
+                      value={agreedTotal}
+                      onChange={(e) => setAgreedTotal(e.target.value)}
+                      className="w-24 px-2 py-1 border rounded text-right font-mono font-bold bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (applyNegotiatedTotal(Number(agreedTotal)) !== null) setAgreedTotal('');
+                      }}
+                      className="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold"
+                    >
+                      Apply
+                    </button>
+                  </span>
                 </div>
 
                 {/* Single Clean GST Invoice Checkbox (or Locked Badge if Invoice Exists) */}

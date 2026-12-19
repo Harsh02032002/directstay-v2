@@ -12,6 +12,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
     handleOpenGuestOnCheckInForm, handleOpenEditInHouseGuest, setSelectedBookingForInvoice,
     onSelectSubTab, setViewingGrc, handlePrintGuestGrc, handleOpenCheckoutConfirmModal,
     onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow, handleContinueStay,
+    setWaterRoomNo, handleOpenAllocateServiceModal,
   } = model;
 
   return (
@@ -330,6 +331,29 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                                   <CreditCard className="w-3.5 h-3.5" /> Settle Now
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingWaterBottleRecord(null);
+                                  setWaterQuantity(1);
+                                  setWaterIsChargeable(true);
+                                  setWaterUnitPrice(defaultWaterBottleRate);
+                                  setWaterRoomNo(guest.roomNumber);
+                                  setShowWaterBottleModal(true);
+                                }}
+                                title="Guest asked for water: give bottles to this room (charge to room bill or complimentary)"
+                                className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                              >
+                                <Droplets className="w-3.5 h-3.5" /> Water
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAllocateServiceModal(guest.roomNumber)}
+                                title="Guest asked for an extra bed, pillow or other service: add it to this room (charge to room bill or complimentary)"
+                                className="px-3 py-1.5 bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-300 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                              >
+                                <Bed className="w-3.5 h-3.5" /> Extra Bed / Service
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleContinueStay(guest, 1)}

@@ -3,7 +3,7 @@ import {
   buildInvoiceRecord,
   isActiveInvoice,
 } from '@directstay/shared/billing/stayBilling';
-import { stayNights } from '@directstay/shared/billing/folioCollector';
+import { applyBillableNightsOverride, billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
 import { deduplicateInvoicesByBooking } from '@directstay/shared/billing/invoiceConditions';
 import {
   InvoiceNumberSeries,
@@ -177,6 +177,8 @@ export async function executeAuthoritativeCheckoutRevise(
             };
           }
 
+          applyBillableNightsOverride(payload.billableNightsOverride, dbCheckin, dbBooking);
+
           const prepared = prepareCheckoutRevisionCalculation({
             hotel,
             stateData,
@@ -290,7 +292,7 @@ export async function executeAuthoritativeCheckoutRevise(
               ? modeKeys.map((k) => `${k} ₹${modeBuckets[k]}`).join(' + ')
               : modeKeys[0] || String(dbCheckin?.paymentMethod || 'Cash');
 
-          const nightsCount = stayNights(
+          const nightsCount = billableNightsOverrideOf(dbCheckin, dbBooking) || stayNights(
             finalCheckInDate,
             finalCheckOutDate,
             undefined,
