@@ -123,8 +123,9 @@ function visiblePosts(content: WebsiteContent, ctx: RenderContext) {
 // Sections
 // ---------------------------------------------------------------------------------------------------------
 
-function sectionHeading(h: string, level = 2) {
-  return h ? `<h${level} class="sec-title">${esc(h)}</h${level}>` : '';
+function sectionHeading(h: string, level = 2, eyebrow = '') {
+  const eb = eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : '';
+  return h ? `${eb}<h${level} class="sec-title">${esc(h)}</h${level}>` : eb;
 }
 
 function bookingForm(ctx: RenderContext, content: WebsiteContent, compact = false, preselect = '') {
@@ -148,6 +149,18 @@ function addDays(iso: string, n: number) {
 function roomCard(ctx: RenderContext, content: WebsiteContent, r: RoomCategoryInfo, showRates: boolean, layout: string) {
   const cur = content.settings.currency;
   const href = `${ctx.basePath}/rooms/${r.slug}`;
+  if (content.templateId === 'heritage') {
+    return `<article class="room-card hr-card">
+  <a class="room-img" href="${esc(href)}">${r.images[0] ? img(r.images[0], r.name) : '<span class="img-ph">🛏️</span>'}${showRates && r.fromRate > 0 ? `<span class="hr-price">${esc(fmtMoney(r.fromRate, cur))} / night + GST</span>` : ''}</a>
+  <div class="room-body">
+    <h3><a href="${esc(href)}">${esc(r.name)}</a></h3>
+    ${r.bedType ? `<p class="hr-spec">${esc(r.bedType)}</p>` : ''}
+    ${r.maxOccupancy ? `<p class="hr-spec">Up to ${esc(String(r.maxOccupancy))} guests</p>` : ''}
+    ${r.amenities.length ? `<p class="muted">${r.amenities.slice(0, 5).map(esc).join(' · ')}</p>` : ''}
+    <div class="hr-btns"><a class="btn btn-ghost" href="${esc(href)}">Details</a><a class="btn btn-accent" href="${esc(href)}#booking">Book now</a></div>
+  </div>
+</article>`;
+  }
   return `<article class="room-card ${layout === 'list' ? 'room-list' : ''}">
   <a class="room-img" href="${esc(href)}">${r.images[0] ? img(r.images[0], r.name) : '<span class="img-ph">🛏️</span>'}</a>
   <div class="room-body">
@@ -171,6 +184,25 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
 
   switch (s.type) {
     case 'hero': {
+      if (content.templateId === 'heritage') {
+        const rates = ctx.rooms.map((r) => r.fromRate).filter((n) => n > 0);
+        const from = rates.length ? `From ${fmtMoney(Math.min(...rates), content.settings.currency)} + GST per night` : '';
+        const roomsPage = content.pages.find((pg) => pg.kind === 'rooms' && (pg.status === 'published' || ctx.mode === 'preview'));
+        const roomsPageHref = roomsPage ? `${ctx.basePath}/${roomsPage.slug}` : '#rooms';
+        return `<section class="hero-split${s.style.hideOnMobile ? ' hide-m' : ''}" data-sec="${esc(s.id)}"><div class="wrap">
+  <div class="hs-card">
+    <div class="hs-text">
+      ${p.eyebrow ? `<p class="eyebrow">${esc(p.eyebrow)}</p>` : ''}
+      ${p.heading ? `<h1>${esc(p.heading)}</h1>` : ''}
+      ${p.subheading ? `<p class="lead">${esc(p.subheading)}</p>` : ''}
+      ${from ? `<p class="hs-from">${esc(from)}</p>` : ''}
+      <div class="hs-ctas">${p.ctaLabel ? `<a class="btn btn-primary" href="${esc(link(ctx, p.ctaHref || '#booking'))}">${esc(p.ctaLabel)}</a>` : ''}${roomsPageHref ? `<a class="link-u" href="${esc(roomsPageHref)}">Explore rooms</a>` : ''}</div>
+    </div>
+    <div class="hs-img">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.imageAlt)}"${isFirst ? ' fetchpriority="high"' : ' loading="lazy"'}>` : ''}</div>
+  </div>
+  ${p.showBookingBar ? `<div class="hs-book" id="booking">${bookingForm(ctx, content, true)}</div>` : ''}
+</div></section>`;
+      }
       const bg = p.image ? `style="--hero-img:url('${esc(p.image)}');--ov:${Number(p.overlay) / 100}"` : `style="--ov:0"`;
       return `<section class="hero h-${esc(p.height)} al-${s.style.align}${s.style.hideOnMobile ? ' hide-m' : ''}${p.image ? ' has-img' : ''}" data-sec="${esc(s.id)}" ${bg}>
   ${p.image ? `<img class="hero-bg" src="${esc(p.image)}" alt="${esc(p.imageAlt)}"${isFirst ? ' fetchpriority="high"' : ' loading="lazy"'}>` : ''}
@@ -183,7 +215,7 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
 </section>`;
     }
     case 'booking':
-      return wrap(`${sectionHeading(p.heading)}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}${bookingForm(ctx, content)}`, '', 'booking');
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}${bookingForm(ctx, content)}`, '', 'booking');
     case 'about':
     case 'restaurant': {
       const media = p.image ? `<div class="split-img">${img(p.image, p.imageAlt || p.heading)}</div>` : '';
@@ -191,30 +223,43 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
         s.type === 'restaurant'
           ? `${p.timings ? `<p class="muted">🕒 ${esc(p.timings)}</p>` : ''}${p.menuLink ? `<p><a class="btn btn-outline" href="${esc(link(ctx, p.menuLink))}">View menu</a></p>` : ''}`
           : '';
-      const text = `<div class="split-text">${sectionHeading(p.heading)}<div class="rich">${p.body || ''}</div>${extra}</div>`;
+      const text = `<div class="split-text">${sectionHeading(p.heading, 2, p.eyebrow)}<div class="rich">${p.body || ''}</div>${extra}</div>`;
       return wrap(`<div class="split ${p.imagePosition === 'left' ? 'img-left' : ''}${media ? '' : ' no-img'}">${p.imagePosition === 'left' ? media + text : text + media}</div>`);
     }
     case 'rooms': {
       const cards = ctx.rooms.length
         ? `<div class="${p.layout === 'list' ? 'room-col' : 'grid g3'}">${ctx.rooms.map((r) => roomCard(ctx, content, r, p.showRates !== false, p.layout)).join('')}</div>`
         : '<p class="muted">Rooms will appear here once they are added in the PMS.</p>';
-      return wrap(`${sectionHeading(p.heading)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}${cards}`);
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}${cards}`);
     }
     case 'amenities':
       return wrap(
-        `${sectionHeading(p.heading)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<ul class="amen">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<ul class="amen">${(p.items || [])
           .map((it: any) => `<li><span class="ico" aria-hidden="true">${esc(it.icon || '✓')}</span><span>${esc(it.label)}</span></li>`)
           .join('')}</ul>`
       );
     case 'gallery':
       return wrap(
-        `${sectionHeading(p.heading)}<div class="gal c${Number(p.columns) || 3}">${(p.images || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="gal c${Number(p.columns) || 3}">${(p.images || [])
           .map((it: any) => `<figure>${img(it.src, it.alt || p.heading)}</figure>`)
           .join('')}</div>`
       );
     case 'offers':
+      if (content.templateId === 'heritage') {
+        const its = p.items || [];
+        const numbered = its.every((it: any) => !it.image && !it.price);
+        return wrap(
+          `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid ${numbered ? 'g4 hr-why' : 'g2 hr-pkg'}">${its
+            .map((it: any, i: number) =>
+              numbered
+                ? `<article class="hr-num"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(it.title)}</h3>${it.description ? `<p class="muted">${esc(it.description)}</p>` : ''}</article>`
+                : `<article class="card hr-offer">${it.image ? img(it.image, it.title, 'card-img') : ''}<div class="card-body"><h3>${esc(it.title)}</h3>${it.description ? `<p>${esc(it.description)}</p>` : ''}${it.validTill ? `<p class="small hr-gold">Valid till ${esc(it.validTill)}</p>` : ''}<div class="hr-foot">${it.price ? `<span class="muted">${esc(it.price)}</span>` : '<span></span>'}<a class="btn btn-accent" href="#booking">${esc(it.ctaLabel || 'Book now')}</a></div></div></article>`
+            )
+            .join('')}</div>`
+        );
+      }
       return wrap(
-        `${sectionHeading(p.heading)}<div class="grid g3">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${(p.items || [])
           .map(
             (it: any) => `<article class="card offer">${it.image ? img(it.image, it.title, 'card-img') : ''}<div class="card-body"><h3>${esc(it.title)}</h3>${it.description ? `<p>${esc(it.description)}</p>` : ''}${it.price ? `<p class="price"><strong>${esc(it.price)}</strong></p>` : ''}${it.validTill ? `<p class="muted small">Valid till ${esc(it.validTill)}</p>` : ''}<a class="btn btn-outline" href="#booking">${esc(it.ctaLabel || 'Book now')}</a></div></article>`
           )
@@ -222,7 +267,7 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
       );
     case 'attractions':
       return wrap(
-        `${sectionHeading(p.heading)}<div class="grid g3">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${(p.items || [])
           .map(
             (it: any) => `<article class="card">${it.image ? img(it.image, it.name, 'card-img') : ''}<div class="card-body"><h3>${esc(it.name)}</h3>${it.distance ? `<p class="muted small">📍 ${esc(it.distance)}</p>` : ''}${it.description ? `<p>${esc(it.description)}</p>` : ''}</div></article>`
           )
@@ -234,12 +279,12 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
         ? `<div class="map" style="height:${Number(p.height) || 360}px"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&amp;output=embed"></iframe></div>`
         : '<p class="muted">Add the hotel address to show the map.</p>';
       return wrap(
-        `${sectionHeading(p.heading)}${p.address ? `<p class="muted">📍 ${esc(p.address)}</p>` : ''}${frame}${q ? `<p><a class="btn btn-outline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(q)}">Open in Google Maps</a></p>` : ''}`
+        `${sectionHeading(p.heading, 2, p.eyebrow)}${p.address ? `<p class="muted">📍 ${esc(p.address)}</p>` : ''}${frame}${q ? `<p><a class="btn btn-outline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(q)}">Open in Google Maps</a></p>` : ''}`
       );
     }
     case 'reviews':
       return wrap(
-        `${sectionHeading(p.heading)}<div class="grid g3">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${(p.items || [])
           .map(
             (it: any) => `<figure class="card review"><div class="stars" aria-label="${Number(it.rating)} out of 5">${'★'.repeat(Number(it.rating) || 5)}${'☆'.repeat(5 - (Number(it.rating) || 5))}</div><blockquote>${esc(it.text)}</blockquote><figcaption>— ${esc(it.name)}${it.source ? ` <span class="muted">(${esc(it.source)})</span>` : ''}</figcaption></figure>`
           )
@@ -261,16 +306,16 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
   <p class="form-msg" data-msg role="status"></p>
 </form>`
         : '';
-      return wrap(`${sectionHeading(p.heading)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<div class="split no-img contact">${details ? `<div>${details}</div>` : ''}${form ? `<div>${form}</div>` : ''}</div>`, '', 'contact');
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<div class="split no-img contact">${details ? `<div>${details}</div>` : ''}${form ? `<div>${form}</div>` : ''}</div>`, '', 'contact');
     }
     case 'text':
-      return wrap(`${sectionHeading(p.heading)}<div class="rich">${p.body || ''}</div>`);
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}<div class="rich">${p.body || ''}</div>`);
     case 'cta':
-      return wrap(`<div class="cta">${sectionHeading(p.heading)}${p.text ? `<p class="lead">${esc(p.text)}</p>` : ''}${p.ctaLabel ? `<a class="btn btn-accent btn-lg" href="${esc(link(ctx, p.ctaHref || '#booking'))}">${esc(p.ctaLabel)}</a>` : ''}</div>`);
+      return wrap(`<div class="cta">${sectionHeading(p.heading, 2, p.eyebrow)}${p.text ? `<p class="lead">${esc(p.text)}</p>` : ''}${p.ctaLabel ? `<a class="btn btn-accent btn-lg" href="${esc(link(ctx, p.ctaHref || '#booking'))}">${esc(p.ctaLabel)}</a>` : ''}</div>`);
     case 'blogList': {
       const posts = visiblePosts(content, ctx).slice(0, Number(p.count) || 3);
-      if (!posts.length) return ctx.mode === 'preview' ? wrap(`${sectionHeading(p.heading)}<p class="muted">Blog posts will appear here.</p>`) : '';
-      return wrap(`${sectionHeading(p.heading)}<div class="grid g3">${posts.map((po) => postCard(ctx, po)).join('')}</div><p><a class="btn btn-outline" href="${esc(`${ctx.basePath}/blog`)}">All articles</a></p>`);
+      if (!posts.length) return ctx.mode === 'preview' ? wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}<p class="muted">Blog posts will appear here.</p>`) : '';
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${posts.map((po) => postCard(ctx, po)).join('')}</div><p><a class="btn btn-outline" href="${esc(`${ctx.basePath}/blog`)}">All articles</a></p>`);
     }
   }
   return '';
@@ -299,6 +344,54 @@ function themeCss(content: WebsiteContent): string {
 .btn-primary{background:var(--p);color:var(--p-on);border-color:var(--p)}.btn-accent{background:var(--a);color:var(--a-on);border-color:var(--a)}
 ${t.buttonStyle === 'outline' ? '.btn-primary,.btn-accent{background:transparent;color:var(--p)}.btn-accent{color:var(--a)}.hero .btn-accent,.bg-primary .btn-accent,.bg-dark .btn-accent{color:#fff;border-color:#fff}.nav a.btn{background:transparent;color:var(--p);border-color:var(--p)}' : ''}`;
 }
+
+const HERITAGE_CSS = `
+.eyebrow{font:700 11.5px/1.4 var(--bf);letter-spacing:.22em;text-transform:uppercase;color:#9B7A3B;margin:0 0 .9em}
+.tpl-heritage h1,.tpl-heritage h2,.tpl-heritage h3{font-weight:600;letter-spacing:-.005em}
+.tpl-heritage .sec-title{font-size:clamp(1.9rem,3.6vw,2.75rem)}
+.tpl-heritage .al-center .eyebrow{text-align:center}
+.tpl-heritage .top{background:#F9F7F3;border-bottom:1px solid rgba(23,26,25,.1)}
+.tpl-heritage .brand span{font-family:var(--hf);font-size:1.55rem;font-weight:600}
+.tpl-heritage .nav a:not(.btn){font:600 12px/1 var(--bf);letter-spacing:.08em;text-transform:uppercase;color:#242827}
+.tpl-heritage .nav a[aria-current]{color:var(--p)}
+.tpl-heritage .btn{border-radius:3px;font:700 12px/1 var(--bf);letter-spacing:.14em;text-transform:uppercase;min-height:44px}
+.tpl-heritage .btn-accent{background:#C9A86A;color:#171A19;border-color:#C9A86A}
+.tpl-heritage .btn-ghost{background:transparent;color:#171A19;border:1px solid #171A19}
+.link-u{font:700 12px/1 var(--bf);letter-spacing:.14em;text-transform:uppercase;color:#171A19;text-decoration:none;border-bottom:1px solid #171A19;padding-bottom:6px}
+.hero-split{padding:18px 0 28px;background:#F9F7F3}
+.hs-card{display:grid;grid-template-columns:42% 58%;border-radius:10px;overflow:hidden;background:#F5F0E6;min-height:500px}
+.hs-text{padding:56px 44px;display:flex;flex-direction:column;justify-content:center}
+.hs-text h1{font-size:clamp(2.4rem,4.4vw,3.7rem);line-height:1.05;margin-bottom:.45em}
+.hs-text .lead{font-size:1.05rem;color:#5F6360;max-width:30ch}
+.hs-from{font-weight:700;font-size:1.15rem;margin:.4em 0 1.4em}
+.hs-ctas{display:flex;flex-wrap:wrap;align-items:center;gap:26px}
+.hs-img img{width:100%;height:100%;object-fit:cover}
+.hs-book{margin-top:22px;background:#fff;border:1px solid rgba(23,26,25,.1);border-radius:8px;padding:20px 24px}
+.hs-book .ds-book{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:14px;align-items:end;background:none;box-shadow:none;padding:0}
+.hs-book .ds-book label{min-width:0}.hs-book .ds-book input,.hs-book .ds-book select{width:100%;min-width:0}.tpl-heritage .nav a[aria-current]{background:none}
+.hs-book .ds-book span{font:700 10.5px/1 var(--bf);letter-spacing:.16em;text-transform:uppercase;color:#171A19}
+.tpl-heritage .bg-muted{background:#FAF8F4}
+.tpl-heritage .bg-dark{background:#0B0B0C;color:#F5F2EB}
+.tpl-heritage .bg-dark .eyebrow{color:#C9A86A}
+.hr-card{background:#fff;border:1px solid rgba(23,26,25,.1);border-radius:2px;overflow:hidden}
+.hr-card .room-img{position:relative;display:block;aspect-ratio:16/10;overflow:hidden}
+.hr-card .room-img img{width:100%;height:100%;object-fit:cover}
+.hr-price{position:absolute;right:14px;bottom:14px;background:rgba(11,11,12,.86);color:#E8D3A6;font-weight:600;font-size:.9rem;padding:7px 12px}
+.hr-card .room-body{padding:22px 24px}
+.hr-card h3{font-size:1.65rem}.hr-card h3 a{color:inherit;text-decoration:none}
+.hr-spec{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#5F6360;margin:0 0 .5em}
+.hr-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid rgba(23,26,25,.1);padding-top:14px;margin-top:14px}
+.grid.g4{grid-template-columns:repeat(4,1fr)}.grid.g2{grid-template-columns:repeat(2,1fr)}
+.hr-num{border-top:1px solid rgba(201,168,106,.5);padding-top:18px;text-align:left}
+.hr-num .n{font:600 2.2rem/1 var(--hf);color:#C9A86A;display:block;margin-bottom:.4em}
+.hr-num h3{font-size:1.35rem}
+.bg-dark .hr-offer{background:#161619;border:1px solid rgba(201,168,106,.35);border-radius:0;color:#F5F2EB}
+.hr-offer h3{font-size:1.6rem}.hr-gold{color:#C9A86A}
+.hr-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid rgba(201,168,106,.25);padding-top:16px;margin-top:10px}
+.tpl-heritage .foot{background:#0B0B0C;color:#C7C1B7}.tpl-heritage .foot a{color:#E8D3A6}.tpl-heritage .foot h4{font-family:var(--hf);color:#fff;font-size:1.3rem}
+@media (max-width:900px){.hs-card{grid-template-columns:1fr}.hs-img{order:-1;aspect-ratio:16/10}.hs-text{padding:30px 22px}.hs-book .ds-book{grid-template-columns:repeat(2,minmax(0,1fr))}.hs-book{padding:16px}.hs-book .ds-book button{grid-column:1/-1}.grid.g4,.grid.g2{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid.g4,.grid.g2{grid-template-columns:1fr}}
+`;
 
 const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 var(--bf)}img{max-width:100%;display:block}a{color:var(--p)}h1,h2,h3,h4{font-family:var(--hf);line-height:1.2;margin:0 0 .5em;color:inherit}h1{font-size:clamp(2rem,5vw,3.4rem)}h2{font-size:clamp(1.6rem,3.4vw,2.4rem)}h3{font-size:1.2rem}p{margin:0 0 1em}.wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 20px}.muted{color:var(--sub)}.small{font-size:.875rem}.intro{max-width:720px;margin-bottom:1.6em}.al-center .intro{margin-left:auto;margin-right:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:var(--br);border:2px solid transparent;font:600 15px/1.2 var(--bf);text-decoration:none;cursor:pointer;transition:filter .15s,transform .15s}.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(1px)}.btn-outline{background:transparent;color:var(--p);border-color:currentColor}.btn-lg{min-height:52px;padding:12px 30px;font-size:16px}.btn[disabled]{opacity:.6;cursor:wait}
@@ -482,11 +575,11 @@ ${content.seo.searchConsoleToken && ctx.mode === 'public' ? `<meta name="google-
 ${st.favicon ? `<link rel="icon" href="${esc(st.favicon)}">` : st.logo ? `<link rel="icon" href="${esc(st.logo)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">
-<style>${BASE_CSS}${themeCss(content)}</style>
+<style>${BASE_CSS}${themeCss(content)}${content.templateId === 'heritage' ? HERITAGE_CSS : ''}</style>
 ${jsonLd}
 ${ga ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(ga)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(ga)}');</script>` : ''}
 </head>
-<body data-ds="${esc(JSON.stringify(cfg))}">
+<body class="tpl-${esc(content.templateId)}" data-ds="${esc(JSON.stringify(cfg))}">
 ${ctx.mode === 'preview' ? '<div class="preview-bar">Preview — this is how your website will look. Bookings are switched off in preview.</div>' : ''}
 ${header(content, ctx, currentSlug)}
 <main id="main">${body}</main>

@@ -67,9 +67,10 @@ export const FONT_CHOICES = [
   'Merriweather',
   'Lora',
   'DM Serif Display',
+  'Plus Jakarta Sans',
 ] as const;
 
-export const TEMPLATE_IDS = ['luxury', 'boutique', 'budget', 'resort', 'homestay', 'guesthouse', 'apartment'] as const;
+export const TEMPLATE_IDS = ['heritage', 'luxury', 'boutique', 'budget', 'resort', 'homestay', 'guesthouse', 'apartment'] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 export const LIMITS = {
@@ -516,6 +517,8 @@ export function normalizeSection(input: any): WebsiteSection | null {
   const type = String(input?.type || '') as SectionType;
   if (!SECTION_TYPES.includes(type)) return null;
   const props = normalizeSectionProps(type, input?.props);
+  // Small label shown above the heading (e.g. "BOOK DIRECT PRIVILEGES"), any section.
+  props.eyebrow = cleanText(input?.props?.eyebrow, 60) || undefined;
   for (const k of Object.keys(props)) if (props[k] === undefined) delete props[k];
   return { id: cleanId(input?.id, 'sec'), type, hidden: bool(input?.hidden), style: normalizeStyle(input?.style), props };
 }
