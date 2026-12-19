@@ -166,6 +166,8 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
     title,
     navLabel: extra.navLabel || title,
     showInNav: extra.showInNav ?? true,
+    showInFooter: true,
+    navParentId: '',
     status: 'published',
     sections,
     seo: { title: '', description: '', keyword: '', ogImage: '', noindex: false },
@@ -307,6 +309,9 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
       cookieNotice: { enabled: false, text: 'We use cookies to improve your experience.' },
       whatsappButton: { enabled: Boolean(whatsapp), message: `Hi ${name}, I would like to book a room.` },
       footerText: '',
+      navLinks: [],
+      footerColumns: [],
+      announcement: { enabled: false, text: '', linkLabel: '', url: '', style: 'primary' },
     },
     seo: {
       titleSuffix: name,

@@ -409,7 +409,10 @@ const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}html{-webkit-text-s
 .review blockquote{margin:0 0 10px;padding:18px 18px 0}.review figcaption{padding:0 18px 18px;font-weight:700}.stars{color:#F5A524;padding:18px 18px 0;letter-spacing:2px}
 .map{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);margin-bottom:14px}.map iframe{width:100%;height:100%;border:0}.contact-list{list-style:none;padding:0;margin:0;display:grid;gap:12px;font-size:1.05rem}.ds-enquiry{padding:20px;gap:12px;display:grid}.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.form-msg{margin:0;font-weight:600}.form-msg.ok{color:#047857}.form-msg.err{color:#B91C1C}
 .cta{max-width:760px;margin:0 auto}.al-left .cta{margin:0}
-.foot{background:#0F141B;color:#C9CED6;padding:48px 0 24px;font-size:.95rem}.foot a{color:#fff;text-decoration:none}.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}.foot h4{color:#fff;font-size:1rem;margin-bottom:10px}.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.foot-bottom{border-top:1px solid #263040;margin-top:30px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.85rem}
+.foot{background:#0F141B;color:#C9CED6;padding:48px 0 24px;font-size:.95rem}.foot a{color:#fff;text-decoration:none}.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}.foot-grid-4{grid-template-columns:1.4fr 1fr 1fr 1fr}.foot-grid-5{grid-template-columns:1.4fr repeat(4,1fr)}.foot-grid-6{grid-template-columns:1.4fr repeat(5,1fr)}
+.top.compact .menu-btn{display:inline-flex;align-items:center;justify-content:center}.top.compact .nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);flex-direction:column;align-items:stretch;padding:10px 16px 16px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.08);max-height:80vh;overflow:auto}.top.compact .nav.open{display:flex}.top.compact .nav a,.top.compact .nav .dd-l{padding:12px}.top.compact .dd{flex-wrap:wrap}.top.compact .dd>a,.top.compact .dd>.dd-l{flex:1}.top.compact .dd-m{position:static;width:100%;box-shadow:none;border:0;padding:0 0 0 14px}.top.compact .dd:hover .dd-m,.top.compact .dd:focus-within .dd-m{display:none}.top.compact .dd.open .dd-m{display:flex}
+.ann{font-size:.9rem;padding:8px 0;text-align:center}.ann .wrap{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.ann a{font-weight:700;text-decoration:underline;color:inherit}.ann-primary{background:var(--p);color:#fff}.ann-accent{background:var(--a);color:#111}.ann-dark{background:#111;color:#fff}
+.dd{position:relative;display:inline-flex;align-items:center}.dd-t{border:0;background:none;color:inherit;cursor:pointer;padding:4px;font-size:.8rem}.nav .dd-l{padding:8px 12px;cursor:default;color:var(--tx);font-weight:600;font-size:.95rem}.tpl-heritage .nav .dd-l{font:600 12px/1 var(--bf);letter-spacing:.08em;text-transform:uppercase;color:#242827}.dd-m{display:none;position:absolute;top:100%;left:0;min-width:210px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.12);padding:6px;flex-direction:column;z-index:60}.dd-m a{display:block;white-space:nowrap}.dd:hover .dd-m,.dd:focus-within .dd-m,.dd.open .dd-m{display:flex}.foot h4{color:#fff;font-size:1rem;margin-bottom:10px}.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.foot-bottom{border-top:1px solid #263040;margin-top:30px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.85rem}
 .wa-btn{position:fixed;right:18px;bottom:18px;z-index:50;width:58px;height:58px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}.wa-btn svg{width:30px;height:30px}
 .cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:560px;margin:0 auto;background:#111827;color:#fff;border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-size:.9rem}.cookie .btn{min-height:38px;padding:6px 16px;background:#fff;color:#111}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(15,20,27,.6);display:flex;align-items:flex-end;justify-content:center;padding:0}.modal[hidden]{display:none}.modal-box{background:var(--bg);color:var(--tx);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:22px}.modal-box form{display:grid;gap:12px}.modal-box label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:700;color:var(--sub);text-transform:uppercase}.sum{background:var(--muted-bg);border-radius:var(--r);padding:12px 14px;font-size:.95rem}.sum b{color:var(--p)}.x{float:right;background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--tx)}
@@ -418,7 +421,7 @@ const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}html{-webkit-text-s
 .preview-bar{background:#FEF3C7;color:#78350F;text-align:center;font:600 13px/1.4 system-ui;padding:6px}.suspended{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 @media (min-width:640px){.modal{align-items:center;padding:20px}.modal-box{border-radius:16px}}
 @media (max-width:960px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-book{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-book .btn{grid-column:1/-1}.split,.split.no-img,.room-detail{grid-template-columns:1fr;gap:26px}.split.img-left .split-img{order:-1}.split-img{order:-1}.foot-grid{grid-template-columns:1fr 1fr}.rd-side{position:static}.gal.c4{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:720px){.menu-btn{display:inline-flex;align-items:center;justify-content:center}.nav{display:none;position:absolute;left:0;right:0;top:68px;background:var(--bg);flex-direction:column;align-items:stretch;padding:10px 16px 16px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.08)}.nav.open{display:flex}.nav a{padding:12px}.g3{grid-template-columns:1fr}.gal,.gal.c3,.gal.c4{grid-template-columns:repeat(2,1fr)}.foot-grid{grid-template-columns:1fr}.hide-m{display:none!important}.room-list{flex-direction:column}.room-list .room-img{width:100%}.res-row{grid-template-columns:84px 1fr}.res-row img{width:84px;height:64px}.res-row .res-act{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.res-row .price{text-align:left}.hero{min-height:auto;padding:56px 0}.hero-book{padding:12px}.sec{padding:calc(44px*var(--sp)) 0}.wrap{padding:0 16px}}
+@media (max-width:720px){.dd{flex-wrap:wrap}.dd>a,.dd>.dd-l{flex:1}.dd-m{position:static;width:100%;box-shadow:none;border:0;padding:0 0 0 14px}.dd:hover .dd-m,.dd:focus-within .dd-m{display:none}.dd.open .dd-m{display:flex}.menu-btn{display:inline-flex;align-items:center;justify-content:center}.nav{display:none;position:absolute;left:0;right:0;top:68px;background:var(--bg);flex-direction:column;align-items:stretch;padding:10px 16px 16px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.08)}.nav.open{display:flex}.nav a{padding:12px}.g3{grid-template-columns:1fr}.gal,.gal.c3,.gal.c4{grid-template-columns:repeat(2,1fr)}.foot-grid{grid-template-columns:1fr}.hide-m{display:none!important}.room-list{flex-direction:column}.room-list .room-img{width:100%}.res-row{grid-template-columns:84px 1fr}.res-row img{width:84px;height:64px}.res-row .res-act{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.res-row .price{text-align:left}.hero{min-height:auto;padding:56px 0}.hero-book{padding:12px}.sec{padding:calc(44px*var(--sp)) 0}.wrap{padding:0 16px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}`;
 
 const WA_SVG = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 2 6.8L3 29l6.8-2.2c1.9 1.1 4 1.6 6.2 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23c-2 0-3.9-.5-5.5-1.5l-.4-.2-4 1.3 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.7C5.4 9.9 10.2 5.2 16 5.2s10.6 4.7 10.6 10.4S21.8 26 16 26zm5.8-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1c-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1s0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.8 1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1 2.9 1.1 3.4.9 4 .8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>';
@@ -426,30 +429,58 @@ const WA_SVG = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
 function header(content: WebsiteContent, ctx: RenderContext, currentSlug: string | null) {
   const st = content.settings;
   const pages = visiblePages(content, ctx).filter((p) => p.showInNav);
+  const shownIds = new Set(pages.map((p) => p.id));
   const hasBlog = visiblePosts(content, ctx).length > 0;
-  const items = pages.map((p) => {
+  const pageLink = (p: WebsitePage) => {
     const href = p.kind === 'home' ? homeHref(ctx) : pageHref(ctx, p.slug);
     return `<a href="${esc(href)}"${currentSlug === p.slug ? ' aria-current="page"' : ''}>${esc(p.navLabel)}</a>`;
-  });
+  };
+  const items: string[] = [];
+  for (const p of pages) {
+    if (p.navParentId && shownIds.has(p.navParentId)) continue;
+    const kids = pages.filter((k) => k.navParentId === p.id);
+    items.push(kids.length ? dropdown(pageLink(p), p.navLabel, kids.map(pageLink)) : pageLink(p));
+  }
   if (hasBlog) items.push(`<a href="${esc(`${ctx.basePath}/blog`)}"${currentSlug === '__blog' ? ' aria-current="page"' : ''}>Blog</a>`);
-  return `<header class="top"><div class="wrap">
+  for (const l of st.navLinks || []) {
+    const top = l.url ? siteLink(ctx, l) : `<span class="dd-l">${esc(l.label)}</span>`;
+    items.push(l.children?.length ? dropdown(top, l.label, l.children.map((c) => siteLink(ctx, c))) : top);
+  }
+  const a = st.announcement;
+  const bar = a?.enabled && a.text
+    ? `<div class="ann ann-${esc(a.style)}" role="note"><div class="wrap"><span>${esc(a.text)}</span>${a.linkLabel && a.url ? ` ${siteLink(ctx, { label: a.linkLabel, url: a.url, newTab: /^https?:/i.test(a.url) })}` : ''}</div></div>\n`
+    : '';
+  return `${bar}<header class="top"><div class="wrap">
   <a class="brand" href="${esc(homeHref(ctx))}">${st.logo ? `<img src="${esc(st.logo)}" alt="${esc(st.hotelName)} logo" width="120" height="44">` : ''}<span>${esc(st.hotelName)}</span></a>
   <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" data-menu>☰</button>
   <nav class="nav" data-nav>${items.join('')}<a class="btn btn-primary" href="${esc(currentSlug === '' ? '#booking' : `${homeHref(ctx)}#booking`)}" style="margin-left:6px">Book now</a></nav>
 </div></header>`;
 }
 
+function dropdown(top: string, label: string, kids: string[]) {
+  return `<div class="dd">${top}<button class="dd-t" type="button" aria-label="${esc(`${label} menu`)}" aria-expanded="false" data-dd>▾</button><div class="dd-m">${kids.join('')}</div></div>`;
+}
+
+/** A hotel-defined link: site paths stay inside this website, outside URLs can open in a new tab. */
+function siteLink(ctx: RenderContext, l: { label: string; url: string; newTab: boolean }) {
+  const href = l.url.startsWith('/') ? `${ctx.basePath}${l.url === '/' ? '/' : l.url}` : l.url;
+  return `<a href="${esc(href)}"${l.newTab ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`;
+}
+
 function footer(content: WebsiteContent, ctx: RenderContext) {
   const st = content.settings;
   const pages = visiblePages(content, ctx);
   const policyPages = pages.filter((p) => ['privacy', 'cancellation', 'terms'].includes(p.kind));
-  const otherPages = pages.filter((p) => p.kind !== 'home' && !['privacy', 'cancellation', 'terms'].includes(p.kind)).slice(0, 7);
+  const policyShown = policyPages.filter((p) => p.showInFooter !== false);
+  const otherPages = pages.filter((p) => p.kind !== 'home' && p.showInFooter !== false && !['privacy', 'cancellation', 'terms'].includes(p.kind)).slice(0, 10);
+  const cols = st.footerColumns || [];
   const social = Object.entries(st.social).filter(([, v]) => v);
   return `<footer class="foot"><div class="wrap">
-  <div class="foot-grid">
+  <div class="foot-grid${cols.length ? ` foot-grid-${Math.min(cols.length + 3, 6)}` : ''}">
     <div><h4>${esc(st.hotelName)}</h4>${st.tagline ? `<p>${esc(st.tagline)}</p>` : ''}${st.address ? `<p>📍 ${esc(st.address)}</p>` : ''}${st.phone ? `<p>📞 <a href="tel:${esc(digits(st.phone))}">${esc(st.phone)}</a></p>` : ''}${st.email ? `<p>✉️ <a href="mailto:${esc(st.email)}">${esc(st.email)}</a></p>` : ''}</div>
     <div><h4>Explore</h4><ul>${otherPages.map((p) => `<li><a href="${esc(pageHref(ctx, p.slug))}">${esc(p.navLabel)}</a></li>`).join('')}${visiblePosts(content, ctx).length ? `<li><a href="${esc(`${ctx.basePath}/blog`)}">Blog</a></li>` : ''}</ul></div>
-    <div><h4>Policies</h4><ul>${policyPages.map((p) => `<li><a href="${esc(pageHref(ctx, p.slug))}">${esc(p.title)}</a></li>`).join('')}<li>Check-in ${esc(st.checkInTime)} · Check-out ${esc(st.checkOutTime)}</li></ul>${social.length ? `<h4 style="margin-top:18px">Follow us</h4><ul>${social.map(([k, v]) => `<li><a href="${esc(v)}" target="_blank" rel="noopener">${esc(k.charAt(0).toUpperCase() + k.slice(1))}</a></li>`).join('')}</ul>` : ''}</div>
+    <div><h4>Policies</h4><ul>${policyShown.map((p) => `<li><a href="${esc(pageHref(ctx, p.slug))}">${esc(p.title)}</a></li>`).join('')}<li>Check-in ${esc(st.checkInTime)} · Check-out ${esc(st.checkOutTime)}</li></ul>${social.length ? `<h4 style="margin-top:18px">Follow us</h4><ul>${social.map(([k, v]) => `<li><a href="${esc(v)}" target="_blank" rel="noopener">${esc(k.charAt(0).toUpperCase() + k.slice(1))}</a></li>`).join('')}</ul>` : ''}</div>
+    ${cols.map((col) => `<div><h4>${esc(col.heading || 'Quick links')}</h4><ul>${col.links.map((l) => `<li>${siteLink(ctx, l)}</li>`).join('')}</ul></div>`).join('')}
   </div>
   <div class="foot-bottom"><span>© ${new Date().getUTCFullYear()} ${esc(st.hotelName)}${st.footerText ? ` · ${esc(st.footerText)}` : ''}</span><span>Booking engine by <a href="https://directstay.online" target="_blank" rel="noopener">DirectStay</a></span></div>
 </div></footer>`;
@@ -462,7 +493,10 @@ var cfg=JSON.parse(document.body.getAttribute('data-ds')||'{}');
 function q(s,r){return (r||document).querySelector(s)}function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
 function money(n){var s={INR:'₹',USD:'$',EUR:'€',GBP:'£',AED:'AED '}[cfg.currency]||'₹';return s+Math.round(n).toLocaleString(cfg.currency==='INR'?'en-IN':'en-US')}
-var mb=q('[data-menu]'),nav=q('[data-nav]');if(mb&&nav)mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o?'true':'false')});
+qa('[data-dd]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();var d=b.parentNode,o=d.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')})});
+var mb=q('[data-menu]'),nav=q('[data-nav]');
+var topBar=q('.top'),brand=q('.top .brand');function fitMenu(){if(!topBar||!nav)return;topBar.classList.remove('compact');var w=q('.top .wrap');if(window.innerWidth>720&&(w.scrollWidth>w.clientWidth+1||(brand&&brand.offsetHeight>46)))topBar.classList.add('compact')}fitMenu();window.addEventListener('resize',fitMenu);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitMenu);
+if(mb&&nav)mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o?'true':'false')});
 if(cfg.preview){document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'';if(h.charAt(0)==='#')return;e.preventDefault();if(h.indexOf(cfg.base)===0||h.charAt(0)==='/'){window.parent&&window.parent.postMessage({type:'ds-site-nav',path:h.slice(cfg.base.length)||'/'},'*')}},true)}
 function key(){return 'web-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 var modal,lastSearch;

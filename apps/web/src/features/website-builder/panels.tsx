@@ -195,6 +195,104 @@ export function SettingsPanel({ content, update }: { content: WebsiteContent; up
         ) : null}
         {text('footerText', 'Footer text')}
       </div>
+      <div className={card}>
+        <div className={h}>Menu & footer links</div>
+        <p className="text-[11px] text-gray-500">Pages are added to the menu and footer from each page's settings. Here you can add extra links: a page path like /dining, or any web address like a Google Maps or Instagram link.</p>
+        <p className="text-[11px] text-gray-500">To make a dropdown menu, open a page's settings and choose "Show under menu item", or add sub-links to a link below.</p>
+        <LinkListEditor title="Extra links in top menu" max={4} withChildren links={s.navLinks || []} onChange={(navLinks) => update((c) => ({ ...c, settings: { ...c.settings, navLinks } }), 'navLinks')} />
+        <div className="space-y-2 border-t border-gray-100 pt-2">
+          <div className="flex items-center justify-between">
+            <Label>Footer columns (up to 3)</Label>
+            <button type="button" disabled={(s.footerColumns || []).length >= 3} onClick={() => update((c) => ({ ...c, settings: { ...c.settings, footerColumns: [...(c.settings.footerColumns || []), { heading: '', links: [] }] } }), 'fcadd')} className="rounded px-1.5 py-0.5 text-xs font-semibold text-[#8B691E] hover:bg-amber-50 disabled:opacity-40">+ Column</button>
+          </div>
+          {(s.footerColumns || []).map((col, ci) => {
+            const setCol = (patch: Partial<typeof col>) => update((c) => ({ ...c, settings: { ...c.settings, footerColumns: c.settings.footerColumns.map((x, j) => (j === ci ? { ...x, ...patch } : x)) } }), `fc.${ci}`);
+            return (
+              <div key={ci} className="space-y-2 rounded-lg bg-gray-50 p-2" data-footer-col={ci + 1}>
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Label>Column {ci + 1} heading</Label>
+                    <TextInput ariaLabel={`Footer column ${ci + 1} heading`} value={col.heading} placeholder="Quick links" onChange={(v) => setCol({ heading: v })} />
+                  </div>
+                  <button type="button" onClick={() => update((c) => ({ ...c, settings: { ...c.settings, footerColumns: c.settings.footerColumns.filter((_, j) => j !== ci) } }), 'fcdel')} className="rounded px-1.5 py-1 text-xs text-red-600 hover:bg-red-50">Remove column</button>
+                </div>
+                <LinkListEditor title={`Column ${ci + 1} links`} max={8} links={col.links} onChange={(links) => setCol({ links })} />
+              </div>
+            );
+          })}
+          <p className="text-[11px] text-gray-400">A column shows on the website once it has at least one link.</p>
+        </div>
+      </div>
+      <div className={card}>
+        <div className={h}>Announcement bar</div>
+        <Toggle checked={s.announcement?.enabled ?? false} onChange={(v) => update((c) => ({ ...c, settings: { ...c.settings, announcement: { ...c.settings.announcement, enabled: v } } }))} label="Show a bar above the menu on every page" />
+        {s.announcement?.enabled ? (
+          <>
+            <div>
+              <Label>Message</Label>
+              <TextInput ariaLabel="Announcement message" value={s.announcement.text} placeholder="Flat 10% off on direct bookings this winter" onChange={(v) => update((c) => ({ ...c, settings: { ...c.settings, announcement: { ...c.settings.announcement, text: v } } }), 'ann.t')} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label>Button text</Label>
+                <TextInput ariaLabel="Announcement link text" value={s.announcement.linkLabel} placeholder="Book now" onChange={(v) => update((c) => ({ ...c, settings: { ...c.settings, announcement: { ...c.settings.announcement, linkLabel: v } } }), 'ann.l')} />
+              </div>
+              <div>
+                <Label>Link</Label>
+                <TextInput ariaLabel="Announcement link" value={s.announcement.url} placeholder="/offers or https://" onChange={(v) => update((c) => ({ ...c, settings: { ...c.settings, announcement: { ...c.settings.announcement, url: v.trim() } } }), 'ann.u')} />
+              </div>
+            </div>
+            <div>
+              <Label>Colour</Label>
+              <Select value={s.announcement.style} onChange={(v) => update((c) => ({ ...c, settings: { ...c.settings, announcement: { ...c.settings.announcement, style: v as any } } }), 'ann.s')} opts={[['primary', 'Main colour'], ['accent', 'Accent colour'], ['dark', 'Black']]} />
+            </div>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+type SiteLinkRow = { label: string; url: string; newTab: boolean; children?: SiteLinkRow[] };
+
+function LinkListEditor({ title, max, links, onChange, withChildren = false }: { title: string; max: number; links: SiteLinkRow[]; onChange: (l: SiteLinkRow[]) => void; withChildren?: boolean }) {
+  const setAt = (i: number, patch: Partial<SiteLinkRow>) => onChange(links.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const move = (i: number, d: number) => {
+    const to = i + d;
+    if (to < 0 || to >= links.length) return;
+    const n = links.slice();
+    [n[i], n[to]] = [n[to], n[i]];
+    onChange(n);
+  };
+  return (
+    <div className="space-y-2" data-link-editor={title}>
+      <div className="flex items-center justify-between">
+        <Label>{title}</Label>
+        <button type="button" disabled={links.length >= max} onClick={() => onChange([...links, { label: '', url: '', newTab: false }])} className="rounded px-1.5 py-0.5 text-xs font-semibold text-[#8B691E] hover:bg-amber-50 disabled:opacity-40">+ Link</button>
+      </div>
+      {links.length === 0 ? <p className="text-[11px] text-gray-400">No links yet.</p> : null}
+      {links.map((l, i) => (
+        <div key={i} className="space-y-1 rounded-lg border border-gray-200 p-2">
+          <div className="grid grid-cols-2 gap-1.5">
+            <TextInput ariaLabel={`${title} label ${i + 1}`} value={l.label} placeholder="Label" onChange={(v) => setAt(i, { label: v })} />
+            <TextInput ariaLabel={`${title} address ${i + 1}`} value={l.url} placeholder="/dining or https://" onChange={(v) => setAt(i, { url: v.trim(), newTab: /^https?:/i.test(v.trim()) ? true : l.newTab })} />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <Toggle checked={l.newTab} onChange={(v) => setAt(i, { newTab: v })} label="Open in new tab" />
+            <div className="flex gap-1 text-xs">
+              <button type="button" aria-label="Move link up" disabled={i === 0} onClick={() => move(i, -1)} className="rounded px-1 hover:bg-gray-100 disabled:opacity-30">↑</button>
+              <button type="button" aria-label="Move link down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="rounded px-1 hover:bg-gray-100 disabled:opacity-30">↓</button>
+              <button type="button" aria-label="Remove link" onClick={() => onChange(links.filter((_, j) => j !== i))} className="rounded px-1 text-red-600 hover:bg-red-50">Remove</button>
+            </div>
+          </div>
+          {withChildren ? (
+            <div className="border-l-2 border-amber-200 pl-2">
+              <LinkListEditor title={`Dropdown under ${l.label || `link ${i + 1}`}`} max={6} links={l.children || []} onChange={(children) => setAt(i, { children })} />
+              {(l.children || []).length ? <p className="text-[10px] text-gray-400">With sub-links, the address above is optional.</p> : null}
+            </div>
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }

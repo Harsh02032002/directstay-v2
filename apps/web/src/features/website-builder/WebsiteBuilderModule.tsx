@@ -233,6 +233,12 @@ function PagesPanel({ content, update, pageId, setPageId, sectionId, setSectionI
   const [showPageSettings, setShowPageSettings] = useState(false);
   const [adding, setAdding] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [copiedTo, setCopiedTo] = useState('');
+  useEffect(() => {
+    if (!copiedTo) return;
+    const t = window.setTimeout(() => setCopiedTo(''), 3000);
+    return () => window.clearTimeout(t);
+  }, [copiedTo]);
   const setPage = (fn: (p: WebsitePage) => WebsitePage, k?: string) => update((c) => ({ ...c, pages: c.pages.map((p) => (p.id === page.id ? fn(p) : p)) }), k);
   const setSections = (fn: (s: WebsiteSection[]) => WebsiteSection[]) => setPage((p) => ({ ...p, sections: fn(p.sections) }));
   const section = page?.sections.find((s) => s.id === sectionId) || null;
@@ -280,7 +286,7 @@ function PagesPanel({ content, update, pageId, setPageId, sectionId, setSectionI
     const id = newWebsiteId('pg');
     update((c) => {
       const title = `New page ${c.pages.length}`;
-      return { ...c, pages: [...c.pages, { id, kind: 'custom', slug: slugify(title), title, navLabel: 'New page', showInNav: true, status: 'draft', sections: [{ id: newWebsiteId('sec'), type: 'text', hidden: false, style: { background: 'default', paddingY: 'md', align: 'left', hideOnMobile: false }, props: { heading: title, body: '<p>Write your content here.</p>' } }], seo: { title: '', description: '', keyword: '', ogImage: '', noindex: false } }] };
+      return { ...c, pages: [...c.pages, { id, kind: 'custom', slug: slugify(title), title, navLabel: 'New page', showInNav: true, showInFooter: true, navParentId: '', status: 'draft', sections: [{ id: newWebsiteId('sec'), type: 'text', hidden: false, style: { background: 'default', paddingY: 'md', align: 'left', hideOnMobile: false }, props: { heading: title, body: '<p>Write your content here.</p>' } }], seo: { title: '', description: '', keyword: '', ogImage: '', noindex: false } }] };
     });
     setPageId(id);
     setShowPageSettings(true);
@@ -298,7 +304,7 @@ function PagesPanel({ content, update, pageId, setPageId, sectionId, setSectionI
             <div key={p.id} className={`flex items-center gap-1 rounded-lg px-2 py-1.5 ${p.id === page.id ? 'bg-amber-50 ring-1 ring-[#C9A24A]/50' : 'hover:bg-gray-50'}`}>
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setPageId(p.id); onPreviewPath(p.kind === 'home' ? '/' : `/${p.slug}`); }}>
                 <div className="truncate text-sm font-medium text-gray-900">{p.title}</div>
-                <div className="truncate text-[10px] text-gray-500">/{p.slug} {p.status === 'draft' ? '· hidden' : ''} {!p.showInNav ? '· not in menu' : ''}</div>
+                <div className="truncate text-[10px] text-gray-500">/{p.slug} {p.status === 'draft' ? '· hidden' : ''} {!p.showInNav ? '· not in menu' : ''} {p.showInFooter === false ? '· not in footer' : ''} {p.navParentId ? `· under ${content.pages.find((x) => x.id === p.navParentId)?.navLabel || '?'}` : ''}</div>
               </button>
               {i > 0 ? (
                 <>
@@ -333,7 +339,18 @@ function PagesPanel({ content, update, pageId, setPageId, sectionId, setSectionI
               </div>
             </div>
             <div className="text-[11px] text-gray-500">Type: {PAGE_KIND_LABEL[page.kind] || page.kind}</div>
-            <Toggle checked={page.showInNav} onChange={(v) => setPage((p) => ({ ...p, showInNav: v }))} label="Show in menu" />
+            <Toggle checked={page.showInNav} onChange={(v) => setPage((p) => ({ ...p, showInNav: v }))} label="Show in top menu" />
+            {page.kind !== 'home' && page.showInNav ? (
+              <div>
+                <Label>Show under menu item (dropdown)</Label>
+                <Select
+                  value={page.navParentId || ''}
+                  onChange={(v) => setPage((p) => ({ ...p, navParentId: v }))}
+                  opts={[['', '— Top level (no dropdown) —'], ...content.pages.filter((p) => p.id !== page.id && p.showInNav && !p.navParentId && !content.pages.some((k) => k.navParentId === page.id)).map((p) => [p.id, p.navLabel || p.title] as [string, string])]}
+                />
+              </div>
+            ) : null}
+            <Toggle checked={page.showInFooter !== false} onChange={(v) => setPage((p) => ({ ...p, showInFooter: v }))} label="Show in footer" />
             {page.kind !== 'home' ? <Toggle checked={page.status === 'published'} onChange={(v) => setPage((p) => ({ ...p, status: v ? 'published' : 'draft' }))} label="Page is visible on the website" /> : null}
             <SeoFields seo={page.seo} onChange={(seo) => setPage((p) => ({ ...p, seo }), `pseo.${page.id}`)} />
             {page.kind !== 'home' ? (
@@ -378,9 +395,28 @@ function PagesPanel({ content, update, pageId, setPageId, sectionId, setSectionI
               {s.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </button>
             <button type="button" aria-label="Duplicate" title="Duplicate" className="rounded p-1 text-gray-500 hover:bg-gray-100" onClick={() => setSections((ss) => { const next = ss.slice(); next.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(s)), id: newWebsiteId('sec') }); return next; })}><Copy className="h-3.5 w-3.5" /></button>
+            {content.pages.length > 1 ? (
+              <select
+                aria-label="Copy section to another page"
+                title="Copy to another page"
+                className="w-6 cursor-pointer appearance-none rounded bg-transparent p-1 text-center text-xs text-gray-500 hover:bg-gray-100"
+                value=""
+                onChange={(e) => {
+                  const to = e.target.value;
+                  if (!to) return;
+                  const copy = { ...JSON.parse(JSON.stringify(s)), id: newWebsiteId('sec') };
+                  update((c) => ({ ...c, pages: c.pages.map((pg) => (pg.id === to ? { ...pg, sections: [...pg.sections, copy] } : pg)) }));
+                  setCopiedTo(content.pages.find((pg) => pg.id === to)?.title || '');
+                }}
+              >
+                <option value="">⇢</option>
+                {content.pages.filter((pg) => pg.id !== page.id).map((pg) => <option key={pg.id} value={pg.id}>Copy to: {pg.title}</option>)}
+              </select>
+            ) : null}
             <button type="button" aria-label="Delete" title="Delete" className="rounded p-1 text-red-600 hover:bg-red-50" onClick={() => window.confirm(`Delete "${SECTION_LABELS[s.type]}"?`) && setSections((ss) => ss.filter((x) => x.id !== s.id))}><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
         ))}
+        {copiedTo ? <div role="status" className="rounded-lg bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">Section copied to “{copiedTo}”.</div> : null}
         {adding ? (
           <div className="rounded-xl border border-gray-200 bg-white p-2">
             <div className="mb-1 flex items-center justify-between"><span className="text-xs font-bold text-gray-700">Add a section</span><button type="button" className="text-xs text-gray-500" onClick={() => setAdding(false)}>Cancel</button></div>

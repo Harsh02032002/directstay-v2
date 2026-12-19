@@ -112,6 +112,9 @@ export type WebsitePage = {
   title: string;
   navLabel: string;
   showInNav: boolean;
+  showInFooter: boolean;
+  /** Id of a top-menu page this page sits under as a dropdown item ('' = top level). */
+  navParentId: string;
   status: 'draft' | 'published';
   sections: WebsiteSection[];
   seo: PageSeo;
@@ -163,7 +166,35 @@ export type WebsiteSettings = {
   cookieNotice: { enabled: boolean; text: string };
   whatsappButton: { enabled: boolean; message: string };
   footerText: string;
+  /** Extra links (any page path or outside URL) after the page links. */
+  navLinks: SiteLink[];
+  footerColumns: FooterColumn[];
+  announcement: { enabled: boolean; text: string; linkLabel: string; url: string; style: 'primary' | 'accent' | 'dark' };
 };
+
+export type SiteLink = { label: string; url: string; newTab: boolean; children?: SiteLink[] };
+export type FooterColumn = { heading: string; links: SiteLink[] };
+
+/** Links a hotel types itself. A link with sub-links may have no address of its own (it only opens the dropdown). */
+export function normalizeLinks(input: unknown, max: number, withChildren = false): SiteLink[] {
+  return list(input, max)
+    .map((l: any) => {
+      const label = cleanText(l?.label, 30);
+      const url = cleanLink(l?.url);
+      const children = withChildren ? normalizeLinks(l?.children, 6) : [];
+      if (!label || (!url && !children.length)) return null;
+      const out: SiteLink = { label, url, newTab: url ? bool(l?.newTab, /^https?:/i.test(url)) : false };
+      if (children.length) out.children = children;
+      return out;
+    })
+    .filter(Boolean) as SiteLink[];
+}
+
+export function normalizeFooterColumns(input: unknown): FooterColumn[] {
+  return list(input, 3)
+    .map((col: any) => ({ heading: cleanText(col?.heading, 30), links: normalizeLinks(col?.links, 8) }))
+    .filter((col) => col.links.length > 0);
+}
 
 export type WebsiteSeoSettings = {
   titleSuffix: string;
@@ -549,6 +580,8 @@ export function normalizePage(input: any): WebsitePage {
     title,
     navLabel: cleanText(input?.navLabel, 30) || title,
     showInNav: bool(input?.showInNav, true),
+    showInFooter: bool(input?.showInFooter, true),
+    navParentId: kind === 'home' ? '' : String(input?.navParentId || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 40),
     status: pickEnum(input?.status, ['draft', 'published'] as const, 'published'),
     sections,
     seo: normalizeSeo(input?.seo),
@@ -618,6 +651,15 @@ export function normalizeSettings(input: any): WebsiteSettings {
     cookieNotice: { enabled: bool(s.cookieNotice?.enabled), text: cleanText(s.cookieNotice?.text, 300) },
     whatsappButton: { enabled: bool(s.whatsappButton?.enabled, true), message: cleanText(s.whatsappButton?.message, 200) },
     footerText: cleanText(s.footerText, 300),
+    navLinks: normalizeLinks(s.navLinks, 4, true),
+    footerColumns: normalizeFooterColumns(s.footerColumns),
+    announcement: {
+      enabled: bool(s.announcement?.enabled),
+      text: cleanText(s.announcement?.text, 140),
+      linkLabel: cleanText(s.announcement?.linkLabel, 30),
+      url: cleanLink(s.announcement?.url),
+      style: pickEnum(s.announcement?.style, ['primary', 'accent', 'dark'] as const, 'primary'),
+    },
   };
 }
 
@@ -673,6 +715,15 @@ export function normalizeWebsiteContent(input: any): WebsiteContent {
   for (const p of pages) {
     if (usedIds.has(p.id)) p.id = newWebsiteId('pg');
     usedIds.add(p.id);
+  }
+  // Dropdown parents: one level only, the parent must be another top-level page.
+  const byId = new Map(pages.map((p) => [p.id, p]));
+  for (const p of pages) {
+    const parent = p.navParentId ? byId.get(p.navParentId) : undefined;
+    if (!parent || parent === p || parent.navParentId) p.navParentId = '';
+  }
+  for (const p of pages) {
+    if (p.navParentId && pages.some((x) => x.navParentId === p.id)) p.navParentId = '';
   }
   const posts = list(c.posts, LIMITS.posts).map(normalizePost);
   const usedPostSlugs = new Set<string>();
