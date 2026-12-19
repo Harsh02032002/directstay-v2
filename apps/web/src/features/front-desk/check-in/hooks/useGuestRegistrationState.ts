@@ -2282,10 +2282,14 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
       setIdType('Aadhaar');
       setIdNumber('');
     }
-    setIdProofFileName('');
-    setIdProofFileData('');
-    setIdProofBackFileName('');
-    setIdProofBackFileData('');
+    // ID photos the guest uploaded (QR self check-in / online booking) carry over to the check-in form.
+    const bAny = b as any;
+    const frontDoc = String(bAny.idProofFileData || bAny.idProofUrl || '');
+    const backDoc = String(bAny.idProofBackFileData || bAny.idProofBackUrl || '');
+    setIdProofFileName(frontDoc ? String(bAny.idProofFileName || 'Guest uploaded ID') : '');
+    setIdProofFileData(frontDoc);
+    setIdProofBackFileName(backDoc ? String(bAny.idProofBackFileName || 'Guest uploaded ID (back)') : '');
+    setIdProofBackFileData(backDoc);
     setIdTypeLabel('');
 
     const primaryRoomNum =
