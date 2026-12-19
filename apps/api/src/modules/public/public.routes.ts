@@ -8,6 +8,7 @@ import { executeAuthoritativeDigitalMenuOrder, executeAuthoritativePublicBooking
 import { getMongoDatabase, sanitizeHotelForLoginResponse, sanitizeHotelForPublicBooking, sanitizeSystemWebsiteForResponse, syncAllDomainCollections } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { buildSelfOnboardHotel, chooseSelfOnboardHotelId } from './onboardSanitize';
 
 export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot === "early") {
@@ -281,7 +282,9 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
     // ---- moved from legacy/server.ts line 5851
   // Validated Public Hotel Onboarding Endpoint (Trial & Paid Registration)
   app.post("/api/public/onboard", async (req, res) => {
-    const { hotel, rooms = [], staff = [], policies = [], auditLog, notification } = req.body || {};
+    // Rooms, staff, policies, audit entries and notifications from this public form are ignored:
+    // a new property starts empty and the server writes its own audit + SuperAdmin notice.
+    const { hotel } = req.body || {};
 
     if (!hotel || typeof hotel !== "object") {
       return res.status(400).json({
@@ -366,7 +369,6 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
         const dupPhoneHotel = existingHotels.find(
           (h) =>
             h &&
-            h.id !== hotel.id &&
             (normPhone(h.phoneNumber) === incomingPhone ||
               normPhone(h.whatsappNumber) === incomingPhone)
         );
@@ -382,7 +384,7 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
         const dupEmailHotel = existingHotels.find(
           (h) =>
             h &&
-            h.id !== hotel.id &&
+
             normEmail(h.emailAddress || h.email) === incomingEmail
         );
         if (dupEmailHotel) {
@@ -393,38 +395,40 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
         }
       }
 
-      const hotelId = String(hotel.id || `hotel-${Date.now()}`);
-      const newHotel = {
-        ...hotel,
-        id: hotelId,
+      const hotelId = chooseSelfOnboardHotelId(
+        hotel.id,
+        new Set(existingHotels.map((h) => String(h?.id || ""))),
+      );
+      if (!hotelId) {
+        return res.status(409).json({
+          success: false,
+          error: "This property ID is already registered. Please refresh the page and try again.",
+        });
+      }
+      const newHotel: any = buildSelfOnboardHotel({
+        hotel,
+        hotelId,
         name,
         username,
-        subscriptionPlan: normalizedPlan,
-        status: hotel.status || "Pending",
-        subscriptionStatus: hotel.subscriptionStatus || "Pending",
+        plan: normalizedPlan,
+        todayYmd: getTodayIst(),
+      });
+
+      const taggedRooms: any[] = [];
+      const taggedStaff: any[] = [];
+      const taggedPolicies: any[] = [];
+      const auditLog = {
+        id: `AUD-ONB-${hotelId}`,
+        hotelId,
+        action: "Property Onboarded",
+        performedBy: "SaaS Onboarding Wizard",
+        details: `Self-onboarded property "${name}" on ${normalizedPlan} package (awaiting SuperAdmin approval).`,
+        dateTime: new Date().toISOString(),
       };
 
-      const taggedRooms = (Array.isArray(rooms) ? rooms : []).map((r: any) => ({
-        ...r,
-        hotelId,
-        status: "Available",
-        cleaningStatus: "Clean",
-      }));
-      const taggedStaff = (Array.isArray(staff) ? staff : []).map((s: any) => ({
-        ...s,
-        hotelId,
-      }));
-      const taggedPolicies = (Array.isArray(policies) ? policies : []).map((p: any) => ({
-        ...p,
-        hotelId,
-      }));
-
       const nowStr = new Date().toISOString().replace("T", " ").slice(0, 16);
-      const saRegNotification =
-        notification && notification.hotelId === "SUPERADMIN"
-          ? notification
-          : {
-              id: (notification && notification.id) || `NTF-SA-REG-${hotelId}`,
+      const saRegNotification = {
+              id: `NTF-SA-REG-${hotelId}`,
               hotelId: "SUPERADMIN",
               recipientRole: "SuperAdmin",
               title: `New Property Registration: ${name}`,
