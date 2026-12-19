@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import LanguageSelector from '../../shared/i18n/LanguageSelector';
 import {
   Building2,
   Receipt,
@@ -458,11 +459,14 @@ export default function ProfileSettingsView({
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+          <LanguageSelector />
           <div className="inline-flex items-center gap-2 bg-luxury-beige-50 border border-luxury-brown-100 px-4 py-2 rounded-xl text-xs shrink-0">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
             <span className="font-mono text-luxury-brown-700 font-bold">
               {activeHotel?.name || 'DirectStay Hotel'} • <span className="text-luxury-gold-600 uppercase">{currentRole}</span>
             </span>
+          </div>
           </div>
         </div>
 
