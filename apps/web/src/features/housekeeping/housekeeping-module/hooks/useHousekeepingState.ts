@@ -143,7 +143,7 @@ export function useHousekeepingState({
   }, [tasks, matchesDateRange, todayStr]);
 
   const filteredLaundryOrders = useMemo(() => {
-    return laundryOrders.filter((o) =>
+    return laundryOrders.filter((o) => o.orderType !== 'Hotel Linen').filter((o) =>
       matchesDateRange((o as any).createdAt || (o as any).orderDate || (o as any).date || todayStr)
     );
   }, [laundryOrders, matchesDateRange, todayStr]);

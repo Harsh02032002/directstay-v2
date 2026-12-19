@@ -1947,6 +1947,8 @@ export interface LaundryOrderItem {
   unitPrice: number;
   quantity: number;
   total: number;
+  /** Hotel linen sent to a laundry vendor: pieces received back so far. */
+  returnedQty?: number;
 }
 
 export interface LaundryOrder {
@@ -1968,6 +1970,11 @@ export interface LaundryOrder {
   handledBy?: string;
   inventoryProductId?: string;
   inventoryQtyUsed?: number;
+  /** Hotel linen batches: laundry vendor, and how much came back. */
+  vendorName?: string;
+  linenStatus?: 'Sent' | 'Partially Returned' | 'Returned';
+  createdAt?: string;
+  lastReturnedAt?: string;
 }
 
 export type LostAndFoundStatus =

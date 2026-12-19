@@ -1,3 +1,4 @@
+import type { LaundryOrder } from '@directstay/shared/types/pms';
 import { HousekeepingTask, LaundryOrderRecord, LostFoundRecord, RoomAsset, StaffMemberRecord } from '@directstay/shared/types/hub';
 
 export type HkStage = 'Dirty' | 'In Progress' | 'Inspection' | 'Clean';
@@ -30,6 +31,10 @@ export interface HousekeepingModuleProps {
   onUpdateLostFound?: (id: string, patch: Partial<LostFoundRecord>) => void;
   onUpdateAllLostFound?: (items: LostFoundRecord[]) => void;
   loggedInUser?: string;
+  /** Raw laundry records (all types) for the hotel-linen desk, and a saver for the full list. */
+  linenOrders?: LaundryOrder[];
+  onSaveLinenOrders?: (next: LaundryOrder[]) => void;
+  onLinenAudit?: (action: string, details: string) => void;
 }
 export const SUB_TABS = [
   { id: 'dashboard', label: 'Housekeeping Board' },

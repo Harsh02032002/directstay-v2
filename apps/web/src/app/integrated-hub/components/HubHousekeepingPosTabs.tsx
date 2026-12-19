@@ -100,6 +100,9 @@ export const HubHousekeepingPosTabs: React.FC = () => {
               onUpdateCleaningLogs([newLog, ...appCleaningLogs]);
             }
           }}
+          linenOrders={appLaundryOrders}
+          onSaveLinenOrders={onUpdateLaundryOrders}
+          onLinenAudit={(action, details) => logAudit('Laundry', action, details, 'info')}
           onAddLaundryOrder={(ord) => {
             const newId = `LND-${Date.now()}`;
             setLaundryOrders((prev) => [{ id: newId, ...ord }, ...prev]);
