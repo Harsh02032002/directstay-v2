@@ -43,6 +43,7 @@ import { registerHotelsRoutes } from "../modules/hotels/hotels.routes";
 import { registerAuditLogsRoutes } from "../modules/audit-logs/auditLogs.routes";
 import { registerCustomGuestsRoutes } from "../modules/guests/customGuests.routes";
 import { registerReservationImportRoutes } from "../modules/stays/stays.import.routes";
+import { registerOcrRoutes } from "../modules/ocr/ocr.routes";
 import { registerBillingRoutes } from "../modules/billing/billing.routes";
 import { registerPaymentsRoutes } from "../modules/payments/payments.routes";
 import { registerPosRoutes } from "../modules/pos/pos.routes";
@@ -516,6 +517,7 @@ async function startServer() {
   registerAuditLogsRoutes(app, legacyRouteCtx, "main");
   registerCustomGuestsRoutes(app, legacyRouteCtx, "main");
   registerReservationImportRoutes(app, legacyRouteCtx);
+  registerOcrRoutes(app, legacyRouteCtx);
   registerBillingRoutes(app, legacyRouteCtx, "main");
   registerPaymentsRoutes(app, legacyRouteCtx, "main");
   registerPosRoutes(app, legacyRouteCtx, "main");
