@@ -1,3 +1,4 @@
+import { showToast } from '@directstay/shared/lib/toast';
 import { setClientKnownStateRevision, resetClientKnownStateRevision } from './billingApi';
 
 export const DEFAULT_MONGODB_URI =
@@ -245,6 +246,15 @@ async function postSyncPayload(payload: Record<string, any>): Promise<{ success:
       conflict: Boolean(result?.conflict || status === 409),
       error: result?.error || 'Failed to sync to MongoDB Atlas'
     };
+  }
+  const roomConflicts = Array.isArray(result.roomConflicts) ? result.roomConflicts : [];
+  if (roomConflicts.length > 0) {
+    // The server refused a reservation/check-in for a room someone else holds on those dates; the rest of
+    // this save went through. Tell the user, and reload so the refused row disappears from this screen.
+    showToast(String(roomConflicts[0]?.message || 'Room already taken on these dates.'), 'error', 9000);
+    // The known revision is left behind on purpose, so the probe below sees the newer server state and reloads.
+    if (typeof window !== 'undefined') window.setTimeout(() => window.dispatchEvent(new Event('focus')), 400);
+    return { success: true };
   }
   if (result.stateRevision !== undefined) {
     setClientKnownStateRevision(result.stateRevision);
