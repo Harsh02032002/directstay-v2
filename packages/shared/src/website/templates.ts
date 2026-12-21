@@ -26,6 +26,15 @@ const U = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=cro
 
 export const WEBSITE_TEMPLATES: TemplateInfo[] = [
   {
+    id: 'heritage',
+    name: 'Heritage Classic',
+    description: 'Split hero with booking bar, ivory and black sections, serif headings with gold labels.',
+    bestFor: 'City hotels that sell on clear tariffs and direct booking',
+    theme: { primary: '#0F4C3A', accent: '#C9A86A', background: '#F9F7F3', text: '#171A19', headingFont: 'Cormorant Garamond', bodyFont: 'Plus Jakarta Sans', radius: 4, buttonStyle: 'solid', spacing: 'airy' },
+    heroImage: U('photo-1566073771259-6a8506099945'),
+    galleryImages: [U('photo-1582719478250-c89cae4dc85b'), U('photo-1590490360182-c33d57733427'), U('photo-1571896349842-33c89424de2d'), U('photo-1551882547-ff40c63fe5fa'), U('photo-1584132967334-10e028bd69f7'), U('photo-1578683010236-d716f9a3f461')],
+  },
+  {
     id: 'luxury',
     name: 'Luxury Hotel',
     description: 'Dark, elegant and spacious with serif headings and gold accents.',
@@ -116,6 +125,7 @@ const sec = (type: SectionType, props: Record<string, any>, style: Partial<Websi
 });
 
 const AMENITIES: Record<TemplateId, Array<[string, string]>> = {
+  heritage: [['🍽️', 'In-house restaurant & room service'], ['🛎️', '24×7 reception'], ['❄️', 'Air-conditioned rooms'], ['📶', 'Free Wi-Fi'], ['🅿️', 'Parking'], ['🧺', 'Laundry service'], ['🔐', 'CCTV & secure stay'], ['🚕', 'Travel desk']],
   luxury: [['🛎️', '24×7 concierge'], ['🍽️', 'Fine dining'], ['🧖', 'Spa & wellness'], ['🏊', 'Swimming pool'], ['🚗', 'Valet parking'], ['📶', 'High-speed Wi-Fi'], ['🏋️', 'Fitness centre'], ['🛏️', 'Turn-down service']],
   boutique: [['📶', 'Free Wi-Fi'], ['☕', 'Café & bar'], ['❄️', 'Air conditioning'], ['🛎️', '24×7 front desk'], ['🧺', 'Laundry'], ['🚕', 'Airport pickup']],
   budget: [['📶', 'Free Wi-Fi'], ['❄️', 'AC rooms'], ['📺', 'LED TV'], ['🚿', 'Hot water'], ['🅿️', 'Parking'], ['🛎️', '24×7 check-in']],
@@ -126,6 +136,7 @@ const AMENITIES: Record<TemplateId, Array<[string, string]>> = {
 };
 
 const ABOUT: Record<TemplateId, string> = {
+  heritage: 'Clean, comfortable rooms, fresh in-house dining and warm service. Book direct for our published tariffs with no booking fees.',
   luxury: 'An address of quiet elegance. Every stay is shaped around you, with gracious service, refined rooms and dining worth travelling for.',
   boutique: 'A small hotel with a big heart. Thoughtfully designed rooms, warm hosts and the best of the neighbourhood right outside the door.',
   budget: 'Clean rooms, friendly service and honest prices. Everything you need for a comfortable stay, close to everything you came for.',
@@ -155,6 +166,8 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
     title,
     navLabel: extra.navLabel || title,
     showInNav: extra.showInNav ?? true,
+    showInFooter: true,
+    navParentId: '',
     status: 'published',
     sections,
     seo: { title: '', description: '', keyword: '', ogImage: '', noindex: false },
@@ -167,8 +180,51 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
 
   const policy = (title: string, body: string) => [sec('text', { heading: title, body })];
 
+  const heritage = t.id === 'heritage';
+  const heritageHome = [
+    sec('hero', {
+      eyebrow: city || 'Welcome',
+      heading: 'Stay comfortably. Feel at home.',
+      subheading: `Clean rooms and fresh in-house dining${city ? ` in ${city}` : ''}.`,
+      image: t.heroImage,
+      imageAlt: name,
+      ctaLabel: 'Reserve your stay',
+      ctaHref: '#booking',
+      overlay: 0,
+      height: 'lg',
+      showBookingBar: true,
+    }),
+    sec('offers', { eyebrow: 'Book direct privileges', heading: 'Why reserve directly with us', items: [
+      { title: 'Official published tariffs', description: 'Transparent room rates with no OTA commission and no booking fees.' },
+      { title: 'Prime location', description: city ? `Easy access to the best of ${city}.` : 'Close to everything you came for.' },
+      { title: 'Fresh in-house dining', description: 'Breakfast, lunch and dinner from our own kitchen.' },
+      { title: 'Pay at the hotel', description: 'No advance needed. Pay by cash, card or UPI at check-in.' },
+    ] }, { align: 'center' }),
+    sec('rooms', { eyebrow: 'Published room tariff', heading: 'Comfortable rooms & family stays', intro: 'Live rates and availability from our front desk. GST extra as applicable.', showRates: true, layout: 'grid' }, { background: 'muted' }),
+    sec('offers', { eyebrow: 'Curated experiences', heading: 'Special offers & stay packages', items: [
+      { title: 'EP Plan — Room only', description: 'Room with Wi-Fi, parking and 24×7 reception.', price: 'Best rate', ctaLabel: 'Reserve package' },
+      { title: 'CP Plan — Room with breakfast', description: 'Daily breakfast for two with your stay.', price: 'Ask for price', ctaLabel: 'Reserve package' },
+      { title: 'MAP Plan — Breakfast & dinner', description: 'Breakfast and dinner for two every day.', price: 'Ask for price', ctaLabel: 'Reserve package' },
+      { title: 'Corporate stay plan', description: 'Work desk, Wi-Fi, breakfast and GST invoice for business travellers.', price: 'Ask for price', ctaLabel: 'Reserve package' },
+    ] }, { background: 'dark' }),
+    sec('restaurant', { eyebrow: 'Food & beverage', heading: 'In-house restaurant & dining', body: '<p>Fresh breakfast, and veg and non-veg meals for lunch and dinner, served in the restaurant or in your room.</p>', timings: '7:00 AM – 10:30 PM', image: gallery[1]?.src || '', imageAlt: `${name} dining`, imagePosition: 'left' }),
+    sec('amenities', { eyebrow: 'Comfort & convenience', heading: 'Hotel amenities', intro: '', items: amenities }, { background: 'muted' }),
+    sec('reviews', { eyebrow: 'Verified stays', heading: 'Guest impressions', items: [
+      { name: 'Family traveller', rating: 5, text: 'Spacious, clean rooms and a very helpful 24×7 reception. Will stay again.', source: 'Google' },
+      { name: 'Business guest', rating: 5, text: 'Great location, good food and quick check-in. Ideal for work trips.', source: 'Direct' },
+      { name: 'Couple', rating: 5, text: 'Comfortable stay and friendly staff. Booking direct was simple.', source: 'Google' },
+    ] }),
+    sec('attractions', { eyebrow: 'Neighbourhood', heading: 'Nearby attractions', items: [
+      { name: 'Local landmark', distance: '2 km · 5 mins drive', description: 'Add places near your hotel in the website builder.', image: '' },
+      { name: 'Railway station', distance: '5 km · 15 mins drive', description: '', image: '' },
+      { name: 'Airport', distance: '15 km · 30 mins drive', description: '', image: '' },
+    ] }, { background: 'muted' }),
+    ...contactSections.map((s) => ({ ...s, id: newWebsiteId('sec') })),
+  ];
+
   const pages = [
-    page('home', 'Home', [
+    ...(heritage ? [page('home', 'Home', heritageHome)] : []),
+    ...(heritage ? [] : [page('home', 'Home', [
       sec('hero', {
         heading: name,
         subheading: city ? `${t.name === 'Resort' ? 'Your escape' : 'Your stay'} in ${city}` : t.description,
@@ -196,7 +252,7 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
       ] }, { background: 'muted' }),
       sec('cta', { heading: 'Book direct, get the best price', text: 'No booking fees. Pay at the hotel.', ctaLabel: 'Check availability', ctaHref: '#booking' }, { background: 'primary', align: 'center' }),
       ...contactSections,
-    ]),
+    ])]),
     page('about', 'About Us', [
       sec('about', { heading: `About ${name}`, body: `<p>${ABOUT[t.id]}</p><p>We look forward to welcoming you.</p>`, image: gallery[1]?.src || '', imageAlt: name, imagePosition: 'left' }),
       sec('amenities', { heading: 'Why guests choose us', intro: '', items: amenities.slice(0, 6) }, { background: 'muted' }),
@@ -210,18 +266,37 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
     page('offers', 'Offers', [sec('offers', { heading: 'Packages & offers', items: [
       { title: 'Direct booking offer', description: 'Best rate guaranteed when you book on our website.', price: '', validTill: '', image: '', ctaLabel: 'Book now' },
     ] })], { slug: 'offers', showInNav: t.id !== 'budget' && t.id !== 'guesthouse' }),
+    ...(heritage
+      ? [
+          page('custom', 'Dining', [sec('restaurant', { eyebrow: 'Food & beverage', heading: 'In-house restaurant & dining', body: '<p>Fresh breakfast, and veg and non-veg meals for lunch and dinner.</p>', timings: '7:00 AM – 10:30 PM', image: gallery[1]?.src || '', imageAlt: `${name} dining`, imagePosition: 'left' })], { slug: 'dining' }),
+          page('custom', 'Explore', [sec('attractions', { eyebrow: 'Neighbourhood', heading: 'Nearby attractions', items: [{ name: 'Local landmark', distance: '2 km', description: '', image: '' }] })], { slug: 'attractions', navLabel: 'Explore' }),
+        ]
+      : []),
     page('contact', 'Contact Us', contactSections.map((s) => ({ ...s, id: newWebsiteId('sec') })), { slug: 'contact', navLabel: 'Contact' }),
     page('privacy', 'Privacy Policy', policy('Privacy Policy', `<p>${name} collects only the details needed to manage your booking: name, mobile number, email and ID proof at check-in, as required by law. We never sell your data. Contact us to view or delete your details.</p>`), { slug: 'privacy-policy', showInNav: false }),
     page('cancellation', 'Cancellation Policy', policy('Cancellation Policy', '<p>Free cancellation up to 24 hours before check-in. Late cancellations and no-shows may be charged one night. Please contact the hotel for group bookings.</p>'), { slug: 'cancellation-policy', showInNav: false }),
     page('terms', 'Terms & Conditions', policy('Terms & Conditions', '<p>Valid government photo ID is required for all guests at check-in. Check-in and check-out times are as per hotel policy. The hotel reserves the right of admission.</p>'), { slug: 'terms-and-conditions', showInNav: false }),
   ];
 
+  if (heritage) {
+    const order = ['home', 'rooms', 'offers', 'dining', 'facilities', 'gallery', 'attractions', 'about', 'contact'];
+    const rank = (p: any) => {
+      const i = order.indexOf(p.kind === 'custom' ? p.slug : p.kind);
+      return i < 0 ? 99 : i;
+    };
+    pages.sort((x: any, y: any) => rank(x) - rank(y));
+    pages.forEach((p: any) => {
+      if (p.kind === 'facilities') p.navLabel = 'Amenities';
+    });
+  }
+
   return normalizeWebsiteContent({
     templateId: t.id,
     theme: t.theme,
     settings: {
       hotelName: name,
-      tagline: city ? `${t.name} in ${city}` : t.name,
+      // A style name like "Heritage Classic" is not a kind of stay, so it never goes into the hotel's tagline/title.
+      tagline: ((kind) => (city ? `${kind} in ${city}` : kind))(t.id === 'heritage' ? 'Hotel' : t.name),
       logo: /^\/api\/media\/|^https:\/\//.test(String(hotel.logoUrl || '')) ? hotel.logoUrl : '',
       phone,
       email: hotel.emailAddress || '',
@@ -235,6 +310,9 @@ export function buildTemplateContent(templateId: TemplateId, hotel: HotelBasics 
       cookieNotice: { enabled: false, text: 'We use cookies to improve your experience.' },
       whatsappButton: { enabled: Boolean(whatsapp), message: `Hi ${name}, I would like to book a room.` },
       footerText: '',
+      navLinks: [],
+      footerColumns: [],
+      announcement: { enabled: false, text: '', linkLabel: '', url: '', style: 'primary' },
     },
     seo: {
       titleSuffix: name,

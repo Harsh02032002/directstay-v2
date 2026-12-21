@@ -16,10 +16,12 @@ export type FieldSpec = {
   itemLabel?: string;
 };
 
+const E: FieldSpec = { k: 'eyebrow', label: 'Small label above heading', t: 'text', placeholder: 'e.g., BOOK DIRECT PRIVILEGES' };
 const H: FieldSpec = { k: 'heading', label: 'Heading', t: 'text' };
 
 export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
   hero: [
+    E,
     H,
     { k: 'subheading', label: 'Sub-heading', t: 'textarea' },
     { k: 'image', label: 'Background photo', t: 'image' },
@@ -30,8 +32,9 @@ export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
     { k: 'height', label: 'Banner height', t: 'select', opts: [['md', 'Medium'], ['lg', 'Large'], ['full', 'Full screen']] },
     { k: 'showBookingBar', label: 'Show booking search on the banner', t: 'toggle' },
   ],
-  booking: [H, { k: 'note', label: 'Note under the search', t: 'text' }],
+  booking: [E, H, { k: 'note', label: 'Note under the search', t: 'text' }],
   about: [
+    E,
     H,
     { k: 'body', label: 'Text', t: 'rich' },
     { k: 'image', label: 'Photo', t: 'image' },
@@ -39,6 +42,7 @@ export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
     { k: 'imagePosition', label: 'Photo position', t: 'select', opts: [['right', 'Right'], ['left', 'Left']] },
   ],
   restaurant: [
+    E,
     H,
     { k: 'body', label: 'Text', t: 'rich' },
     { k: 'timings', label: 'Timings', t: 'text', placeholder: '7:00 AM – 10:30 PM' },
@@ -48,22 +52,26 @@ export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
     { k: 'imagePosition', label: 'Photo position', t: 'select', opts: [['right', 'Right'], ['left', 'Left']] },
   ],
   rooms: [
+    E,
     H,
     { k: 'intro', label: 'Intro text', t: 'textarea' },
     { k: 'showRates', label: 'Show "from ₹" rates', t: 'toggle' },
     { k: 'layout', label: 'Layout', t: 'select', opts: [['grid', 'Grid'], ['list', 'List']] },
   ],
   amenities: [
+    E,
     H,
     { k: 'intro', label: 'Intro text', t: 'textarea' },
     { k: 'items', label: 'Facilities', t: 'list', itemLabel: 'Facility', item: [{ k: 'icon', label: 'Icon (emoji)', t: 'text' }, { k: 'label', label: 'Name', t: 'text' }] },
   ],
   gallery: [
+    E,
     H,
     { k: 'columns', label: 'Columns', t: 'number', min: 2, max: 4 },
     { k: 'images', label: 'Photos', t: 'list', itemLabel: 'Photo', item: [{ k: 'src', label: 'Photo', t: 'image' }, { k: 'alt', label: 'Description (alt text)', t: 'text' }] },
   ],
   offers: [
+    E,
     H,
     {
       k: 'items',
@@ -81,6 +89,7 @@ export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
     },
   ],
   attractions: [
+    E,
     H,
     {
       k: 'items',
@@ -96,12 +105,14 @@ export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
     },
   ],
   map: [
+    E,
     H,
     { k: 'address', label: 'Address shown', t: 'textarea' },
     { k: 'query', label: 'Google Maps search text', t: 'text', help: 'Hotel name and city, e.g. "Hotel Raj Residency Bhatapara".' },
     { k: 'height', label: 'Map height (px)', t: 'number', min: 220, max: 600 },
   ],
   reviews: [
+    E,
     H,
     {
       k: 'items',
@@ -117,14 +128,15 @@ export const SECTION_FIELDS: Record<SectionType, FieldSpec[]> = {
     },
   ],
   contact: [
+    E,
     H,
     { k: 'intro', label: 'Intro text', t: 'textarea' },
     { k: 'showDetails', label: 'Show phone, email & address', t: 'toggle' },
     { k: 'showForm', label: 'Show enquiry form', t: 'toggle' },
   ],
-  text: [H, { k: 'body', label: 'Text', t: 'rich' }],
-  cta: [H, { k: 'text', label: 'Text', t: 'textarea' }, { k: 'ctaLabel', label: 'Button text', t: 'text' }, { k: 'ctaHref', label: 'Button link', t: 'link' }],
-  blogList: [H, { k: 'count', label: 'Number of posts', t: 'number', min: 1, max: 12 }],
+  text: [E, H, { k: 'body', label: 'Text', t: 'rich' }],
+  cta: [E, H, { k: 'text', label: 'Text', t: 'textarea' }, { k: 'ctaLabel', label: 'Button text', t: 'text' }, { k: 'ctaHref', label: 'Button link', t: 'link' }],
+  blogList: [E, H, { k: 'count', label: 'Number of posts', t: 'number', min: 1, max: 12 }],
 };
 
 export const SECTION_DEFAULTS: Record<SectionType, Record<string, any>> = {

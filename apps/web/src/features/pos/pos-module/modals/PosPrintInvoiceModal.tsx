@@ -390,11 +390,15 @@ export const PosPrintInvoiceModal: React.FC = () => {
                   <>
                     <div className="flex justify-between text-slate-600">
                       <span>CGST ({((printingFoodOrder.gstRate ?? configuredFnbGst) / 2).toFixed(1)}%)</span>
-                      <span>{formatCurrency(printingFoodOrder.taxAmount / 2)}</span>
+                      <span>{formatCurrency(Math.round(((printingFoodOrder.taxAmount || 0) / 2) * 100) / 100)}</span>
                     </div>
                     <div className="flex justify-between text-slate-600">
                       <span>SGST ({((printingFoodOrder.gstRate ?? configuredFnbGst) / 2).toFixed(1)}%)</span>
-                      <span>{formatCurrency(printingFoodOrder.taxAmount / 2)}</span>
+                      <span>
+                        {formatCurrency(
+                          Math.round(((printingFoodOrder.taxAmount || 0) - Math.round(((printingFoodOrder.taxAmount || 0) / 2) * 100) / 100) * 100) / 100,
+                        )}
+                      </span>
                     </div>
                   </>
                 )}

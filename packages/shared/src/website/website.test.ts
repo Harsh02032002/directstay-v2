@@ -139,3 +139,59 @@ test('domain and slug validation', () => {
   assert.ok(validateSiteSlug('-bad').error);
   assert.ok(validateSiteSlug('a').error);
 });
+
+test('menu and footer: links, dropdowns, footer columns and announcement bar', () => {
+  const c = buildTemplateContent('heritage', { name: 'Demo Hotel', city: 'Raipur' } as any);
+  const about = c.pages.find((p) => p.kind === 'about')!;
+  const dining = c.pages.find((p) => p.slug === 'dining')!;
+  const gallery = c.pages.find((p) => p.kind === 'gallery')!;
+  const raw: any = {
+    ...c,
+    pages: c.pages.map((p) =>
+      p.id === about.id ? { ...p, showInFooter: false, navParentId: dining.id }
+        : p.id === gallery.id ? { ...p, navParentId: gallery.id } // self-parent is dropped
+          : p),
+    settings: {
+      ...c.settings,
+      navLinks: [
+        { label: 'Map', url: 'https://maps.google.com/?q=demo' },
+        { label: 'Bad', url: 'javascript:alert(1)' },
+        { label: 'More', url: '', children: [{ label: 'Insta', url: 'https://instagram.com/demo' }, { label: 'x', url: 'javascript:1' }] },
+      ],
+      footerColumns: [
+        { heading: 'Useful', links: [{ label: 'Dining', url: '/dining', newTab: false }, { label: '', url: '/x' }] },
+        { heading: 'Empty', links: [] },
+      ],
+      announcement: { enabled: true, text: 'Winter offer 10% off', linkLabel: 'Book', url: '/offers', style: 'nope' },
+    },
+  };
+  const n = normalizeWebsiteContent(raw);
+  assert.deepEqual(n.settings.navLinks, [
+    { label: 'Map', url: 'https://maps.google.com/?q=demo', newTab: true },
+    { label: 'More', url: '', newTab: false, children: [{ label: 'Insta', url: 'https://instagram.com/demo', newTab: true }] },
+  ]);
+  assert.deepEqual(n.settings.footerColumns, [{ heading: 'Useful', links: [{ label: 'Dining', url: '/dining', newTab: false }] }]);
+  assert.equal(n.settings.announcement.style, 'primary');
+  assert.equal(n.pages.find((p) => p.id === about.id)!.navParentId, dining.id);
+  assert.equal(n.pages.find((p) => p.id === gallery.id)!.navParentId, '');
+  const html = renderWebsitePath(n, ctx()).html;
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(html, /<div class="ann ann-primary" role="note"><div class="wrap"><span>Winter offer 10% off<\/span> <a href="\/site\/demo\/offers">Book<\/a>/);
+  const nav = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'));
+  assert.match(nav, /href="https:\/\/maps\.google\.com\/\?q=demo" target="_blank" rel="noopener">Map</);
+  // About sits inside the Dining dropdown, not at the top level.
+  assert.match(nav, new RegExp(`<div class="dd"><a href="/site/demo/dining">Dining</a><button class="dd-t"[^>]*>▾</button><div class="dd-m"><a href="/site/demo/${about.slug}">About</a></div></div>`));
+  assert.match(nav, /<div class="dd"><span class="dd-l">More<\/span>.*Insta<\/a><\/div><\/div>/);
+  const foot = html.slice(html.indexOf('<footer'));
+  assert.match(foot, /foot-grid foot-grid-4/);
+  assert.match(foot, /<h4>Useful<\/h4><ul><li><a href="\/site\/demo\/dining">Dining<\/a>/);
+  assert.doesNotMatch(foot, /Empty/);
+  assert.doesNotMatch(foot, new RegExp(`href="/site/demo/${about.slug}"`));
+});
+
+test('heritage: the template name never becomes the hotel tagline', () => {
+  const c = buildTemplateContent('heritage', { name: 'Raj Residency', city: 'Bhatapara' } as any);
+  assert.equal(c.settings.tagline, 'Hotel in Bhatapara');
+  const html = renderWebsitePath(c, ctx()).html;
+  assert.doesNotMatch(html, /Heritage Classic/);
+});

@@ -123,8 +123,9 @@ function visiblePosts(content: WebsiteContent, ctx: RenderContext) {
 // Sections
 // ---------------------------------------------------------------------------------------------------------
 
-function sectionHeading(h: string, level = 2) {
-  return h ? `<h${level} class="sec-title">${esc(h)}</h${level}>` : '';
+function sectionHeading(h: string, level = 2, eyebrow = '') {
+  const eb = eyebrow ? `<p class="eyebrow">${esc(eyebrow)}</p>` : '';
+  return h ? `${eb}<h${level} class="sec-title">${esc(h)}</h${level}>` : eb;
 }
 
 function bookingForm(ctx: RenderContext, content: WebsiteContent, compact = false, preselect = '') {
@@ -148,6 +149,18 @@ function addDays(iso: string, n: number) {
 function roomCard(ctx: RenderContext, content: WebsiteContent, r: RoomCategoryInfo, showRates: boolean, layout: string) {
   const cur = content.settings.currency;
   const href = `${ctx.basePath}/rooms/${r.slug}`;
+  if (content.templateId === 'heritage') {
+    return `<article class="room-card hr-card">
+  <a class="room-img" href="${esc(href)}">${r.images[0] ? img(r.images[0], r.name) : '<span class="img-ph">🛏️</span>'}${showRates && r.fromRate > 0 ? `<span class="hr-price">${esc(fmtMoney(r.fromRate, cur))} / night + GST</span>` : ''}</a>
+  <div class="room-body">
+    <h3><a href="${esc(href)}">${esc(r.name)}</a></h3>
+    ${r.bedType ? `<p class="hr-spec">${esc(r.bedType)}</p>` : ''}
+    ${r.maxOccupancy ? `<p class="hr-spec">Up to ${esc(String(r.maxOccupancy))} guests</p>` : ''}
+    ${r.amenities.length ? `<p class="muted">${r.amenities.slice(0, 5).map(esc).join(' · ')}</p>` : ''}
+    <div class="hr-btns"><a class="btn btn-ghost" href="${esc(href)}">Details</a><a class="btn btn-accent" href="${esc(href)}#booking">Book now</a></div>
+  </div>
+</article>`;
+  }
   return `<article class="room-card ${layout === 'list' ? 'room-list' : ''}">
   <a class="room-img" href="${esc(href)}">${r.images[0] ? img(r.images[0], r.name) : '<span class="img-ph">🛏️</span>'}</a>
   <div class="room-body">
@@ -171,6 +184,25 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
 
   switch (s.type) {
     case 'hero': {
+      if (content.templateId === 'heritage') {
+        const rates = ctx.rooms.map((r) => r.fromRate).filter((n) => n > 0);
+        const from = rates.length ? `From ${fmtMoney(Math.min(...rates), content.settings.currency)} + GST per night` : '';
+        const roomsPage = content.pages.find((pg) => pg.kind === 'rooms' && (pg.status === 'published' || ctx.mode === 'preview'));
+        const roomsPageHref = roomsPage ? `${ctx.basePath}/${roomsPage.slug}` : '#rooms';
+        return `<section class="hero-split${s.style.hideOnMobile ? ' hide-m' : ''}" data-sec="${esc(s.id)}"><div class="wrap">
+  <div class="hs-card">
+    <div class="hs-text">
+      ${p.eyebrow ? `<p class="eyebrow">${esc(p.eyebrow)}</p>` : ''}
+      ${p.heading ? `<h1>${esc(p.heading)}</h1>` : ''}
+      ${p.subheading ? `<p class="lead">${esc(p.subheading)}</p>` : ''}
+      ${from ? `<p class="hs-from">${esc(from)}</p>` : ''}
+      <div class="hs-ctas">${p.ctaLabel ? `<a class="btn btn-primary" href="${esc(link(ctx, p.ctaHref || '#booking'))}">${esc(p.ctaLabel)}</a>` : ''}${roomsPageHref ? `<a class="link-u" href="${esc(roomsPageHref)}">Explore rooms</a>` : ''}</div>
+    </div>
+    <div class="hs-img">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.imageAlt)}"${isFirst ? ' fetchpriority="high"' : ' loading="lazy"'}>` : ''}</div>
+  </div>
+  ${p.showBookingBar ? `<div class="hs-book" id="booking">${bookingForm(ctx, content, true)}</div>` : ''}
+</div></section>`;
+      }
       const bg = p.image ? `style="--hero-img:url('${esc(p.image)}');--ov:${Number(p.overlay) / 100}"` : `style="--ov:0"`;
       return `<section class="hero h-${esc(p.height)} al-${s.style.align}${s.style.hideOnMobile ? ' hide-m' : ''}${p.image ? ' has-img' : ''}" data-sec="${esc(s.id)}" ${bg}>
   ${p.image ? `<img class="hero-bg" src="${esc(p.image)}" alt="${esc(p.imageAlt)}"${isFirst ? ' fetchpriority="high"' : ' loading="lazy"'}>` : ''}
@@ -183,7 +215,7 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
 </section>`;
     }
     case 'booking':
-      return wrap(`${sectionHeading(p.heading)}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}${bookingForm(ctx, content)}`, '', 'booking');
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}${p.note ? `<p class="muted">${esc(p.note)}</p>` : ''}${bookingForm(ctx, content)}`, '', 'booking');
     case 'about':
     case 'restaurant': {
       const media = p.image ? `<div class="split-img">${img(p.image, p.imageAlt || p.heading)}</div>` : '';
@@ -191,30 +223,43 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
         s.type === 'restaurant'
           ? `${p.timings ? `<p class="muted">🕒 ${esc(p.timings)}</p>` : ''}${p.menuLink ? `<p><a class="btn btn-outline" href="${esc(link(ctx, p.menuLink))}">View menu</a></p>` : ''}`
           : '';
-      const text = `<div class="split-text">${sectionHeading(p.heading)}<div class="rich">${p.body || ''}</div>${extra}</div>`;
+      const text = `<div class="split-text">${sectionHeading(p.heading, 2, p.eyebrow)}<div class="rich">${p.body || ''}</div>${extra}</div>`;
       return wrap(`<div class="split ${p.imagePosition === 'left' ? 'img-left' : ''}${media ? '' : ' no-img'}">${p.imagePosition === 'left' ? media + text : text + media}</div>`);
     }
     case 'rooms': {
       const cards = ctx.rooms.length
         ? `<div class="${p.layout === 'list' ? 'room-col' : 'grid g3'}">${ctx.rooms.map((r) => roomCard(ctx, content, r, p.showRates !== false, p.layout)).join('')}</div>`
         : '<p class="muted">Rooms will appear here once they are added in the PMS.</p>';
-      return wrap(`${sectionHeading(p.heading)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}${cards}`);
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}${cards}`);
     }
     case 'amenities':
       return wrap(
-        `${sectionHeading(p.heading)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<ul class="amen">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<ul class="amen">${(p.items || [])
           .map((it: any) => `<li><span class="ico" aria-hidden="true">${esc(it.icon || '✓')}</span><span>${esc(it.label)}</span></li>`)
           .join('')}</ul>`
       );
     case 'gallery':
       return wrap(
-        `${sectionHeading(p.heading)}<div class="gal c${Number(p.columns) || 3}">${(p.images || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="gal c${Number(p.columns) || 3}">${(p.images || [])
           .map((it: any) => `<figure>${img(it.src, it.alt || p.heading)}</figure>`)
           .join('')}</div>`
       );
     case 'offers':
+      if (content.templateId === 'heritage') {
+        const its = p.items || [];
+        const numbered = its.every((it: any) => !it.image && !it.price);
+        return wrap(
+          `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid ${numbered ? 'g4 hr-why' : 'g2 hr-pkg'}">${its
+            .map((it: any, i: number) =>
+              numbered
+                ? `<article class="hr-num"><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(it.title)}</h3>${it.description ? `<p class="muted">${esc(it.description)}</p>` : ''}</article>`
+                : `<article class="card hr-offer">${it.image ? img(it.image, it.title, 'card-img') : ''}<div class="card-body"><h3>${esc(it.title)}</h3>${it.description ? `<p>${esc(it.description)}</p>` : ''}${it.validTill ? `<p class="small hr-gold">Valid till ${esc(it.validTill)}</p>` : ''}<div class="hr-foot">${it.price ? `<span class="muted">${esc(it.price)}</span>` : '<span></span>'}<a class="btn btn-accent" href="#booking">${esc(it.ctaLabel || 'Book now')}</a></div></div></article>`
+            )
+            .join('')}</div>`
+        );
+      }
       return wrap(
-        `${sectionHeading(p.heading)}<div class="grid g3">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${(p.items || [])
           .map(
             (it: any) => `<article class="card offer">${it.image ? img(it.image, it.title, 'card-img') : ''}<div class="card-body"><h3>${esc(it.title)}</h3>${it.description ? `<p>${esc(it.description)}</p>` : ''}${it.price ? `<p class="price"><strong>${esc(it.price)}</strong></p>` : ''}${it.validTill ? `<p class="muted small">Valid till ${esc(it.validTill)}</p>` : ''}<a class="btn btn-outline" href="#booking">${esc(it.ctaLabel || 'Book now')}</a></div></article>`
           )
@@ -222,7 +267,7 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
       );
     case 'attractions':
       return wrap(
-        `${sectionHeading(p.heading)}<div class="grid g3">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${(p.items || [])
           .map(
             (it: any) => `<article class="card">${it.image ? img(it.image, it.name, 'card-img') : ''}<div class="card-body"><h3>${esc(it.name)}</h3>${it.distance ? `<p class="muted small">📍 ${esc(it.distance)}</p>` : ''}${it.description ? `<p>${esc(it.description)}</p>` : ''}</div></article>`
           )
@@ -234,12 +279,12 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
         ? `<div class="map" style="height:${Number(p.height) || 360}px"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&amp;output=embed"></iframe></div>`
         : '<p class="muted">Add the hotel address to show the map.</p>';
       return wrap(
-        `${sectionHeading(p.heading)}${p.address ? `<p class="muted">📍 ${esc(p.address)}</p>` : ''}${frame}${q ? `<p><a class="btn btn-outline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(q)}">Open in Google Maps</a></p>` : ''}`
+        `${sectionHeading(p.heading, 2, p.eyebrow)}${p.address ? `<p class="muted">📍 ${esc(p.address)}</p>` : ''}${frame}${q ? `<p><a class="btn btn-outline" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(q)}">Open in Google Maps</a></p>` : ''}`
       );
     }
     case 'reviews':
       return wrap(
-        `${sectionHeading(p.heading)}<div class="grid g3">${(p.items || [])
+        `${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${(p.items || [])
           .map(
             (it: any) => `<figure class="card review"><div class="stars" aria-label="${Number(it.rating)} out of 5">${'★'.repeat(Number(it.rating) || 5)}${'☆'.repeat(5 - (Number(it.rating) || 5))}</div><blockquote>${esc(it.text)}</blockquote><figcaption>— ${esc(it.name)}${it.source ? ` <span class="muted">(${esc(it.source)})</span>` : ''}</figcaption></figure>`
           )
@@ -261,16 +306,16 @@ function renderSection(s: WebsiteSection, content: WebsiteContent, ctx: RenderCo
   <p class="form-msg" data-msg role="status"></p>
 </form>`
         : '';
-      return wrap(`${sectionHeading(p.heading)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<div class="split no-img contact">${details ? `<div>${details}</div>` : ''}${form ? `<div>${form}</div>` : ''}</div>`, '', 'contact');
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}${p.intro ? `<p class="muted intro">${esc(p.intro)}</p>` : ''}<div class="split no-img contact">${details ? `<div>${details}</div>` : ''}${form ? `<div>${form}</div>` : ''}</div>`, '', 'contact');
     }
     case 'text':
-      return wrap(`${sectionHeading(p.heading)}<div class="rich">${p.body || ''}</div>`);
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}<div class="rich">${p.body || ''}</div>`);
     case 'cta':
-      return wrap(`<div class="cta">${sectionHeading(p.heading)}${p.text ? `<p class="lead">${esc(p.text)}</p>` : ''}${p.ctaLabel ? `<a class="btn btn-accent btn-lg" href="${esc(link(ctx, p.ctaHref || '#booking'))}">${esc(p.ctaLabel)}</a>` : ''}</div>`);
+      return wrap(`<div class="cta">${sectionHeading(p.heading, 2, p.eyebrow)}${p.text ? `<p class="lead">${esc(p.text)}</p>` : ''}${p.ctaLabel ? `<a class="btn btn-accent btn-lg" href="${esc(link(ctx, p.ctaHref || '#booking'))}">${esc(p.ctaLabel)}</a>` : ''}</div>`);
     case 'blogList': {
       const posts = visiblePosts(content, ctx).slice(0, Number(p.count) || 3);
-      if (!posts.length) return ctx.mode === 'preview' ? wrap(`${sectionHeading(p.heading)}<p class="muted">Blog posts will appear here.</p>`) : '';
-      return wrap(`${sectionHeading(p.heading)}<div class="grid g3">${posts.map((po) => postCard(ctx, po)).join('')}</div><p><a class="btn btn-outline" href="${esc(`${ctx.basePath}/blog`)}">All articles</a></p>`);
+      if (!posts.length) return ctx.mode === 'preview' ? wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}<p class="muted">Blog posts will appear here.</p>`) : '';
+      return wrap(`${sectionHeading(p.heading, 2, p.eyebrow)}<div class="grid g3">${posts.map((po) => postCard(ctx, po)).join('')}</div><p><a class="btn btn-outline" href="${esc(`${ctx.basePath}/blog`)}">All articles</a></p>`);
     }
   }
   return '';
@@ -300,6 +345,54 @@ function themeCss(content: WebsiteContent): string {
 ${t.buttonStyle === 'outline' ? '.btn-primary,.btn-accent{background:transparent;color:var(--p)}.btn-accent{color:var(--a)}.hero .btn-accent,.bg-primary .btn-accent,.bg-dark .btn-accent{color:#fff;border-color:#fff}.nav a.btn{background:transparent;color:var(--p);border-color:var(--p)}' : ''}`;
 }
 
+const HERITAGE_CSS = `
+.eyebrow{font:700 11.5px/1.4 var(--bf);letter-spacing:.22em;text-transform:uppercase;color:#9B7A3B;margin:0 0 .9em}
+.tpl-heritage h1,.tpl-heritage h2,.tpl-heritage h3{font-weight:600;letter-spacing:-.005em}
+.tpl-heritage .sec-title{font-size:clamp(1.9rem,3.6vw,2.75rem)}
+.tpl-heritage .al-center .eyebrow{text-align:center}
+.tpl-heritage .top{background:#F9F7F3;border-bottom:1px solid rgba(23,26,25,.1)}
+.tpl-heritage .brand span{font-family:var(--hf);font-size:1.55rem;font-weight:600}
+.tpl-heritage .nav a:not(.btn){font:600 12px/1 var(--bf);letter-spacing:.08em;text-transform:uppercase;color:#242827}
+.tpl-heritage .nav a[aria-current]{color:var(--p)}
+.tpl-heritage .btn{border-radius:3px;font:700 12px/1 var(--bf);letter-spacing:.14em;text-transform:uppercase;min-height:44px}
+.tpl-heritage .btn-accent{background:#C9A86A;color:#171A19;border-color:#C9A86A}
+.tpl-heritage .btn-ghost{background:transparent;color:#171A19;border:1px solid #171A19}
+.link-u{font:700 12px/1 var(--bf);letter-spacing:.14em;text-transform:uppercase;color:#171A19;text-decoration:none;border-bottom:1px solid #171A19;padding-bottom:6px}
+.hero-split{padding:18px 0 28px;background:#F9F7F3}
+.hs-card{display:grid;grid-template-columns:42% 58%;border-radius:10px;overflow:hidden;background:#F5F0E6;min-height:500px}
+.hs-text{padding:56px 44px;display:flex;flex-direction:column;justify-content:center}
+.hs-text h1{font-size:clamp(2.4rem,4.4vw,3.7rem);line-height:1.05;margin-bottom:.45em}
+.hs-text .lead{font-size:1.05rem;color:#5F6360;max-width:30ch}
+.hs-from{font-weight:700;font-size:1.15rem;margin:.4em 0 1.4em}
+.hs-ctas{display:flex;flex-wrap:wrap;align-items:center;gap:26px}
+.hs-img img{width:100%;height:100%;object-fit:cover}
+.hs-book{margin-top:22px;background:#fff;border:1px solid rgba(23,26,25,.1);border-radius:8px;padding:20px 24px}
+.hs-book .ds-book{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:14px;align-items:end;background:none;box-shadow:none;padding:0}
+.hs-book .ds-book label{min-width:0}.hs-book .ds-book input,.hs-book .ds-book select{width:100%;min-width:0}.tpl-heritage .nav a[aria-current]{background:none}
+.hs-book .ds-book span{font:700 10.5px/1 var(--bf);letter-spacing:.16em;text-transform:uppercase;color:#171A19}
+.tpl-heritage .bg-muted{background:#FAF8F4}
+.tpl-heritage .bg-dark{background:#0B0B0C;color:#F5F2EB}
+.tpl-heritage .bg-dark .eyebrow{color:#C9A86A}
+.hr-card{background:#fff;border:1px solid rgba(23,26,25,.1);border-radius:2px;overflow:hidden}
+.hr-card .room-img{position:relative;display:block;aspect-ratio:16/10;overflow:hidden}
+.hr-card .room-img img{width:100%;height:100%;object-fit:cover}
+.hr-price{position:absolute;right:14px;bottom:14px;background:rgba(11,11,12,.86);color:#E8D3A6;font-weight:600;font-size:.9rem;padding:7px 12px}
+.hr-card .room-body{padding:22px 24px}
+.hr-card h3{font-size:1.65rem}.hr-card h3 a{color:inherit;text-decoration:none}
+.hr-spec{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#5F6360;margin:0 0 .5em}
+.hr-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid rgba(23,26,25,.1);padding-top:14px;margin-top:14px}
+.grid.g4{grid-template-columns:repeat(4,1fr)}.grid.g2{grid-template-columns:repeat(2,1fr)}
+.hr-num{border-top:1px solid rgba(201,168,106,.5);padding-top:18px;text-align:left}
+.hr-num .n{font:600 2.2rem/1 var(--hf);color:#C9A86A;display:block;margin-bottom:.4em}
+.hr-num h3{font-size:1.35rem}
+.bg-dark .hr-offer{background:#161619;border:1px solid rgba(201,168,106,.35);border-radius:0;color:#F5F2EB}
+.hr-offer h3{font-size:1.6rem}.hr-gold{color:#C9A86A}
+.hr-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid rgba(201,168,106,.25);padding-top:16px;margin-top:10px}
+.tpl-heritage .foot{background:#0B0B0C;color:#C7C1B7}.tpl-heritage .foot a{color:#E8D3A6}.tpl-heritage .foot h4{font-family:var(--hf);color:#fff;font-size:1.3rem}
+@media (max-width:900px){.hs-card{grid-template-columns:1fr}.hs-img{order:-1;aspect-ratio:16/10}.hs-text{padding:30px 22px}.hs-book .ds-book{grid-template-columns:repeat(2,minmax(0,1fr))}.hs-book{padding:16px}.hs-book .ds-book button{grid-column:1/-1}.grid.g4,.grid.g2{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid.g4,.grid.g2{grid-template-columns:1fr}}
+`;
+
 const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 var(--bf)}img{max-width:100%;display:block}a{color:var(--p)}h1,h2,h3,h4{font-family:var(--hf);line-height:1.2;margin:0 0 .5em;color:inherit}h1{font-size:clamp(2rem,5vw,3.4rem)}h2{font-size:clamp(1.6rem,3.4vw,2.4rem)}h3{font-size:1.2rem}p{margin:0 0 1em}.wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 20px}.muted{color:var(--sub)}.small{font-size:.875rem}.intro{max-width:720px;margin-bottom:1.6em}.al-center .intro{margin-left:auto;margin-right:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:var(--br);border:2px solid transparent;font:600 15px/1.2 var(--bf);text-decoration:none;cursor:pointer;transition:filter .15s,transform .15s}.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(1px)}.btn-outline{background:transparent;color:var(--p);border-color:currentColor}.btn-lg{min-height:52px;padding:12px 30px;font-size:16px}.btn[disabled]{opacity:.6;cursor:wait}
 .top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}.top .wrap{display:flex;align-items:center;gap:16px;min-height:68px}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--tx);font:700 1.2rem/1.1 var(--hf);margin-right:auto}.brand img{height:44px;width:auto}.nav{display:flex;gap:4px;align-items:center}.nav a{padding:8px 12px;border-radius:8px;color:var(--tx);text-decoration:none;font-weight:600;font-size:.95rem}.nav a:hover,.nav a[aria-current=page]{background:var(--muted-bg);color:var(--p)}.nav a.btn{color:var(--p-on);background:var(--p)}.nav a.btn:hover{filter:brightness(1.1)}.menu-btn{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:44px;height:44px;font-size:22px;color:var(--tx)}
@@ -316,7 +409,10 @@ const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}html{-webkit-text-s
 .review blockquote{margin:0 0 10px;padding:18px 18px 0}.review figcaption{padding:0 18px 18px;font-weight:700}.stars{color:#F5A524;padding:18px 18px 0;letter-spacing:2px}
 .map{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);margin-bottom:14px}.map iframe{width:100%;height:100%;border:0}.contact-list{list-style:none;padding:0;margin:0;display:grid;gap:12px;font-size:1.05rem}.ds-enquiry{padding:20px;gap:12px;display:grid}.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.form-msg{margin:0;font-weight:600}.form-msg.ok{color:#047857}.form-msg.err{color:#B91C1C}
 .cta{max-width:760px;margin:0 auto}.al-left .cta{margin:0}
-.foot{background:#0F141B;color:#C9CED6;padding:48px 0 24px;font-size:.95rem}.foot a{color:#fff;text-decoration:none}.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}.foot h4{color:#fff;font-size:1rem;margin-bottom:10px}.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.foot-bottom{border-top:1px solid #263040;margin-top:30px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.85rem}
+.foot{background:#0F141B;color:#C9CED6;padding:48px 0 24px;font-size:.95rem}.foot a{color:#fff;text-decoration:none}.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}.foot-grid-4{grid-template-columns:1.4fr 1fr 1fr 1fr}.foot-grid-5{grid-template-columns:1.4fr repeat(4,1fr)}.foot-grid-6{grid-template-columns:1.4fr repeat(5,1fr)}
+.top.compact .menu-btn{display:inline-flex;align-items:center;justify-content:center}.top.compact .nav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);flex-direction:column;align-items:stretch;padding:10px 16px 16px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.08);max-height:80vh;overflow:auto}.top.compact .nav.open{display:flex}.top.compact .nav a,.top.compact .nav .dd-l{padding:12px}.top.compact .dd{flex-wrap:wrap}.top.compact .dd>a,.top.compact .dd>.dd-l{flex:1}.top.compact .dd-m{position:static;width:100%;box-shadow:none;border:0;padding:0 0 0 14px}.top.compact .dd:hover .dd-m,.top.compact .dd:focus-within .dd-m{display:none}.top.compact .dd.open .dd-m{display:flex}
+.ann{font-size:.9rem;padding:8px 0;text-align:center}.ann .wrap{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.ann a{font-weight:700;text-decoration:underline;color:inherit}.ann-primary{background:var(--p);color:#fff}.ann-accent{background:var(--a);color:#111}.ann-dark{background:#111;color:#fff}
+.dd{position:relative;display:inline-flex;align-items:center}.dd-t{border:0;background:none;color:inherit;cursor:pointer;padding:4px;font-size:.8rem}.nav .dd-l{padding:8px 12px;cursor:default;color:var(--tx);font-weight:600;font-size:.95rem}.tpl-heritage .nav .dd-l{font:600 12px/1 var(--bf);letter-spacing:.08em;text-transform:uppercase;color:#242827}.dd-m{display:none;position:absolute;top:100%;left:0;min-width:210px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.12);padding:6px;flex-direction:column;z-index:60}.dd-m a{display:block;white-space:nowrap}.dd:hover .dd-m,.dd:focus-within .dd-m,.dd.open .dd-m{display:flex}.foot h4{color:#fff;font-size:1rem;margin-bottom:10px}.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.foot-bottom{border-top:1px solid #263040;margin-top:30px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.85rem}
 .wa-btn{position:fixed;right:18px;bottom:18px;z-index:50;width:58px;height:58px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}.wa-btn svg{width:30px;height:30px}
 .cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:560px;margin:0 auto;background:#111827;color:#fff;border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-size:.9rem}.cookie .btn{min-height:38px;padding:6px 16px;background:#fff;color:#111}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(15,20,27,.6);display:flex;align-items:flex-end;justify-content:center;padding:0}.modal[hidden]{display:none}.modal-box{background:var(--bg);color:var(--tx);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:22px}.modal-box form{display:grid;gap:12px}.modal-box label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:700;color:var(--sub);text-transform:uppercase}.sum{background:var(--muted-bg);border-radius:var(--r);padding:12px 14px;font-size:.95rem}.sum b{color:var(--p)}.x{float:right;background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--tx)}
@@ -325,7 +421,7 @@ const BASE_CSS = `*,*::before,*::after{box-sizing:border-box}html{-webkit-text-s
 .preview-bar{background:#FEF3C7;color:#78350F;text-align:center;font:600 13px/1.4 system-ui;padding:6px}.suspended{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 @media (min-width:640px){.modal{align-items:center;padding:20px}.modal-box{border-radius:16px}}
 @media (max-width:960px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-book{grid-template-columns:repeat(2,minmax(0,1fr))}.ds-book .btn{grid-column:1/-1}.split,.split.no-img,.room-detail{grid-template-columns:1fr;gap:26px}.split.img-left .split-img{order:-1}.split-img{order:-1}.foot-grid{grid-template-columns:1fr 1fr}.rd-side{position:static}.gal.c4{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:720px){.menu-btn{display:inline-flex;align-items:center;justify-content:center}.nav{display:none;position:absolute;left:0;right:0;top:68px;background:var(--bg);flex-direction:column;align-items:stretch;padding:10px 16px 16px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.08)}.nav.open{display:flex}.nav a{padding:12px}.g3{grid-template-columns:1fr}.gal,.gal.c3,.gal.c4{grid-template-columns:repeat(2,1fr)}.foot-grid{grid-template-columns:1fr}.hide-m{display:none!important}.room-list{flex-direction:column}.room-list .room-img{width:100%}.res-row{grid-template-columns:84px 1fr}.res-row img{width:84px;height:64px}.res-row .res-act{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.res-row .price{text-align:left}.hero{min-height:auto;padding:56px 0}.hero-book{padding:12px}.sec{padding:calc(44px*var(--sp)) 0}.wrap{padding:0 16px}}
+@media (max-width:720px){.dd{flex-wrap:wrap}.dd>a,.dd>.dd-l{flex:1}.dd-m{position:static;width:100%;box-shadow:none;border:0;padding:0 0 0 14px}.dd:hover .dd-m,.dd:focus-within .dd-m{display:none}.dd.open .dd-m{display:flex}.menu-btn{display:inline-flex;align-items:center;justify-content:center}.nav{display:none;position:absolute;left:0;right:0;top:68px;background:var(--bg);flex-direction:column;align-items:stretch;padding:10px 16px 16px;border-bottom:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.08)}.nav.open{display:flex}.nav a{padding:12px}.g3{grid-template-columns:1fr}.gal,.gal.c3,.gal.c4{grid-template-columns:repeat(2,1fr)}.foot-grid{grid-template-columns:1fr}.hide-m{display:none!important}.room-list{flex-direction:column}.room-list .room-img{width:100%}.res-row{grid-template-columns:84px 1fr}.res-row img{width:84px;height:64px}.res-row .res-act{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.res-row .price{text-align:left}.hero{min-height:auto;padding:56px 0}.hero-book{padding:12px}.sec{padding:calc(44px*var(--sp)) 0}.wrap{padding:0 16px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}`;
 
 const WA_SVG = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.5.7 4.8 2 6.8L3 29l6.8-2.2c1.9 1.1 4 1.6 6.2 1.6 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23c-2 0-3.9-.5-5.5-1.5l-.4-.2-4 1.3 1.3-3.9-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.7C5.4 9.9 10.2 5.2 16 5.2s10.6 4.7 10.6 10.4S21.8 26 16 26zm5.8-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1c-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1s0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.8 1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1 2.9 1.1 3.4.9 4 .8.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>';
@@ -333,30 +429,58 @@ const WA_SVG = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
 function header(content: WebsiteContent, ctx: RenderContext, currentSlug: string | null) {
   const st = content.settings;
   const pages = visiblePages(content, ctx).filter((p) => p.showInNav);
+  const shownIds = new Set(pages.map((p) => p.id));
   const hasBlog = visiblePosts(content, ctx).length > 0;
-  const items = pages.map((p) => {
+  const pageLink = (p: WebsitePage) => {
     const href = p.kind === 'home' ? homeHref(ctx) : pageHref(ctx, p.slug);
     return `<a href="${esc(href)}"${currentSlug === p.slug ? ' aria-current="page"' : ''}>${esc(p.navLabel)}</a>`;
-  });
+  };
+  const items: string[] = [];
+  for (const p of pages) {
+    if (p.navParentId && shownIds.has(p.navParentId)) continue;
+    const kids = pages.filter((k) => k.navParentId === p.id);
+    items.push(kids.length ? dropdown(pageLink(p), p.navLabel, kids.map(pageLink)) : pageLink(p));
+  }
   if (hasBlog) items.push(`<a href="${esc(`${ctx.basePath}/blog`)}"${currentSlug === '__blog' ? ' aria-current="page"' : ''}>Blog</a>`);
-  return `<header class="top"><div class="wrap">
+  for (const l of st.navLinks || []) {
+    const top = l.url ? siteLink(ctx, l) : `<span class="dd-l">${esc(l.label)}</span>`;
+    items.push(l.children?.length ? dropdown(top, l.label, l.children.map((c) => siteLink(ctx, c))) : top);
+  }
+  const a = st.announcement;
+  const bar = a?.enabled && a.text
+    ? `<div class="ann ann-${esc(a.style)}" role="note"><div class="wrap"><span>${esc(a.text)}</span>${a.linkLabel && a.url ? ` ${siteLink(ctx, { label: a.linkLabel, url: a.url, newTab: /^https?:/i.test(a.url) })}` : ''}</div></div>\n`
+    : '';
+  return `${bar}<header class="top"><div class="wrap">
   <a class="brand" href="${esc(homeHref(ctx))}">${st.logo ? `<img src="${esc(st.logo)}" alt="${esc(st.hotelName)} logo" width="120" height="44">` : ''}<span>${esc(st.hotelName)}</span></a>
   <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" data-menu>☰</button>
   <nav class="nav" data-nav>${items.join('')}<a class="btn btn-primary" href="${esc(currentSlug === '' ? '#booking' : `${homeHref(ctx)}#booking`)}" style="margin-left:6px">Book now</a></nav>
 </div></header>`;
 }
 
+function dropdown(top: string, label: string, kids: string[]) {
+  return `<div class="dd">${top}<button class="dd-t" type="button" aria-label="${esc(`${label} menu`)}" aria-expanded="false" data-dd>▾</button><div class="dd-m">${kids.join('')}</div></div>`;
+}
+
+/** A hotel-defined link: site paths stay inside this website, outside URLs can open in a new tab. */
+function siteLink(ctx: RenderContext, l: { label: string; url: string; newTab: boolean }) {
+  const href = l.url.startsWith('/') ? `${ctx.basePath}${l.url === '/' ? '/' : l.url}` : l.url;
+  return `<a href="${esc(href)}"${l.newTab ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`;
+}
+
 function footer(content: WebsiteContent, ctx: RenderContext) {
   const st = content.settings;
   const pages = visiblePages(content, ctx);
   const policyPages = pages.filter((p) => ['privacy', 'cancellation', 'terms'].includes(p.kind));
-  const otherPages = pages.filter((p) => p.kind !== 'home' && !['privacy', 'cancellation', 'terms'].includes(p.kind)).slice(0, 7);
+  const policyShown = policyPages.filter((p) => p.showInFooter !== false);
+  const otherPages = pages.filter((p) => p.kind !== 'home' && p.showInFooter !== false && !['privacy', 'cancellation', 'terms'].includes(p.kind)).slice(0, 10);
+  const cols = st.footerColumns || [];
   const social = Object.entries(st.social).filter(([, v]) => v);
   return `<footer class="foot"><div class="wrap">
-  <div class="foot-grid">
+  <div class="foot-grid${cols.length ? ` foot-grid-${Math.min(cols.length + 3, 6)}` : ''}">
     <div><h4>${esc(st.hotelName)}</h4>${st.tagline ? `<p>${esc(st.tagline)}</p>` : ''}${st.address ? `<p>📍 ${esc(st.address)}</p>` : ''}${st.phone ? `<p>📞 <a href="tel:${esc(digits(st.phone))}">${esc(st.phone)}</a></p>` : ''}${st.email ? `<p>✉️ <a href="mailto:${esc(st.email)}">${esc(st.email)}</a></p>` : ''}</div>
     <div><h4>Explore</h4><ul>${otherPages.map((p) => `<li><a href="${esc(pageHref(ctx, p.slug))}">${esc(p.navLabel)}</a></li>`).join('')}${visiblePosts(content, ctx).length ? `<li><a href="${esc(`${ctx.basePath}/blog`)}">Blog</a></li>` : ''}</ul></div>
-    <div><h4>Policies</h4><ul>${policyPages.map((p) => `<li><a href="${esc(pageHref(ctx, p.slug))}">${esc(p.title)}</a></li>`).join('')}<li>Check-in ${esc(st.checkInTime)} · Check-out ${esc(st.checkOutTime)}</li></ul>${social.length ? `<h4 style="margin-top:18px">Follow us</h4><ul>${social.map(([k, v]) => `<li><a href="${esc(v)}" target="_blank" rel="noopener">${esc(k.charAt(0).toUpperCase() + k.slice(1))}</a></li>`).join('')}</ul>` : ''}</div>
+    <div><h4>Policies</h4><ul>${policyShown.map((p) => `<li><a href="${esc(pageHref(ctx, p.slug))}">${esc(p.title)}</a></li>`).join('')}<li>Check-in ${esc(st.checkInTime)} · Check-out ${esc(st.checkOutTime)}</li></ul>${social.length ? `<h4 style="margin-top:18px">Follow us</h4><ul>${social.map(([k, v]) => `<li><a href="${esc(v)}" target="_blank" rel="noopener">${esc(k.charAt(0).toUpperCase() + k.slice(1))}</a></li>`).join('')}</ul>` : ''}</div>
+    ${cols.map((col) => `<div><h4>${esc(col.heading || 'Quick links')}</h4><ul>${col.links.map((l) => `<li>${siteLink(ctx, l)}</li>`).join('')}</ul></div>`).join('')}
   </div>
   <div class="foot-bottom"><span>© ${new Date().getUTCFullYear()} ${esc(st.hotelName)}${st.footerText ? ` · ${esc(st.footerText)}` : ''}</span><span>Booking engine by <a href="https://directstay.online" target="_blank" rel="noopener">DirectStay</a></span></div>
 </div></footer>`;
@@ -369,7 +493,10 @@ var cfg=JSON.parse(document.body.getAttribute('data-ds')||'{}');
 function q(s,r){return (r||document).querySelector(s)}function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
 function money(n){var s={INR:'₹',USD:'$',EUR:'€',GBP:'£',AED:'AED '}[cfg.currency]||'₹';return s+Math.round(n).toLocaleString(cfg.currency==='INR'?'en-IN':'en-US')}
-var mb=q('[data-menu]'),nav=q('[data-nav]');if(mb&&nav)mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o?'true':'false')});
+qa('[data-dd]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();var d=b.parentNode,o=d.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')})});
+var mb=q('[data-menu]'),nav=q('[data-nav]');
+var topBar=q('.top'),brand=q('.top .brand');function fitMenu(){if(!topBar||!nav)return;topBar.classList.remove('compact');var w=q('.top .wrap');if(window.innerWidth>720&&(w.scrollWidth>w.clientWidth+1||(brand&&brand.offsetHeight>46)))topBar.classList.add('compact')}fitMenu();window.addEventListener('resize',fitMenu);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitMenu);
+if(mb&&nav)mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o?'true':'false')});
 if(cfg.preview){document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'';if(h.charAt(0)==='#')return;e.preventDefault();if(h.indexOf(cfg.base)===0||h.charAt(0)==='/'){window.parent&&window.parent.postMessage({type:'ds-site-nav',path:h.slice(cfg.base.length)||'/'},'*')}},true)}
 function key(){return 'web-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 var modal,lastSearch;
@@ -482,11 +609,11 @@ ${content.seo.searchConsoleToken && ctx.mode === 'public' ? `<meta name="google-
 ${st.favicon ? `<link rel="icon" href="${esc(st.favicon)}">` : st.logo ? `<link rel="icon" href="${esc(st.logo)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">
-<style>${BASE_CSS}${themeCss(content)}</style>
+<style>${BASE_CSS}${themeCss(content)}${content.templateId === 'heritage' ? HERITAGE_CSS : ''}</style>
 ${jsonLd}
 ${ga ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(ga)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(ga)}');</script>` : ''}
 </head>
-<body data-ds="${esc(JSON.stringify(cfg))}">
+<body class="tpl-${esc(content.templateId)}" data-ds="${esc(JSON.stringify(cfg))}">
 ${ctx.mode === 'preview' ? '<div class="preview-bar">Preview — this is how your website will look. Bookings are switched off in preview.</div>' : ''}
 ${header(content, ctx, currentSlug)}
 <main id="main">${body}</main>
