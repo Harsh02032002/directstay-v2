@@ -18,6 +18,7 @@ import {
   hotelToPrintHotel,
   resolveConsistentInvoiceTotals,
   resolveInvoiceSnapshotSchedule,
+  stayInvoicePrintDate,
   toGrcPrintData,
 } from '../billing/stayBilling';
 import { showToast } from '../lib/toast';
@@ -1301,7 +1302,11 @@ export function invoiceRecordToPrintHtml(
     hotel: effectivePrintHotel,
     invoiceNumber: String(invoice.invoiceNumber || invoice.id || ''),
     invoiceDate: formatDateLabel(
-      invoice.dateCreated || (invoice as any).date || getTodayIst()
+      stayInvoicePrintDate(
+        schedule,
+        invoice.dateCreated || (invoice as any).date,
+        effectiveFilterKind === 'food_only' || isAlreadyStandaloneFoodInv,
+      ) || getTodayIst()
     ),
     reservationNo: String(
       (bookingRecord as any)?.bookingNo ||
