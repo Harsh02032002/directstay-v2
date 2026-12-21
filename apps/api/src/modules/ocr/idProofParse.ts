@@ -44,9 +44,9 @@ function genderOf(v: unknown): IdProofFields['gender'] | undefined {
 export function toIsoDate(v: unknown): string | undefined {
   const s = clean(v);
   let y: number, m: number, d: number;
-  let mm = s.match(/^(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{4})$/);
+  let mm = s.match(/^(\d{1,2})[/\-. ](\d{1,2})[/\-. ](\d{4})$/);
   if (mm) [d, m, y] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
-  else if ((mm = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/))) [y, m, d] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
+  else if ((mm = s.match(/^(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})$/))) [y, m, d] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
   else return undefined;
   const dt = new Date(Date.UTC(y, m - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return undefined;
@@ -173,7 +173,7 @@ export function parseIdOcrText(rawText: string): IdProofFields {
 
   // Aadhaar number: 4-4-4 digits, not part of a 16-digit VID.
   const flat = text.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0');
-  const numRe = /(?<![\d])([2-9]\d{3})[ \-]?(\d{4})[ \-]?(\d{4})(?![ \-]?\d)/g;
+  const numRe = /(?<![\d])([2-9]\d{3})[ -]?(\d{4})[ -]?(\d{4})(?![ -]?\d)/g;
   for (const line of flat.split('\n')) {
     if (/\bVID\b/i.test(line)) continue;
     let m: RegExpExecArray | null;
@@ -190,7 +190,7 @@ export function parseIdOcrText(rawText: string): IdProofFields {
 
   // Date / year of birth.
   const dobLineIdx = lines.findIndex((l) => /(DOB|D0B|Date of Birth|Year of Birth|YoB|जन्म)/i.test(l));
-  const dobM = text.match(/(?:DOB|D0B|Date of Birth|जन्म तिथि)[^\d]{0,12}(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{4})/i) || text.match(/\b(\d{2}[\/\-]\d{2}[\/\-](?:19|20)\d{2})\b/);
+  const dobM = text.match(/(?:DOB|D0B|Date of Birth|जन्म तिथि)[^\d]{0,12}(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{4})/i) || text.match(/\b(\d{2}[/-]\d{2}[/-](?:19|20)\d{2})\b/);
   if (dobM) out.dob = toIsoDate(dobM[1]);
   const yobM = text.match(/(?:Year of Birth|YoB|जन्म वर्ष)[^\d]{0,12}((?:19|20)\d{2})/i);
   out.yearOfBirth = out.dob ? out.dob.slice(0, 4) : yobM ? yobM[1] : undefined;
@@ -217,7 +217,7 @@ export function parseIdOcrText(rawText: string): IdProofFields {
   if (addrIdx >= 0) {
     const chunk: string[] = [];
     for (let i = addrIdx; i < Math.min(lines.length, addrIdx + 8); i++) {
-      let l = lines[i].replace(/^(address|addr|पता)\s*[:\-]?\s*/i, '');
+      let l = lines[i].replace(/^(address|addr|पता)\s*[:-]?\s*/i, '');
       l = l.replace(/[^A-Za-z0-9 ,./\-#()]/g, ' ').replace(/\s+/g, ' ').trim();
       if (l) chunk.push(l);
       if (/\b\d{6}\b/.test(lines[i])) break;
