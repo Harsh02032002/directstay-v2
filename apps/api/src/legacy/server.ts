@@ -211,7 +211,11 @@ async function startServer() {
         }
       }
     } catch {}
-    return res.json({ success: true, buildId });
+    // A test server (TEST_SITE_BANNER=true, never in production mode) tells the web app to show a "TEST SITE" strip.
+    const testSite =
+      /^(1|true|yes|on)$/i.test(String(process.env.TEST_SITE_BANNER || "").trim()) &&
+      String(process.env.DIRECTSTAY_MODE || "").toLowerCase() !== "production";
+    return res.json({ success: true, buildId, ...(testSite ? { testSite: true } : {}) });
   });
 
   app.use((req, _res, next) => {
