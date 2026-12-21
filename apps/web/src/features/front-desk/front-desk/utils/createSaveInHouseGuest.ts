@@ -56,6 +56,16 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
       return;
     }
     const targetRoomObj = rooms.find(r => r.number === editGuestRoomNo);
+    // The bookedRooms entry being edited/moved is the one for the old room (falls back to the first one).
+    const movedRoomIdx = (list: Array<{ roomNumber?: string }> | undefined) => {
+      const i = (list || []).findIndex(br => String(br?.roomNumber || '') === String(prevRoomNo || ''));
+      return i >= 0 ? i : 0;
+    };
+    // A stay's room list is the rooms in its bookedRooms; every place that lists rooms must say the same.
+    const roomsOfStay = (list: Array<{ roomNumber?: string }> | undefined) => {
+      const out = Array.from(new Set((list || []).map(br => String(br?.roomNumber || '').trim()).filter(Boolean)));
+      return out.length > 0 ? out : [editGuestRoomNo];
+    };
     const editCalc = computeEditGuestBill();
     if (!editCalc) return;
     // Nights as the bill counts them (6 AM night-audit rule), so the saved stay and the bill always agree.
@@ -330,7 +340,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
       bookedRooms:
         editingInHouseGuest.bookedRooms && editingInHouseGuest.bookedRooms.length > 0
           ? editingInHouseGuest.bookedRooms.map((br, idx) =>
-              idx === 0
+              idx === movedRoomIdx(editingInHouseGuest.bookedRooms)
                 ? {
                     ...br,
                     roomNumber: editGuestRoomNo,
@@ -359,6 +369,11 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
             }]
     };
 
+    // Older check-ins may also carry a roomNumbers list; keep it in step so the old room is freed.
+    if (Array.isArray((editingInHouseGuest as any).roomNumbers)) {
+      (updatedCheckin as any).roomNumbers = roomsOfStay(updatedCheckin.bookedRooms);
+    }
+
     onUpdateCheckins(checkins.map(c => (c.id === editingInHouseGuest.id ? updatedCheckin : c)));
     if (editExtraChargesDirty) {
       const removedExtras = (editingInHouseGuest.extraCharges || []).filter(
@@ -371,8 +386,17 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
 
     // Sync matching Booking record if exists (preserving existing payments when payment was not edited)
     let matchedBookingObj: Booking | null = null;
+    const linkedStayIds = new Set(
+      [editingInHouseGuest.id, (editingInHouseGuest as any).bookingId, (editingInHouseGuest as any).bookingNo]
+        .filter(Boolean)
+        .map(String)
+    );
     const updatedBookings = bookings.map(b => {
-      if (b.id === editingInHouseGuest.id || (b.roomNumber === prevRoomNo && !b.isCompleted && b.guestName === editingInHouseGuest.guestName)) {
+      if (
+        linkedStayIds.has(String(b.id)) ||
+        (Boolean((b as any).bookingNo) && linkedStayIds.has(String((b as any).bookingNo))) ||
+        (b.roomNumber === prevRoomNo && !b.isCompleted && b.guestName === editingInHouseGuest.guestName)
+      ) {
         const syncedB: Booking = {
           ...b,
           guestName: editGuestName.trim(),
@@ -393,7 +417,7 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
           roomType: (targetRoomObj?.category || b.roomType) as any,
           bookedRooms: b.bookedRooms && b.bookedRooms.length > 0
             ? b.bookedRooms.map((br, idx) =>
-                idx === 0
+                idx === movedRoomIdx(b.bookedRooms)
                   ? {
                       ...br,
                       roomNumber: editGuestRoomNo,
@@ -454,6 +478,8 @@ export function createSaveInHouseGuest(model: ReturnType<typeof createInHouseEdi
               }
             : {}),
         };
+        // The room rack reads roomNumbers too: if it kept the old room the guest showed in both rooms.
+        (syncedB as any).roomNumbers = roomsOfStay(syncedB.bookedRooms);
         matchedBookingObj = syncedB;
         return syncedB;
       }
