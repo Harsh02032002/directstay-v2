@@ -6,6 +6,7 @@ import { type HousekeepingCleaningLog } from '@directstay/shared/types/pms';
 import { type RoomHousekeepingPatch } from '../../../features/housekeeping/HousekeepingModule';
 import { findActiveFinalizedInvoiceForBooking } from '../mappers/roomAndDocMappers';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { resolveConsistentInvoiceTotals } from '@directstay/shared/billing/stayBilling';
 
 export function useHubPaymentAndHkActions(ctx: any): any {
   const {
@@ -48,19 +49,29 @@ export function useHubPaymentAndHkActions(ctx: any): any {
     const finalizedInv =
       findActiveFinalizedInvoiceForBooking(bookingId, appInvoices as any) ||
       findActiveFinalizedInvoiceForBooking(bookingId, invoices as any);
+    // A finalized bill can still collect what is owed on it (balance settlement). Only collecting MORE than
+    // the bill's balance is refused here: that needs a revised bill or a credit note.
+    let settleInvoiceId = '';
     if (finalizedInv) {
-      showToast(
-        `Invoice ${finalizedInv.invoiceNumber || finalizedInv.id} is Finalized and immutable. Post-finalization payment edits require an authorized adjustment / credit-note workflow.`,
-        'warning'
-      );
-      logAudit(
-        'Payments',
-        'Finalized Invoice Payment Blocked',
-        `Blocked unauthorized payment modification of ₹${Number(amount || 0).toLocaleString('en-IN')} (${method}) on booking ${bookingId} because Invoice ${finalizedInv.invoiceNumber || finalizedInv.id} is already Finalized.`,
-        'warning'
-      );
-      closePaymentDrawer();
-      return;
+      const invBalance = resolveConsistentInvoiceTotals(finalizedInv as any).balance;
+      const askedNow =
+        splitEntries && splitEntries.length > 0
+          ? splitEntries.reduce((s, e) => s + Math.max(0, Number(e.amount) || 0), 0)
+          : Math.max(0, Number(amount) || 0);
+      const invLabel = finalizedInv.invoiceNumber || finalizedInv.id;
+      if (invBalance <= 0.01) {
+        showToast(`Invoice ${invLabel} is already fully paid. Nothing is left to collect on it.`, 'info');
+        closePaymentDrawer();
+        return;
+      }
+      if (askedNow > invBalance + 0.01) {
+        showToast(
+          `Invoice ${invLabel} has only ₹${invBalance.toLocaleString('en-IN')} left to collect. Enter up to that amount (for more, revise the bill first).`,
+          'warning'
+        );
+        return;
+      }
+      settleInvoiceId = String(finalizedInv.id || '');
     }
 
     const effectiveEntries =
@@ -112,6 +123,7 @@ export function useHubPaymentAndHkActions(ctx: any): any {
           {
             hotelId: selectedHotelId,
             bookingId,
+            ...(settleInvoiceId ? { invoiceId: settleInvoiceId } : {}),
             completeCheckout: Boolean(completeCheckout),
             allowFinalizedReceivableCollection: false,
             entries: effectiveEntries.map((entry, idx) => ({
