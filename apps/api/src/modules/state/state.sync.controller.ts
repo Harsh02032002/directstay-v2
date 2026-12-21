@@ -10,6 +10,8 @@ import type { LegacyRouteContext } from "../../legacy/routeContext";
 import { findStoredAuditLogIds } from "../audit-logs/auditLogs.repository";
 import { auditLogIdsToLookUp, enforceSyncTenantAndValidation } from "./state.sync.tenant.service";
 import { normalizeSyncedCheckinsAndInvoices } from "./state.sync.invoices.service";
+import { stripSyncRoomConflicts } from "../stays/roomConflicts";
+import { getTodayIst } from "@directstay/shared/dates/reportingDates";
 
 export function createStateSyncController(legacyCtx: LegacyRouteContext) {
   const {
@@ -111,6 +113,10 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
         const isSuperAdminCaller = Boolean(tenantOut.isSuperAdminCaller);
         const scopedSuperAdminHotelId = tenantOut.scopedSuperAdminHotelId || "";
         const effectiveSyncHotelId = scopedSuperAdminHotelId || callerHotelId;
+
+        // One room, one stay: a new or moved reservation/check-in may not take a room someone else holds.
+        // Only the clashing rows are dropped; everything else in this save still goes through.
+        const roomConflicts = stripSyncRoomConflicts({ incoming: data, prev: prevData, todayIso: getTodayIst() });
 
         const mergedStateData: Record<string, any> = {
           ...prevData,
@@ -279,6 +285,7 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
             dbName: db.databaseName,
             updatedAt: updatedAtIso,
             stateRevision: mergedStateData._stateRevision,
+            ...(roomConflicts.length ? { roomConflicts } : {}),
           },
         };
       });

@@ -17,6 +17,7 @@ import {
 import { commitAuthoritativeStateMutation, stampEntityVersion } from '../../db/statePersistence';
 import { buildLedgerDocsFromStayPayments, upsertPaymentLedgerEntries } from '../payments/payments.service';
 import { offloadAndPersist } from '../media/media.repository';
+import { describeRoomConflicts, findRoomConflicts, stayIdentityKeys } from './roomConflicts';
 import {
   AnyRec,
   OpHttpResult,
@@ -125,6 +126,39 @@ export async function executeAuthoritativeCheckIn(
           const bill = pricing.bill;
           const roomNums = normRoomList(ciInput.bookedRooms?.map((br: AnyRec) => br.roomNumber) || ciInput.roomNumber || payload.roomNumber);
           const primaryRoom = roomNums[0] || String(ciInput.roomNumber || '');
+
+          // One room, one stay: refuse to put this guest into a room another guest holds on these dates.
+          const conflicts = findRoomConflicts({
+            state: stateData,
+            hotelId,
+            rooms: roomNums.length ? roomNums : [primaryRoom],
+            checkIn: String(ciInput.checkInDate || payload.checkInDate || getTodayIst()).slice(0, 10),
+            checkOut: String(ciInput.checkOutDate || payload.checkOutDate || '').slice(0, 10),
+            todayIso: getTodayIst(),
+            excludeIds: [
+              targetId,
+              ...stayIdentityKeys(ciInput),
+              ...stayIdentityKeys(payload.booking),
+              ...stayIdentityKeys(prevCi),
+              ...stayIdentityKeys(linkedBkg),
+              String(payload.bookingId || ''),
+            ],
+            excludeGroupIds: [ciInput.groupBookingId, payload.booking?.groupBookingId, linkedBkg?.groupBookingId, prevCi?.groupBookingId],
+          });
+          if (conflicts.length) {
+            return {
+              abortPersist: true,
+              result: {
+                status: 409,
+                body: {
+                  success: false,
+                  code: 'ROOM_ALREADY_TAKEN',
+                  error: describeRoomConflicts(conflicts),
+                  conflicts,
+                },
+              },
+            };
+          }
           const roomRateScalar =
             pricing.isNc
               ? 0
