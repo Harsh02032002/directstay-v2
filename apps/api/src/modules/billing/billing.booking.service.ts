@@ -59,6 +59,7 @@ export function computeAuthoritativeBookingPricing(params: {
   let baseRoomTariff = 0;
   let extraBedTotal = 0;
   let extraPersonTotal = 0;
+  let earlyCheckInFee = 0;
 
   if (!isNc) {
     const bookedRoomsInput: AnyRec[] = Array.isArray(p.bookedRooms) ? p.bookedRooms : [];
@@ -200,12 +201,16 @@ export function computeAuthoritativeBookingPricing(params: {
       });
     }
 
-    const earlyFee =
-      p.earlyCheckInCharge !== undefined && Number(p.earlyCheckInCharge) > 0
-        ? r2(p.earlyCheckInCharge)
-        : p.checkInTime && hotel?.earlyCheckInEnabled
-        ? calculateEarlyCheckIn(String(p.checkInTime), hotel as any).chargeAmount
-        : 0;
+    // An amount sent by the desk wins, 0 included (staff waived it). Only when none is sent is the fee
+    // worked out from the arrival time and the hotel's early check-in policy.
+    const hasExplicitEarly =
+      p.earlyCheckInCharge !== undefined && p.earlyCheckInCharge !== null && p.earlyCheckInCharge !== '';
+    const earlyFee = hasExplicitEarly
+      ? Math.max(0, r2(p.earlyCheckInCharge))
+      : p.checkInTime && hotel?.earlyCheckInEnabled
+      ? Math.max(0, r2(calculateEarlyCheckIn(String(p.checkInTime), hotel as any).chargeAmount))
+      : 0;
+    earlyCheckInFee = earlyFee;
     if (earlyFee > 0) {
       charges.push({
         id: 'early-booking',
@@ -303,6 +308,8 @@ export function computeAuthoritativeBookingPricing(params: {
     baseRoomTariff,
     extraBedTotal,
     extraPersonTotal,
+    /** Early check-in fee charged in this quote (the stay record must keep it so check-out bills the same). */
+    earlyCheckInFee,
     gstMode: gstInfo.gstMode,
     isWithoutGst: !gstInfo.gstEnabled,
     isNc,
