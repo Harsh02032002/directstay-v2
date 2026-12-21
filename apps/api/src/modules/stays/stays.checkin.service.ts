@@ -18,6 +18,7 @@ import { commitAuthoritativeStateMutation, stampEntityVersion } from '../../db/s
 import { buildLedgerDocsFromStayPayments, upsertPaymentLedgerEntries } from '../payments/payments.service';
 import { offloadAndPersist } from '../media/media.repository';
 import { describeRoomConflicts, findRoomConflicts, stayIdentityKeys } from './roomConflicts';
+import { roomNumbersOf } from '../website/website.availability';
 import {
   AnyRec,
   OpHttpResult,
@@ -222,6 +223,44 @@ export async function executeAuthoritativeCheckIn(
             ? checkinsList.map((c) => (c && c.id === targetId ? checkinRecord : c))
             : [checkinRecord, ...checkinsList];
 
+          // The booking's room lists must follow the rooms this check-in puts the guest in. The room rack and
+          // the bill read roomNumber, roomNumbers and bookedRooms together: a list left on the old room (guest
+          // re-checked-in into another room, or given a different room than reserved) showed them in both rooms.
+          const stayRooms = roomNums.length ? roomNums : [primaryRoom].filter(Boolean);
+          const prevStayRooms = prevCi ? roomNumbersOf(prevCi) : [];
+          const bookingRoomFields = (bk: AnyRec): AnyRec => {
+            if (stayRooms.length === 0) return {};
+            const had = roomNumbersOf(bk).filter((r) => r !== 'UNASSIGNED');
+            let next: string[] | null = null;
+            if (had.length <= stayRooms.length) next = stayRooms;
+            else if (prevStayRooms.length === stayRooms.length) {
+              // Part of a bigger booking: swap only the rooms this stay moved out of.
+              next = Array.from(new Set(had.map((r) => { const i = prevStayRooms.indexOf(r); return i >= 0 ? stayRooms[i] : r; })));
+            }
+            if (!next) return {};
+            const fields: AnyRec = { roomNumbers: next };
+            if (Array.isArray(bk.bookedRooms) && bk.bookedRooms.length > 0) {
+              const keep = new Set(bk.bookedRooms.map((br: AnyRec) => String(br?.roomNumber || '').trim()).filter((r: string) => next!.includes(r)));
+              const free = next.filter((r) => !keep.has(r));
+              const moved = bk.bookedRooms
+                .map((br: AnyRec) => {
+                  const rn = String(br?.roomNumber || '').trim();
+                  if (next!.includes(rn)) return br;
+                  const to = free.shift();
+                  if (!to) return null;
+                  const roomObj = roomsList.find((r) => r && String(r.number).trim() === to);
+                  return { ...br, roomNumber: to, ...(roomObj?.category ? { category: roomObj.category, roomType: roomObj.category } : {}) };
+                })
+                .filter(Boolean);
+              for (const to of free) {
+                const ciRoom = (Array.isArray(checkinRecord.bookedRooms) ? checkinRecord.bookedRooms : []).find((br: AnyRec) => String(br?.roomNumber || '').trim() === to);
+                if (ciRoom) moved.push({ ...ciRoom });
+              }
+              fields.bookedRooms = moved;
+            }
+            return fields;
+          };
+
           let updatedBooking: AnyRec | null = null;
           if (linkedBkg) {
             updatedBooking = stampEntityVersion(
@@ -230,6 +269,7 @@ export async function executeAuthoritativeCheckIn(
                 guestName,
                 mobile,
                 roomNumber: checkinRecord.roomNumber,
+                ...bookingRoomFields(linkedBkg),
                 checkInDate: checkinRecord.checkInDate,
                 checkOutDate: checkinRecord.checkOutDate,
                 nights: pricing.nights,
@@ -274,6 +314,7 @@ export async function executeAuthoritativeCheckIn(
                 guestName,
                 mobile,
                 roomNumber: checkinRecord.roomNumber,
+                ...bookingRoomFields(payload.booking),
                 checkInDate: checkinRecord.checkInDate,
                 checkOutDate: checkinRecord.checkOutDate,
                 nights: pricing.nights,
@@ -311,11 +352,26 @@ export async function executeAuthoritativeCheckIn(
           }
 
           if (roomNums.length > 0) {
-            stateData.rooms = roomsList.map((r) =>
-              r && (r.hotelId || 'hotel-1') === hotelId && roomNums.includes(String(r.number).trim())
-                ? { ...r, status: 'Occupied', currentGuest: guestName }
-                : r
-            );
+            // Rooms this guest moved out of (re-check-in into another room) are free again, unless another
+            // in-house guest is in them.
+            const stillHeld = (room: string) =>
+              (Array.isArray(stateData.checkins) ? stateData.checkins : checkinsList).some(
+                (c: AnyRec) =>
+                  c &&
+                  String(c.id) !== targetId &&
+                  (c.hotelId || hotelId) === hotelId &&
+                  !c.checkedOutDateTime &&
+                  !/out|cancel|depart|no-show/i.test(String(c.status || '')) &&
+                  roomNumbersOf(c).includes(room)
+              );
+            const vacated = prevCi && !prevCi.checkedOutDateTime ? prevStayRooms.filter((r) => !roomNums.includes(r) && !stillHeld(r)) : [];
+            stateData.rooms = roomsList.map((r) => {
+              if (!r || (r.hotelId || 'hotel-1') !== hotelId) return r;
+              const num = String(r.number).trim();
+              if (roomNums.includes(num)) return { ...r, status: 'Occupied', currentGuest: guestName };
+              if (vacated.includes(num)) return { ...r, status: 'Available', currentGuest: '' };
+              return r;
+            });
           }
 
           const waterBefore: AnyRec[] = Array.isArray(stateData.waterBottles) ? stateData.waterBottles : [];
