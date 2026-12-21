@@ -8,3 +8,6 @@ coverage/
 .DS_Store
 tests/legacy-results.json
 test-results/
+
+# Tesseract OCR language cache (server)
+.ocr-cache/

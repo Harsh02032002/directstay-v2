@@ -6,6 +6,7 @@ import { getIdInputHint, sanitizeIdNumberInput, validateIdProofNumber } from '@d
 import QuickDateInput from '../../../../shared/ui/QuickDateInput';
 import type { ScreenModel } from '../types';
 import CheckInGuestActions from '../forms/CheckInGuestActions';
+import { autofillFromIdPhotos } from '../utils/idPhotoAutofill';
 import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 
 export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
@@ -241,6 +242,12 @@ export default function CheckInGuestDetails({ model }: { model: ScreenModel }) {
                                   .then(dataUrl => {
                                     slot.setData(dataUrl);
                                     showToast(`ID ${slot.side} attached: ${file.name}`, 'success');
+                                    // Read the Aadhaar (QR / text) and fill the fields that are still empty.
+                                    void autofillFromIdPhotos(
+                                      slot.side === 'front' ? [dataUrl, idProofBackFileData] : [idProofFileData, dataUrl],
+                                      { guestName, setGuestName, dob, setDob, address, setAddress, city, setCity, state, setState,
+                                        pincode, setPincode, idType, setIdType, idNumber, setIdNumber, nationality, setNationality },
+                                    );
                                   })
                                   .catch(() => showToast('Could not read this file. Please try another photo.', 'error'));
                               }}
