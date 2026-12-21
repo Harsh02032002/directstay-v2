@@ -5,6 +5,7 @@ import { computeAuthoritativePreview } from "./billing.service";
 import { executeAuthoritativeCheckIn, executeAuthoritativeCheckoutFinalize } from "../stays/stays.service";
 import { getMongoDatabase } from "../../legacy/core";
 import { executeNumberCorrection } from "../stays/stays.numberCorrection.service";
+import { executeExtendStay, executeLateCheckOut } from "../stays/stays.extendStay.service";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 
 export function registerBillingRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
@@ -83,6 +84,29 @@ export function registerBillingRoutes(app: Express, legacyCtx: LegacyRouteContex
       return handleStayOpsHttpError(res, err, "Failed to process check-in on server.");
     }
   });
+  // Extend Stay / night-wise tariff, and Late Check-Out, for an in-house guest (same booking id, no new check-in).
+  for (const [path, run, label] of [
+    ["/api/billing/stays/extend", executeExtendStay, "extend the stay"],
+    ["/api/billing/stays/late-checkout", executeLateCheckOut, "save the late check-out"],
+  ] as const) {
+    app.post(path, async (req, res) => {
+      const ctx = resolveAuthorizedHotelRequest(req, res);
+      if (!ctx) return;
+      try {
+        const db = await getMongoDatabase();
+        const out = await run(buildStayOpsDeps(db), {
+          hotelId: ctx.effectiveHotelId,
+          caller: ctx.caller,
+          payload: req.body || {},
+          idempotencyKey: req.body?.idempotencyKey || (req.headers["x-idempotency-key"] as string | undefined),
+          expectedRevision: req.body?.expectedRevision,
+        });
+        return res.status(out.status).json(out.body);
+      } catch (err: any) {
+        return handleStayOpsHttpError(res, err, `Failed to ${label} on server.`);
+      }
+    });
+  }
     // ---- moved from legacy/server.ts line 6886
   // Phase 3: Authoritative Checkout Finalization Endpoint
   app.post("/api/billing/checkout/finalize", async (req, res) => {

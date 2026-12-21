@@ -2,14 +2,29 @@ import React from 'react';
 import { FileCheck2 } from 'lucide-react';
 import { formatINRDecimal, getDayName, getLocalTodayDateStr, resolveActualCheckOutDate } from '../../../../shared/lib/formatters';
 import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
+import { stayNightSchedule } from '@directstay/shared/billing/stayTariff';
+import { checkInMinutesOfDay } from '@directstay/shared/billing/folioCollector';
 
 export default function StaySummary({ model }: { model: CheckoutClearanceModel }) {
   const {
     checkInDate, checkOutDate, booking, nights, roomDisplay, roomTariffTotal, isGstEnabled, settings,
     guestName, safeRoomNumbers, netOutstanding, allowCreditCheckout, totalCollectingNow, coRoomInspected,
     setCoRoomInspected, coMinibarVerified, setCoMinibarVerified, waterBottleEnabled, coLinenVerified,
-    setCoLinenVerified, existingServices,
+    setCoLinenVerified, existingServices, rawCheckin, rawBooking, nightsOverride, addedServices,
   } = model;
+
+  // Night-wise tariff (shown when the stay has more than one night or a late check-out fee).
+  const schedule = stayNightSchedule(
+    rawCheckin ? { ...(rawCheckin as any), ...(nightsOverride > 0 ? { billableNightsOverride: nightsOverride } : {}) } : null,
+    (rawBooking as any) || (booking as any)
+  );
+  const lateFee = Number((rawCheckin as any)?.lateCheckOutCharge ?? (rawBooking as any)?.lateCheckOutCharge) || 0;
+  const lateTime = String((rawCheckin as any)?.lateCheckOutTime || (rawBooking as any)?.lateCheckOutTime || '');
+  const lateMins = checkInMinutesOfDay(lateTime);
+  const lateLabel =
+    lateMins === null ? '' : `${((Math.floor(lateMins / 60) + 11) % 12) + 1}:${String(lateMins % 60).padStart(2, '0')} ${lateMins >= 720 ? 'PM' : 'AM'}`;
+  const lateTypedHere = (addedServices || []).some((sv: any) => /late check/i.test(String(sv?.description || '')));
+  const dd = (d: string) => `${d.slice(8, 10)}-${d.slice(5, 7)}`;
 
   return (
     <>
@@ -83,6 +98,29 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
               </span>
             </div>
           </div>
+
+          {(schedule.rows.length > 1 || lateFee > 0) && (
+            <div className="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1.5">
+              {schedule.rows.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-mono uppercase text-slate-400 mr-1">Night-wise tariff:</span>
+                  {schedule.rows.map((r) => (
+                    <span key={r.date} className="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[10.5px] font-mono font-bold text-slate-800">
+                      {dd(r.date)} {formatINRDecimal(r.rate)}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {lateFee > 0 && (
+                <p className="text-[11px] text-amber-900">
+                  <b>Late check-out</b>{lateLabel ? ` at ${lateLabel}` : ''}: {formatINRDecimal(lateFee)}{' '}
+                  {lateTypedHere
+                    ? '(replaced by the late check-out fee added below: one late fee only)'
+                    : '(already in the bill; a late check-out fee added below replaces it)'}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* 8-Condition Invoice Verification Strip */}
           <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl p-3 space-y-2">

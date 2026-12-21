@@ -56,6 +56,11 @@ export default function PolicyManager({
   const [earlyCheckInType, setEarlyCheckInType] = useState<'hourly' | 'fixed'>(hotelSettings?.earlyCheckInType || 'hourly');
   const [earlyCheckInHourlyRate, setEarlyCheckInHourlyRate] = useState<number>(Number(hotelSettings?.earlyCheckInHourlyRate) || 0);
   const [earlyCheckInFixedRate, setEarlyCheckInFixedRate] = useState<number>(Number(hotelSettings?.earlyCheckInFixedRate) || 0);
+  const [lateCheckOutEnabled, setLateCheckOutEnabled] = useState<boolean>(hotelSettings?.lateCheckOutEnabled === true);
+  const [lateCheckOutType, setLateCheckOutType] = useState<'hourly' | 'fixed' | 'percent'>(hotelSettings?.lateCheckOutType || 'hourly');
+  const [lateCheckOutHourlyRate, setLateCheckOutHourlyRate] = useState<number>(Number(hotelSettings?.lateCheckOutHourlyRate) || 0);
+  const [lateCheckOutFixedRate, setLateCheckOutFixedRate] = useState<number>(Number(hotelSettings?.lateCheckOutFixedRate) || 0);
+  const [lateCheckOutPercent, setLateCheckOutPercent] = useState<number>(Number(hotelSettings?.lateCheckOutPercent) || 0);
   const [timeZone, setTimeZone] = useState<string>(hotelSettings?.timeZone || 'Asia/Kolkata');
   const [dateFormat, setDateFormat] = useState<string>(hotelSettings?.dateFormat || 'DD/MM/YYYY');
   const [businessDate, setBusinessDate] = useState<string>(
@@ -146,6 +151,11 @@ export default function PolicyManager({
       setEarlyCheckInType(hotelSettings.earlyCheckInType || 'hourly');
       setEarlyCheckInHourlyRate(Number(hotelSettings.earlyCheckInHourlyRate) || 0);
       setEarlyCheckInFixedRate(Number(hotelSettings.earlyCheckInFixedRate) || 0);
+      setLateCheckOutEnabled(hotelSettings.lateCheckOutEnabled === true);
+      setLateCheckOutType(hotelSettings.lateCheckOutType || 'hourly');
+      setLateCheckOutHourlyRate(Number(hotelSettings.lateCheckOutHourlyRate) || 0);
+      setLateCheckOutFixedRate(Number(hotelSettings.lateCheckOutFixedRate) || 0);
+      setLateCheckOutPercent(Number(hotelSettings.lateCheckOutPercent) || 0);
       setTimeZone(hotelSettings.timeZone || 'Asia/Kolkata');
       setDateFormat(hotelSettings.dateFormat || 'DD/MM/YYYY');
       setBusinessDate(hotelSettings.businessDate || getTodayIst());
@@ -319,6 +329,11 @@ export default function PolicyManager({
       earlyCheckInType,
       earlyCheckInHourlyRate: Math.max(0, Number(earlyCheckInHourlyRate) || 0),
       earlyCheckInFixedRate: Math.max(0, Number(earlyCheckInFixedRate) || 0),
+      lateCheckOutEnabled,
+      lateCheckOutType,
+      lateCheckOutHourlyRate: Math.max(0, Number(lateCheckOutHourlyRate) || 0),
+      lateCheckOutFixedRate: Math.max(0, Number(lateCheckOutFixedRate) || 0),
+      lateCheckOutPercent: Math.min(100, Math.max(0, Number(lateCheckOutPercent) || 0)),
       timeZone: timeZone || 'Asia/Kolkata',
       dateFormat: dateFormat || 'DD/MM/YYYY',
       businessDate: businessDate || getTodayIst(),
@@ -890,6 +905,72 @@ export default function PolicyManager({
                           />
                         </div>
                       )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="col-span-2 p-3 bg-orange-50/80 border border-orange-300 rounded-xl space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-orange-200 pb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="p-1 rounded-md bg-orange-100 text-orange-800"><Clock className="w-3.5 h-3.5" /></span>
+                      <div>
+                        <span className="text-xs font-mono uppercase font-bold text-[#263449] block">
+                          Late Check-Out Fee (After {checkOutTime || '11:00 AM'})
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          Front desk records the leaving time with Late Check-Out; this fee is filled in automatically. No extra night is added. Admin / Owner / Manager can change it.
+                        </span>
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-1.5 cursor-pointer font-mono font-bold text-xs text-[#263449]">
+                      <input
+                        type="checkbox"
+                        checked={lateCheckOutEnabled}
+                        onChange={e => setLateCheckOutEnabled(e.target.checked)}
+                        className="w-3.5 h-3.5 accent-[color:var(--ds-accent,#C49A3A)]"
+                      />
+                      <span>Enable Late Fee Rule</span>
+                    </label>
+                  </div>
+
+                  {lateCheckOutEnabled && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                      <div>
+                        <label htmlFor="late-co-type" className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                          Fee Calculation
+                        </label>
+                        <select
+                          id="late-co-type"
+                          value={lateCheckOutType}
+                          onChange={e => setLateCheckOutType(e.target.value as any)}
+                          className="w-full px-2.5 py-1.5 border border-orange-300 bg-white rounded-lg text-xs font-bold text-[#263449]"
+                        >
+                          <option value="hourly">Per Hour Late (₹ per started hour)</option>
+                          <option value="fixed">Flat Fee (Fixed Price)</option>
+                          <option value="percent">% of the Night's Room Rate</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="late-co-value" className="text-[10px] font-bold text-slate-600 block mb-0.5">
+                          {lateCheckOutType === 'hourly' ? 'Rate per Late Hour (₹)' : lateCheckOutType === 'fixed' ? 'Flat Late Fee (₹)' : 'Percent of Room Rate (%)'}
+                        </label>
+                        <input
+                          id="late-co-value"
+                          type="number"
+                          min="0"
+                          step="any"
+                          max={lateCheckOutType === 'percent' ? 100 : undefined}
+                          value={lateCheckOutType === 'hourly' ? lateCheckOutHourlyRate : lateCheckOutType === 'fixed' ? lateCheckOutFixedRate : lateCheckOutPercent}
+                          onChange={e => {
+                            const v = Math.max(0, Number(e.target.value) || 0);
+                            if (lateCheckOutType === 'hourly') setLateCheckOutHourlyRate(v);
+                            else if (lateCheckOutType === 'fixed') setLateCheckOutFixedRate(v);
+                            else setLateCheckOutPercent(Math.min(100, v));
+                          }}
+                          className="w-full px-2.5 py-1.5 border border-orange-300 bg-white rounded-lg text-xs font-mono font-bold text-[#263449]"
+                          placeholder="0"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>

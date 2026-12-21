@@ -1,7 +1,8 @@
-import React from 'react';
-import { Booking } from '@directstay/shared/types/pms';
-import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft, CreditCard, CalendarPlus } from 'lucide-react';
+import React, { useState } from 'react';
+import { Booking, GuestCheckIn } from '@directstay/shared/types/pms';
+import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft, CreditCard, CalendarPlus, Clock } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import StayTariffModal, { type StayTariffMode } from '../modals/StayTariffModal';
 
 export default function InHouseGuestList({ model }: { model: ScreenModel }) {
   const {
@@ -11,9 +12,12 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
     setInHouseToDate, activeInHouseGuests, computeConfirmGuestFinancials, bookings, todayStr,
     handleOpenGuestOnCheckInForm, handleOpenEditInHouseGuest, setSelectedBookingForInvoice,
     onSelectSubTab, setViewingGrc, handlePrintGuestGrc, handleOpenCheckoutConfirmModal,
-    onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow, handleContinueStay,
-    setWaterRoomNo, handleOpenAllocateServiceModal,
+    onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow,
+    setWaterRoomNo, handleOpenAllocateServiceModal, hotelSettings, currentRole, selectedHotelId,
   } = model;
+  const [stayAction, setStayAction] = useState<{ mode: StayTariffMode; guest: GuestCheckIn } | null>(null);
+  const bookingOf = (g: GuestCheckIn) =>
+    (bookings || []).find((b: Booking) => b && (b.id === g.bookingId || b.id === g.id)) || null;
 
   return (
     <>
@@ -356,11 +360,22 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleContinueStay(guest, 1)}
-                                title="Continue Stay: guest is staying on. Extend check-out by 1 night and recalculate the bill (no check-out)."
+                                onClick={() => setStayAction({ mode: 'extend', guest })}
+                                title="Continue / Extend Stay: guest is staying on. Pick the new check-out date and the rate for each added night (same booking, no new check-in)."
                                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
                               >
-                                <CalendarPlus className="w-3.5 h-3.5" /> Continue Stay
+                                <CalendarPlus className="w-3.5 h-3.5" /> Continue / Extend Stay
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setStayAction({ mode: 'late', guest })}
+                                title="Late Check-Out: record the leaving time and the late check-out fee (no extra night)."
+                                className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold rounded-lg transition-colors inline-flex items-center gap-1.5 text-xs shadow-2xs cursor-pointer whitespace-nowrap"
+                              >
+                                <Clock className="w-3.5 h-3.5" /> Late Check-Out
+                                {Number((guest as any).lateCheckOutCharge) > 0 && (
+                                  <span className="ml-0.5 px-1 rounded bg-amber-600 text-white text-[10px]">{String((guest as any).lateCheckOutTime || '')}</span>
+                                )}
                               </button>
                               <button
                                 onClick={() => handleOpenCheckoutConfirmModal(guest)}
@@ -408,6 +423,18 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
               </table>
             </div>
           </div>
+          {stayAction && (
+            <StayTariffModal
+              key={`${stayAction.mode}-${stayAction.guest.id}`}
+              mode={stayAction.mode}
+              guest={stayAction.guest}
+              booking={bookingOf(stayAction.guest)}
+              hotelSettings={hotelSettings}
+              hotelId={stayAction.guest.hotelId || (hotelSettings as any)?.id || selectedHotelId}
+              currentRole={String(currentRole || '')}
+              onClose={() => setStayAction(null)}
+            />
+          )}
     </>
   );
 }

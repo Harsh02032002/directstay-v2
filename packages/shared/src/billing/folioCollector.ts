@@ -424,7 +424,9 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
   }
   const hasExplicitLateLine =
     (Array.isArray(c?.extraCharges) && c!.extraCharges.some((ec: AnyRec) => kindFromLabel(ec?.category, ec?.sourceType, undefined, ec?.description) === 'late_checkout')) ||
-    (Array.isArray(b?.otherServices) && b!.otherServices.some((sv: AnyRec) => kindFromLabel(undefined, undefined, sv?.serviceType, sv?.description) === 'late_checkout'));
+    (Array.isArray(b?.otherServices) && b!.otherServices.some((sv: AnyRec) => kindFromLabel(undefined, undefined, sv?.serviceType, sv?.description) === 'late_checkout')) ||
+    // A late check-out fee typed in on the checkout screen replaces the recorded one: one late line only.
+    (input.additionalCharges || []).some((ch) => ch?.kind === 'late_checkout');
   const late = isNcStayRec || hasExplicitLateLine ? 0 : n((c as AnyRec)?.lateCheckOutCharge ?? (b as AnyRec)?.lateCheckOutCharge);
   if (late > 0) {
     push({ id: `late-${c?.id || b?.id}`, kind: 'late_checkout', description: 'Late Check-Out Charges', amount: late, roomNumber: primaryRoom, sourceKey: `late:${c?.id || b?.id}` });

@@ -188,6 +188,12 @@ export interface Hotel {
   earlyCheckInType?: 'hourly' | 'fixed';
   earlyCheckInHourlyRate?: number;
   earlyCheckInFixedRate?: number;
+  /** Late check-out fee after checkOutTime: per started hour, flat, or % of the last night's rate. */
+  lateCheckOutEnabled?: boolean;
+  lateCheckOutType?: 'hourly' | 'fixed' | 'percent';
+  lateCheckOutHourlyRate?: number;
+  lateCheckOutFixedRate?: number;
+  lateCheckOutPercent?: number;
   currency?: string;
   timeZone?: string;
   dateFormat?: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | string;
@@ -1190,6 +1196,12 @@ export interface HotelSettings {
   earlyCheckInType?: 'hourly' | 'fixed';
   earlyCheckInHourlyRate?: number;
   earlyCheckInFixedRate?: number;
+  /** Late check-out fee after checkOutTime: per started hour, flat, or % of the last night's rate. */
+  lateCheckOutEnabled?: boolean;
+  lateCheckOutType?: 'hourly' | 'fixed' | 'percent';
+  lateCheckOutHourlyRate?: number;
+  lateCheckOutFixedRate?: number;
+  lateCheckOutPercent?: number;
   timeZone?: string;
   dateFormat?: 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD' | string;
   businessDate?: string;
