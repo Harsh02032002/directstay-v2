@@ -1,7 +1,13 @@
 import { AssetGroup, BookingRecord, InvoiceRecord, OtherServiceItem } from '@directstay/shared/types/hub';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { extractExplicitRoomTax } from '@directstay/shared/billing/dashboardRoomTax';
-import { buildStayBill, resolveConsistentInvoiceTotals, resolveInvoiceScope } from '@directstay/shared/billing/stayBilling';
+import {
+  buildStayBill,
+  isActiveInvoice,
+  isSeparateFoodOnlyInvoiceRecord,
+  resolveConsistentInvoiceTotals,
+  resolveInvoiceScope,
+} from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { type Booking, type GuestCheckIn } from '@directstay/shared/types/pms';
 import { normalizeCategory } from '../../../shared/lib/roomCategory';
@@ -65,6 +71,28 @@ export function hydrateBookingsRoomsInvoices(ctx: any) {
         linkedCheckin?.id,
       ]);
 
+      // A bill already made for this stay fixes its tax mode (e.g. "Separate Invoice (No GST)"). Checkout bills
+      // in that mode, so the due shown on the desk, reports and payment box must use it too.
+      const stayIdSet = new Set([b.id, b.bookingNo, linkedCheckin?.id].filter(Boolean).map(String));
+      const lockedInv: any = (appInvoices || []).find(
+        (inv: any) =>
+          inv &&
+          !String(inv.id || '').startsWith('FOLIO-') &&
+          isActiveInvoice(inv) &&
+          !inv.isSeparateInvoice &&
+          !isSeparateFoodOnlyInvoiceRecord(inv) &&
+          (stayIdSet.has(String(inv.bookingId || '')) ||
+            stayIdSet.has(String(inv.checkInId || '')) ||
+            stayIdSet.has(String(inv.bookingNo || '')))
+      );
+      const lockedHasGst = lockedInv
+        ? lockedInv.isWithoutGst === true
+          ? false
+          : lockedInv.gstRate !== undefined
+          ? Number(lockedInv.gstRate) > 0
+          : Number(lockedInv.totalTax || 0) > 0
+        : undefined;
+
       const { folio, bill } = buildStayBill({
         booking: rawAppBkg || b,
         checkin: linkedCheckin || null,
@@ -73,6 +101,7 @@ export function hydrateBookingsRoomsInvoices(ctx: any) {
         waterBottles: appWaterBottles,
         rooms: appRooms,
         settings: billSettings,
+        ...(lockedHasGst !== undefined ? { gstEnabledOverride: lockedHasGst } : {}),
         ...(settledFoodForMapped.hasSettledFoodInvoice
           ? {
               excludeFoodOrderNumbers: settledFoodForMapped.billedPosOrderNumbers,

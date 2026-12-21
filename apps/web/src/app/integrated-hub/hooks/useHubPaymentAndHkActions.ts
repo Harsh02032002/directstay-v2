@@ -49,29 +49,34 @@ export function useHubPaymentAndHkActions(ctx: any): any {
     const finalizedInv =
       findActiveFinalizedInvoiceForBooking(bookingId, appInvoices as any) ||
       findActiveFinalizedInvoiceForBooking(bookingId, invoices as any);
-    // A finalized bill can still collect what is owed on it (balance settlement). Only collecting MORE than
-    // the bill's balance is refused here: that needs a revised bill or a credit note.
+    // A bill made before check-out takes the payment first. If the guest pays more than the bill's balance
+    // (the stay grew after the bill: extra nights, late check-out, food), the rest is kept on the stay and
+    // goes into the final bill at checkout.
     let settleInvoiceId = '';
+    let overflowToStay = false;
+    let splitNote = '';
     if (finalizedInv) {
-      const invBalance = resolveConsistentInvoiceTotals(finalizedInv as any).balance;
+      const invBalance = Math.max(0, r2(resolveConsistentInvoiceTotals(finalizedInv as any).balance));
       const askedNow =
         splitEntries && splitEntries.length > 0
           ? splitEntries.reduce((s, e) => s + Math.max(0, Number(e.amount) || 0), 0)
           : Math.max(0, Number(amount) || 0);
       const invLabel = finalizedInv.invoiceNumber || finalizedInv.id;
-      if (invBalance <= 0.01) {
-        showToast(`Invoice ${invLabel} is already fully paid. Nothing is left to collect on it.`, 'info');
+      const stayDue = Math.max(0, Number(bookings.find((b) => b.id === bookingId)?.dueAmount) || 0);
+      if (invBalance <= 0.01 && stayDue <= 0.01) {
+        showToast(`Invoice ${invLabel} is already fully paid and nothing more is due on this stay.`, 'info');
         closePaymentDrawer();
         return;
       }
-      if (askedNow > invBalance + 0.01) {
-        showToast(
-          `Invoice ${invLabel} has only ₹${invBalance.toLocaleString('en-IN')} left to collect. Enter up to that amount (for more, revise the bill first).`,
-          'warning'
-        );
-        return;
-      }
       settleInvoiceId = String(finalizedInv.id || '');
+      if (askedNow > invBalance + 0.01) {
+        overflowToStay = true;
+        const toStay = r2(askedNow - invBalance);
+        splitNote =
+          invBalance > 0.01
+            ? ` ₹${invBalance.toLocaleString('en-IN')} went to bill ${invLabel}; ₹${toStay.toLocaleString('en-IN')} is kept on the stay for charges added after the bill and goes into the final bill at checkout.`
+            : ` Bill ${invLabel} was already paid, so ₹${toStay.toLocaleString('en-IN')} is kept on the stay for charges added after the bill and goes into the final bill at checkout.`;
+      }
     }
 
     const effectiveEntries =
@@ -124,6 +129,7 @@ export function useHubPaymentAndHkActions(ctx: any): any {
             hotelId: selectedHotelId,
             bookingId,
             ...(settleInvoiceId ? { invoiceId: settleInvoiceId } : {}),
+            ...(overflowToStay ? { overflowToStay: true } : {}),
             completeCheckout: Boolean(completeCheckout),
             allowFinalizedReceivableCollection: false,
             entries: effectiveEntries.map((entry, idx) => ({
@@ -202,7 +208,7 @@ export function useHubPaymentAndHkActions(ctx: any): any {
 
         if (paymentIntentRef.current === intent) closePaymentDrawer();
         showToast(
-          `Payment of ₹${totalCollectedNow.toLocaleString('en-IN')} recorded for ${targetBkg?.customerName || bookingId}.`,
+          `Payment of ₹${totalCollectedNow.toLocaleString('en-IN')} recorded for ${targetBkg?.customerName || bookingId}.${splitNote}`,
           'success'
         );
         if (completeCheckout) {

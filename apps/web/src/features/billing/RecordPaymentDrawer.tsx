@@ -183,7 +183,8 @@ export default function RecordPaymentDrawer({
               <input
                 type="number"
                 step="any"
-                value={isHybridMode ? hybridTotal : amount}
+                value={isHybridMode ? hybridTotal : amount === 0 ? '' : amount}
+                placeholder="0"
                 readOnly={isHybridMode}
                 onChange={(e) => setAmount(Number(e.target.value))}
                 className={`w-full pl-8 pr-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-xl ${isHybridMode ? 'bg-slate-50 text-slate-700' : ''}`}

@@ -145,6 +145,9 @@ export function checkoutEditVersion(record: { id: string } & object) {
 }
 
 /** Executes an authoritative backend billing/stay request with auth, idempotency, and durable error checking. */
+/** How long a billing write may take before the desk is told to check and retry. */
+const AUTHORITATIVE_REQUEST_TIMEOUT_MS = 60_000;
+
 export async function callAuthoritativeBillingApi<T = any>(
   endpoint: string,
   body: Record<string, any>,
@@ -164,16 +167,35 @@ export async function callAuthoritativeBillingApi<T = any>(
 
   const idempotencyKey = opts?.idempotencyKey;
   const requestBody = JSON.stringify(payload);
-  const send = () => fetch(endpoint, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      ...headers,
-      'x-request-id': generateIdempotencyKey('req'),
-      ...(idempotencyKey ? { 'x-idempotency-key': idempotencyKey } : {}),
-    },
-    body: requestBody,
-  });
+  // A request that never answers (dropped Wi-Fi, a stuck proxy) must not leave the screen on
+  // "Saving..." for ever: give up after a while and tell the desk to check before trying again.
+  const send = async () => {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), AUTHORITATIVE_REQUEST_TIMEOUT_MS) : null;
+    try {
+      return await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          ...headers,
+          'x-request-id': generateIdempotencyKey('req'),
+          ...(idempotencyKey ? { 'x-idempotency-key': idempotencyKey } : {}),
+        },
+        body: requestBody,
+        ...(ctrl ? { signal: ctrl.signal } : {}),
+      });
+    } catch (error) {
+      if (ctrl?.signal.aborted) {
+        throw new AuthoritativeApiError(
+          'The server did not answer in time. Refresh the page and check whether it was saved before trying again.',
+          0
+        );
+      }
+      throw error;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
 
   let res: Response | undefined;
   try {

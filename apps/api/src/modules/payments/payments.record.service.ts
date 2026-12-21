@@ -153,6 +153,9 @@ export async function executeAuthoritativePaymentRecord(
 
         // Invoice receivable settlement validation (prevents duplicate over-collection)
         let updatedInv: AnyRec | null = null;
+        const overflowToStay = payload.overflowToStay === true && Boolean(targetInv);
+        let invoiceEntries = validEntries;
+        let stayEntries: typeof validEntries = [];
         if (targetInv) {
           if (!isActiveInvoice(targetInv)) {
             return {
@@ -165,13 +168,43 @@ export async function executeAuthoritativePaymentRecord(
           }
           const totals = resolveConsistentInvoiceTotals(targetInv);
           const remaining = totals.balance;
-          if (remaining <= 0.01) {
+          if (overflowToStay) {
+            // The stay grew after this bill was made (extra nights, late check-out, food). Fill the bill's
+            // balance first; whatever is left is kept on the stay and goes into the final bill at checkout.
+            let leftPaise = Math.max(0, toPaise(remaining));
+            invoiceEntries = [];
+            stayEntries = [];
+            for (const e of validEntries) {
+              const ePaise = toPaise(e.amount);
+              const toInvPaise = Math.min(ePaise, leftPaise);
+              leftPaise -= toInvPaise;
+              if (toInvPaise > 0) invoiceEntries.push({ ...e, amount: fromPaise(toInvPaise) });
+              const restPaise = ePaise - toInvPaise;
+              if (restPaise > 0) {
+                stayEntries.push({
+                  ...e,
+                  id: toInvPaise > 0 ? `${e.id}-STAY` : e.id,
+                  amount: fromPaise(restPaise),
+                  notes: `Paid towards charges added after bill ${targetInv.invoiceNumber || targetInv.id}`,
+                });
+              }
+            }
+            if (stayEntries.length > 0 && !dbBooking && !dbCheckin) {
+              return {
+                abortPersist: true,
+                result: {
+                  status: 400,
+                  body: { success: false, error: `Only ₹${remaining} is left on this bill and no stay was found to keep the rest.` },
+                },
+              };
+            }
+          } else if (remaining <= 0.01) {
             return {
               abortPersist: true,
               result: { status: 409, body: { success: false, duplicate: true, error: 'Duplicate payment prevented: Invoice is already settled in full.' } },
             };
           }
-          if (totalNew > remaining + 0.01) {
+          if (!overflowToStay && totalNew > remaining + 0.01) {
             return {
               abortPersist: true,
               result: {
@@ -191,7 +224,8 @@ export async function executeAuthoritativePaymentRecord(
             });
           }
           const existingHistIds = new Set(existingHist.map((h) => String(h?.id || '')).filter(Boolean));
-          for (const e of validEntries) {
+          const totalToInv = fromPaise(invoiceEntries.reduce((sum, e) => sum + toPaise(e.amount), 0));
+          for (const e of invoiceEntries) {
             if (existingHistIds.has(e.id)) continue;
             existingHist.push({
               id: e.id,
@@ -200,13 +234,13 @@ export async function executeAuthoritativePaymentRecord(
               date: e.date,
               referenceNo: e.reference,
               recordedBy,
-              notes: e.notes || (totalNew + totals.receipts >= totals.grandTotal - 0.01 ? 'Final Invoice Settlement' : 'Partial Invoice Payment'),
+              notes: e.notes || (totalToInv + totals.receipts >= totals.grandTotal - 0.01 ? 'Final Invoice Settlement' : 'Partial Invoice Payment'),
             });
           }
-          const nextPaid = r2(totals.receipts + totalNew);
+          const nextPaid = r2(totals.receipts + totalToInv);
           const nextBal = Math.max(0, r2(totals.grandTotal - nextPaid));
           const isPaidNow = nextBal <= 0.01;
-          updatedInv = stampEntityVersion(
+          if (invoiceEntries.length > 0) updatedInv = stampEntityVersion(
             {
               ...targetInv,
               paidAmount: nextPaid,
@@ -215,18 +249,20 @@ export async function executeAuthoritativePaymentRecord(
               outstandingAmount: nextBal,
               isPaid: isPaidNow,
               paymentStatus: isPaidNow ? 'Paid' : 'Partially Paid',
-              paymentMethod: validEntries.length > 1 ? validEntries.map((e) => `${e.method} ₹${e.amount}`).join(' + ') : validEntries[0].method,
+              paymentMethod: invoiceEntries.length > 1 ? invoiceEntries.map((e) => `${e.method} ₹${e.amount}`).join(' + ') : invoiceEntries[0]?.method,
               paymentHistory: existingHist,
             },
             targetInv,
             ctx.nowIso,
             caller.username || 'Staff'
           );
-          stateData.invoices = invoicesList.map((i) => (i && i.id === targetInv.id ? updatedInv! : i));
+          if (updatedInv) stateData.invoices = invoicesList.map((i) => (i && i.id === targetInv.id ? updatedInv! : i));
         }
+        const allEntries = targetInv ? [...invoiceEntries, ...stayEntries] : validEntries;
+        const stayEntryIds = new Set(stayEntries.map((e) => e.id));
 
         const timeLabel = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
-        const newPaymentItems = validEntries.map((e, idx) => ({
+        const newPaymentItems = allEntries.map((e, idx) => ({
           id: e.id,
           bookingId: dbBooking?.id || stayKey,
           amount: e.amount,
@@ -301,7 +337,9 @@ export async function executeAuthoritativePaymentRecord(
 
         // Persist canonical Voucher(s) & `payment_ledger` entries
         const partyGuest = String(dbBooking?.customerName || dbBooking?.guestName || dbCheckin?.guestName || targetInv?.guestName || 'Guest');
-        const newVouchers = validEntries.map((entry, idx) => ({
+        const newVouchers = allEntries.map((entry, idx) => {
+          const toInvoice = Boolean(targetInv) && !stayEntryIds.has(entry.id);
+          return {
           id: `VCH-${entry.id}`,
           hotelId,
           voucherNumber: `RV-${String(Date.now() + idx).slice(-5)}`,
@@ -310,13 +348,14 @@ export async function executeAuthoritativePaymentRecord(
           amount: entry.amount,
           paymentMode: entry.method,
           partyName: `${partyGuest}${dbBooking?.bookingNo ? ` (Booking ${dbBooking.bookingNo})` : ''}`,
-          category: targetInv ? 'Invoice Receivable Settlement' : 'Room & Folio Settlement',
+          category: toInvoice ? 'Invoice Receivable Settlement' : 'Room & Folio Settlement',
           referenceNumber: entry.reference || entry.id,
           description: entry.notes || `Payment received via ${entry.method}`,
           createdBy: caller.username || 'Reception Desk',
-          sourceType: targetInv ? 'invoice_payment' : 'booking_payment',
-          sourceId: targetInv ? targetInv.id : stayKey,
-        }));
+          sourceType: toInvoice ? 'invoice_payment' : 'booking_payment',
+          sourceId: toInvoice ? targetInv!.id : stayKey,
+        };
+        });
         const existingVchIds = new Set(vouchersList.map((v) => String(v?.id || '')).filter(Boolean));
         const addedVouchers = newVouchers.filter((v) => !existingVchIds.has(v.id));
         stateData.vouchers = [
@@ -324,18 +363,35 @@ export async function executeAuthoritativePaymentRecord(
           ...vouchersList,
         ];
 
-        const ledgerDocs = buildLedgerDocsFromStayPayments({
-          hotelId,
-          stayKey,
-          bookingId: dbBooking?.id,
-          checkinId: dbCheckin?.id,
-          invoiceId: updatedInv?.id,
-          invoiceNumber: updatedInv?.invoiceNumber,
-          defaultEntryType: updatedInv ? 'invoice_payment' : 'settlement',
-          recordedBy,
-          nowIso: ctx.nowIso,
-          payments: validEntries,
-        });
+        const invLedgerEntries = targetInv ? invoiceEntries : validEntries;
+        const ledgerDocs = [
+          ...(invLedgerEntries.length > 0
+            ? buildLedgerDocsFromStayPayments({
+                hotelId,
+                stayKey,
+                bookingId: dbBooking?.id,
+                checkinId: dbCheckin?.id,
+                invoiceId: updatedInv?.id,
+                invoiceNumber: updatedInv?.invoiceNumber,
+                defaultEntryType: updatedInv ? 'invoice_payment' : 'settlement',
+                recordedBy,
+                nowIso: ctx.nowIso,
+                payments: invLedgerEntries,
+              })
+            : []),
+          ...(stayEntries.length > 0
+            ? buildLedgerDocsFromStayPayments({
+                hotelId,
+                stayKey,
+                bookingId: dbBooking?.id,
+                checkinId: dbCheckin?.id,
+                defaultEntryType: 'settlement',
+                recordedBy,
+                nowIso: ctx.nowIso,
+                payments: stayEntries,
+              })
+            : []),
+        ];
         await upsertPaymentLedgerEntries(deps.db, ledgerDocs);
 
         const modeSummary = validEntries.map((e) => `${e.method} ₹${e.amount}`).join(' + ');
@@ -348,6 +404,10 @@ export async function executeAuthoritativePaymentRecord(
           performedBy: recordedBy,
           details: `Recorded payment ₹${totalNew.toLocaleString('en-IN')} via ${modeSummary} for ${partyGuest}${
             updatedInv ? ` (Invoice ${updatedInv.invoiceNumber})` : ''
+          }${
+            stayEntries.length > 0
+              ? `. ₹${fromPaise(stayEntries.reduce((sum, e) => sum + toPaise(e.amount), 0)).toLocaleString('en-IN')} kept on the stay for charges added after bill ${targetInv?.invoiceNumber || targetInv?.id}`
+              : ''
           }.`,
         };
         stateData.auditLogs = [auditEntry, ...(Array.isArray(stateData.auditLogs) ? stateData.auditLogs : [])];
