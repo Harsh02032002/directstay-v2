@@ -388,6 +388,21 @@ export interface ResolvedInvoiceSnapshotSchedule {
  *   reopened booking (e.g. after Undo Checkout) and NEVER fabricating "11:00 AM" from a reopened stay!
  * - For live unfinalized folios (`FOLIO-*`): reflects live booking/check-in dates and schedule.
  */
+/**
+ * Date printed as "Date:" on a room / stay invoice: the stay's checkout date, so a bill made
+ * a day later (back date) or the night before an early-morning checkout (future date) shows
+ * the checkout day. Food-only bills, or a stay without a checkout date, keep their own date.
+ */
+export function stayInvoicePrintDate(
+  schedule: { checkOutDate?: string | null },
+  fallback: string | null | undefined,
+  isFoodOnlyInvoice?: boolean,
+): string | undefined {
+  const out = String(schedule?.checkOutDate || '').slice(0, 10);
+  if (!isFoodOnlyInvoice && /^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  return fallback || undefined;
+}
+
 export function resolveInvoiceSnapshotSchedule(params: {
   invoice?: AnyRec | null;
   checkin?: AnyRec | null;
@@ -652,7 +667,7 @@ export function toInvoicePrintData(params: {
   return {
     hotel: effectivePrintHotel,
     invoiceNumber: params.invoiceNumber,
-    invoiceDate: formatDateLabel(params.invoiceDate || getTodayIst()),
+    invoiceDate: formatDateLabel(stayInvoicePrintDate(schedule, params.invoiceDate, isFoodOnly) || getTodayIst()),
     reservationNo: String(b.bookingNo || b.id || c.bookingId || c.id || ''),
     grcNumber: String(c.grcNumber || b.grcNumber || inv.grcNumber || '').trim() || undefined,
     guestName: String(c.guestName || b.guestName || b.customerName || inv.guestName || inv.customerName || 'Guest'),
