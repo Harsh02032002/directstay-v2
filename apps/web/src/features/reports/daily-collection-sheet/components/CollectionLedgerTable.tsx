@@ -319,6 +319,13 @@ export function CollectionLedgerTable({
                         <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 font-extrabold">
                           ₹{r.balanceDue.toLocaleString('en-IN')}
                         </span>
+                      ) : r.totalPayment - r.grandTotal >= 1 ? (
+                        <span
+                          className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-extrabold"
+                          title="Guest paid more than the bill: refund or adjust this amount"
+                        >
+                          EXTRA PAID ₹{(Math.round((r.totalPayment - r.grandTotal) * 100) / 100).toLocaleString('en-IN')}
+                        </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
                           PAID (₹0)
@@ -397,6 +404,14 @@ export function CollectionLedgerTable({
                 </td>
                 <td className="p-3 text-right font-mono text-[13px] text-rose-800 border-r border-rose-200 font-black bg-[#FFE4E6]">
                   ₹{totals.balanceDue.toLocaleString('en-IN')}
+                  {(() => {
+                    const extra = reportRows.reduce((sum: number, row: any) => sum + Math.max(0, row.totalPayment - row.grandTotal), 0);
+                    return extra >= 1 ? (
+                      <div className="text-[10px] text-amber-800 font-extrabold">
+                        Extra paid ₹{(Math.round(extra * 100) / 100).toLocaleString('en-IN')}
+                      </div>
+                    ) : null;
+                  })()}
                 </td>
                 {onEditCheckout && (
                   <td className="p-3 bg-[#FBF6E9] text-slate-400 print:hidden">—</td>
