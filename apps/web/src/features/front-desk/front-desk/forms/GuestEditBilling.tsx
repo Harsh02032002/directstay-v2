@@ -50,6 +50,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                         <span className="text-[10px] font-mono text-slate-500">Rate/Night (₹):</span>
                         <input
                           type="number"
+                          step="any"
                           min={0}
                           value={editGuestExtraBedRate}
                           onWheel={(e) => e.currentTarget.blur()}
@@ -102,6 +103,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                         <span className="text-[10px] font-mono text-slate-500">Rate/Night (₹):</span>
                         <input
                           type="number"
+                          step="any"
                           min={0}
                           value={editGuestExtraPersonRate}
                           onWheel={(e) => e.currentTarget.blur()}
@@ -138,6 +140,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                           />
                           <input
                             type="number"
+                            step="any"
                             min={0}
                             value={ec.amount}
                             onWheel={(e) => e.currentTarget.blur()}
@@ -184,6 +187,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                     />
                     <input
                       type="number"
+                      step="any"
                       min={0}
                       value={editNewSvcAmount}
                       onWheel={(e) => e.currentTarget.blur()}
@@ -222,6 +226,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                     <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">Discount (₹)</label>
                     <input
                       type="number"
+                      step="any"
                       min={0}
                       value={editGuestDiscount}
                       onWheel={(e) => e.currentTarget.blur()}
@@ -235,6 +240,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                     </label>
                     <input
                       type="number"
+                      step="any"
                       min={0}
                       value={editHybridPay ? editSplitTotal : editGuestAdvance}
                       readOnly={editHybridPay}
@@ -316,6 +322,7 @@ export default function GuestEditBilling({ model }: { model: ScreenModel }) {
                                 </label>
                                 <input
                                   type="number"
+                                  step="any"
                                   min={0}
                                   value={editSplit[m]}
                                   placeholder="0"

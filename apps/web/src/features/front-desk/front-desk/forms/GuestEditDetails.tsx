@@ -207,6 +207,7 @@ export default function GuestEditDetails({ model }: { model: ScreenModel }) {
                   <label className="block text-[#263449] font-bold uppercase font-mono text-[10px] mb-1">Agreed Room Rate / Night (₹)</label>
                   <input
                     type="number"
+                    step="any"
                     min={0}
                     value={editGuestRoomRate}
                     onWheel={(e) => e.currentTarget.blur()}
