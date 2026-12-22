@@ -13,6 +13,7 @@ import {
   Utensils,
   CreditCard,
   CalendarPlus,
+  Clock,
   Printer,
   Trash2,
 } from 'lucide-react';
@@ -33,6 +34,8 @@ interface BookingDetailsDrawerProps {
   onEditBooking: (booking: BookingRecord) => void;
   onOpenAddPosOrder: (booking: BookingRecord) => void;
   onExtendStay?: (bookingId: string, extraDays: number) => boolean | void;
+  /** Opens the Late Check-Out box (leaving time + late fee, no extra night). */
+  onLateCheckOut?: (bookingId: string) => boolean | void;
   onCancelBooking?: (booking: BookingRecord) => void;
   onPrintGrc?: (booking: BookingRecord) => void;
   onRemoveService?: (bookingId: string, srv: BookingRecord['otherServices'][number]) => void;
@@ -49,6 +52,7 @@ export default function BookingDetailsDrawer({
   onEditBooking,
   onOpenAddPosOrder,
   onExtendStay,
+  onLateCheckOut,
   onCancelBooking,
   onPrintGrc,
   onRemoveService,
@@ -295,16 +299,27 @@ export default function BookingDetailsDrawer({
               )}
 
               {booking.isCheckedIn && !booking.isCheckedOut && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {onExtendStay && (
                     <button
                       type="button"
                       onClick={() => onExtendStay(booking.id, 1)}
                       className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer"
-                      title="12:00 PM Continue Stay (+1 Day)"
+                      title="Continue / Extend Stay: pick the new check-out date and the rate for each added night (same booking, no new check-in)"
                     >
                       <CalendarPlus className="w-3.5 h-3.5" />
-                      <span>Continue (+1D)</span>
+                      <span>Continue / Extend</span>
+                    </button>
+                  )}
+                  {onLateCheckOut && (
+                    <button
+                      type="button"
+                      onClick={() => onLateCheckOut(booking.id)}
+                      className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer"
+                      title="Late Check-Out: record the leaving time and the late check-out fee (no extra night)"
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Late Check-Out</span>
                     </button>
                   )}
                   <button

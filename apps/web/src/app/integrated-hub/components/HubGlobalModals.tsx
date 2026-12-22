@@ -9,6 +9,7 @@ import RoomTasksDrawer from '../../../features/housekeeping/RoomTasksDrawer';
 import AddRoomOrderModal from '../../../features/pos/AddRoomOrderModal';
 import CheckoutClearanceModal from '../../../features/front-desk/CheckoutClearanceModal';
 import EditInvoiceModal from '../../../features/billing/EditInvoiceModal';
+import StayTariffModal from '../../../features/front-desk/front-desk/modals/StayTariffModal';
 import { hasAuthSessionToken } from '../../../data/billingApi';
 import { clearSettleNowRequest, peekSettleNowRequest } from '../../../features/billing/settleNowHandoff';
 import { showToast } from '@directstay/shared/lib/toast';
@@ -77,7 +78,9 @@ export const HubGlobalModals: React.FC = () => {
     handleCreateSeparateInvoiceInHub,
     handleConfirmCheckIn,
     handleCompleteCheckoutClearance,
-    handleExtendStay,
+    openStayTariff,
+    stayTariffTarget,
+    setStayTariffTarget,
     handleCancelOrNoShowBooking,
     handleSavePayment,
     handleCompleteTask,
@@ -218,7 +221,8 @@ export const HubGlobalModals: React.FC = () => {
         }}
         onOpenAddPosOrder={(b) => setRoomOrderBooking(b)}
         onRemoveService={handleRemoveServiceFromBooking}
-        onExtendStay={handleExtendStay}
+        onExtendStay={(id: string) => openStayTariff(id, 'extend')}
+        onLateCheckOut={(id: string) => openStayTariff(id, 'late')}
         onPrintGrc={handlePrintGrc}
         onCancelBooking={(b) => {
           handleCancelOrNoShowBooking(
@@ -466,6 +470,27 @@ export const HubGlobalModals: React.FC = () => {
           setPosSubTab('terminal');
         }}
       />
+
+      {(() => {
+        // Continue / Late Check-Out from the room drawer or Front Office lists (same box as In-House Guests)
+        if (!stayTariffTarget) return null;
+        const guest = (appCheckins || []).find((c: any) => c && String(c.id) === stayTariffTarget.checkinId);
+        if (!guest) return null;
+        const rawBooking =
+          (appBookings || []).find((b: any) => b && (b.id === guest.bookingId || b.id === guest.id)) || null;
+        return (
+          <StayTariffModal
+            key={`${stayTariffTarget.mode}-${guest.id}`}
+            mode={stayTariffTarget.mode}
+            guest={guest}
+            booking={rawBooking}
+            hotelSettings={hotelSettings}
+            hotelId={guest.hotelId || (hotelSettings as any)?.id || selectedHotelId}
+            currentRole={String(currentRole || '')}
+            onClose={() => setStayTariffTarget(null)}
+          />
+        );
+      })()}
     </>
   );
 };

@@ -45,6 +45,8 @@ export interface FrontDeskModuleProps {
   onOpenRoomOrder: (booking: BookingRecord) => void;
   onAddWaterLog: (entry: Omit<WaterBottleLogEntry, 'id'>) => void;
   onExtendStay?: (bookingId: string, extraDays: number) => boolean | void;
+  /** Opens the Late Check-Out box (leaving time + late fee, no extra night). */
+  onLateCheckOut?: (bookingId: string) => boolean | void;
   onChangeRoom?: (bookingId: string, oldRoomNumber: string, newRoomNumber: string) => void;
   onCancelOrNoShowBooking?: (
     bookingId: string,

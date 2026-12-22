@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BookingRecord, FinanceVoucherRecord, PaymentRecordItem, RoomAsset } from '@directstay/shared/types/hub';
 import { addDaysStr, getLocalTodayDateStr, hasBookingDateOverlap } from '../../../shared/lib/formatters';
 import { r2 } from '@directstay/shared/billing/billCalculator';
@@ -29,6 +30,23 @@ export function useHubStayActions(ctx: any): any {
     syncBookingsToDb,
     logAudit,
   } = ctx;
+
+  // Continue / Late Check-Out from the room drawer and the Front Office lists open the same Extend Stay /
+  // Late Check-Out box as In-House Guests: new check-out date, a rate for each added night, the late fee, a
+  // room-free check on the server and the audit log. Only a stay without a check-in record uses the old +1 night.
+  const [stayTariffTarget, setStayTariffTarget] = useState<{ mode: 'extend' | 'late'; checkinId: string } | null>(null);
+  const openStayTariff = (bookingId: string, mode: 'extend' | 'late' = 'extend'): boolean | void => {
+    const linked = (appCheckins || []).filter(
+      (c: any) => c && (String(c.id) === String(bookingId) || String(c.bookingId || '') === String(bookingId))
+    );
+    const active = linked.find((c: any) => !/checked.?out/i.test(String(c.status || '')) && !c.isCheckedOut);
+    if (!active) {
+      if (mode === 'extend') return handleExtendStay(bookingId, 1);
+      showToast('This guest has no active check-in. Open In-House Guests to record a late check-out.', 'error', 6000);
+      return false;
+    }
+    setStayTariffTarget({ mode, checkinId: String(active.id) });
+  };
 
   // 4. 12:00 PM Daily Stay Continuation / Extend Stay (+1 Night — preserves extra bed / extra person charges via buildStayBill, fixes H10!)
   const handleExtendStay = (bookingId: string, extraDays: number): boolean => {
@@ -368,6 +386,9 @@ export function useHubStayActions(ctx: any): any {
 
   return {
     handleExtendStay,
+    openStayTariff,
+    stayTariffTarget,
+    setStayTariffTarget,
     handleChangeRoom,
     handleCancelOrNoShowBooking,
   };

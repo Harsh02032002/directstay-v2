@@ -93,7 +93,7 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
     handleSaveFullBooking,
     findPrimaryInvoiceForBooking,
     handleCreateSeparateInvoiceInHub,
-    handleExtendStay,
+    openStayTariff,
     handleChangeRoom,
     handleCancelOrNoShowBooking,
     effectiveHotelProfile,
@@ -394,7 +394,8 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
               onUpdateWaterBottles([dbWater, ...appWaterBottles]);
             }
           }}
-          onExtendStay={handleExtendStay}
+          onExtendStay={(id: string) => openStayTariff(id, 'extend')}
+          onLateCheckOut={(id: string) => openStayTariff(id, 'late')}
           onChangeRoom={handleChangeRoom as any}
           onCancelOrNoShowBooking={handleCancelOrNoShowBooking}
         />

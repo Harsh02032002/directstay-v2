@@ -5,7 +5,7 @@ import type { ScreenModel } from '../types';
 
 export default function InHouseRooms({ model }: { model: ScreenModel }) {
   const {
-    normalizedSubTab, inhouseBookings, onExtendStay, setLifecycleBanner, onQuickCheckOut,
+    normalizedSubTab, inhouseBookings, onExtendStay, onLateCheckOut, setLifecycleBanner, onQuickCheckOut,
   } = model;
 
   return (
@@ -27,11 +27,12 @@ export default function InHouseRooms({ model }: { model: ScreenModel }) {
                   </span>
                 </div>
                 <h3 className="text-sm font-extrabold text-[#263449] mt-1">
-                  Open Check-Out / Daily 12:00 PM Morning Prompt: Continue Stay (+1 Day) or Checkout
+                  Open Check-Out / Daily 12:00 PM Morning Prompt: Continue Stay, Late Check-Out or Checkout
                 </h3>
                 <p className="text-[11px] text-[#5A6B82]">
-                  For guests without a fixed departure date (or extending stay at 12:00 PM), click{' '}
-                  <strong className="text-emerald-700">Continue (+1 Day)</strong> to auto-post 1 night tariff + 5% GST, or click{' '}
+                  Guest staying on: click <strong className="text-emerald-700">Continue / Extend</strong> to pick the new
+                  check-out date and the rate for each added night. Leaving later today: click{' '}
+                  <strong className="text-amber-700">Late Check-Out</strong> for the late fee. Otherwise click{' '}
                   <strong className="text-rose-700">Checkout</strong>.
                 </p>
               </div>
@@ -54,8 +55,9 @@ export default function InHouseRooms({ model }: { model: ScreenModel }) {
                   <button
                     type="button"
                     onClick={() => {
-                      const extended = onExtendStay ? onExtendStay(ib.id, 1) : true;
-                      if (extended !== false) {
+                      const extended = onExtendStay ? onExtendStay(ib.id, 1) : undefined;
+                      // true = the old one-click +1 night ran; nothing returned = the Extend Stay box opened
+                      if (extended === true) {
                         setLifecycleBanner(
                           `12:00 PM Daily Action: Extended ${ib.customerName} (Room ${ib.roomNumbers.join(
                             ', '
@@ -66,8 +68,19 @@ export default function InHouseRooms({ model }: { model: ScreenModel }) {
                     className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <CalendarPlus className="w-3 h-3 shrink-0" />
-                    <span>Continue (+1 Day)</span>
+                    <span>Continue / Extend</span>
                   </button>
+                  {onLateCheckOut && (
+                    <button
+                      type="button"
+                      onClick={() => onLateCheckOut(ib.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                      title="Late Check-Out: record the leaving time and the late check-out fee (no extra night)"
+                    >
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span>Late Check-Out</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onQuickCheckOut(ib)}
