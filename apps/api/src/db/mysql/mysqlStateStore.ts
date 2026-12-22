@@ -20,6 +20,7 @@ import { DOCUMENT_ONLY_KEYS, STATE_META_ID, STORAGE_FIELDS, collectionDefForKey 
 import { decodeRecord, diffRecords, recordJson, storageKindFor, type RecordsSnapshot, type StorageKind, type StoredRecord } from '../stateCodec';
 import { StateWriteConflictError, type PersistResult, type StateDocument } from '../collectionStateStore';
 import { MYSQL_STATE_KV, MYSQL_STATE_META, TENANTS_TABLE, ensureStateSchema } from './schema';
+import { metrics } from '../../utils/metrics';
 
 type AnyRec = Record<string, any>;
 
@@ -213,7 +214,12 @@ export class MySqlStateStore {
     data: AnyRec,
     opts: { updatedAt: string; guardRevision: number; throwOnStale?: boolean; onlyKeys?: Set<string> }
   ): Promise<PersistResult> {
-    if (!this.indexed) await this.loadUnlocked();
+    if (!this.indexed) {
+      const t = performance.now();
+      await this.loadUnlocked();
+      metrics.recordTiming('mysql.persist.reindexMs', performance.now() - t);
+    }
+    const diffStarted = performance.now();
     const guard = Number.isFinite(opts.guardRevision) ? opts.guardRevision : 0;
     if (this.revision > guard) {
       if (opts.throwOnStale) {
@@ -285,6 +291,24 @@ export class MySqlStateStore {
         };
         const n = tw.upserts.length + tw.moves.length + tw.deletes.length;
         if (n) writes.push(tw);
+        if (n >= 1000) {
+          // [perf] a save that rewrites a whole table is the usual cause of a slow write: say which key and which
+          // field names changed in the first rewritten record (names only, never values)
+          let fields = '';
+          const first = diff.upserts[0];
+          const before = first ? stored.get(String(first._id))?.json : undefined;
+          if (first && before) {
+            try {
+              const a = JSON.parse(before) as AnyRec;
+              const b = decodeRecord(first);
+              const names = new Set([...Object.keys(a), ...Object.keys(b)]);
+              fields = [...names].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).slice(0, 12).join(',');
+            } catch {
+              fields = '?';
+            }
+          }
+          console.warn(`[perf] large state write: ${key} upserts=${tw.upserts.length} moves=${tw.moves.length} deletes=${tw.deletes.length} of ${(value as AnyRec[]).length} changedFields=${fields}`);
+        }
         documents += n;
         nextKeys.set(key, { kind: 'records', table, stored: diff.next, snapshot: diff.snapshot });
         commits.push(diff.commit);
@@ -310,6 +334,18 @@ export class MySqlStateStore {
       else if (nextKeys.has(k)) keysList.push([k, nextKeys.get(k)!.kind]);
     }
     const started = Date.now();
+    metrics.recordTiming('mysql.persist.diffMs', performance.now() - diffStarted);
+    let upserts = 0;
+    let moves = 0;
+    let upsertBytes = 0;
+    for (const tw of writes) {
+      upserts += tw.upserts.length;
+      moves += tw.moves.length;
+      for (const u of tw.upserts) upsertBytes += u.json.length;
+    }
+    metrics.recordTiming('mysql.persist.upserts', upserts);
+    metrics.recordTiming('mysql.persist.moves', moves);
+    metrics.recordTiming('mysql.persist.upsertKB', upsertBytes / 1024);
     const apply = (conn: PoolConnection) => this.applyWrite(conn, { guard, nextRevision, hasRevision, updatedAt: opts.updatedAt, keysList, writes, kvUpserts, kvDeletes, clears, tenants });
 
     try {
@@ -325,6 +361,7 @@ export class MySqlStateStore {
     this.revision = nextRevision;
     this.updatedAt = opts.updatedAt;
     this.lastWrite = { at: opts.updatedAt, documents, ms: Date.now() - started };
+    metrics.recordTiming('mysql.persist.txMs', this.lastWrite.ms);
     return { written: true, revision: nextRevision, documents };
   }
 
@@ -344,7 +381,9 @@ export class MySqlStateStore {
     }
   ): Promise<void> {
     // 1. Revision check under a row lock: two processes can never both write on the same base.
+    const lockStarted = performance.now();
     const meta = await readMeta(conn, true);
+    metrics.recordTiming('mysql.persist.metaLockMs', performance.now() - lockStarted);
     if (meta && meta.revision > w.guard) {
       throw new StateWriteConflictError(`Another process stored revision ${meta.revision} (this write is based on ${w.guard})`, meta.revision);
     }

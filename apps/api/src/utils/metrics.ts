@@ -46,6 +46,8 @@ class Series {
 
 const routes = new Map<string, Series>();
 const dbCommands = new Map<string, Series>();
+/** Internal phases of a write (lock queue wait, lock hold, DB transaction, COMMIT …) and sizes, see recordTiming. */
+const internals = new Map<string, Series>();
 const jobs = new Map<string, { runs: number; failures: number; lastRunAt?: string; lastError?: string; lastDurationMs?: number }>();
 const counters = new Map<string, number>();
 const startedAt = Date.now();
@@ -79,6 +81,13 @@ export const metrics = {
     }
     jobs.set(name, j);
   },
+  /**
+   * One sample of an internal phase or size (no customer data: only a fixed name and a number), e.g.
+   * stateLock.queueWaitMs, mysql.persist.txMs, mysql.persist.records. Same bounded reservoirs as the routes.
+   */
+  recordTiming(name: string, value: number): void {
+    if (Number.isFinite(value)) series(internals, name).record(value, false, false);
+  },
   increment(name: string, by = 1): void {
     counters.set(name, (counters.get(name) || 0) + by);
   },
@@ -109,6 +118,7 @@ export const metrics = {
       },
       requests: toObj(routes),
       db: toObj(dbCommands),
+      internals: toObj(internals),
       jobs: Object.fromEntries(jobs),
       counters: Object.fromEntries(counters),
       ...extra,
@@ -118,6 +128,7 @@ export const metrics = {
   reset(): void {
     routes.clear();
     dbCommands.clear();
+    internals.clear();
     jobs.clear();
     counters.clear();
   },

@@ -5,6 +5,7 @@ import {
   preserveGatewaySecretsFromPrev,
 } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { mergeOwnItemsInPlace } from "./stableTenantMerge";
 
 /*
  * Clients send their whole audit-log list with every logged action: the new entry plus the ~250 that
@@ -298,7 +299,9 @@ export function enforceSyncTenantAndValidation(params: {
                     }
                     return tagged;
                   });
-                data[key] = [...otherHotelItems, ...ownHotelItems];
+                data[key] =
+                  mergeOwnItemsInPlace(prevArr, (item) => item.hotelId === callerHotelId, ownHotelItems) ??
+                  [...otherHotelItems, ...ownHotelItems];
               } else if (Array.isArray(prevData[key])) {
                 data[key] = prevData[key];
               }
@@ -365,7 +368,9 @@ export function enforceSyncTenantAndValidation(params: {
                   }
                   return tagged;
                 });
-              data[key] = [...otherHotelItems, ...ownHotelItems];
+              data[key] =
+                mergeOwnItemsInPlace(prevArr, (item) => item.hotelId === scopedSuperAdminHotelId, ownHotelItems) ??
+                [...otherHotelItems, ...ownHotelItems];
             } else if (Array.isArray(prevData[key])) {
               data[key] = prevData[key];
             }
@@ -378,7 +383,9 @@ export function enforceSyncTenantAndValidation(params: {
             const ownNotifs = data.notifications
               .filter((n: any) => n && (!n.hotelId || n.hotelId === scopedSuperAdminHotelId))
               .map((n: any) => ({ ...n, hotelId: scopedSuperAdminHotelId }));
-            data.notifications = [...otherNotifs, ...ownNotifs];
+            data.notifications =
+              mergeOwnItemsInPlace(prevData.notifications, (n) => n.hotelId === scopedSuperAdminHotelId, ownNotifs) ??
+              [...otherNotifs, ...ownNotifs];
           } else if (Array.isArray(prevData.notifications)) {
             data.notifications = prevData.notifications;
           }

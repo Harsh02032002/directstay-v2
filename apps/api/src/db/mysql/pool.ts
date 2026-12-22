@@ -4,6 +4,7 @@
  * One pool per process, bounded (MYSQL_POOL_SIZE), UTC, utf8mb4. JSON documents are read as text (`jsonStrings`) and
  * decoded by ejson.ts so dates and binary data keep their JavaScript types.
  */
+import { metrics } from '../../utils/metrics';
 import mysql, { type Pool, type PoolConnection } from 'mysql2/promise';
 
 export type { Pool, PoolConnection };
@@ -78,7 +79,9 @@ export async function withTransaction<T>(pool: Pool, fn: (conn: PoolConnection) 
     await conn.beginTransaction();
     try {
       const out = await fn(conn);
+      const commitStarted = performance.now();
       await conn.commit();
+      metrics.recordTiming('mysql.commitMs', performance.now() - commitStarted);
       return out;
     } catch (err) {
       await conn.rollback().catch(() => undefined);

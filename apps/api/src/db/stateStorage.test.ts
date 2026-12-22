@@ -103,10 +103,31 @@ test('positions: a prepend, an append and a move keep every other position', () 
   const moved = assignOrders([0, 2, 3, 1]).orders; // record at position 1 moved to the end
   assert.deepEqual(moved.slice(0, 3), [0, 2, 3]);
   assert.ok(moved[3] > 3);
-  // Positions too close together: everything is renumbered instead of losing precision
+  // Positions too close together: neighbours move too instead of losing precision
   const tight = assignOrders([0, undefined, 1e-7]);
   assert.equal(tight.renumbered, true);
-  assert.deepEqual(tight.orders, [0, 1, 2]);
+  for (let i = 1; i < tight.orders.length; i++) assert.ok(tight.orders[i] - tight.orders[i - 1] >= 0.25, String(tight.orders));
+});
+
+test('positions: a tight spot in a big array only moves a few neighbours, never the whole table', () => {
+  const n = 10_000;
+  const existing: Array<number | undefined> = Array.from({ length: n }, (_, i) => i);
+  // 40 inserts into the same spot (between records 5000 and 5001) used to exhaust the gap and renumber all 10,000
+  let cur = existing.slice();
+  let maxMoved = 0;
+  for (let round = 0; round < 40; round++) {
+    const next = [...cur.slice(0, 5001), undefined, ...cur.slice(5001)];
+    const { orders } = assignOrders(next);
+    for (let i = 1; i < orders.length; i++) assert.ok(orders[i] > orders[i - 1] && orders[i] - orders[i - 1] > 1e-6);
+    let moved = 0;
+    for (let i = 0; i < next.length; i++) if (next[i] !== undefined && next[i] !== orders[i]) moved++;
+    maxMoved = Math.max(maxMoved, moved);
+    cur = orders;
+  }
+  assert.ok(maxMoved <= 20, `moved ${maxMoved}`);
+  // Records far away keep their positions
+  assert.equal(cur[0], 0);
+  assert.equal(cur[cur.length - 1], n - 1);
 });
 
 test('diff: prepending one booking writes one document; editing one writes one; removing one deletes one', () => {

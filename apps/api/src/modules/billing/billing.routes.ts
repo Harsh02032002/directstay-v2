@@ -1,5 +1,6 @@
 // HTTP routes of the "billing" area, moved verbatim from apps/api/src/legacy/server.ts by
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
+import { offloadAndPersist } from "../media/media.repository";
 import type { Express } from "express";
 import { computeAuthoritativePreview } from "./billing.service";
 import { executeAuthoritativeCheckIn, executeAuthoritativeCheckoutFinalize } from "../stays/stays.service";
@@ -72,10 +73,15 @@ export function registerBillingRoutes(app: Express, legacyCtx: LegacyRouteContex
     if (!ctx) return;
     try {
       const db = await getMongoDatabase();
+      // [perf] PERF_MEDIA_PREOFFLOAD=1: ID-proof photos (base64) are stored in media_blobs here, before the shared write
+      // lock, instead of inside it (where every other hotel's write waits for those blob writes). The state ends up
+      // with the same /api/media URLs either way; if storing fails the photos stay inline exactly as before.
+      const payload =
+        process.env.PERF_MEDIA_PREOFFLOAD === "1" ? (await offloadAndPersist(db, req.body || {})).value : req.body || {};
       const out = await executeAuthoritativeCheckIn(buildStayOpsDeps(db), {
         hotelId: ctx.effectiveHotelId,
         caller: ctx.caller,
-        payload: req.body || {},
+        payload,
         idempotencyKey: req.body?.idempotencyKey || (req.headers["x-idempotency-key"] as string | undefined),
         expectedRevision: req.body?.expectedRevision,
       });

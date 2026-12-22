@@ -75,12 +75,19 @@ export function decodeRecord(doc: AnyRec): AnyRec {
   return out;
 }
 
-/** Smallest gap between two positions before the whole array is renumbered (float precision guard). */
+/** Smallest gap between two positions (float precision guard). */
 const MIN_GAP = 1e-6;
+/**
+ * When new positions do not fit between their neighbours, the neighbourhood is widened (a few neighbours move too)
+ * until every gap is at least this big. Only that neighbourhood is rewritten, never the whole table: before, one
+ * insert into a tight spot renumbered every record of the key (all hotels), i.e. an UPDATE of every row.
+ */
+const TARGET_GAP = 0.25;
 
 /**
  * Positions for the next array. `existing[i]` is the stored position of item i (undefined = new record).
  * Keeps the longest strictly increasing run of existing positions and fills the others in between.
+ * `renumbered` is true when kept positions next to a tight spot had to move as well (see TARGET_GAP).
  */
 export function assignOrders(existing: Array<number | undefined>): { orders: number[]; renumbered: boolean } {
   const n = existing.length;
@@ -110,32 +117,49 @@ export function assignOrders(existing: Array<number | undefined>): { orders: num
   }
 
   const orders = new Array<number>(n);
+  let renumbered = false;
   let i = 0;
-  let lastKept: number | undefined;
   while (i < n) {
     if (keep[i]) {
       orders[i] = existing[i] as number;
-      lastKept = orders[i];
       i++;
       continue;
     }
-    let j = i;
-    while (j < n && !keep[j]) j++;
-    const m = j - i;
-    const next = j < n ? (existing[j] as number) : undefined;
-    for (let k = 0; k < m; k++) {
-      if (lastKept === undefined && next === undefined) orders[i + k] = k;
-      else if (lastKept === undefined) orders[i + k] = (next as number) - (m - k);
-      else if (next === undefined) orders[i + k] = lastKept + 1 + k;
-      else {
-        const step = (next - lastKept) / (m + 1);
-        if (!(step > MIN_GAP)) return { orders: existing.map((_, idx) => idx), renumbered: true };
-        orders[i + k] = lastKept + step * (k + 1);
+    // Run [lo, hi) of new / moved records between the kept (or already placed) neighbours lo-1 and hi.
+    let lo = i;
+    let hi = i;
+    while (hi < n && !keep[hi]) hi++;
+    const tight = () => {
+      if (lo === 0 || hi === n) return false;
+      return !(((existing[hi] as number) - orders[lo - 1]) / (hi - lo + 1) > MIN_GAP);
+    };
+    if (tight()) {
+      // Widen one neighbour at a time on each side until the positions fit with room to spare.
+      renumbered = true;
+      let left = true;
+      while (lo > 0 && hi < n) {
+        const span = (existing[hi] as number) - orders[lo - 1];
+        if (span / (hi - lo + 1) >= TARGET_GAP) break;
+        if (left) lo--;
+        else {
+          hi++;
+          while (hi < n && !keep[hi]) hi++;
+        }
+        left = !left;
       }
     }
-    i = j;
+    const m = hi - lo;
+    const before = lo > 0 ? orders[lo - 1] : undefined;
+    const next = hi < n ? (existing[hi] as number) : undefined;
+    for (let k = 0; k < m; k++) {
+      if (before === undefined && next === undefined) orders[lo + k] = k;
+      else if (before === undefined) orders[lo + k] = (next as number) - (m - k);
+      else if (next === undefined) orders[lo + k] = before + 1 + k;
+      else orders[lo + k] = before + ((next - before) / (m + 1)) * (k + 1);
+    }
+    i = hi;
   }
-  return { orders, renumbered: false };
+  return { orders, renumbered };
 }
 
 /** What is stored for one record: its position and the JSON of the content last written. */

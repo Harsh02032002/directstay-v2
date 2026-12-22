@@ -1,4 +1,6 @@
 import { Db, MongoClient } from 'mongodb';
+import { packIdempotencyResponse, unpackIdempotencyResponse } from './idempotencyResponse';
+import { metrics } from '../utils/metrics';
 
 export class StateConflictError extends Error {
   readonly status = 409;
@@ -164,7 +166,7 @@ export async function claimIdempotencyKey(params: {
 
     const existing: any = await col.findOne({ _id: recordId as any });
     if (existing?.status === 'completed' && existing?.response !== undefined) {
-      return { action: 'replay', recordId, cachedResponse: existing.response };
+      return { action: 'replay', recordId, cachedResponse: unpackIdempotencyResponse(existing) };
     }
     const ageMs = existing?.createdAt ? Date.now() - Date.parse(existing.createdAt) : 0;
     if (existing?.status === 'pending' && ageMs >= 0 && ageMs < 30_000) {
@@ -201,17 +203,21 @@ export async function completeIdempotencyKey(params: {
   const targetDb = !params.isSandbox && params.rawDb ? params.rawDb : params.db;
   // Persist asynchronously after authoritative DB commit so HTTP 200 never stalls on a second Atlas RTT
   // or fails after the business mutation already succeeded; RAM cache handles immediate retries in 0ms.
-  void targetDb
-    .collection('idempotency_keys')
-    .updateOne(
-      { _id: params.recordId as any },
-      {
-        $set: {
-          status: 'completed',
-          completedAt: new Date().toISOString(),
-          response: params.response,
-        },
+  const completedAt = new Date().toISOString();
+  void packIdempotencyResponse(params.response)
+    .catch(() => ({ response: params.response }))
+    .then((packed: any) => {
+      if (packed.responseBytes) {
+        metrics.recordTiming('idempotency.responseKB', packed.responseBytes / 1024);
+        metrics.recordTiming('idempotency.storedKB', String(packed.responseGz || '').length / 1024);
       }
+      return packed;
+    })
+    .then((packed) =>
+      targetDb.collection('idempotency_keys').updateOne(
+        { _id: params.recordId as any },
+        { $set: { status: 'completed', completedAt, ...packed } }
+      )
     )
     .catch((err: any) => {
       console.warn('⚠️ Background idempotency_keys completion warning:', err?.message || err);
@@ -548,6 +554,7 @@ export async function commitAuthoritativeStateMutation<TResult>(
     const nextRevision = currentRevision + 1;
     const nowIso = new Date().toISOString();
 
+    const mutateStarted = performance.now();
     const mutationOut = await opts.mutate(clonedData, {
       revision: nextRevision,
       nowIso,
@@ -555,6 +562,7 @@ export async function commitAuthoritativeStateMutation<TResult>(
       rawDb,
     });
     const nextStateData = mutationOut.nextState || clonedData;
+    metrics.recordTiming('stateWrite.mutateMs', performance.now() - mutateStarted);
 
     if (mutationOut.abortPersist) {
       return {
@@ -576,6 +584,7 @@ export async function commitAuthoritativeStateMutation<TResult>(
       nextStateData.auditLogs = [];
       effectiveChangedKeys.add('auditLogs');
     }
+    const transformStarted = performance.now();
     if (stateValueTransform) {
       for (const key of effectiveChangedKeys) {
         if (key === 'auditLogs' || !Object.prototype.hasOwnProperty.call(nextStateData, key)) continue;
@@ -588,6 +597,7 @@ export async function commitAuthoritativeStateMutation<TResult>(
         }
       }
     }
+    metrics.recordTiming('stateWrite.mediaTransformMs', performance.now() - transformStarted);
     let auditAppendFailed = false;
     const appendAudit = async () => {
       if (!sink || auditEntriesToAppend.length === 0) return;
@@ -717,10 +727,18 @@ export async function commitAuthoritativeStateMutation<TResult>(
         persister && !opts.isSandbox
           ? () => persister(nextStateData, { baseRevision: currentRevision, nowIso, changedKeys: effectiveChangedKeys })
           : writeBackupDoc;
+      const timed = async (name: string, fn: () => Promise<unknown>) => {
+        const t = performance.now();
+        try {
+          return await fn();
+        } finally {
+          metrics.recordTiming(name, performance.now() - t);
+        }
+      };
       await Promise.all([
-        writeState(),
-        opts.syncDomains(nextStateData, effectiveChangedKeys, baseData),
-        appendAudit(),
+        timed('stateWrite.persistMs', writeState),
+        timed('stateWrite.syncDomainsMs', () => opts.syncDomains(nextStateData, effectiveChangedKeys, baseData)),
+        timed('stateWrite.auditAppendMs', appendAudit),
       ]);
     };
 

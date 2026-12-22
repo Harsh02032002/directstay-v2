@@ -5,6 +5,7 @@ import { HttpError } from './error.middleware';
 import { IDEMPOTENCY_HEADER, LEGACY_IDEMPOTENCY_HEADER } from '../config/constants';
 import { logger } from '../utils/logger';
 import { metrics } from '../utils/metrics';
+import { packIdempotencyResponse, unpackIdempotencyResponse } from '../db/idempotencyResponse';
 
 export type ClaimResult =
   | { state: 'new' }
@@ -52,7 +53,7 @@ export function mongoIdempotencyStore(getDb: () => Db | null): IdempotencyStore 
       // Removed between our insert and read (TTL expiry): try once more.
       if (!existing) return attempt < 1 ? claim(id, fingerprint, meta, attempt + 1) : { state: 'in_progress' };
       if (existing.fingerprint && existing.fingerprint !== fingerprint) return { state: 'mismatch' };
-      if (existing.status === 'completed' && existing.response) return { state: 'replay', response: existing.response };
+      if (existing.status === 'completed' && existing.response) return { state: 'replay', response: unpackIdempotencyResponse(existing) };
       const age = Date.now() - Date.parse(existing.createdAt || '');
       if (Number.isFinite(age) && age < PENDING_GRACE_MS) return { state: 'in_progress' };
       // The original request died before finishing (crash / restart). Take the key over atomically.
@@ -66,7 +67,12 @@ export function mongoIdempotencyStore(getDb: () => Db | null): IdempotencyStore 
   return {
     claim: (id, fingerprint, meta) => claim(id, fingerprint, meta),
     async complete(id, response) {
-      await col().updateOne({ _id: id }, { $set: { status: 'completed', completedAt: new Date().toISOString(), response } });
+      const packed: any = await packIdempotencyResponse(response).catch(() => ({ response }));
+      if (packed.responseBytes) {
+        metrics.recordTiming('idempotency.responseKB', packed.responseBytes / 1024);
+        metrics.recordTiming('idempotency.storedKB', String(packed.responseGz || '').length / 1024);
+      }
+      await col().updateOne({ _id: id }, { $set: { status: 'completed', completedAt: new Date().toISOString(), ...packed } });
     },
     async release(id) {
       await col().deleteOne({ _id: id, status: 'pending' });

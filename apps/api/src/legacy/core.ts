@@ -1,6 +1,7 @@
 // Module-level state and helpers of the legacy server (DB connection, in-memory state cache, persistence),
 // moved verbatim from legacy/server.ts by scripts/split-legacy-server/split.cjs. Everything is exported so the
 // route modules can use it; module state is changed through the set*() functions at the end of this file.
+import { metrics } from "../utils/metrics";
 import express from "express";
 import fs from "fs";
 import path from "path";
@@ -321,6 +322,7 @@ export function scheduleAtlasStateFlush(rawCol: any) {
       atlasFlushPending = false;
       const snap = memStateDoc;
       if (!snap) break;
+      const flushStarted = performance.now();
       try {
         // Audit logs belong in the audit_logs collection: append any that reached RAM state, then persist the
         // state document without them. If the append fails they stay in state (never lost) and retry next flush.
@@ -360,6 +362,7 @@ export function scheduleAtlasStateFlush(rawCol: any) {
           mediaMoved = media.moved;
         }
         const snapRev = getStateRevision(snap.data);
+        metrics.recordTiming("stateFlush.prepareMs", performance.now() - flushStarted);
         if (collectionStore) {
           const res = await collectionStore.persist(dataToWrite, { updatedAt: snap.updatedAt, guardRevision: snapRev });
           if (res.skipped) {
@@ -415,6 +418,7 @@ export function scheduleAtlasStateFlush(rawCol: any) {
         }
         console.warn("⚠️ Background Atlas pms_app_state flush warning:", err?.message || err);
       }
+      metrics.recordTiming("stateFlush.totalMs", performance.now() - flushStarted);
     }
     atlasFlushRunning = false;
   });
@@ -439,12 +443,17 @@ async function waitForLocalAtlasFlush(timeoutMs = 8000): Promise<boolean> {
 async function syncCollectionMemStateBeforeWrite(): Promise<void> {
   if (!collectionStore || IS_LOCAL_READONLY_SANDBOX) return;
   if (atlasFlushPending || atlasFlushRunning) {
-    await waitForLocalAtlasFlush(8000);
+    const waitStarted = performance.now();
+    const idle = await waitForLocalAtlasFlush(8000);
+    metrics.recordTiming("stateLock.flushWaitMs", performance.now() - waitStarted);
+    if (!idle) metrics.increment("stateLock.flushWaitTimeouts");
   }
+  const reloadStarted = performance.now();
   const refreshed = memStateDoc
     ? await collectionStore.syncIfBehind(getStateRevision(memStateDoc.data), String(memStateDoc.updatedAt || ""))
     : await collectionStore.load();
   if (refreshed?.data) {
+    metrics.recordTiming("stateLock.reloadMs", performance.now() - reloadStarted);
     memStateDoc = {
       _id: "FULL_PMS_BACKUP",
       data: refreshed.data,
@@ -1070,11 +1079,18 @@ export function generateServerAuditId(prefix = "AUD"): string {
 export let stateWriteChain: Promise<any> = Promise.resolve();
 export function withStateWriteLock<T>(fn: () => Promise<T>): Promise<T> {
   activeStateWrites += 1;
+  // [perf] queue depth when this write arrived, how long it waited for the lock, how long it held it
+  metrics.recordTiming("stateLock.depthAtEnqueue", activeStateWrites);
+  const enqueuedAt = performance.now();
   const run = async () => {
+    const startedAt = performance.now();
+    metrics.recordTiming("stateLock.queueWaitMs", startedAt - enqueuedAt);
     try {
       await syncCollectionMemStateBeforeWrite();
+      metrics.recordTiming("stateLock.preSyncMs", performance.now() - startedAt);
       return await fn();
     } finally {
+      metrics.recordTiming("stateLock.holdMs", performance.now() - startedAt);
       activeStateWrites = Math.max(0, activeStateWrites - 1);
     }
   };
