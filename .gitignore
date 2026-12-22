@@ -11,3 +11,9 @@ test-results/
 
 # Tesseract OCR language cache (server)
 .ocr-cache/
+
+# deploy/ops leftovers (previous release kept for rollback, build-folder marker)
+*.prev/
+*.prev
+dist.new/
+.ds-lock-hash
