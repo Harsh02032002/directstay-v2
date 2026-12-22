@@ -105,6 +105,76 @@ export const esc = (v: unknown): string =>
 
 const money = (v: number) => (v === 0 ? '0.00' : formatMoney(v));
 
+/**
+ * Splits a long hotel invoice into A4 sheets before printing. Every sheet gets the full bill heading (hotel + invoice
+ * meta + ledger column titles) on top and the signature box at the bottom; the totals stay with the last ledger rows.
+ * Browsers only repeat a <thead> that is small, and our heading is about a third of a page, so CSS alone is not enough.
+ * Runs on load (print window, preview iframe) and again on beforeprint; does nothing when the bill fits on one page.
+ * Plain ES5 on purpose: this string is injected into a template literal, so it must not contain backticks or "${".
+ */
+const INVOICE_PAGINATE_SCRIPT = `
+(function () {
+  var done = false;
+  function run() {
+    if (done) return;
+    done = true;
+    try {
+      var outer = document.querySelector('.mm-outer');
+      var frame = outer && outer.querySelector('table.mm-page');
+      if (!frame || !frame.tHead || !frame.tFoot || !frame.tBodies[0]) return;
+      var mm = 96 / 25.4;
+      var pageH = 277 * mm - 30;
+      outer.style.width = '190mm';
+      outer.style.maxWidth = '190mm';
+      var restore = function (els) { for (var k = 0; k < els.length; k++) { els[k].style.width = ''; els[k].style.maxWidth = ''; } };
+      if (frame.offsetHeight <= pageH) { restore([outer]); return; }
+      var cell = frame.tBodies[0].rows[0].cells[0];
+      var ledger = cell.querySelector('table.mm-ledger-table');
+      if (!ledger || !ledger.tBodies[0]) { restore([outer]); return; }
+      var rows = Array.prototype.slice.call(ledger.tBodies[0].rows);
+      var tail = Array.prototype.filter.call(cell.children, function (el) { return el !== ledger; });
+      var fixed = frame.tHead.offsetHeight + frame.tFoot.offsetHeight + (ledger.tHead ? ledger.tHead.offsetHeight : 0) + 8;
+      var tailH = 0;
+      for (var t = 0; t < tail.length; t++) tailH += tail[t].offsetHeight;
+      var chunks = [[]];
+      var used = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var h = rows[i].offsetHeight;
+        var need = used + h + (i === rows.length - 1 ? tailH : 0);
+        if (chunks[chunks.length - 1].length && fixed + need > pageH) { chunks.push([]); used = 0; }
+        chunks[chunks.length - 1].push(rows[i]);
+        used += h;
+      }
+      if (fixed + used + tailH > pageH) chunks.push([]);
+      if (chunks.length < 2) { restore([outer]); return; }
+      ledger.tBodies[0].innerHTML = '';
+      for (t = 0; t < tail.length; t++) tail[t].parentNode.removeChild(tail[t]);
+      var blank = outer.cloneNode(true);
+      var sheets = [];
+      for (var c = 0; c < chunks.length; c++) {
+        var sheet = c === 0 ? outer : blank.cloneNode(true);
+        var sheetLedger = sheet.querySelector('table.mm-ledger-table');
+        for (var r = 0; r < chunks[c].length; r++) sheetLedger.tBodies[0].appendChild(chunks[c][r]);
+        if (!chunks[c].length) sheetLedger.parentNode.removeChild(sheetLedger);
+        if (c === chunks.length - 1) {
+          var sheetCell = sheet.querySelector('table.mm-page').tBodies[0].rows[0].cells[0];
+          for (t = 0; t < tail.length; t++) sheetCell.appendChild(tail[t]);
+        }
+        sheet.className += ' mm-sheet';
+        if (c > 0) sheets[c - 1].parentNode.insertBefore(sheet, sheets[c - 1].nextSibling);
+        sheets.push(sheet);
+      }
+      restore(sheets);
+    } catch (e) {
+      /* keep the single long sheet if anything goes wrong */
+    }
+  }
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run);
+  window.addEventListener('beforeprint', run);
+})();
+`;
+
 const BASE_CSS = `
   @page { size: A4 portrait; margin: 8mm 10mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -650,8 +720,48 @@ ${BASE_CSS}
     width: 100%;
     max-width: 190mm;
     margin: 0 auto;
-    border: 1.8px solid #000;
     background: #fff;
+  }
+  /* Page frame: the browser repeats <thead> (hotel + invoice heading) at the top and <tfoot> (signatures) at the
+     bottom of every printed page, so page 2 of a long bill is never a bare signature box. The box border lives on
+     the frame cells, so each printed page gets a closed border. */
+  .mm-page {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .mm-page > thead > tr > td,
+  .mm-page > tbody > tr > td,
+  .mm-page > tfoot > tr > td {
+    padding: 0;
+    vertical-align: top;
+  }
+  .mm-page > thead > tr > td {
+    border: 1.8px solid #000;
+    border-bottom: none;
+  }
+  .mm-page > tbody > tr > td {
+    border-left: 1.8px solid #000;
+    border-right: 1.8px solid #000;
+  }
+  .mm-page > tfoot > tr > td {
+    border: 1.8px solid #000;
+    border-top: none;
+  }
+  .mm-ledger-table tbody tr,
+  .mm-summary-table,
+  .mm-words-bar {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .mm-sign-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid #000;
+  }
+  .mm-sheet + .mm-sheet {
+    break-before: page;
+    page-break-before: always;
   }
   .mm-header {
     display: flex;
@@ -788,7 +898,7 @@ ${BASE_CSS}
     font-weight: 700;
     font-size: 12.5px;
     color: #000;
-    padding: 36px 12px 6px 12px;
+    padding: 4px 12px 6px 12px;
   }
   .superseded-watermark {
     position: absolute;
@@ -810,6 +920,7 @@ ${BASE_CSS}
   @media screen {
     body { background: #eef1f5; padding: 14px 8px; }
     .mm-outer { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+    .mm-sheet + .mm-sheet { margin-top: 14px; }
   }
   @media print {
     body { background: #fff; padding: 0; }
@@ -820,6 +931,8 @@ ${BASE_CSS}
 <body>
 <div class="mm-outer">
   ${isSupersededInv ? `<div class="superseded-watermark">SUPERSEDED</div>` : ''}
+<table class="mm-page">
+<thead><tr><td>
 
   ${isSupersededInv ? `
   <div style="padding:7px 12px;background:#FEF2F2;border-bottom:1.5px solid #DC2626;color:#991B1B;font-size:11.5px;font-weight:700;">
@@ -872,6 +985,30 @@ ${BASE_CSS}
       </tr>
     </table>
   </div>
+
+</td></tr></thead>
+<tfoot><tr><td>
+
+  <!-- SIGNATURES (repeated at the bottom of every printed page) -->
+  <table class="mm-sign-table">
+    <tr>
+      <td style="width:50%;padding:26px 16px 4px;vertical-align:bottom;text-align:left;">
+        <div style="display:inline-block;min-width:170px;border-top:1px solid #000;padding-top:4px;font-weight:700;">Guest Signature</div>
+      </td>
+      <td style="width:50%;padding:6px 16px 4px;vertical-align:bottom;text-align:right;">
+        <div style="font-size:11.5px;margin-bottom:20px;">For ${esc(hotelDisplayName)}</div>
+        <div style="display:inline-block;min-width:170px;border-top:1px solid #000;padding-top:4px;font-weight:700;text-align:center;">Authorised Signatory</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- THANK YOU FOOTER -->
+  <div class="mm-footer-thanks">
+    ${esc(footerThankYou)}
+  </div>
+
+</td></tr></tfoot>
+<tbody><tr><td>
 
   <!-- MAIN LEDGER TABLE -->
   <table class="mm-ledger-table">
@@ -942,24 +1079,10 @@ ${BASE_CSS}
     Invoice Amount In Words: ${esc(b.amountInWords)}
   </div>
 
-  <!-- SIGNATURES -->
-  <table style="width:100%;border-collapse:collapse;border-top:1px solid #000;">
-    <tr>
-      <td style="width:50%;padding:42px 16px 8px;vertical-align:bottom;text-align:left;">
-        <div style="display:inline-block;min-width:170px;border-top:1px solid #000;padding-top:4px;font-weight:700;">Guest Signature</div>
-      </td>
-      <td style="width:50%;padding:8px 16px 8px;vertical-align:bottom;text-align:right;">
-        <div style="font-size:11.5px;margin-bottom:30px;">For ${esc(hotelDisplayName)}</div>
-        <div style="display:inline-block;min-width:170px;border-top:1px solid #000;padding-top:4px;font-weight:700;text-align:center;">Authorised Signatory</div>
-      </td>
-    </tr>
-  </table>
-
-  <!-- THANK YOU FOOTER -->
-  <div class="mm-footer-thanks">
-    ${esc(footerThankYou)}
-  </div>
+</td></tr></tbody>
+</table>
 </div>
+<script>${INVOICE_PAGINATE_SCRIPT}</script>
 </body>
 </html>`;
 }
