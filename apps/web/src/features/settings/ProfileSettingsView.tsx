@@ -6,6 +6,7 @@ import {
   CreditCard,
   MessageSquare,
   Clock,
+  Shirt,
   Tag,
   ShieldCheck,
   RefreshCw,
@@ -30,6 +31,7 @@ import CouponsView from './profile/CouponsView';
 import MasterSetupView from './profile/MasterSetupView';
 import PropertiesView from './profile/PropertiesView';
 import DataBackupView from './profile/DataBackupView';
+import LaundrySettingsView from './profile/LaundrySettingsView';
 import { showToast } from '@directstay/shared/lib/toast';
 import { ThemeSettingsCard } from '../platform/ThemeSettingsCard';
 
@@ -41,6 +43,7 @@ export type ConfigurationSectionType =
   | 'properties'
   | 'master'
   | 'shift'
+  | 'laundry'
   | 'coupons'
   | 'renewal'
   | 'compliance'
@@ -433,6 +436,7 @@ export default function ProfileSettingsView({
     { id: 'payment_mode', label: 'Payment Mode', icon: CreditCard },
     { id: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
     { id: 'shift', label: 'Shift Setup', icon: Clock },
+    { id: 'laundry', label: 'Laundry Settings', icon: Shirt },
     { id: 'coupons', label: 'Coupons', icon: Tag },
     { id: 'properties', label: 'Properties', icon: Building },
     { id: 'renewal', label: 'SaaS Invoices & Renewal', icon: RefreshCw },
@@ -528,6 +532,14 @@ export default function ProfileSettingsView({
         <ShiftSetupView
           activeHotel={activeHotel}
           rawStaff={rawStaff}
+          onUpdateGlobalHotels={onUpdateGlobalHotels}
+          onAddAuditLog={onAddAuditLog}
+        />
+      )}
+
+      {effectiveSec === 'laundry' && (
+        <LaundrySettingsView
+          activeHotel={activeHotel}
           onUpdateGlobalHotels={onUpdateGlobalHotels}
           onAddAuditLog={onAddAuditLog}
         />

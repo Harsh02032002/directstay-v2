@@ -23,9 +23,11 @@ export interface LinenLaundryDeskProps {
   onSave: (next: LaundryOrder[]) => void;
   handledBy?: string;
   onAudit?: (action: string, details: string) => void;
+  /** false: only earlier batches can be received back (new batches go through the linen stock desk). */
+  allowNew?: boolean;
 }
 
-export const LinenLaundryDesk: React.FC<LinenLaundryDeskProps> = ({ orders, onSave, handledBy, onAudit }) => {
+export const LinenLaundryDesk: React.FC<LinenLaundryDeskProps> = ({ orders, onSave, handledBy, onAudit, allowNew = true }) => {
   const linen = useMemo(
     () =>
       orders
@@ -143,6 +145,7 @@ export const LinenLaundryDesk: React.FC<LinenLaundryDeskProps> = ({ orders, onSa
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {allowNew && (
         <form onSubmit={send} className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 h-fit text-xs">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Truck className="w-4 h-4 text-blue-600" /> Send Linen to Laundry
@@ -182,8 +185,9 @@ export const LinenLaundryDesk: React.FC<LinenLaundryDeskProps> = ({ orders, onSa
             Send to Laundry
           </button>
         </form>
+        )}
 
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className={`${allowNew ? 'lg:col-span-2' : 'lg:col-span-3'} bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden`}>
           <div className="flex items-center gap-2 p-3 border-b border-slate-100 text-xs">
             {(['pending', 'all'] as const).map((k) => (
               <button key={k} type="button" onClick={() => setShow(k)} className={`px-3 py-1.5 rounded-lg font-bold ${show === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>

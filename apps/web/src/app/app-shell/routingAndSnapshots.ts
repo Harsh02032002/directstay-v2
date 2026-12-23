@@ -102,6 +102,7 @@ export const ADMIN_ROUTE_ALIASES: Record<string, { tab: string; subTab?: string 
   whatsapp: { tab: 'profile', subTab: 'whatsapp' },
   'shift-setup': { tab: 'profile', subTab: 'shift' },
   shift: { tab: 'profile', subTab: 'shift' },
+  'laundry-settings': { tab: 'profile', subTab: 'laundry' },
   coupons: { tab: 'profile', subTab: 'coupons' },
   coupon: { tab: 'profile', subTab: 'coupons' },
   'master-setup': { tab: 'profile', subTab: 'master' },

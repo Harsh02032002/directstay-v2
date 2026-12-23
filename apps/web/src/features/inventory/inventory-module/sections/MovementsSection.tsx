@@ -5,6 +5,7 @@ import { formatCurrency } from '../../../../shared/lib/formatters';
 import { useInventoryModule } from '../context';
 import { CustomizableSelect } from '../../../../shared/ui/CustomizableSelect';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { linenStockOf } from '@directstay/shared/laundry/linenStock';
 
 export const MovementsSection: React.FC = () => {
   const {
@@ -383,10 +384,12 @@ export const MovementsSection: React.FC = () => {
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 m.type === 'IN'
                                   ? 'bg-emerald-100 text-emerald-800'
+                                  : m.type === 'MOVE'
+                                  ? 'bg-blue-100 text-blue-800'
                                   : 'bg-rose-100 text-rose-800'
                               }`}
                             >
-                              Stock {m.type}
+                              {m.type === 'MOVE' ? 'Linen moved' : `Stock ${m.type}`}
                             </span>
                           </td>
                           <td className="py-3 px-4 font-extrabold whitespace-nowrap">{m.qty}</td>
@@ -459,6 +462,7 @@ export const MovementsSection: React.FC = () => {
                               <td className="py-2.5 px-3 font-semibold whitespace-nowrap">{formatCurrency(item.purchasePrice)}</td>
                               <td className="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">
                                 {Number(Number(item.currentStock || 0).toFixed(4))} {item.unit}
+                                {item.linenStock && <LinenSplit stock={item.linenStock} />}
                               </td>
                               <td className="py-2.5 px-3 text-slate-500 whitespace-nowrap">
                                 {item.minStock} {item.unit}
@@ -511,3 +515,15 @@ export const MovementsSection: React.FC = () => {
     </>
   );
 };
+
+/** Where the pieces of a linen item are (the total above is all of them). */
+function LinenSplit({ stock }: { stock: Record<string, any> }) {
+  const s = linenStockOf({ linenStock: stock });
+  return (
+    <div className="text-[10px] font-semibold text-slate-500 mt-0.5" data-linen-split>
+      Clean {s.clean} · Rooms {s.inRooms} · Dirty {s.dirty} · Laundry {s.inHouseLaundry + s.outsideLaundry}
+      {s.damaged ? ` · Damaged ${s.damaged}` : ''}
+      {s.missing ? ` · Missing ${s.missing}` : ''}
+    </div>
+  );
+}

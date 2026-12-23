@@ -1,4 +1,5 @@
 import type { LaundryOrder } from '@directstay/shared/types/pms';
+import type { LinenStockDeskProps } from './sections/LinenStockDesk';
 import { HousekeepingTask, LaundryOrderRecord, LostFoundRecord, RoomAsset, StaffMemberRecord } from '@directstay/shared/types/hub';
 
 export type HkStage = 'Dirty' | 'In Progress' | 'Inspection' | 'Clean';
@@ -35,6 +36,8 @@ export interface HousekeepingModuleProps {
   linenOrders?: LaundryOrder[];
   onSaveLinenOrders?: (next: LaundryOrder[]) => void;
   onLinenAudit?: (action: string, details: string) => void;
+  /** Hotel linen stock by location and laundry batches (server-backed). */
+  linenDesk?: LinenStockDeskProps;
 }
 export const SUB_TABS = [
   { id: 'dashboard', label: 'Housekeeping Board' },

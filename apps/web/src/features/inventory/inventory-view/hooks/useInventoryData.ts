@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { InventoryPurchase, InventoryStockMovement, InventoryPurchaseItem } from '@directstay/shared/types/pms';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { applyLinenStockInOut, isLinenTracked, linenStockOf } from '@directstay/shared/laundry/linenStock';
 
 export function useInventoryData(ctx: any): any {
   const {
@@ -147,12 +148,12 @@ export function useInventoryData(ctx: any): any {
         const currentP = updatedProducts[existingProdIndex];
         const newStock = currentP.currentStock + item.quantity;
         const newStatus = calculateStatus(newStock, currentP.minimumStock);
+        // Linen items: new pieces go to Clean Stock (the server does the same when it saves).
+        const linenNext = isLinenTracked(currentP) ? applyLinenStockInOut(currentP, 'IN', item.quantity) : null;
 
         updatedProducts[existingProdIndex] = {
-          ...currentP,
-          currentStock: newStock,
+          ...(linenNext || { ...currentP, currentStock: newStock, status: newStatus }),
           purchasePrice: item.unitPrice > 0 ? item.unitPrice : currentP.purchasePrice,
-          status: newStatus,
           lastUpdated: purDate
         };
 
@@ -231,11 +232,10 @@ export function useInventoryData(ctx: any): any {
 
     const newStock = prod.currentStock + Number(inQty);
     const newStatus = calculateStatus(newStock, prod.minimumStock);
+    const linenNext = isLinenTracked(prod) ? applyLinenStockInOut(prod, 'IN', Number(inQty)) : null;
 
     const updatedProducts = products.map(p => p.id === inProdId ? {
-      ...p,
-      currentStock: newStock,
-      status: newStatus,
+      ...(linenNext || { ...p, currentStock: newStock, status: newStatus }),
       lastUpdated: inDate
     } : p);
 
@@ -299,6 +299,12 @@ export function useInventoryData(ctx: any): any {
     const prod = products.find(p => p.id === outProdId);
     if (!prod) return;
 
+    // Linen items: only clean pieces can be issued; pieces in rooms or at the laundry are not available.
+    const linenClean = isLinenTracked(prod) ? linenStockOf(prod).clean : null;
+    if (linenClean !== null && outQty > linenClean) {
+      showToast(`Cannot issue ${outQty} ${prod.unit}. Only ${linenClean} ${prod.unit} of "${prod.name}" are in Clean Stock (the rest are in rooms, dirty or at the laundry).`, 'error');
+      return;
+    }
     if (outQty > prod.currentStock) {
       showToast(`Cannot issue ${outQty} ${prod.unit}. Only ${prod.currentStock} ${prod.unit} available in current stock!`, 'error');
       return;
@@ -306,11 +312,10 @@ export function useInventoryData(ctx: any): any {
 
     const newStock = prod.currentStock - Number(outQty);
     const newStatus = calculateStatus(newStock, prod.minimumStock);
+    const linenNext = linenClean !== null ? applyLinenStockInOut(prod, 'OUT', Number(outQty)) : null;
 
     const updatedProducts = products.map(p => p.id === outProdId ? {
-      ...p,
-      currentStock: newStock,
-      status: newStatus,
+      ...(linenNext || { ...p, currentStock: newStock, status: newStatus }),
       lastUpdated: outDate
     } : p);
 

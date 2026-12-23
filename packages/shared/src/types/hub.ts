@@ -529,6 +529,8 @@ export interface InventoryItemRecord {
   minStock: number;
   supplierName: string;
   lastUpdated: string;
+  /** Hotel linen tracked by location (clean, in rooms, dirty, at laundry, damaged, missing). */
+  linenStock?: Record<string, any>;
 }
 
 export interface InventorySupplierRecord {
@@ -557,7 +559,7 @@ export interface StockMovementRecord {
   id: string;
   date: string;
   productName: string;
-  type: 'IN' | 'OUT';
+  type: 'IN' | 'OUT' | 'MOVE';
   qty: number;
   department: string;
   reason: string;

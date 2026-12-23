@@ -3,6 +3,7 @@ import { InventoryProduct, InventoryCategory, InventorySupplier, InventoryStockM
 import { showToast as triggerGlobalToast, ToastSeverity } from '@directstay/shared/lib/toast';
 import type { InventoryViewProps } from '../shared';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { isLinenTracked } from '@directstay/shared/laundry/linenStock';
 
 export function useInventoryState({
   products,
@@ -219,11 +220,16 @@ export function useInventoryState({
         category: prodCategory,
         unit: prodUnit,
         purchasePrice: Number(prodPrice),
-        currentStock: Number(prodStock),
+        // Linen items: the count changes only through Housekeeping → Hotel Linen Laundry (stock by location).
+        currentStock: isLinenTracked(p) ? p.currentStock : Number(prodStock),
         minimumStock: Number(prodMinStock),
-        status,
+        status: isLinenTracked(p) ? p.status : status,
         lastUpdated: todayStr
       } : p);
+      const editedLinen = products.find(p => p.id === editingProdId && isLinenTracked(p));
+      if (editedLinen && Number(prodStock) !== Number(editedLinen.currentStock)) {
+        showToast('Linen stock is counted by location. Use Stock In, or Housekeeping → Hotel Linen Laundry, to change it.', 'info');
+      }
       onUpdateProducts(updated);
       onAddAuditLog?.(
         'Inventory Product Updated',

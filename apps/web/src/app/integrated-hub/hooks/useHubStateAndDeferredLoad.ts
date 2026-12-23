@@ -10,6 +10,8 @@ import { hydrateBookingsRoomsInvoices } from '../mappers/hydrateBookingsRoomsInv
 import { hydrateOpsFinanceStaff } from '../mappers/hydrateOpsFinanceStaff';
 import type { IntegratedAdminPmsHubProps } from '../types';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { applyLinenStockInOut, isLinenTracked, linenStockOf } from '@directstay/shared/laundry/linenStock';
+import { showToast } from '@directstay/shared/lib/toast';
 
 export function useHubStateAndDeferredLoad({
   activeTab,
@@ -234,6 +236,15 @@ export function useHubStateAndDeferredLoad({
     const currentItems = latestInvItemsRef.current;
     const target = currentItems.find((i) => i.id === itemId);
     if (!target) return;
+    // Linen items: new pieces go to Clean Stock and only clean pieces can be issued (server keeps the same rule).
+    const linenProduct = latestAppInvProductsRef.current.find((ip) => ip.id === itemId && isLinenTracked(ip));
+    if (linenProduct && type === 'OUT' && linenStockOf(linenProduct).clean < cleanQty) {
+      showToast(
+        `Only ${linenStockOf(linenProduct).clean} of "${linenProduct.name}" are in Clean Stock; the rest are in rooms, dirty or at the laundry.`,
+        'error'
+      );
+      return;
+    }
 
     const nextItems = currentItems.map((i) => {
       if (i.id !== itemId) return i;
@@ -247,6 +258,7 @@ export function useHubStateAndDeferredLoad({
     if (onUpdateInventoryProducts) {
       const nextProducts = latestAppInvProductsRef.current.map((ip) => {
         if (ip.id !== itemId) return ip;
+        if (isLinenTracked(ip)) return { ...(applyLinenStockInOut(ip, type, cleanQty) || ip), lastUpdated: getTodayIst() } as InventoryProduct;
         const nextStock =
           type === 'IN'
             ? r4((Number(ip.currentStock) || 0) + cleanQty)

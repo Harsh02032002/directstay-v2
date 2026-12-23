@@ -264,6 +264,7 @@ export function hydrateOpsFinanceStaff(ctx: any) {
             : 5,
         supplierName: (ip as any).supplierName || 'Vendor',
         lastUpdated: ip.lastUpdated || getTodayIst(),
+        ...((ip as any).linenTracked && (ip as any).linenStock ? { linenStock: (ip as any).linenStock } : {}),
       }))
     );
     setSuppliers(
@@ -295,7 +296,7 @@ export function hydrateOpsFinanceStaff(ctx: any) {
         id: m.id,
         date: m.date,
         productName: m.productName,
-        type: m.type === 'IN' ? 'IN' : 'OUT',
+        type: m.type === 'IN' ? 'IN' : (m.type as string) === 'MOVE' ? 'MOVE' : 'OUT',
         qty: Number(m.quantity) || 0,
         department: (m as any).department || 'Housekeeping',
         reason: m.reason || m.notes || '',

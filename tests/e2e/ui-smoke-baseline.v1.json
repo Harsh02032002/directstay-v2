@@ -1168,6 +1168,25 @@
  },
  {
   "path": [
+   "Property Setup",
+   "Laundry Settings"
+  ],
+  "id": "ps-laundry-settings",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Laundry Settings"
+  ],
+  "buttons": 15,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 1281,
+  "errorScreen": false
+ },
+ {
+  "path": [
    "Configuration",
    "Tax Setup"
   ],

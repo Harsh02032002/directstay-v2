@@ -53,6 +53,7 @@ export function useAppEffectsAndPos(ctx: any): any {
     setRawInventoryPurchases,
     rawInventoryStockMovements,
     setRawInventoryStockMovements,
+    setRawLaundryOrders,
     rawPosItems,
     setRawPosItems,
     rawPosOrders,
@@ -321,6 +322,7 @@ export function useAppEffectsAndPos(ctx: any): any {
       applyCollection(patch.dailyClosings, setRawDailyClosings, 'dailyClosings');
       applyCollection(patch.inventoryProducts, setRawInventoryProducts, 'inventoryProducts');
       applyCollection(patch.inventoryStockMovements, setRawInventoryStockMovements, 'inventoryStockMovements');
+      if (typeof setRawLaundryOrders === 'function') applyCollection(patch.laundryOrders, setRawLaundryOrders, 'laundryOrders');
 
       // Persist synchronously to both pmsMemoryCache and pms_fast_snapshot so reloads never revert to stale state
       if (Object.keys(cachePatch).length > 0) {

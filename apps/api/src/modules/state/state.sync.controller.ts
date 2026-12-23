@@ -11,6 +11,7 @@ import { findStoredAuditLogIds } from "../audit-logs/auditLogs.repository";
 import { auditLogIdsToLookUp, enforceSyncTenantAndValidation } from "./state.sync.tenant.service";
 import { normalizeSyncedCheckinsAndInvoices } from "./state.sync.invoices.service";
 import { stripSyncRoomConflicts } from "../stays/roomConflicts";
+import { protectServerLinenOnSync } from "../laundry/linenSyncGuard";
 import { getTodayIst } from "@directstay/shared/dates/reportingDates";
 
 export function createStateSyncController(legacyCtx: LegacyRouteContext) {
@@ -117,6 +118,8 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
         // One room, one stay: a new or moved reservation/check-in may not take a room someone else holds.
         // Only the clashing rows are dropped; everything else in this save still goes through.
         const roomConflicts = stripSyncRoomConflicts({ incoming: data, prev: prevData, todayIso: getTodayIst() });
+        // Linen counts, linen laundry batches and their movements belong to the server (Laundry module).
+        const linenGuard = protectServerLinenOnSync(data, prevData, changedKeys);
 
         const mergedStateData: Record<string, any> = {
           ...prevData,
@@ -286,6 +289,7 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
             updatedAt: updatedAtIso,
             stateRevision: mergedStateData._stateRevision,
             ...(roomConflicts.length ? { roomConflicts } : {}),
+            ...(linenGuard.rejected.length ? { linenRejected: linenGuard.rejected } : {}),
           },
         };
       });

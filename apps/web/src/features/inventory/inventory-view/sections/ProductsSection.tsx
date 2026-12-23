@@ -1,6 +1,7 @@
 import React from 'react';
 import { Package, Layers, Users, ShoppingBag, ArrowDownRight, ArrowUpRight, BarChart2, Plus, Search, Edit, Trash2, X, Building, Phone, GlassWater } from 'lucide-react';
 import { useInventoryView } from '../context';
+import { isLinenTracked, linenStockOf } from '@directstay/shared/laundry/linenStock';
 
 export const ProductsSection: React.FC = () => {
   const {
@@ -288,6 +289,12 @@ export const ProductsSection: React.FC = () => {
                           <span className={p.currentStock <= p.minimumStock ? 'text-rose-600 font-black' : 'text-emerald-800'}>
                             {p.currentStock} {p.unit}
                           </span>
+                          {isLinenTracked(p) && (
+                            <div className="text-[10px] font-semibold text-luxury-brown-500 mt-0.5" data-linen-split>
+                              Clean {linenStockOf(p).clean} · Rooms {linenStockOf(p).inRooms} · Dirty {linenStockOf(p).dirty} · Laundry{' '}
+                              {linenStockOf(p).inHouseLaundry + linenStockOf(p).outsideLaundry}
+                            </div>
+                          )}
                         </td>
                         <td className="p-4 text-center font-mono text-luxury-brown-500">
                           {p.minimumStock}

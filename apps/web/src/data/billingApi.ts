@@ -23,6 +23,7 @@ export interface AuthoritativeStatePatchEvent {
   dailyClosings?: any[];
   inventoryProducts?: any[];
   inventoryStockMovements?: any[];
+  laundryOrders?: any[];
 }
 
 export const AUTHORITATIVE_STATE_PATCH_EVENT = 'pms-authoritative-state-patch';
@@ -113,6 +114,7 @@ export function publishAuthoritativeStatePatch(patch: AuthoritativeStatePatchEve
     'dailyClosings',
     'inventoryProducts',
     'inventoryStockMovements',
+    'laundryOrders',
   ];
   keys.forEach((k) => {
     if (Array.isArray(patch[k])) {

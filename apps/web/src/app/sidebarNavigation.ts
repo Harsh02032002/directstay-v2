@@ -15,7 +15,7 @@ export interface SidebarNavTarget {
   openNewReservationModal?: boolean;
   reservationSegment?: 'All' | 'Group' | 'Event / Banquet' | 'Corporate' | 'Individual' | 'Walk-in' | 'OTA' | 'Travel Agent';
   bookingCategory?: 'room' | 'event';
-  profileSection?: 'general' | 'tax' | 'payment_mode' | 'whatsapp' | 'properties' | 'master' | 'shift' | 'coupons';
+  profileSection?: 'general' | 'tax' | 'payment_mode' | 'whatsapp' | 'properties' | 'master' | 'shift' | 'laundry' | 'coupons';
 }
 
 export interface SidebarMenuNode {
@@ -556,6 +556,14 @@ export const DIRECTSTAY_PMS_SIDEBAR_TREE: SidebarMenuNode[] = [
         rbacTab: 'otaManager',
         sectionGroup: 'Partners & Sources',
         target: { activeTab: 'otaManager', otaSubTab: 'channels' },
+      },
+      {
+        id: 'ps-laundry-settings',
+        label: 'Laundry Settings',
+        iconKey: 'dot',
+        rbacTab: 'profile',
+        sectionGroup: 'Rooms & Services',
+        target: { activeTab: 'profile', profileSection: 'laundry' },
       },
     ],
   },

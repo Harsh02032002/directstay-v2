@@ -2,6 +2,7 @@ import React from 'react';
 import { type PosItem, type LaundryOrder, type LostAndFoundItem, type HousekeepingCleaningLog } from '@directstay/shared/types/pms';
 import { PosModule, HousekeepingModule } from '../lazyModules';
 import { useIntegratedHub } from '../context';
+import { laundryModeOf } from '@directstay/shared/laundry/linenStock';
 
 export const HubHousekeepingPosTabs: React.FC = () => {
   const {
@@ -57,6 +58,9 @@ export const HubHousekeepingPosTabs: React.FC = () => {
     reconcileBookingIdsWithPosOrders,
     handleCreatePosOrder,
     effectiveHotelProfile,
+    appInventoryProducts,
+    appInventorySuppliers,
+    appExpenses,
   } = useIntegratedHub();
   return (
     <>
@@ -103,6 +107,17 @@ export const HubHousekeepingPosTabs: React.FC = () => {
           linenOrders={appLaundryOrders}
           onSaveLinenOrders={onUpdateLaundryOrders}
           onLinenAudit={(action, details) => logAudit('Laundry', action, details, 'info')}
+          linenDesk={{
+            hotelId: selectedHotelId,
+            currentRole,
+            laundryMode: laundryModeOf({ ...(effectiveHotelProfile || {}), ...(hotelSettings || {}) }),
+            products: appInventoryProducts || [],
+            suppliers: appInventorySuppliers || [],
+            orders: appLaundryOrders || [],
+            expenses: appExpenses || [],
+            rooms,
+            staff: staff || [],
+          }}
           onAddLaundryOrder={(ord) => {
             const newId = `LND-${Date.now()}`;
             setLaundryOrders((prev) => [{ id: newId, ...ord }, ...prev]);
