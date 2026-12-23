@@ -539,6 +539,14 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
 
     const poDate = String(po.date || po.createdAt || po.dateTime || '').slice(0, 10);
     const poRoom = String(po.roomNumber || primaryRoom);
+    // Every item on the order is 0% GST in the POS menu (e.g. tea, water).
+    const poItems: AnyRec[] = Array.isArray(po.items) ? po.items : [];
+    const poAllItemsZeroRated =
+      poItems.length > 0 &&
+      poItems.every((it) => {
+        const t = it?.taxRate ?? it?.gstRate;
+        return t !== undefined && t !== null && t !== '' && Number.isFinite(Number(t)) && Number(t) <= 0;
+      });
 
     // Client rule: Combined Room + Food folio carries ONLY a clean Food summary line
     // (Food Bill / Order # + pre-tax amount), NEVER individual dishes. Full item-wise dishes
@@ -558,6 +566,7 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
         : poExplicitlyWithGst
         ? { explicitGstRate: poEffectiveFoodRate }
         : {}),
+      ...(poAllItemsZeroRated ? { zeroRatedItem: true } : {}),
     });
   });
 

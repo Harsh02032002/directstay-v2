@@ -152,6 +152,7 @@ export async function runScopedInvoiceReissue(args: {
                   quantity: it.qty,
                   rate: it.rate,
                   orderNo: it.orderNo,
+                  ...(it.itemGstRate !== undefined && it.itemGstRate <= 0 ? { zeroRatedItem: true } : {}),
                 };
               });
               return {

@@ -56,6 +56,8 @@ export interface BillCharge {
   gstExempt?: boolean;
   /** Explicit per-charge GST rate override (e.g. a POS Food Order marked "Include GST" on a Non-GST Room stay). */
   explicitGstRate?: number;
+  /** Menu item(s) carry 0% GST in the POS menu, so the line stays GST-free even when a bill is re-issued With GST. */
+  zeroRatedItem?: boolean;
 }
 
 export interface BillPayment {

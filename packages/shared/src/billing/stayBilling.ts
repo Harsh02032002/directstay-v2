@@ -1195,12 +1195,17 @@ export function reconcileScopedStayInvoice(params: {
   const scopedCharges =
     scope === 'Only Other Services' && params.forceNoGstOverride
       ? withGst
-        ? scopedChargesRaw.map((c) => ({
-            ...c,
-            gstExempt: false,
-            explicitGstRate:
-              c.explicitGstRate !== undefined && c.explicitGstRate > 0 ? c.explicitGstRate : undefined,
-          }))
+        ? scopedChargesRaw.map((c) =>
+            // Items that are 0% GST in the POS menu stay GST-free on a With GST bill.
+            c.zeroRatedItem === true
+              ? { ...c, gstExempt: true, explicitGstRate: 0 }
+              : {
+                  ...c,
+                  gstExempt: false,
+                  explicitGstRate:
+                    c.explicitGstRate !== undefined && c.explicitGstRate > 0 ? c.explicitGstRate : undefined,
+                }
+          )
         : scopedChargesRaw.map((c) => ({ ...c, gstExempt: true, explicitGstRate: 0 }))
       : !withGst && scope === 'Only Other Services' && params.forceNoGstOverride === true
       ? scopedChargesRaw.map((c) => ({ ...c, gstExempt: true, explicitGstRate: 0 }))

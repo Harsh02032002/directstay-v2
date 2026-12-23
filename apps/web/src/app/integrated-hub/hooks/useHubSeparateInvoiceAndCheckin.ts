@@ -275,6 +275,7 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
               quantity: it.qty,
               rate: it.rate,
               orderNo: it.orderNo,
+              ...(it.itemGstRate !== undefined && it.itemGstRate <= 0 ? { zeroRatedItem: true } : {}),
             };
           });
           folioForReconcile = {

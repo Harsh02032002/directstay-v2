@@ -47,7 +47,7 @@ function makeDeps(db: any): StayOperationDeps {
 const HOTEL = 'hotel-split-reissue';
 
 /** A checked-out 2-night stay: room ₹1,800/night (+5% GST), one ₹540 food order posted to the room. */
-function stayState(opts: { roomInclusive?: boolean; paid: number; combinedInvoice?: boolean; checkedOut?: boolean }) {
+function stayState(opts: { roomInclusive?: boolean; paid: number; combinedInvoice?: boolean; checkedOut?: boolean }): Record<string, any> {
   const roomRate = 1800;
   const booking: Record<string, any> = {
     id: 'BKG-S1',
@@ -219,4 +219,77 @@ test('a real over-payment on the whole stay can still be refunded', async () => 
   const refunds = (state.vouchers || []).filter((v: any) => v.sourceType === 'refund');
   assert.equal(refunds.length, 1);
   assert.equal(refunds[0].amount, 653);
+});
+
+test('a With GST food bill keeps items that are 0% GST in the menu GST-free', async () => {
+  // Like the POS: a 0% item (tea) goes on its own No-GST order, a 5% dish on a GST order.
+  const state = stayState({ paid: 0, checkedOut: false });
+  state.posOrders = [
+    {
+      id: 'POS-T',
+      orderNumber: 'POS-T',
+      hotelId: HOTEL,
+      bookingId: 'BKG-S1',
+      roomNumber: '103',
+      date: '2026-12-17',
+      items: [{ name: 'Tea', qty: 2, price: 30, taxRate: 0 }],
+      subtotal: 60,
+      total: 60,
+      gstRate: 0,
+      taxAmount: 0,
+      isWithoutGst: true,
+      paymentStatus: 'Unpaid',
+      postToRoomBill: true,
+    },
+    {
+      id: 'POS-D',
+      orderNumber: 'POS-D',
+      hotelId: HOTEL,
+      bookingId: 'BKG-S1',
+      roomNumber: '103',
+      date: '2026-12-18',
+      items: [{ name: 'Dal Khichdi', qty: 1, price: 230, taxRate: 5 }],
+      subtotal: 230,
+      total: 241.5,
+      gstRate: 5,
+      taxAmount: 11.5,
+      isWithoutGst: false,
+      paymentStatus: 'Unpaid',
+      postToRoomBill: true,
+    },
+  ];
+  const { res, body, state: out } = await reissue(state, { scope: 'Only Other Services', targetWithGst: true });
+  assert.equal(res.status, 200, body.error);
+  const food = activeInvoices(out).find((i: any) => i.foodCharges > 0);
+  assert.ok(food);
+  assert.equal(food.foodCharges, 290);
+  assert.equal(food.taxAmount, 11.5, 'GST only on the 5% dish, the tea stays at 0%');
+  assert.equal(food.finalAmount, 301.5);
+});
+
+test('a With GST food bill still adds GST on a taxable dish that was punched without GST', async () => {
+  const state = stayState({ paid: 0, checkedOut: false });
+  state.posOrders = [
+    {
+      id: 'POS-N',
+      orderNumber: 'POS-N',
+      hotelId: HOTEL,
+      bookingId: 'BKG-S1',
+      roomNumber: '103',
+      date: '2026-12-18',
+      items: [{ name: 'Dal Khichdi', qty: 1, price: 230, taxRate: 5 }],
+      subtotal: 230,
+      total: 230,
+      gstRate: 0,
+      taxAmount: 0,
+      isWithoutGst: true,
+      paymentStatus: 'Unpaid',
+      postToRoomBill: true,
+    },
+  ];
+  const { res, body, state: out } = await reissue(state, { scope: 'Only Other Services', targetWithGst: true });
+  assert.equal(res.status, 200, body.error);
+  const food = activeInvoices(out).find((i: any) => i.foodCharges > 0);
+  assert.ok(food);
+  assert.equal(food.taxAmount, 11.5, 'staff asked for a GST bill, so the 5% dish is taxed');
 });

@@ -566,6 +566,8 @@ export interface DetailedFoodItemLine {
   description: string;
   isWithoutGst?: boolean;
   gstRate?: number;
+  /** GST rate of the menu item itself (POS item taxRate), when the order recorded one. */
+  itemGstRate?: number;
 }
 
 const splitRoomList = (raw: unknown): string[] =>
@@ -755,6 +757,11 @@ export function extractDetailedFoodLinesForStay(params: {
         }
         runningSum = r2(runningSum + netAmt);
 
+        const rawItemTax = it?.taxRate ?? it?.gstRate;
+        const itemGstRate =
+          rawItemTax !== undefined && rawItemTax !== null && rawItemTax !== '' && Number.isFinite(Number(rawItemTax))
+            ? Number(rawItemTax)
+            : undefined;
         const baseName = String(it?.name || it?.itemName || 'Food Item').trim();
         const variant = String(it?.selectedVariant || it?.variant || '').trim();
         const itemName = variant && !baseName.endsWith(`(${variant})`) ? `${baseName} (${variant})` : baseName;
@@ -770,6 +777,7 @@ export function extractDetailedFoodLinesForStay(params: {
           description: `${itemName} (${qty} × ₹${displayRate.toFixed(2)}) [Order #${orderNo}]`,
           ...(po.isWithoutGst !== undefined || poTax > 0 ? { isWithoutGst: poExplicitNoGst } : {}),
           ...(poExplicitGstRate !== undefined ? { gstRate: poExplicitGstRate } : {}),
+          ...(itemGstRate !== undefined ? { itemGstRate } : {}),
         });
       });
 

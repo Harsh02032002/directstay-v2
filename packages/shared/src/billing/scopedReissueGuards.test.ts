@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_BILL_SETTINGS } from './billCalculator';
-import { invoicePartBilledWithGst, reconcileScopedStayInvoice } from './stayBilling';
+import { buildStayBill, invoicePartBilledWithGst, reconcileScopedStayInvoice } from './stayBilling';
 
 test('a bill re-issued with room GST removed (food still taxed) reads as room without GST', () => {
   const mixed = { roomCharges: 1800, roomTax: 0, foodCharges: 80, gstRate: 5, isWithoutGst: false, taxAmount: 4 };
@@ -38,4 +38,30 @@ test('refund offered on a split bill counts the part of the stay that has no bil
   const roomInv = { id: 'INV-R', invoiceNumber: 'R/1', invoiceStatus: 'Finalized', invoiceScope: 'Only Booking', roomCharges: 3600, roomTax: 180, paidAmount: 2950, paymentHistory: [{ id: 'p1', amount: 2950 }] };
   const food2 = reconcileScopedStayInvoice({ folio, scope: 'Only Other Services', withGst: true, settings, existingInvoicesForStay: [roomInv] });
   assert.equal(food2.potentialExcessOverTarget, 0, '4000 - 2950 = 1050 = food bill, nothing extra');
+});
+
+test('the on-screen preview of a With GST food bill keeps 0% menu items GST-free', () => {
+  const base = { hotelId: 'H1', bookingId: 'B1', roomNumber: '101', paymentStatus: 'Unpaid', postToRoomBill: true, date: '2026-12-18' };
+  const stay = buildStayBill({
+    booking: { id: 'B1', hotelId: 'H1', roomNumber: '101', checkInDate: '2026-12-17', checkOutDate: '2026-12-19', status: 'Checked In' } as any,
+    checkin: null,
+    posOrders: [
+      { ...base, id: 'T1', orderNumber: 'T1', items: [{ name: 'Tea', qty: 1, price: 30, taxRate: 0 }], subtotal: 30, gstRate: 0, taxAmount: 0, isWithoutGst: true },
+      { ...base, id: 'D1', orderNumber: 'D1', items: [{ name: 'Dal', qty: 1, price: 230, taxRate: 5 }], subtotal: 230, gstRate: 5, taxAmount: 11.5, isWithoutGst: false },
+    ] as any,
+    laundryOrders: [],
+    waterBottles: [],
+    rooms: [],
+    settings: { ...DEFAULT_BILL_SETTINGS, roomGstRate: 5, foodGstRate: 5 },
+    gstEnabledOverride: true,
+  });
+  const food = reconcileScopedStayInvoice({
+    folio: stay.folio,
+    scope: 'Only Other Services',
+    withGst: true,
+    settings: stay.settings,
+    existingInvoicesForStay: [],
+    forceNoGstOverride: true,
+  });
+  assert.equal(food.bill.totalTax, 11.5);
 });
