@@ -543,6 +543,8 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
             <PosBillBrandingCard
               fssaiNumber={posCapabilities.posFssaiNumber || ''}
               logoUrl={posCapabilities.posLogoUrl || ''}
+              restaurantName={posCapabilities.posRestaurantName || ''}
+              hotelName={(hotelSettings as any)?.name || hotelName || ''}
               hotelLogoUrl={(hotelSettings as any)?.logoUrl || ''}
               pricesIncludeGst={Boolean(posCapabilities.posPricesIncludeGst)}
               onSave={(patch) => handleSavePosFacilitySettings(patch)}

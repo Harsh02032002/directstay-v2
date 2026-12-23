@@ -231,6 +231,8 @@ export interface Hotel {
   posDefaultInvoiceFormat?: 'thermal' | 'a4';
   posFssaiNumber?: string;
   posLogoUrl?: string;
+  /** Restaurant name printed on POS / food bills instead of the hotel name (empty = hotel name). */
+  posRestaurantName?: string;
   posPricesIncludeGst?: boolean;
   roomRateIncludesGst?: boolean;
   taxOnAncillary?: boolean;
@@ -1230,6 +1232,8 @@ export interface HotelSettings {
   posDefaultInvoiceFormat?: 'thermal' | 'a4';
   posFssaiNumber?: string;
   posLogoUrl?: string;
+  /** Restaurant name printed on POS / food bills instead of the hotel name (empty = hotel name). */
+  posRestaurantName?: string;
   posPricesIncludeGst?: boolean;
   roomRateIncludesGst?: boolean;
   taxOnAncillary?: boolean;

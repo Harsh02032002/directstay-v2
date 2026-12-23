@@ -279,6 +279,9 @@ export function hotelToPrintHotel(h: AnyRec | null | undefined): PrintHotel {
     gstNumber: String(x.gstNumber || x.gstin || x.hotelGst || ''),
     panNumber: String(x.panNumber || ''),
     logoUrl: String(x.logoUrl || ''),
+    restaurantName: String(x.posRestaurantName || '').trim(),
+    restaurantLogoUrl: String(x.posLogoUrl || '').trim(),
+    fssaiNumber: String(x.posFssaiNumber || x.fssai || '').trim(),
   };
 }
 

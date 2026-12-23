@@ -12,6 +12,8 @@ export interface PosFacilitySettings {
   posFssaiNumber?: string;
   /** Restaurant logo for POS bills (falls back to the hotel logo when empty). */
   posLogoUrl?: string;
+  /** Restaurant name for POS bills (falls back to the hotel name when empty). */
+  posRestaurantName?: string;
   /** Menu prices already include GST (tax is carved out, not added on top). */
   posPricesIncludeGst?: boolean;
 }
@@ -180,6 +182,7 @@ export function normalizePosFacilitySettings(
     posDefaultInvoiceFormat,
     posFssaiNumber: String((hotelSettings as any)?.posFssaiNumber || '').trim(),
     posLogoUrl: String((hotelSettings as any)?.posLogoUrl || '').trim(),
+    posRestaurantName: String((hotelSettings as any)?.posRestaurantName || '').trim(),
     posPricesIncludeGst: Boolean((hotelSettings as any)?.posPricesIncludeGst),
   };
 }

@@ -115,7 +115,10 @@ export function resolvePosHotelInfo(
   outletName?: string
 ): PosA4HotelInfo {
   return {
-    name: String(hotelSettings?.name || hotelSettings?.hotelName || hotelName || 'DirectStay Hotel').trim(),
+    // Restaurant name (POS settings) wins; otherwise the hotel name.
+    name: String(
+      hotelSettings?.posRestaurantName || hotelSettings?.name || hotelSettings?.hotelName || hotelName || 'DirectStay Hotel'
+    ).trim(),
     outletName: String(outletName || hotelSettings?.posOutletName || '').trim() || undefined,
     // Restaurant logo (POS settings) wins; otherwise the hotel logo.
     logoUrl: String(hotelSettings?.posLogoUrl || hotelSettings?.logoUrl || '').trim() || undefined,

@@ -276,6 +276,7 @@ export function useAppTenantStateAndHotels(ctx: any): any {
     posDefaultInvoiceFormat: activeHotel.posDefaultInvoiceFormat ?? 'thermal',
     posFssaiNumber: activeHotel.posFssaiNumber,
     posLogoUrl: activeHotel.posLogoUrl,
+    posRestaurantName: activeHotel.posRestaurantName,
     posPricesIncludeGst: activeHotel.posPricesIncludeGst ?? false,
     roomRateIncludesGst: activeHotel.roomRateIncludesGst ?? false,
     taxOnAncillary: activeHotel.taxOnAncillary ?? true,

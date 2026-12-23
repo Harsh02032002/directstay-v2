@@ -296,6 +296,8 @@ export function useAppSecondaryHandlers(ctx: any): any {
               : (h.posDefaultInvoiceFormat ?? 'thermal'),
           posFssaiNumber: updated.posFssaiNumber !== undefined ? updated.posFssaiNumber : h.posFssaiNumber,
           posLogoUrl: updated.posLogoUrl !== undefined ? updated.posLogoUrl : h.posLogoUrl,
+          posRestaurantName:
+            updated.posRestaurantName !== undefined ? updated.posRestaurantName : h.posRestaurantName,
           posPricesIncludeGst:
             updated.posPricesIncludeGst !== undefined ? Boolean(updated.posPricesIncludeGst) : h.posPricesIncludeGst,
           gstSlabs: Array.isArray(updated.gstSlabs) && updated.gstSlabs.length > 0 ? updated.gstSlabs : h.gstSlabs,

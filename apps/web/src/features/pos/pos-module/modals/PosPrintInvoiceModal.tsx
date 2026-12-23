@@ -20,6 +20,8 @@ export const PosPrintInvoiceModal: React.FC = () => {
     setInvoiceFormatTab,
     configuredFnbGst,
   } = usePosModule();
+  // Restaurant name from POS settings goes on food bills; empty means the hotel name.
+  const billBrandName = String((hotelSettings as any)?.posRestaurantName || '').trim() || hotelName;
   return (
     <>
       {printingFoodOrder && (() => {
@@ -79,7 +81,7 @@ export const PosPrintInvoiceModal: React.FC = () => {
           const bodyHtml = `
             <div class="center">
               ${thermalLogo ? `<img src="${escapeHtml(thermalLogo)}" alt="" style="max-width:120px;max-height:60px;object-fit:contain;margin:0 auto 3px;display:block;" />` : ''}
-              <div class="xbold" style="font-size:13px;">${escapeHtml(hotelName)}</div>
+              <div class="xbold" style="font-size:13px;">${escapeHtml(billBrandName)}</div>
               ${!isNonGstThermal && hotelGstinThermal ? `<div class="mono" style="font-size:9.5px;">GSTIN: ${escapeHtml(hotelGstinThermal)}</div>` : ''}
               ${thermalFssai ? `<div class="mono" style="font-size:9.5px;">FSSAI Lic. No.: ${escapeHtml(thermalFssai)}</div>` : ''}
               <div class="tag">${
@@ -163,7 +165,7 @@ export const PosPrintInvoiceModal: React.FC = () => {
             <div class="divider"></div>
             <div class="center bold" style="font-size:10px;">Status: ${escapeHtml(printingFoodOrder.paymentStatus)}</div>
             ${thermalInclGst ? '<div class="center" style="font-size:9.5px;margin-top:2px;">Item prices are inclusive of GST.</div>' : ''}
-            <div class="center" style="font-size:9.5px;margin-top:2px;">Thank you for dining at ${escapeHtml(hotelName)}!</div>
+            <div class="center" style="font-size:9.5px;margin-top:2px;">Thank you for dining at ${escapeHtml(billBrandName)}!</div>
           `;
 
           printThermalDocument(
@@ -266,7 +268,7 @@ export const PosPrintInvoiceModal: React.FC = () => {
                     className="mx-auto mb-1.5 max-h-14 max-w-[140px] object-contain"
                   />
                 )}
-                <div className="text-base font-extrabold text-slate-900 uppercase">{hotelName}</div>
+                <div className="text-base font-extrabold text-slate-900 uppercase">{billBrandName}</div>
                 {String((hotelSettings as any)?.posFssaiNumber || '').trim() && (
                   <div className="text-[10px] font-mono text-slate-600 mt-0.5">
                     FSSAI Lic. No.: {String((hotelSettings as any).posFssaiNumber).trim()}

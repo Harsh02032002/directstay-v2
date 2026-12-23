@@ -51,6 +51,7 @@ export function usePosModuleState({
     posDefaultInvoiceFormat?: PosInvoiceFormat;
     posFssaiNumber?: string;
     posLogoUrl?: string;
+    posRestaurantName?: string;
     posPricesIncludeGst?: boolean;
   }>({});
 
@@ -65,6 +66,7 @@ export function usePosModuleState({
     hotelSettings?.posDefaultInvoiceFormat,
     (hotelSettings as any)?.posFssaiNumber,
     (hotelSettings as any)?.posLogoUrl,
+    (hotelSettings as any)?.posRestaurantName,
     (hotelSettings as any)?.posPricesIncludeGst,
   ]);
 
@@ -97,6 +99,7 @@ export function usePosModuleState({
     posDefaultInvoiceFormat?: PosInvoiceFormat;
     posFssaiNumber?: string;
     posLogoUrl?: string;
+    posRestaurantName?: string;
     posPricesIncludeGst?: boolean;
   }) => {
     const nextKitchen =
@@ -126,12 +129,17 @@ export function usePosModuleState({
     const nextFssai =
       patch.posFssaiNumber !== undefined ? patch.posFssaiNumber.trim().toUpperCase() : posCapabilities.posFssaiNumber || '';
     const nextLogo = patch.posLogoUrl !== undefined ? patch.posLogoUrl : posCapabilities.posLogoUrl || '';
+    const nextRestaurantName =
+      patch.posRestaurantName !== undefined
+        ? patch.posRestaurantName.trim()
+        : posCapabilities.posRestaurantName || '';
     const nextInclGst =
       patch.posPricesIncludeGst !== undefined ? patch.posPricesIncludeGst : Boolean(posCapabilities.posPricesIncludeGst);
 
     setFacilityOverrides({
       posFssaiNumber: nextFssai,
       posLogoUrl: nextLogo,
+      posRestaurantName: nextRestaurantName,
       posPricesIncludeGst: nextInclGst,
       inHouseKitchenAvailable: nextKitchen,
       inHouseRestaurantAvailable: nextRestaurant,
@@ -160,6 +168,7 @@ export function usePosModuleState({
         posDefaultInvoiceFormat: nextDefaultFormat,
         posFssaiNumber: nextFssai,
         posLogoUrl: nextLogo,
+        posRestaurantName: nextRestaurantName,
         posPricesIncludeGst: nextInclGst,
         ...(patch.foodGstRate !== undefined ? { foodGstRate: patch.foodGstRate } : {}),
       });
@@ -172,7 +181,9 @@ export function usePosModuleState({
           nextKitchen ? 'YES' : 'NO'
         }, In-House Café/Restaurant = ${nextRestaurant ? 'YES' : 'NO'}, A4 Food Invoice = ${
           nextA4Enabled ? 'ON' : 'OFF'
-        }, Default Format = ${nextDefaultFormat.toUpperCase()}, Outlet = "${nextOutlet}", FSSAI = "${
+        }, Default Format = ${nextDefaultFormat.toUpperCase()}, Outlet = "${nextOutlet}", Restaurant name on bill = "${
+          nextRestaurantName || '-'
+        }", FSSAI = "${
           nextFssai || '-'
         }", Menu prices include GST = ${nextInclGst ? 'YES' : 'NO'}.`
       );

@@ -14,6 +14,10 @@ export interface PrintHotel {
   gstNumber?: string;
   panNumber?: string;
   logoUrl?: string;
+  /** Restaurant bill details from POS settings, used on separate food invoices. */
+  restaurantName?: string;
+  restaurantLogoUrl?: string;
+  fssaiNumber?: string;
 }
 
 export interface InvoicePrintData {
@@ -691,7 +695,10 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
         <td style="padding:5px 8px;text-align:center;font-weight:700;border-top:1.5px solid #000;">Rs 0.00</td>
       </tr>`;
 
-  const hotelDisplayName = h.name || 'Hotel';
+  // Separate food invoices carry the restaurant's own name, logo and FSSAI number when set in POS settings.
+  const hotelDisplayName = (isSeparateFoodInvoice && String(h.restaurantName || '').trim()) || h.name || 'Hotel';
+  const headerLogoUrl = (isSeparateFoodInvoice && String(h.restaurantLogoUrl || '').trim()) || h.logoUrl || '';
+  const foodFssai = isSeparateFoodInvoice ? String(h.fssaiNumber || '').trim() : '';
   const footerThankYou =
     d.footerNote || `Thank you for choosing "${hotelDisplayName}" as your home away from home.`;
 
@@ -942,13 +949,14 @@ ${BASE_CSS}
   <!-- HOTEL HEADER -->
   <div class="mm-header">
     <div class="mm-logo">
-      ${h.logoUrl ? `<img src="${esc(h.logoUrl)}" alt="${esc(hotelDisplayName)}"/>` : ''}
+      ${headerLogoUrl ? `<img src="${esc(headerLogoUrl)}" alt="${esc(hotelDisplayName)}"/>` : ''}
     </div>
     <div class="mm-hotel-center">
       <div class="mm-hotel-name">${esc(String(hotelDisplayName).toUpperCase())}</div>
       ${addressLinesHtml}
       ${h.phone ? `<div>Phone No. :- ${esc(h.phone)}</div>` : ''}
       ${hotelEmail ? `<div>Email :- ${esc(hotelEmail)}</div>` : ''}
+      ${foodFssai ? `<div>FSSAI Lic. No. :- ${esc(foodFssai)}</div>` : ''}
     </div>
     <div class="mm-logo-spacer"></div>
   </div>

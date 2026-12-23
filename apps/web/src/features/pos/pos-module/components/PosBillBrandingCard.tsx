@@ -3,9 +3,16 @@ import React, { useEffect, useState } from 'react';
 interface Props {
   fssaiNumber: string;
   logoUrl: string;
+  restaurantName: string;
+  hotelName?: string;
   hotelLogoUrl?: string;
   pricesIncludeGst: boolean;
-  onSave: (patch: { posFssaiNumber: string; posLogoUrl: string; posPricesIncludeGst: boolean }) => void;
+  onSave: (patch: {
+    posFssaiNumber: string;
+    posLogoUrl: string;
+    posRestaurantName: string;
+    posPricesIncludeGst: boolean;
+  }) => void;
 }
 
 /** Shrinks an uploaded logo to a small PNG/JPEG data URL so it fits in hotel settings and prints sharply. */
@@ -33,13 +40,23 @@ function readLogoFile(file: File): Promise<string> {
   });
 }
 
-export const PosBillBrandingCard: React.FC<Props> = ({ fssaiNumber, logoUrl, hotelLogoUrl, pricesIncludeGst, onSave }) => {
+export const PosBillBrandingCard: React.FC<Props> = ({
+  fssaiNumber,
+  logoUrl,
+  restaurantName,
+  hotelName,
+  hotelLogoUrl,
+  pricesIncludeGst,
+  onSave,
+}) => {
   const [fssai, setFssai] = useState(fssaiNumber);
+  const [name, setName] = useState(restaurantName);
   const [logo, setLogo] = useState(logoUrl);
   const [inclGst, setInclGst] = useState(pricesIncludeGst);
   const [error, setError] = useState('');
 
   useEffect(() => setFssai(fssaiNumber), [fssaiNumber]);
+  useEffect(() => setName(restaurantName), [restaurantName]);
   useEffect(() => setLogo(logoUrl), [logoUrl]);
   useEffect(() => setInclGst(pricesIncludeGst), [pricesIncludeGst]);
 
@@ -63,24 +80,42 @@ export const PosBillBrandingCard: React.FC<Props> = ({ fssaiNumber, logoUrl, hot
     <div className="rounded-2xl border border-[#DFD3BA] bg-white p-4 space-y-4">
       <div>
         <h4 className="text-sm font-extrabold text-[color:var(--ds-primary,#17120F)]">Restaurant Bill Details</h4>
-        <p className="text-[11px] text-[#7A6A53]">FSSAI number, restaurant logo and GST-inclusive menu pricing for POS / food bills.</p>
+        <p className="text-[11px] text-[#7A6A53]">
+          Restaurant name, logo, FSSAI number and GST-inclusive menu pricing for POS / food bills.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
-        <div>
-          <label className="block text-[10px] font-extrabold uppercase text-[#7A6A53] mb-1">FSSAI Licence No.</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={20}
-            value={fssai}
-            onChange={(e) => setFssai(e.target.value.replace(/[^\d\s]/g, ''))}
-            placeholder="14-digit FSSAI number"
-            className={`w-full px-3 py-2 rounded-xl border bg-white text-sm font-bold text-[color:var(--ds-primary,#17120F)] ${
-              fssaiInvalid ? 'border-red-400' : 'border-[#DFD3BA]'
-            }`}
-          />
-          {fssaiInvalid && <p className="text-[10px] text-red-600 mt-1">FSSAI number has 14 digits.</p>}
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[10px] font-extrabold uppercase text-[#7A6A53] mb-1">Restaurant Name on Bill</label>
+            <input
+              type="text"
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={hotelName || 'Hotel name'}
+              className="w-full px-3 py-2 rounded-xl border border-[#DFD3BA] bg-white text-sm font-bold text-[color:var(--ds-primary,#17120F)]"
+            />
+            <p className="text-[10px] text-[#7A6A53] mt-1">
+              {name.trim() ? 'Shown on POS and food bills.' : 'Empty: the hotel name is used.'}
+            </p>
+          </div>
+          <div>
+            <label className="block text-[10px] font-extrabold uppercase text-[#7A6A53] mb-1">FSSAI Licence No.</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={20}
+              value={fssai}
+              onChange={(e) => setFssai(e.target.value.replace(/[^\d\s]/g, ''))}
+              placeholder="14-digit FSSAI number"
+              className={`w-full px-3 py-2 rounded-xl border bg-white text-sm font-bold text-[color:var(--ds-primary,#17120F)] ${
+                fssaiInvalid ? 'border-red-400' : 'border-[#DFD3BA]'
+              }`}
+            />
+            {fssaiInvalid && <p className="text-[10px] text-red-600 mt-1">FSSAI number has 14 digits.</p>}
+          </div>
         </div>
 
         <div>
@@ -114,7 +149,7 @@ export const PosBillBrandingCard: React.FC<Props> = ({ fssaiNumber, logoUrl, hot
             </div>
           </div>
           <p className="text-[10px] text-[#7A6A53] mt-1">
-            {logo ? 'Shown on POS bills.' : hotelLogoUrl ? 'Empty: the hotel logo is used.' : 'Empty: no logo on POS bills.'}
+            {logo ? 'Shown on POS and food bills.' : hotelLogoUrl ? 'Empty: the hotel logo is used.' : 'Empty: no logo on POS bills.'}
           </p>
           {error && <p className="text-[10px] text-red-600 mt-1">{error}</p>}
         </div>
@@ -152,7 +187,9 @@ export const PosBillBrandingCard: React.FC<Props> = ({ fssaiNumber, logoUrl, hot
       <button
         type="button"
         disabled={fssaiInvalid}
-        onClick={() => onSave({ posFssaiNumber: fssaiDigits, posLogoUrl: logo, posPricesIncludeGst: inclGst })}
+        onClick={() =>
+          onSave({ posFssaiNumber: fssaiDigits, posLogoUrl: logo, posRestaurantName: name.trim(), posPricesIncludeGst: inclGst })
+        }
         className="w-full md:w-auto py-2.5 px-5 rounded-xl bg-[color:var(--ds-primary,#17120F)] hover:bg-black text-[#F5D88A] font-extrabold text-xs cursor-pointer disabled:opacity-50"
       >
         Save Restaurant Bill Details
