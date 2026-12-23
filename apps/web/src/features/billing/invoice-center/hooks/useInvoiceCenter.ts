@@ -388,7 +388,7 @@ export function useInvoiceCenter({
       folio: stay.folio,
       scope: selectedScope,
       withGst: createWithGst,
-      settings,
+      settings: stay.settings,
       existingInvoicesForStay: existingForStay,
       confirmedRefundAmount: 0,
       forceNoGstOverride: true,
@@ -400,7 +400,7 @@ export function useInvoiceCenter({
             folio: stay.folio,
             scope: selectedScope,
             withGst: createWithGst,
-            settings,
+            settings: stay.settings,
             existingInvoicesForStay: existingForStay,
             confirmedRefundAmount: checkRec.potentialExcessOverTarget,
           })

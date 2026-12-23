@@ -1063,6 +1063,40 @@ export function resolveInvoiceScope(inv: AnyRec | null | undefined): InvoiceScop
   return 'Booking + Other Services';
 }
 
+/**
+ * Whether one part (room or services) of a saved invoice was billed with GST.
+ * Room part: `roomTax` when the record has it (a re-issue without GST keeps food
+ * taxed, so the invoice-level GST rate alone can't tell). Otherwise falls back to
+ * the invoice-level GST flags.
+ */
+export function invoicePartBilledWithGst(
+  inv: AnyRec | null | undefined,
+  part: 'Only Booking' | 'Only Other Services'
+): boolean {
+  if (!inv) return false;
+  if (part === 'Only Booking') {
+    const roomPart =
+      r2(inv.roomCharges) +
+      r2(inv.extraBedCharges) +
+      r2(inv.extraPersonCharges) +
+      r2(inv.earlyCheckInCharges) +
+      r2(inv.lateCheckOutCharges);
+    if (roomPart > 0 && inv.roomTax !== undefined && inv.roomTax !== null && Number.isFinite(Number(inv.roomTax))) {
+      return Number(inv.roomTax) > 0;
+    }
+  }
+  if (inv.isWithoutGst === true) return false;
+  if (inv.gstRate !== undefined && inv.gstRate !== null) return Number(inv.gstRate) > 0;
+  return Number(inv.totalTax ?? inv.taxAmount ?? inv.gst ?? 0) > 0;
+}
+
+/** The other split scope: 'Only Booking' <-> 'Only Other Services'; null for the combined scope. */
+export function complementInvoiceScope(scope: InvoiceScopeType): 'Only Booking' | 'Only Other Services' | null {
+  if (scope === 'Only Booking') return 'Only Other Services';
+  if (scope === 'Only Other Services') return 'Only Booking';
+  return null;
+}
+
 /** Returns true if two invoice scopes bill overlapping charge buckets on the same stay. */
 export function scopesOverlap(a: InvoiceScopeType, b: InvoiceScopeType): boolean {
   if (a === 'Booking + Other Services' || b === 'Booking + Other Services') return true;
@@ -1213,7 +1247,41 @@ export function reconcileScopedStayInvoice(params: {
   const positiveNetAvailable = r2(
     unallocatedPayments.reduce((s, p) => s + r2(p.amount), 0)
   );
-  const potentialExcessOverTarget = Math.max(0, r2(positiveNetAvailable - prelimBill.grandTotal));
+  // Stay-level refund guard. On a split scope (room only / services only) the
+  // other part of the stay may not be billed on any active invoice yet (e.g. a
+  // separate food bill while the room bill is being replaced, or before
+  // checkout). Receipts still belong to that part, so only money above BOTH
+  // parts is a real over-payment that can be refunded.
+  const complementScope = complementInvoiceScope(scope);
+  let uninvoicedComplementTotal = 0;
+  if (complementScope) {
+    const complementCovered = retainedActiveInvoices.some((inv) =>
+      scopesOverlap(complementScope, resolveInvoiceScope(inv))
+    );
+    const complementCharges = complementScope === 'Only Booking' ? roomChargesList : otherChargesList;
+    if (!complementCovered && complementCharges.length > 0) {
+      const replacedCombined = supersededInvoices.find((inv) =>
+        scopesOverlap(complementScope, resolveInvoiceScope(inv))
+      );
+      const complementBill = calculateBill({
+        charges: complementCharges,
+        payments: [],
+        discount:
+          complementScope === 'Only Booking'
+            ? roomDiscountShare
+            : Math.max(0, r2(folio.discount - roomDiscountShare)),
+        // Same tax mode the replaced bill used for that part; with no earlier bill,
+        // assume GST (the larger amount), so a refund is never over-stated.
+        gstEnabled: replacedCombined ? invoicePartBilledWithGst(replacedCombined, complementScope) : true,
+        settings,
+      });
+      uninvoicedComplementTotal = Math.max(0, r2(complementBill.grandTotal));
+    }
+  }
+  const potentialExcessOverTarget = Math.max(
+    0,
+    r2(positiveNetAvailable - prelimBill.grandTotal - uninvoicedComplementTotal)
+  );
 
   const confirmedRefund = Math.min(
     potentialExcessOverTarget,

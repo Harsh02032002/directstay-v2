@@ -1,7 +1,7 @@
 import React from 'react';
 import { FilePlus2 } from 'lucide-react';
 import { formatCurrency } from '../../../../shared/lib/formatters';
-import { isActiveInvoice } from '@directstay/shared/billing/stayBilling';
+import { isActiveInvoice, resolveInvoiceScope } from '@directstay/shared/billing/stayBilling';
 import type { InvoiceCenterModel } from '../hooks/useInvoiceCenter';
 
 export default function CreateInvoice({ model }: { model: InvoiceCenterModel }) {
@@ -160,6 +160,16 @@ export default function CreateInvoice({ model }: { model: InvoiceCenterModel }) 
                       <strong>new sequential Invoice Number</strong> will be issued.
                     </div>
                   )}
+
+                  {selectedScope !== 'Booking + Other Services' &&
+                    supersededInvs.some((i) => resolveInvoiceScope(i) === 'Booking + Other Services') &&
+                    retainedInvs.length === 0 && (
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-semibold">
+                        🧾 {selectedScope === 'Only Other Services' ? 'Room' : 'Food / services'} charges from{' '}
+                        {supersededInvs.map((i) => i.invoiceNumber).join(', ')} will also get their own new invoice, in the
+                        same GST mode as before, so nothing is left without a bill.
+                      </div>
+                    )}
 
                   {retainedInvs.length > 0 && (
                     <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-semibold">

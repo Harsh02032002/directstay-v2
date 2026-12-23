@@ -21,6 +21,7 @@ import {
 } from '@directstay/shared/billing/billCalculator';
 import {
   buildStayBill,
+  invoicePartBilledWithGst,
   isActiveInvoice,
   isProvisionalFolioInvoice,
   reconcileScopedStayInvoice,
@@ -384,6 +385,19 @@ export default function InvoicePreviewModal({
   // Locked GST status
   const isLockedWithGst = useMemo(() => {
     if (invoiceRecord) {
+      // A bill whose room was billed without GST (food may still carry GST) counts
+      // as No GST here, so Re-Issue offers to put room GST back instead of
+      // removing it again.
+      const savedRec = (rawInvoice || invoiceRecord) as Record<string, any>;
+      const savedRoomPart =
+        Number(savedRec.roomCharges || 0) +
+        Number(savedRec.extraBedCharges || 0) +
+        Number(savedRec.extraPersonCharges || 0) +
+        Number(savedRec.earlyCheckInCharges || 0) +
+        Number(savedRec.lateCheckOutCharges || 0);
+      if (savedRoomPart > 0 && savedRec.roomTax !== undefined && savedRec.roomTax !== null) {
+        return invoicePartBilledWithGst(savedRec, 'Only Booking');
+      }
       return !(
         invoiceRecord.isWithoutGst === true ||
         (invoiceRecord.gstRate !== undefined && Number(invoiceRecord.gstRate) <= 0) ||
@@ -392,7 +406,7 @@ export default function InvoicePreviewModal({
     }
     if (!booking) return false;
     return Boolean(booking.gstInvoice && Number(booking.taxRate ?? settings.roomGstRate) > 0);
-  }, [invoiceRecord, booking, settings.roomGstRate]);
+  }, [invoiceRecord, rawInvoice, booking, settings.roomGstRate]);
 
   const previewData = useMemo(() => {
     if (!booking) return null;
@@ -445,7 +459,7 @@ export default function InvoicePreviewModal({
         folio: liveStay.folio,
         scope: activeScope,
         withGst: isLockedWithGst,
-        settings,
+        settings: liveStay.settings,
         existingInvoicesForStay: existingForStay,
         confirmedRefundAmount: 0,
         forceNoGstOverride: false,
@@ -704,11 +718,28 @@ export default function InvoicePreviewModal({
                     folio: liveStayForSwitch.folio,
                     scope: activeScope,
                     withGst: targetWithGst,
-                    settings,
+                    settings: liveStayForSwitch.settings,
                     existingInvoicesForStay: existingForStay,
                     confirmedRefundAmount: 0,
                     forceNoGstOverride: true,
                   });
+                  const fmtAmt = (v: number) => `₹${r2(v).toLocaleString('en-IN')}`;
+                  const switchOk = window.confirm(
+                    `${isSavedIssuedInvoice ? 'Re-issue this bill' : 'Create a separate bill'} ${
+                      targetWithGst ? `WITH GST ${settings.roomGstRate}%` : 'WITHOUT GST'
+                    }?\n\nNow: ${fmtAmt(bill.grandTotal)} (GST ${fmtAmt(bill.totalTax)})\nNew: ${fmtAmt(
+                      checkRec.bill.grandTotal
+                    )} (GST ${fmtAmt(checkRec.bill.totalTax)})\n\n${
+                      targetWithGst
+                        ? 'GST will be added on the room.'
+                        : 'GST on the room will be REMOVED. Do this only if the guest asked for a bill without GST.'
+                    }${
+                      isSavedIssuedInvoice
+                        ? '\nA new invoice number is issued and the current one is marked Superseded.'
+                        : ''
+                    }`
+                  );
+                  if (!switchOk) return;
                   let confirmedRefund = 0;
                   if (checkRec.potentialExcessOverTarget > 0) {
                     const wantsRefund = window.confirm(

@@ -74,8 +74,7 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
 
         const srvInv = authRes?.invoice;
         const supIds = new Set<string>(Array.isArray(authRes?.supersededIds) ? authRes.supersededIds : []);
-        const srvRec: InvoiceRecord | null = srvInv
-          ? {
+        const toHubInvoiceRecord = (srvInv: any, recScope: InvoiceScope): InvoiceRecord => ({
               id: srvInv.id,
               invoiceNumber: srvInv.invoiceNumber,
               bookingId: srvInv.bookingId || targetBkg.id,
@@ -87,8 +86,8 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
               parentInvoiceId: srvInv.parentInvoiceId,
               invoiceStatus: 'Finalized',
               isSuperseded: false,
-              invoiceScope: scope,
-              rawInvoiceScope: srvInv.invoiceScope || scope,
+              invoiceScope: recScope,
+              rawInvoiceScope: srvInv.invoiceScope || recScope,
               customerName: srvInv.guestName || targetBkg.customerName,
               mobile: srvInv.guestMobile || targetBkg.mobile || '',
               companyName: srvInv.companyName || targetBkg.companyName,
@@ -127,12 +126,23 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
               taxRows: srvInv.taxRows,
               amountInWords: srvInv.amountInWords,
               billEngine: 'v2',
-            }
+            });
+        const srvRec: InvoiceRecord | null = srvInv ? toHubInvoiceRecord(srvInv, scope) : null;
+        // Room / services bill the server issued alongside a split re-issue, so the
+        // other part of the stay is not left without a bill.
+        const companionSrv = authRes?.companionInvoice;
+        const companionRec: InvoiceRecord | null = companionSrv
+          ? toHubInvoiceRecord(
+              companionSrv,
+              (companionSrv.invoiceScope as InvoiceScope) ||
+                (scope === 'Only Other Services' ? 'Only Booking' : 'Only Other Services')
+            )
           : null;
 
         if (srvRec) {
           setInvoices((prev) => [
             srvRec,
+            ...(companionRec ? [companionRec] : []),
             ...prev.map((inv) =>
               supIds.has(inv.id)
                 ? {
@@ -177,6 +187,14 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
         });
 
         logAudit('Invoice Center', 'Official Invoice Re-Issued', authRes.summary || `Generated ${srvRec?.invoiceNumber}`, 'success');
+        if (companionRec) {
+          showToast(
+            `${companionRec.invoiceNumber} also issued for the ${
+              companionRec.invoiceScope === 'Only Booking' ? 'room' : 'food / services'
+            } charges.`,
+            'success'
+          );
+        }
         if (srvRec) {
           setInvoiceModalState({
             booking: nextModalBkg,
@@ -280,7 +298,7 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
       folio: folioForReconcile,
       scope,
       withGst,
-      settings: billSettings,
+      settings: stay.settings,
       existingInvoicesForStay: existingForStay,
       confirmedRefundAmount,
       forceNoGstOverride: true,

@@ -10,6 +10,10 @@ import {
   reconcileScopedStayInvoice,
   InvoiceScopeType,
   ROOM_ONLY_CHARGE_KINDS,
+  complementInvoiceScope,
+  invoicePartBilledWithGst,
+  resolveInvoiceScope,
+  scopesOverlap,
 } from '@directstay/shared/billing/stayBilling';
 import { deduplicateInvoicesByBooking } from '@directstay/shared/billing/invoiceConditions';
 import {
@@ -112,53 +116,53 @@ export async function runScopedInvoiceReissue(args: {
               gstEnabledOverride: withGst,
             });
 
+            // Separate food bills list the food item-wise (scaled to the folio food total).
+            const expandFoodLinesForSeparateBill = (baseFolio: typeof stayBill.folio): typeof stayBill.folio => {
+              const folioFoodCharges = baseFolio.charges.filter((c) => c.kind === 'food');
+              if (folioFoodCharges.length === 0) return baseFolio;
+              const detailedFood = extractDetailedFoodLinesForStay({
+                checkinRecord: dbCheckin as any,
+                bookingRecord: dbBooking as any,
+                posOrders: hotelPos as any,
+              });
+              if (detailedFood.length === 0) return baseFolio;
+              const folioFoodTotal = r2(folioFoodCharges.reduce((s, c) => s + r2(c.amount), 0));
+              const detTotal = r2(detailedFood.reduce((s, d) => s + r2(d.amount), 0));
+              const shouldScale = folioFoodTotal > 0 && detTotal > 0 && Math.abs(detTotal - folioFoodTotal) > 0.05;
+              let running = 0;
+              const fallbackRoom =
+                baseFolio.roomNumbers[0] || String(dbBooking?.roomNumber || dbCheckin?.roomNumber || '');
+              const expandedFoodCharges: BillCharge[] = detailedFood.map((it, idx) => {
+                let amt = r2(it.amount);
+                if (shouldScale) {
+                  amt =
+                    idx === detailedFood.length - 1
+                      ? Math.max(0, r2(folioFoodTotal - running))
+                      : r2((amt / detTotal) * folioFoodTotal);
+                }
+                running = r2(running + amt);
+                return {
+                  id: `sep-food-${idx}-${it.orderNo}`,
+                  kind: 'food' as const,
+                  description: it.description,
+                  amount: amt,
+                  date: it.dateLabel || it.dateIso || todayIst,
+                  roomNumber: fallbackRoom,
+                  itemName: it.itemName,
+                  quantity: it.qty,
+                  rate: it.rate,
+                  orderNo: it.orderNo,
+                };
+              });
+              return {
+                ...baseFolio,
+                charges: [...baseFolio.charges.filter((c) => c.kind !== 'food'), ...expandedFoodCharges],
+              };
+            };
+
             let folioForReconcile = stayBill.folio;
             if (scope === 'Only Other Services') {
-              const folioFoodCharges = stayBill.folio.charges.filter((c) => c.kind === 'food');
-              if (folioFoodCharges.length > 0) {
-                const detailedFood = extractDetailedFoodLinesForStay({
-                  checkinRecord: dbCheckin as any,
-                  bookingRecord: dbBooking as any,
-                  posOrders: hotelPos as any,
-                });
-                if (detailedFood.length > 0) {
-                  const folioFoodTotal = r2(folioFoodCharges.reduce((s, c) => s + r2(c.amount), 0));
-                  const detTotal = r2(detailedFood.reduce((s, d) => s + r2(d.amount), 0));
-                  const shouldScale = folioFoodTotal > 0 && detTotal > 0 && Math.abs(detTotal - folioFoodTotal) > 0.05;
-                  let running = 0;
-                  const fallbackRoom =
-                    stayBill.folio.roomNumbers[0] || String(dbBooking?.roomNumber || dbCheckin?.roomNumber || '');
-                  const expandedFoodCharges: BillCharge[] = detailedFood.map((it, idx) => {
-                    let amt = r2(it.amount);
-                    if (shouldScale) {
-                      amt =
-                        idx === detailedFood.length - 1
-                          ? Math.max(0, r2(folioFoodTotal - running))
-                          : r2((amt / detTotal) * folioFoodTotal);
-                    }
-                    running = r2(running + amt);
-                    return {
-                      id: `sep-food-${idx}-${it.orderNo}`,
-                      kind: 'food' as const,
-                      description: it.description,
-                      amount: amt,
-                      date: it.dateLabel || it.dateIso || todayIst,
-                      roomNumber: fallbackRoom,
-                      itemName: it.itemName,
-                      quantity: it.qty,
-                      rate: it.rate,
-                      orderNo: it.orderNo,
-                    };
-                  });
-                  folioForReconcile = {
-                    ...stayBill.folio,
-                    charges: [
-                      ...stayBill.folio.charges.filter((c) => c.kind !== 'food'),
-                      ...expandedFoodCharges,
-                    ],
-                  };
-                }
-              }
+              folioForReconcile = expandFoodLinesForSeparateBill(stayBill.folio);
             }
 
             if (Array.isArray(payload.payments) && payload.payments.length > 0) {
@@ -197,11 +201,13 @@ export async function runScopedInvoiceReissue(args: {
                   stayKeySet.has(String(inv.bookingNo || '')))
             );
 
+            // stayBill.settings carries the stay's own "room rate includes GST" choice;
+            // the hotel default would add room GST on top of an inclusive tariff.
             const reconciled = reconcileScopedStayInvoice({
               folio: folioForReconcile,
               scope,
               withGst,
-              settings: baseSettings,
+              settings: stayBill.settings,
               existingInvoicesForStay: existingForStay,
               confirmedRefundAmount,
               forceNoGstOverride: true,
@@ -311,7 +317,121 @@ export async function runScopedInvoiceReissue(args: {
                 ...(isPureFoodSeparate ? { invoiceScope: 'food_only', rawInvoiceScope: 'food_only' } : { rawInvoiceScope: scope }),
               },
             });
-            const newInvoice = stampEntityVersion(builtScopedInv, null, ctx.nowIso, caller.username || 'Admin');
+            let newInvoice: AnyRec = stampEntityVersion(builtScopedInv, null, ctx.nowIso, caller.username || 'Admin');
+
+            // A room-only or services-only re-issue that replaces a combined bill
+            // must not leave the other part of the stay without a bill (e.g. a
+            // separate food bill made from the checkout bill used to drop the room
+            // charges). Issue that part as well, in the same tax mode the replaced
+            // bill used for it, with the receipts the new bill did not take.
+            const complementScope = complementInvoiceScope(scope);
+            const replacedCombined = complementScope
+              ? hotelInvoices.find(
+                  (i) =>
+                    reconciled.supersededInvoiceIds.includes(String(i.id)) &&
+                    scopesOverlap(complementScope, resolveInvoiceScope(i))
+                ) || null
+              : null;
+            const complementStillBilled = complementScope
+              ? reconciled.retainedActiveInvoices.some((i) => scopesOverlap(complementScope, resolveInvoiceScope(i)))
+              : true;
+            let companionInvoice: AnyRec | null = null;
+            if (complementScope && replacedCombined && !complementStillBilled) {
+              const compWithGst = invoicePartBilledWithGst(replacedCombined, complementScope);
+              const compFolio =
+                complementScope === 'Only Other Services'
+                  ? expandFoodLinesForSeparateBill(stayBill.folio)
+                  : stayBill.folio;
+              const compRec = reconcileScopedStayInvoice({
+                folio: compFolio,
+                scope: complementScope,
+                withGst: compWithGst,
+                settings: stayBill.settings,
+                existingInvoicesForStay: [...reconciled.retainedActiveInvoices, newInvoice],
+                confirmedRefundAmount: 0,
+                forceNoGstOverride: true,
+              });
+              const compBill = compRec.bill;
+              if (compRec.scopedCharges.length > 0 && compBill.subtotal > 0) {
+                const compHasFood = r2(compBill.legacy.foodCharges) > 0;
+                const compIsPureFood =
+                  complementScope === 'Only Other Services' &&
+                  compHasFood &&
+                  compRec.scopedCharges.every((c) => c.kind === 'food');
+                const compLegal = resolveLegalInvoiceSeries({
+                  gstEnabled: compBill.isGstInvoice,
+                  isWithoutGst: !compBill.isGstInvoice,
+                  taxableAmount: compBill.taxableAmount,
+                  totalTax: compBill.totalTax,
+                  hotelGstNumber: hotel?.gstNumber,
+                  hotelIsGstEnabled: hotel?.isGstEnabled !== false && baseSettings.roomGstRate > 0,
+                  exemptionReason: payload.exemptionReason,
+                  isExemptTransaction: Boolean(dbBooking?.isNc || dbCheckin?.isNc),
+                });
+                if (compLegal.complianceError) {
+                  return {
+                    abortPersist: true,
+                    result: {
+                      status: 400,
+                      body: {
+                        success: false,
+                        error: `Cannot issue the ${complementScope === 'Only Booking' ? 'room' : 'services'} bill that must replace ${replacedCombined.invoiceNumber}: ${compLegal.complianceError}`,
+                      },
+                    },
+                  };
+                }
+                const compInvId = `INV-SCP-${Date.now()}-${Math.floor(100 + Math.random() * 900)}-C`;
+                const compAlloc = await deps.allocateInvoiceNumber(deps.db, {
+                  hotelId,
+                  series: compLegal.series,
+                  settings: numberingSettings,
+                  existingInvoices: [newInvoice, ...hotelInvoices] as any,
+                  invoiceId: compInvId,
+                  bookingId: dbBooking?.id || dbCheckin?.id || null,
+                  suffix: compIsPureFood ? '-F' : undefined,
+                  exemptionReason: payload.exemptionReason,
+                  allocatedBy: caller.username || caller.role || 'Admin',
+                  date: new Date(),
+                });
+                const compIsSeparate = complementScope === 'Only Other Services';
+                const builtCompanion = buildInvoiceRecord({
+                  id: compInvId,
+                  invoiceNumber: compAlloc.invoiceNumber,
+                  hotelId,
+                  bookingId: dbBooking?.id || dbCheckin?.id || targetStayId,
+                  checkInId: dbCheckin?.id,
+                  guestName: String(dbBooking?.customerName || dbBooking?.guestName || dbCheckin?.guestName || 'Guest'),
+                  guestMobile: String(dbBooking?.mobile || dbCheckin?.mobile || ''),
+                  guestAddress: String(dbBooking?.address || dbCheckin?.address || ''),
+                  companyName: String(dbBooking?.companyName || dbCheckin?.companyName || ''),
+                  guestGstNumber: String(dbBooking?.companyGst || dbBooking?.gstNumber || dbCheckin?.gstNumber || ''),
+                  roomNumbers: safeRooms,
+                  checkInDate: String(dbBooking?.checkInDate || dbCheckin?.checkInDate || todayIst).slice(0, 10),
+                  checkOutDate: String(dbBooking?.checkOutDate || dbCheckin?.checkOutDate || todayIst).slice(0, 10),
+                  nights: stayBill.folio.nights,
+                  bill: compBill,
+                  paymentMethod: String(compBill.paymentItems?.[0]?.method || firstPayMethod),
+                  isSeparateInvoice: compIsSeparate,
+                  parentInvoiceId: compIsSeparate ? newInvoice.id : undefined,
+                  invoiceScope: compIsPureFood ? 'Only Other Services' : complementScope,
+                  dateCreated: todayIst,
+                  invoiceStatus: 'Finalized',
+                  extra: {
+                    bookingNo: dbBooking?.bookingNo,
+                    isFinalInvoice: true,
+                    financialYear: compAlloc.financialYear,
+                    invoiceSeries: compAlloc.series,
+                    replacesPartOfInvoiceNumber: replacedCombined.invoiceNumber,
+                    ...(compIsPureFood ? { invoiceScope: 'food_only', rawInvoiceScope: 'food_only' } : { rawInvoiceScope: complementScope }),
+                  },
+                });
+                companionInvoice = stampEntityVersion(builtCompanion, null, ctx.nowIso, caller.username || 'Admin');
+                // The room bill is the primary bill; a separate food bill points to it.
+                if (!compIsSeparate && newInvoice.isSeparateInvoice) {
+                  newInvoice = { ...newInvoice, parentInvoiceId: companionInvoice.id };
+                }
+              }
+            }
 
             const supersededSet = new Set(reconciled.supersededInvoiceIds);
             const retainedSet = new Set(reconciled.retainedActiveInvoices.map((i) => String(i.id)));
@@ -320,6 +440,7 @@ export async function runScopedInvoiceReissue(args: {
 
             const updatedInvoices = [
               newInvoice as any,
+              ...(companionInvoice ? [companionInvoice as any] : []),
               ...invoicesList.map((inv) =>
                 supersededSet.has(String(inv?.id))
                   ? {
@@ -472,7 +593,13 @@ export async function runScopedInvoiceReissue(args: {
               performedBy: `${caller.username || caller.role || 'Admin'} (${caller.role || 'Admin'})`,
               details: `Generated Invoice ${alloc.invoiceNumber} [${isPureFoodSeparate ? 'Separate Food Bill' : scope}, ${
                 finalBill.isGstInvoice ? `With GST ${finalBill.headlineGstRate}%` : 'No GST 0%'
-              }]${oldNums ? ` — Superseded ${oldNums}` : ''}.`,
+              }]${
+                companionInvoice
+                  ? ` and ${companionInvoice.invoiceNumber} [${companionInvoice.invoiceScope}, ${
+                      Number(companionInvoice.taxAmount || 0) > 0 ? 'With GST' : 'No GST 0%'
+                    }] for the rest of the stay`
+                  : ''
+              }${oldNums ? ` — Superseded ${oldNums}` : ''}.`,
             };
             stateData.auditLogs = [auditEntry, ...(Array.isArray(stateData.auditLogs) ? stateData.auditLogs : [])];
 
@@ -484,10 +611,13 @@ export async function runScopedInvoiceReissue(args: {
                   mergeMode: 'upsert',
                   stateRevision: ctx.revision,
                   invoice: newInvoice,
-                  created: [newInvoice],
+                  created: companionInvoice ? [newInvoice, companionInvoice] : [newInvoice],
+                  ...(companionInvoice ? { companionInvoice } : {}),
                   supersededIds: Array.from(supersededSet),
                   supersededNumbers: oldNums,
-                  summary: `Generated Invoice ${alloc.invoiceNumber}${oldNums ? ` (Superseded ${oldNums})` : ''}`,
+                  summary: `Generated Invoice ${alloc.invoiceNumber}${
+                    companionInvoice ? ` and ${companionInvoice.invoiceNumber}` : ''
+                  }${oldNums ? ` (Superseded ${oldNums})` : ''}`,
                   invoices: diffChangedHotelItems(invoicesList, stateData.invoices as AnyRec[], hotelId),
                   bookings: diffChangedHotelItems(bookingsList, stateData.bookings as AnyRec[], hotelId),
                   checkins: diffChangedHotelItems(checkinsList, stateData.checkins as AnyRec[], hotelId),
