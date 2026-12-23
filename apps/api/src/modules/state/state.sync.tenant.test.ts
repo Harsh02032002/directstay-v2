@@ -415,3 +415,34 @@ test('explicitDeletedRoomIds permanently deletes authorized hotel rooms while pr
   assert.equal(h1Rooms5[0].bedType, 'Twin Beds');
   assert.equal(h1Rooms5[0].rate, 3200);
 });
+
+test('a hotel login can only change its own tax settings and lost & found rows', () => {
+  const prev: Record<string, any> = makeMultiHotelPrevData();
+  prev.taxSettings = [
+    { id: 'tax-hotel-1', hotelId: 'hotel-1', roomCgst: 6 },
+    { id: 'tax-hotel-7', hotelId: 'hotel-7', roomCgst: 2.5 },
+  ];
+  prev.lostAndFound = [{ id: 'lf-1', hotelId: 'hotel-1', item: 'Phone' }];
+  const data: Record<string, any> = {
+    taxSettings: [
+      { id: 'tax-hotel-7', hotelId: 'hotel-7', roomCgst: 9 },
+      { id: 'tax-hotel-1', hotelId: 'hotel-1', roomCgst: 0 },
+    ],
+    lostAndFound: [{ id: 'lf-7', item: 'Charger' }],
+  };
+  const out = enforceSyncTenantAndValidation({
+    req: { headers: { 'x-user-role': 'Admin', 'x-hotel-id': 'hotel-7' } } as any,
+    data,
+    prevData: prev,
+    changedKeys: new Set(['taxSettings', 'lostAndFound']),
+    caller: { authenticated: true, username: 'admin7', role: 'Admin', rawRole: 'Admin', hotelId: 'hotel-7', isSuperAdmin: false },
+    callerRole: 'Admin',
+    callerHotelId: 'hotel-7',
+    legacyCtx,
+  });
+  assert.equal(out.errorResponse, undefined);
+  const byId = new Map<string, any>(data.taxSettings.map((t: any) => [t.id, t]));
+  assert.equal(byId.get('tax-hotel-1').roomCgst, 6, "another hotel's tax settings are kept");
+  assert.equal(byId.get('tax-hotel-7').roomCgst, 9, 'own tax settings are saved');
+  assert.deepEqual(data.lostAndFound.map((l: any) => `${l.id}:${l.hotelId}`).sort(), ['lf-1:hotel-1', 'lf-7:hotel-7']);
+});

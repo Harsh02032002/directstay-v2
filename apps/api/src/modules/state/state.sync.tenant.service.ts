@@ -1,9 +1,31 @@
 import type { Request } from "express";
 import { validateBookingOrCheckinRecord } from "@directstay/shared/validation/idValidation";
 import {
+  TENANT_PRIVATE_EXTRA_STATE_KEYS,
   TENANT_SCOPED_STATE_KEYS,
   preserveGatewaySecretsFromPrev,
 } from "../../legacy/core";
+
+/**
+ * A hotel-scoped caller may only change its own rows of a per-hotel list; other hotels' rows are kept as
+ * they were and rows naming another hotel are ignored.
+ */
+function mergeOwnHotelRows(data: Record<string, any>, prevData: Record<string, any>, hotelId: string): void {
+  for (const key of TENANT_PRIVATE_EXTRA_STATE_KEYS) {
+    if (!(key in data)) continue;
+    const prevArr: any[] = Array.isArray(prevData[key]) ? prevData[key] : [];
+    if (!Array.isArray(data[key])) {
+      if (key in prevData) data[key] = prevData[key];
+      else delete data[key];
+      continue;
+    }
+    const others = prevArr.filter((item: any) => item && item.hotelId !== hotelId);
+    const own = data[key]
+      .filter((item: any) => item && (!item.hotelId || item.hotelId === hotelId))
+      .map((item: any) => ({ ...item, hotelId }));
+    data[key] = [...others, ...own];
+  }
+}
 import type { LegacyRouteContext } from "../../legacy/routeContext";
 import { mergeOwnItemsInPlace } from "./stableTenantMerge";
 
@@ -259,6 +281,7 @@ export function enforceSyncTenantAndValidation(params: {
           }
 
           if (callerHotelId) {
+            mergeOwnHotelRows(data, prevData, callerHotelId);
             const prevStaffMap = new Map<string, any>();
             if (Array.isArray(prevData.staff)) {
               for (const ps of prevData.staff) {
@@ -335,6 +358,7 @@ export function enforceSyncTenantAndValidation(params: {
             changedKeys.delete("hotels");
           }
 
+          mergeOwnHotelRows(data, prevData, scopedSuperAdminHotelId);
           const prevStaffMap = new Map<string, any>();
           if (Array.isArray(prevData.staff)) {
             for (const ps of prevData.staff) {

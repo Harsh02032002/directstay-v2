@@ -1461,6 +1461,12 @@ export const TENANT_SCOPED_STATE_KEYS: string[] = [
   "leaveRequests",
 ];
 
+/**
+ * Per-hotel state lists that are not part of the tenant sync merge above (no client syncs them through
+ * /api/db/sync) but still belong to one hotel: a hotel login must never read or overwrite another hotel's.
+ */
+export const TENANT_PRIVATE_EXTRA_STATE_KEYS: string[] = ["taxSettings", "lostAndFound"];
+
 // AES-256-GCM Encryption at rest for OTA API Keys & Secrets
 export const OTA_ENCRYPTION_KEY = crypto.scryptSync(
   process.env.OTA_VAULT_SECRET || "DirectStay_PMS_OTA_Vault_Master_Key_2026_v1",

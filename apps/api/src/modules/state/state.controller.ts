@@ -4,6 +4,7 @@ import { MongoClient } from "mongodb";
 import { getStateRevision } from "../../db/statePersistence";
 import { queryAuditLogs } from "../audit-logs/auditLogs.repository";
 import {
+  TENANT_PRIVATE_EXTRA_STATE_KEYS,
   TENANT_SCOPED_STATE_KEYS,
   activeMongoUri,
   extractDbName,
@@ -204,7 +205,7 @@ export function createStateController(
           }
 
           // Strictly filter all tenant-scoped collections to ONLY the authenticated caller's hotelId
-          for (const key of TENANT_SCOPED_STATE_KEYS) {
+          for (const key of [...TENANT_SCOPED_STATE_KEYS, ...TENANT_PRIVATE_EXTRA_STATE_KEYS]) {
             if (Array.isArray(rawData[key])) {
               responseData[key] = rawData[key].filter(
                 (item: any) => item && item.hotelId === ownHotelId
@@ -242,7 +243,7 @@ export function createStateController(
         } else if (scopedSuperHotelId) {
           // SuperAdmin View mode: filter every tenant-scoped collection, hotels, notifications, and auditLogs
           // strictly to the viewed hotel (matching /api/db/sync per-hotel merge so View tabs stay single-hotel sized).
-          for (const key of TENANT_SCOPED_STATE_KEYS) {
+          for (const key of [...TENANT_SCOPED_STATE_KEYS, ...TENANT_PRIVATE_EXTRA_STATE_KEYS]) {
             if (Array.isArray(rawData[key])) {
               responseData[key] = rawData[key].filter(
                 (item: any) => item && item.hotelId === scopedSuperHotelId

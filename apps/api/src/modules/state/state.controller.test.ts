@@ -122,3 +122,43 @@ test('GET /api/db/state filters to single hotel for SuperAdmin View mode and ret
   assert.deepEqual(pd.notifications.map((n: any) => n.id), ['n1', 'nsa', 'n7']);
   assert.deepEqual(pd.auditLogs.map((a: any) => a.id).sort(), ['a1', 'a7']);
 });
+
+test('GET /api/db/state gives a hotel login only its own tax settings and lost & found rows', async () => {
+  const mem = new MemoryDb();
+  await mem.collection('pms_app_state').insertOne({
+    _id: 'FULL_PMS_BACKUP',
+    updatedAt: '2026-12-23T07:00:00.000Z',
+    data: {
+      _stateRevision: 3,
+      hotels: [{ id: 'hotel-1', name: 'Alpha' }, { id: 'hotel-7', name: 'Seven' }],
+      taxSettings: [
+        { id: 'tax-hotel-1', hotelId: 'hotel-1', invoicePrefix: 'ALP-' },
+        { id: 'tax-hotel-7', hotelId: 'hotel-7', invoicePrefix: 'SEV-' },
+      ],
+      lostAndFound: [{ id: 'lf-1', hotelId: 'hotel-1', item: 'Phone' }],
+    },
+  } as any);
+  const authAudit = createServerAuthAndAudit();
+  const controller = createStateController(
+    {
+      ...authAudit,
+      offloadDataUrisToMediaUrls: (x: any) => x,
+      resolveCallerIdentity: () => ({
+        authenticated: true,
+        fromSession: true,
+        role: 'Admin',
+        rawRole: 'Admin',
+        hotelId: 'hotel-7',
+        username: 'admin7',
+        isSuperAdmin: false,
+      }),
+    } as any,
+    { getDb: async () => mem }
+  );
+  const res = makeRes();
+  await controller.getDbState({ query: { hotelId: 'hotel-7' }, headers: {} } as any, res);
+  const out = res.getResult();
+  assert.equal(out.statusCode, 200);
+  assert.deepEqual(out.body.data.taxSettings.map((t: any) => t.id), ['tax-hotel-7']);
+  assert.deepEqual(out.body.data.lostAndFound, []);
+});
