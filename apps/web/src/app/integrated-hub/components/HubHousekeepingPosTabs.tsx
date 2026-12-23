@@ -106,6 +106,18 @@ export const HubHousekeepingPosTabs: React.FC = () => {
           onAddLaundryOrder={(ord) => {
             const newId = `LND-${Date.now()}`;
             setLaundryOrders((prev) => [{ id: newId, ...ord }, ...prev]);
+            // Only the guest staying in the room now is charged (not a later reservation of the same room).
+            const roomBilled = ord.paymentStatus === 'Billed to Room' && Boolean(ord.roomNumber) && ord.totalAmount > 0;
+            const inHouseBooking = ord.roomNumber
+              ? bookings.find(
+                  (b) =>
+                    b.roomNumbers.includes(ord.roomNumber!) &&
+                    b.isCheckedIn &&
+                    !b.isCheckedOut &&
+                    b.status !== 'Checked Out' &&
+                    b.status !== 'Cancelled'
+                )
+              : undefined;
             if (onUpdateLaundryOrders) {
               const dbLaundry: LaundryOrder = {
                 id: newId,
@@ -114,6 +126,7 @@ export const HubHousekeepingPosTabs: React.FC = () => {
                 orderType: ord.orderType === 'Hotel Linen' ? 'Hotel Linen Laundry' : 'Guest Laundry',
                 roomNumber: ord.roomNumber,
                 guestName: ord.guestName,
+                ...(inHouseBooking ? { bookingId: inHouseBooking.id, checkInId: inHouseBooking.id } : {}),
                 items: [
                   {
                     itemId: `li-${Date.now()}`,
@@ -131,13 +144,15 @@ export const HubHousekeepingPosTabs: React.FC = () => {
               };
               onUpdateLaundryOrders([dbLaundry, ...appLaundryOrders]);
             }
-            if (ord.paymentStatus === 'Billed to Room' && ord.roomNumber && ord.totalAmount > 0) {
+            if (roomBilled && inHouseBooking) {
               const nextBookings = bookings.map((b) => {
-                if (!b.roomNumbers.includes(ord.roomNumber!) || b.status === 'Checked Out' || b.status === 'Cancelled') {
+                if (b.id !== inHouseBooking.id) {
                   return b;
                 }
                 const newSrv = {
-                  id: `SRV-LND-${Date.now()}`,
+                  // Same id stem and an explicit link, so the bill counts the order and this copy once.
+                  id: `SRV-${newId}`,
+                  sourceId: newId,
                   bookingId: b.id,
                   orderNumber: ord.orderNumber,
                   roomNumber: ord.roomNumber!,
