@@ -97,7 +97,12 @@ export default function CheckoutTotals({ model, calc, halfGstRate, halfGstAmt, e
                       <span>Less: Advance / Already Paid:</span>
                       <span>-₹{effectiveAlreadyPaidPreview.toLocaleString('en-IN')}</span>
                     </div>
-                    {calc.settledFood?.hasSettledFoodInvoice && (
+                    {calc.settledFood?.hasSettledFoodInvoice && calc.settledFood.pendingFoodDue > 0 && (
+                      <div className="px-2.5 py-2 rounded-lg bg-amber-50 border-2 border-amber-400 text-[11px] font-sans font-semibold text-amber-950">
+                        ⚠ Separate Food Bill {calc.settledFood.pendingFoodInvoiceNumbers.join(', ')}: ₹{calc.settledFood.pendingFoodDue.toLocaleString('en-IN')} still to collect. It is not part of this total. Collect it before check-out: Invoices → Record Payment.
+                      </div>
+                    )}
+                    {calc.settledFood?.hasSettledFoodInvoice && !(calc.settledFood.pendingFoodDue > 0) && (
                       <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-sans font-semibold text-emerald-900">
                         ✓ Separate Food Invoice ({calc.settledFood.invoiceNumbers.join(', ')}) already finalized &amp; paid (₹{calc.settledFood.settledFoodPaid.toLocaleString('en-IN')}) — excluded from re-billing.
                       </div>

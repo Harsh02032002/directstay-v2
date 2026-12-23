@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { OtherServiceItem, PaymentMethod } from '@directstay/shared/types/hub';
 import { useHotelTaxSettings } from '../../../../shared/lib/taxSettings';
 import { BillCharge, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
+import { formatINRDecimal } from '../../../../shared/lib/formatters';
 import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
 import { solveDiscountForTotal } from '@directstay/shared/billing/negotiate';
@@ -415,6 +416,13 @@ export function useCheckoutClearance({
   const remainingAfterCollection = Math.max(0, r2(netOutstanding - totalCollectingNow));
 
   const handleConfirmCheckout = () => {
+    if (settledFood.hasSettledFoodInvoice && settledFood.pendingFoodDue > 0) {
+      const ok = window.confirm(
+        `Separate Food Bill ${settledFood.pendingFoodInvoiceNumbers.join(', ')} still has ${formatINRDecimal(settledFood.pendingFoodDue)} to collect, and it is not in this check-out total.\n\n` +
+          `Cancel, and collect it from Invoices → Record Payment first.\nPress OK only if the guest will pay it later.`
+      );
+      if (!ok) return;
+    }
     const paymentsToRecord: Array<{ amount: number; method: PaymentMethod; referenceNo: string; notes: string }> = [];
 
     if (splitFoodRoomBill && foodPreTaxAuth > 0) {

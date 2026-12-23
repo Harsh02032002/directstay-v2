@@ -46,7 +46,17 @@ export default function FinalPayment({ model }: { model: CheckoutClearanceModel 
               )}
             </div>
 
-            {settledFood.hasSettledFoodInvoice && (
+            {settledFood.hasSettledFoodInvoice && settledFood.pendingFoodDue > 0 && (
+              <div className="p-3 bg-amber-50 border-2 border-amber-400 rounded-xl text-[12px] text-amber-950 font-semibold space-y-1">
+                <div className="font-extrabold">
+                  ⚠ Separate Food Bill {settledFood.pendingFoodInvoiceNumbers.join(', ')}: {formatINRDecimal(settledFood.pendingFoodDue)} still to collect
+                </div>
+                <div className="text-[11px] font-medium">
+                  This food bill is not part of the total above. Collect it before check-out: Invoices → {settledFood.pendingFoodInvoiceNumbers[0]} → Record Payment.
+                </div>
+              </div>
+            )}
+            {settledFood.hasSettledFoodInvoice && !(settledFood.pendingFoodDue > 0) && (
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-900 font-semibold flex items-center justify-between gap-2">
                 <span>
                   ✓ Separate Food Invoice ({settledFood.invoiceNumbers.join(', ')}) already finalized &amp; paid ({formatINRDecimal(settledFood.settledFoodPaid)}) — excluded from re-billing here.

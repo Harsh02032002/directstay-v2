@@ -86,6 +86,10 @@ export interface SettledFoodInvoiceSummary {
   settledFoodPaid: number;
   settledFoodPaymentIds: string[];
   invoiceNumbers: string[];
+  /** Money still owed on those separate food bills (they are not part of the room folio's balance). */
+  pendingFoodDue: number;
+  /** Numbers of the separate food bills that still have money owed. */
+  pendingFoodInvoiceNumbers: string[];
 }
 
 /**
@@ -116,6 +120,8 @@ export function getSettledFoodInvoiceSummaryForStay(
       settledFoodPaid: 0,
       settledFoodPaymentIds: [],
       invoiceNumbers: [],
+      pendingFoodDue: 0,
+      pendingFoodInvoiceNumbers: [],
     };
   }
 
@@ -139,6 +145,8 @@ export function getSettledFoodInvoiceSummaryForStay(
       settledFoodPaid: 0,
       settledFoodPaymentIds: [],
       invoiceNumbers: [],
+      pendingFoodDue: 0,
+      pendingFoodInvoiceNumbers: [],
     };
   }
 
@@ -148,6 +156,8 @@ export function getSettledFoodInvoiceSummaryForStay(
   let billedFoodPreTax = 0;
   let billedFoodGross = 0;
   let settledFoodPaid = 0;
+  let pendingFoodDue = 0;
+  const pendingFoodInvoiceNumbers: string[] = [];
 
   for (const inv of foodInvoices) {
     if (inv.invoiceNumber) invNos.push(String(inv.invoiceNumber));
@@ -165,6 +175,11 @@ export function getSettledFoodInvoiceSummaryForStay(
       )
     );
     settledFoodPaid = r2(settledFoodPaid + paid);
+    const owed = Math.max(0, r2(gross - paid));
+    if (owed > 0.009) {
+      pendingFoodDue = r2(pendingFoodDue + owed);
+      pendingFoodInvoiceNumbers.push(String(inv.invoiceNumber || inv.id || ''));
+    }
 
     if (Array.isArray(inv.ledgerLines)) {
       for (const line of inv.ledgerLines) {
@@ -193,6 +208,8 @@ export function getSettledFoodInvoiceSummaryForStay(
     billedFoodGross,
     settledFoodPaid,
     settledFoodPaymentIds: Array.from(payIds),
+    pendingFoodDue,
+    pendingFoodInvoiceNumbers,
     invoiceNumbers: invNos,
   };
 }

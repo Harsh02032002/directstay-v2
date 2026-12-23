@@ -27,6 +27,17 @@ export function createFinalizeCheckout(model: ReturnType<typeof createCheckoutCh
 
   const handleConfirmFinalCheckOut = async () => {
     if (!checkoutConfirmGuest) return;
+    {
+      // A separate food bill of this stay is not part of the check-out total: never let it be forgotten.
+      const pendingFood = computeConfirmGuestFinancials(checkoutConfirmGuest)?.settledFood;
+      if (pendingFood?.hasSettledFoodInvoice && pendingFood.pendingFoodDue > 0) {
+        const ok = window.confirm(
+          `Separate Food Bill ${pendingFood.pendingFoodInvoiceNumbers.join(', ')} still has ₹${pendingFood.pendingFoodDue.toLocaleString('en-IN')} to collect, and it is not in this check-out total.\n\n` +
+            `Cancel, and collect it from Invoices → Record Payment first.\nPress OK only if the guest will pay it later.`
+        );
+        if (!ok) return;
+      }
+    }
     let workingGuest: GuestCheckIn = {
       ...checkoutConfirmGuest,
       extraCharges: [...(checkoutConfirmGuest.extraCharges || [])]
