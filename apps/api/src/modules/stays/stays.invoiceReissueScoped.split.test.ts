@@ -221,6 +221,60 @@ test('a real over-payment on the whole stay can still be refunded', async () => 
   assert.equal(refunds[0].amount, 653);
 });
 
+test('a stay refund voucher records which booking and bill it belongs to', async () => {
+  const { res, body, state } = await reissue(stayState({ paid: 5000, combinedInvoice: true }), {
+    scope: 'Booking + Other Services',
+    targetWithGst: true,
+    confirmedRefundAmount: 653,
+  });
+  assert.equal(res.status, 200, body.error);
+  const refund = (state.vouchers || []).find((v: any) => v.sourceType === 'refund');
+  assert.ok(refund);
+  assert.equal(refund.bookingId, 'BKG-S1');
+  assert.equal(refund.invoiceId, body.invoice.id);
+  assert.equal(body.refundIssued, 653);
+});
+
+test('money already refunded in Finance for the stay is never refunded again', async () => {
+  // Same over-paid stay, but the ₹653 was already given back by an earlier re-issue (voucher only, no booking id).
+  const st = stayState({ paid: 5000, combinedInvoice: true });
+  st.vouchers = [
+    {
+      id: 'VCH-REF-OLD',
+      hotelId: HOTEL,
+      voucherNumber: 'REF-000001',
+      voucherType: 'Payment Voucher',
+      status: 'Issued',
+      sourceType: 'refund',
+      category: 'Guest Refund',
+      amount: 653,
+      narration: 'Refund on invoice reissue GST/100',
+    },
+  ];
+  const { res, body, state } = await reissue(st, {
+    scope: 'Booking + Other Services',
+    targetWithGst: true,
+    confirmedRefundAmount: 653,
+  });
+  assert.equal(res.status, 200, body.error);
+  const newRefunds = (state.vouchers || []).filter((v: any) => v.sourceType === 'refund' && v.id !== 'VCH-REF-OLD');
+  assert.equal(newRefunds.length, 0, 'no second refund');
+  assert.equal(body.refundIssued, 0);
+  assert.match(String(body.refundNote || ''), /No refund recorded/);
+});
+
+test('a refund is limited to what the guest paid over the stay, even if more is confirmed', async () => {
+  // Paid 4300 on a 4140 (No GST) .. 4347 (With GST) stay: switching to No GST leaves at most 160 to give back.
+  const { res, body, state } = await reissue(stayState({ paid: 4300, combinedInvoice: true }), {
+    scope: 'Booking + Other Services',
+    targetWithGst: false,
+    confirmedRefundAmount: 5000,
+  });
+  assert.equal(res.status, 200, body.error);
+  const refunds = (state.vouchers || []).filter((v: any) => v.sourceType === 'refund');
+  assert.ok(refunds.every((v: any) => v.amount <= 160), JSON.stringify(refunds.map((v: any) => v.amount)));
+});
+
 test('a With GST food bill keeps items that are 0% GST in the menu GST-free', async () => {
   // Like the POS: a 0% item (tea) goes on its own No-GST order, a 5% dish on a GST order.
   const state = stayState({ paid: 0, checkedOut: false });

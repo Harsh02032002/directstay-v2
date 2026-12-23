@@ -195,6 +195,9 @@ export function useHubSeparateInvoiceAndCheckin(ctx: any): any {
             'success'
           );
         }
+        if (typeof authRes?.refundNote === 'string' && authRes.refundNote) {
+          showToast(authRes.refundNote, 'info');
+        }
         if (srvRec) {
           setInvoiceModalState({
             booking: nextModalBkg,

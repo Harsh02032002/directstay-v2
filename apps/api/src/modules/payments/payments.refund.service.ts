@@ -1,6 +1,7 @@
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { normalizeCanonicalPayBucket, normalizePaymentDateYmd } from '@directstay/shared/billing/canonicalPayments';
 import { mergeRetainedPaymentsOnUndoCheckout } from '@directstay/shared/billing/undoCheckoutLifecycle';
+import { stayRefundRoom } from '@directstay/shared/billing/stayRefundGuard';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { commitAuthoritativeStateMutation, stampEntityVersion } from '../../db/statePersistence';
 import type { OpHttpResult, ServerCallerCtx, StayOperationDeps } from '../stays/stays.repository';
@@ -81,7 +82,25 @@ export async function executeAuthoritativePaymentRefund(
           bookingPayments: dbBooking?.payments,
         });
         const netCollected = r2(existingPays.reduce((s, p) => s + Number(p.amount || 0), 0));
-        const maxRefundable = netCollected > 0 ? netCollected : r2(Number(dbBooking?.amountPaid ?? dbCheckin?.advanceAmount ?? 0));
+        // Refund vouchers already in Finance for this stay (an older invoice re-issue wrote only the voucher)
+        // also used up the money received, so they count too.
+        const stayRoom = stayRefundRoom({
+          stayKeys: [dbBooking?.id, dbBooking?.bookingNo, dbCheckin?.id, dbCheckin?.bookingId],
+          stayInvoiceNumbers: (Array.isArray(stateData.invoices) ? stateData.invoices : [])
+            .filter(
+              (inv: AnyRec) =>
+                inv &&
+                (inv.hotelId || 'hotel-1') === hotelId &&
+                [dbBooking?.id, dbCheckin?.id].filter(Boolean).some((k) => inv.bookingId === k || inv.checkInId === k)
+            )
+            .map((inv: AnyRec) => inv.invoiceNumber),
+          payments: existingPays,
+          vouchers: vouchersList.filter((v) => v && (v.hotelId || 'hotel-1') === hotelId),
+          stayGrandTotal: 0,
+        });
+        const baseRefundable = netCollected > 0 ? netCollected : r2(Number(dbBooking?.amountPaid ?? dbCheckin?.advanceAmount ?? 0));
+        const voucherOnlyRefunds = r2(Math.max(0, stayRoom.alreadyRefunded - (stayRoom.received - netCollected)));
+        const maxRefundable = r2(Math.max(0, baseRefundable - voucherOnlyRefunds));
         if (refundAmt > maxRefundable + 0.01) {
           return {
             abortPersist: true,

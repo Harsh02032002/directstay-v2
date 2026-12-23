@@ -21,6 +21,8 @@ import {
   resolveLegalInvoiceSeries,
 } from '@directstay/shared/billing/invoiceNumbering';
 import { extractDetailedFoodLinesForStay } from '@directstay/shared/print/pdfDownload';
+import { stayRefundRoom } from '@directstay/shared/billing/stayRefundGuard';
+import { mergeRetainedPaymentsOnUndoCheckout } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { stampEntityVersion } from '../../db/statePersistence';
 import { resolveAuthoritativeBillSettings } from '../billing/billing.service';
 import { buildLedgerDocsFromStayPayments, upsertPaymentLedgerEntries } from '../payments/payments.service';
@@ -204,15 +206,17 @@ export async function runScopedInvoiceReissue(args: {
 
             // stayBill.settings carries the stay's own "room rate includes GST" choice;
             // the hotel default would add room GST on top of an inclusive tariff.
-            const reconciled = reconcileScopedStayInvoice({
-              folio: folioForReconcile,
-              scope,
-              withGst,
-              settings: stayBill.settings,
-              existingInvoicesForStay: existingForStay,
-              confirmedRefundAmount,
-              forceNoGstOverride: true,
-            });
+            const reconcileWithRefund = (refund: number) =>
+              reconcileScopedStayInvoice({
+                folio: folioForReconcile,
+                scope,
+                withGst,
+                settings: stayBill.settings,
+                existingInvoicesForStay: existingForStay,
+                confirmedRefundAmount: refund,
+                forceNoGstOverride: true,
+              });
+            let reconciled = reconcileWithRefund(confirmedRefundAmount);
 
             if (
               reconciled.scopedCharges.length === 0 ||
@@ -230,7 +234,42 @@ export async function runScopedInvoiceReissue(args: {
               };
             }
 
+            // Hard stay-level cap: never refund more than the guest paid for this stay, minus refunds already
+            // made, minus what the whole stay still costs. A full bill knows that total; a part bill uses the
+            // least the stay can cost (its No-GST total). Uses only server-stored payments, so a scoped bill that
+            // sees just part of the stay cannot invent an excess.
+            if (confirmedRefundAmount > 0 && reconciled.bill.refundDue > 0) {
+              const stayNoGst = buildStayBill({
+                booking: dbBooking as any,
+                checkin: dbCheckin as any,
+                posOrders: hotelPos as any,
+                laundryOrders: hotelLaundry as any,
+                waterBottles: hotelWater as any,
+                rooms: hotelRooms as any,
+                settings: baseSettings,
+                gstEnabledOverride: false,
+              });
+              const room = stayRefundRoom({
+                stayKeys: Array.from(stayKeySet),
+                stayInvoiceNumbers: existingForStay.map((i) => i.invoiceNumber),
+                payments: mergeRetainedPaymentsOnUndoCheckout({
+                  guestPayments: dbCheckin?.payments,
+                  bookingPayments: dbBooking?.payments,
+                }),
+                vouchers: vouchersList,
+                stayGrandTotal:
+                  scope === 'Booking + Other Services' && reconciled.retainedActiveInvoices.length === 0
+                    ? reconciled.bill.grandTotal
+                    : Math.min(stayNoGst.bill.grandTotal, stayBill.bill.grandTotal),
+              });
+              // Re-run with the capped refund so the bill, the booking and the voucher agree.
+              if (room.maxRefund < reconciled.bill.refundDue - 0.005) {
+                reconciled = reconcileWithRefund(room.maxRefund);
+              }
+            }
             const finalBill = reconciled.bill;
+            const refundCapForStay = confirmedRefundAmount > 0 ? r2(finalBill.refundDue) : 0;
+            const issueRefund = refundCapForStay > 0;
             const hasFoodInScoped = r2(finalBill.legacy.foodCharges) > 0;
             const nonFoodScopedCharges = reconciled.scopedCharges.filter(
               (c) => !ROOM_ONLY_CHARGE_KINDS.includes(c.kind) && c.kind !== 'food'
@@ -484,6 +523,8 @@ export async function runScopedInvoiceReissue(args: {
               );
             }
 
+            const refundPaymentId = `REF-REC-${Date.now()}`;
+            const refundPaymentIdUsed = Boolean(dbBooking && scope === 'Booking + Other Services' && supersededSet.size > 0);
             // Synchronize Booking & Checkin when replacing full-bill invoice or updating totals
             if (dbBooking && scope === 'Booking + Other Services' && supersededSet.size > 0) {
               const reconciledPays = finalBill.paymentItems.map((ap, idx) => ({
@@ -497,11 +538,11 @@ export async function runScopedInvoiceReissue(args: {
                 recordedBy: caller.username || 'Admin',
                 notes: ap.note || 'Stay Receipt',
               }));
-              if (confirmedRefundAmount > 0 && finalBill.refundDue > 0) {
+              if (issueRefund) {
                 reconciledPays.push({
-                  id: `REF-REC-${Date.now()}`,
+                  id: refundPaymentId,
                   bookingId: dbBooking.id,
-                  amount: -r2(finalBill.refundDue),
+                  amount: -r2(refundCapForStay),
                   paymentMethod: reconciledPays[0]?.paymentMethod || 'UPI',
                   transactionId: `REF-${Date.now().toString().slice(-6)}`,
                   date: todayIst,
@@ -523,7 +564,7 @@ export async function runScopedInvoiceReissue(args: {
                   totalAmount: finalBill.grandTotal,
                   amountPaid: finalBill.receipts,
                   dueAmount: finalBill.balance,
-                  refundAmount: finalBill.refundDue,
+                  refundAmount: issueRefund ? refundCapForStay : finalBill.refundDue,
                   paymentStatus:
                     finalBill.refundDue > 0 && finalBill.balance <= 0
                       ? 'Refunded'
@@ -556,10 +597,15 @@ export async function runScopedInvoiceReissue(args: {
               }
             }
 
-            if (confirmedRefundAmount > 0 && finalBill.refundDue > 0) {
+            if (issueRefund) {
               const refVoucher = {
                 id: `VCH-REF-${Date.now()}`,
                 hotelId,
+                bookingId: dbBooking?.id || dbCheckin?.id || targetStayId,
+                ...(dbCheckin?.id ? { checkinId: dbCheckin.id } : {}),
+                sourceId: dbBooking?.id || dbCheckin?.id || targetStayId,
+                invoiceId: newInvId,
+                ...(refundPaymentIdUsed ? { refundPaymentId } : {}),
                 date: todayIst,
                 voucherNumber: `REF-${Date.now().toString().slice(-6)}`,
                 voucherType: 'Payment Voucher',
@@ -568,7 +614,7 @@ export async function runScopedInvoiceReissue(args: {
                 sourceType: 'refund',
                 category: 'Guest Refund',
                 partyName: newInvoice.guestName,
-                amount: r2(finalBill.refundDue),
+                amount: r2(refundCapForStay),
                 paymentMethod: firstPayMethod,
                 paymentMode: firstPayMethod,
                 narration: `Refund on invoice reissue ${alloc.invoiceNumber}`,
@@ -616,6 +662,15 @@ export async function runScopedInvoiceReissue(args: {
                   ...(companionInvoice ? { companionInvoice } : {}),
                   supersededIds: Array.from(supersededSet),
                   supersededNumbers: oldNums,
+                  refundIssued: issueRefund ? refundCapForStay : 0,
+                  ...(confirmedRefundAmount > 0 && refundCapForStay < r2(confirmedRefundAmount) - 0.01
+                    ? {
+                        refundNote:
+                          refundCapForStay > 0
+                            ? `Refund limited to ₹${refundCapForStay}: the guest has not paid more than that over the stay's bill.`
+                            : 'No refund recorded: the guest has not paid more than the stay\'s bill.',
+                      }
+                    : {}),
                   summary: `Generated Invoice ${alloc.invoiceNumber}${
                     companionInvoice ? ` and ${companionInvoice.invoiceNumber}` : ''
                   }${oldNums ? ` (Superseded ${oldNums})` : ''}`,
