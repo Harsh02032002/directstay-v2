@@ -1,6 +1,7 @@
 import React from 'react';
 import { WaterBottleLogEntry } from '@directstay/shared/types/hub';
 import { r2 } from '@directstay/shared/billing/billCalculator';
+import { invoiceKeptOnStayDelete } from '@directstay/shared/billing/stayBilling';
 import { type WaterBottleRecord } from '@directstay/shared/types/pms';
 import { DashboardModule, FrontDeskModule, InvoiceModule, CalendarBookingView, RoomManagementView } from '../lazyModules';
 import { useIntegratedHub } from '../context';
@@ -295,7 +296,15 @@ export const HubDashboardFrontDeskTabs: React.FC = () => {
                     (b) => !idSet.has(String(b.id)) && (!target.bookingRef || b.bookingNo !== target.bookingRef)
                   );
                   setBookings(nextBookings);
-                  setInvoices((prev) => prev.filter((inv) => !idSet.has(String(inv.bookingId))));
+                  // Issued bills stay as Cancelled (number kept); drafts go.
+                  const cancelAt = new Date().toISOString();
+                  setInvoices((prev) =>
+                    prev.flatMap((inv) => {
+                      if (!idSet.has(String(inv.bookingId))) return [inv];
+                      const kept = invoiceKeptOnStayDelete(inv as any, { at: cancelAt });
+                      return kept ? [kept as typeof inv] : [];
+                    })
+                  );
                   setVouchers((prev) => prev.filter((v) => !idSet.has(String((v as any).sourceId || ''))));
                   setPosOrders((prev) => prev.filter((po) => !idSet.has(String((po as any).bookingId || ''))));
                   setWaterLogs((prev) => prev.filter((w) => !idSet.has(String((w as any).bookingId || ''))));

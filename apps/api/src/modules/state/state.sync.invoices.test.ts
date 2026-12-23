@@ -125,3 +125,77 @@ test('unchanged check-ins and invoices keep their identity; ones that need fixes
   assert.equal(second.invoices[0], first.invoices[0]);
   assert.deepEqual(second.invoices[0], first.invoices[0]);
 });
+
+async function syncDelete(
+  db: MemoryDb,
+  prevData: Record<string, any>,
+  clientInvoices: any[],
+  del: { inv?: string[]; bkg?: string[]; hotelId?: string }
+) {
+  const data = { checkins: [], invoices: clientInvoices };
+  const mergedStateData: Record<string, any> = { ...prevData, ...data };
+  await normalizeSyncedCheckinsAndInvoices({
+    db: db as any,
+    data,
+    prevData,
+    mergedStateData,
+    caller: { username: 'owner1', role: 'Admin' },
+    callerHotelId: del.hotelId || 'h1',
+    explicitDeletedInvSet: new Set(del.inv || []),
+    explicitDeletedBkgSet: new Set(del.bkg || []),
+    isSuperAdminCaller: false,
+    legacyCtx,
+  });
+  return mergedStateData;
+}
+
+test('deleting a guest cancels its issued bills instead of removing them; drafts still go', async () => {
+  const db = new MemoryDb();
+  const prevData = {
+    checkins: [],
+    invoices: [
+      finalized('INV-A', 'GST/0376', { bookingId: 'B1' }),
+      finalized('INV-OLD', 'GST/0375', { bookingId: 'B1', isSuperseded: true, invoiceStatus: 'Superseded' }),
+      { id: 'FOLIO-B1', hotelId: 'h1', bookingId: 'B1', invoiceNumber: 'FOLIO/1', invoiceStatus: 'Draft' },
+      finalized('INV-OTHER', 'GST/0377', { bookingId: 'B2' }),
+    ],
+  };
+  // The client dropped everything of booking B1 (older app version).
+  const out = await syncDelete(db, prevData, [prevData.invoices[3]], { bkg: ['B1'], inv: ['INV-A', 'INV-OLD', 'FOLIO-B1'] });
+  const byId = new Map<string, any>(out.invoices.map((i: any) => [i.id, i]));
+  assert.equal(byId.get('INV-A')?.invoiceStatus, 'Cancelled', 'issued bill kept as Cancelled');
+  assert.equal(byId.get('INV-A')?.invoiceNumber, 'GST/0376', 'number kept');
+  assert.equal(byId.get('INV-A')?.cancelledBy, 'owner1');
+  assert.equal(byId.get('INV-A')?.finalAmount, 1050, 'amounts untouched');
+  assert.equal(byId.get('INV-OLD')?.invoiceStatus, 'Superseded', 'superseded bill kept as it was');
+  assert.equal(byId.has('FOLIO-B1'), false, 'draft folio removed');
+  assert.equal(byId.get('INV-OTHER')?.invoiceStatus, 'Finalized', 'other guests untouched');
+});
+
+test('a client that sends the deleted guest bill as Cancelled gets the server copy cancelled, nothing else changed', async () => {
+  const db = new MemoryDb();
+  const prevData = { checkins: [], invoices: [finalized('INV-A', 'GST/0376', { bookingId: 'B1' })] };
+  const tampered = { ...prevData.invoices[0], invoiceStatus: 'Cancelled', finalAmount: 1 };
+  const out = await syncDelete(db, prevData, [tampered], { bkg: ['B1'], inv: ['INV-A'] });
+  assert.equal(out.invoices.length, 1);
+  assert.equal(out.invoices[0].invoiceStatus, 'Cancelled');
+  assert.equal(out.invoices[0].finalAmount, 1050, 'amounts come from the saved bill, not the client');
+});
+
+test('an issued bill a client leaves out without deleting its guest is kept', async () => {
+  const db = new MemoryDb();
+  const prevData = {
+    checkins: [],
+    invoices: [{ id: 'INV-S', hotelId: 'h1', bookingId: 'B1', invoiceNumber: 'GST/0380', invoiceStatus: 'Superseded', isSuperseded: true }],
+  };
+  const out = await syncDelete(db, prevData, [], {});
+  assert.equal(out.invoices.length, 1);
+  assert.equal(out.invoices[0].invoiceStatus, 'Superseded');
+});
+
+test('another hotel cannot cancel bills by deleting a booking id', async () => {
+  const db = new MemoryDb();
+  const prevData = { checkins: [], invoices: [finalized('INV-A', 'GST/0376', { bookingId: 'B1' })] };
+  const out = await syncDelete(db, prevData, [], { bkg: ['B1'], inv: ['INV-A'], hotelId: 'h2' });
+  assert.equal(out.invoices[0].invoiceStatus, 'Finalized');
+});

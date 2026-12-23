@@ -522,10 +522,12 @@ export function useAppCoreDataHandlers(ctx: any): any {
     const s = result.summary;
     handleAddAuditLogDirectly(
       'Guest / Booking Deleted',
-      `Permanently deleted "${target.guestName || target.bookingRef || target.bookingId || target.checkinId}" — removed ${s.bookingsRemoved} booking(s), ${s.checkinsRemoved} stay(s), ${s.invoicesRemoved} invoice(s), ${s.vouchersRemoved} voucher(s), ${s.posOrdersRemoved} POS order(s), ${s.waterBottlesRemoved} water record(s), ${s.laundryOrdersRemoved} laundry order(s)${s.roomsReleased.length ? `; released Room(s) ${s.roomsReleased.join(', ')}` : ''}.`
+      `Permanently deleted "${target.guestName || target.bookingRef || target.bookingId || target.checkinId}" — removed ${s.bookingsRemoved} booking(s), ${s.checkinsRemoved} stay(s), ${s.invoicesRemoved} draft invoice(s), ${s.vouchersRemoved} voucher(s),${s.invoicesCancelled ? ` cancelled ${s.invoicesCancelled} issued invoice(s) (numbers kept),` : ''} ${s.posOrdersRemoved} POS order(s), ${s.waterBottlesRemoved} water record(s), ${s.laundryOrdersRemoved} laundry order(s)${s.roomsReleased.length ? `; released Room(s) ${s.roomsReleased.join(', ')}` : ''}.`
     );
     showToast(
-      `Deleted ${target.guestName || 'guest'} & all linked records${s.roomsReleased.length ? ` (Room ${s.roomsReleased.join(', ')} now Available)` : ''}.`,
+      `Deleted ${target.guestName || 'guest'} & all linked records${s.roomsReleased.length ? ` (Room ${s.roomsReleased.join(', ')} now Available)` : ''}.${
+        s.invoicesCancelled ? ` ${s.invoicesCancelled} issued bill(s) marked Cancelled; their numbers stay on record.` : ''
+      }`,
       'success'
     );
   };

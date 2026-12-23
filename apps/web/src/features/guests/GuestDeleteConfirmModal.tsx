@@ -96,7 +96,11 @@ export const GuestDeleteConfirmModal: React.FC<GuestDeleteConfirmModalProps> = (
             <p className="font-bold">All linked data will be permanently removed across the PMS:</p>
             <ul className="list-disc pl-4 space-y-0.5 text-amber-900">
               <li>Reservation List &amp; In-House / Checked-Out stay records</li>
-              <li>Linked Invoices, Payments, Reports &amp; Finance Vouchers</li>
+              <li>Linked draft Invoices, Payments, Reports &amp; Finance Vouchers</li>
+              <li>
+                Bills that already have an invoice number are <strong>not deleted</strong>: they are marked{' '}
+                <strong>Cancelled</strong> so the GST invoice series has no missing numbers
+              </li>
               <li>Linked Room Food Orders (POS), Water Bottles, Laundry &amp; Services</li>
               <li>Room status will be reset to <strong>Available</strong> (if no other active guest is assigned)</li>
             </ul>

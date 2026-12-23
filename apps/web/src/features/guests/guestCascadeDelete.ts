@@ -9,6 +9,7 @@ import {
   AllocatedGuestService,
   FinanceVoucher,
 } from '@directstay/shared/types/pms';
+import { invoiceKeptOnStayDelete } from '@directstay/shared/billing/stayBilling';
 
 export interface CascadeDeleteTarget {
   bookingId?: string;
@@ -19,6 +20,8 @@ export interface CascadeDeleteTarget {
   roomNumbers?: string[];
   hotelId?: string;
   alsoRemoveGuestProfile?: boolean;
+  /** Who deletes, recorded on bills that are cancelled instead of removed. */
+  deletedBy?: string;
 }
 
 export interface CascadeDeleteCollections {
@@ -42,6 +45,8 @@ export interface CascadeDeleteResult extends CascadeDeleteCollections {
     checkinsRemoved: number;
     roomsReleased: string[];
     invoicesRemoved: number;
+    /** Issued bills kept as Cancelled (their invoice numbers stay in the series). */
+    invoicesCancelled: number;
     posOrdersRemoved: number;
     waterBottlesRemoved: number;
     laundryOrdersRemoved: number;
@@ -199,18 +204,28 @@ export function computeGuestCascadeDelete(
     return true;
   });
 
-  // 4. Filter invoices (matches bookingId, checkInId, checkinId, groupBookingId, OR exact stay signature)
+  // 4. Invoices (matches bookingId, checkInId, checkinId, groupBookingId, OR exact stay signature).
+  // Drafts are removed. A bill that already has an invoice number is kept and marked Cancelled, so the
+  // hotel's GST invoice series never has a gap (the server applies the same rule).
   const removedInvoiceIds = new Set<string>();
   const removedInvoiceNumbers = new Set<string>();
-  const nextInvoices = data.invoices.filter((inv) => {
+  const cancelMeta = { at: new Date().toISOString(), ...(target.deletedBy ? { by: target.deletedBy } : {}) };
+  let invoicesCancelled = 0;
+  const nextInvoices: Invoice[] = [];
+  data.invoices.forEach((inv) => {
     const invSig = `${norm(inv.guestName)}|${norm(inv.roomNumber)}|${normDate(inv.checkInDate)}`;
     const matchedBySig = invSig.length > 4 && targetStaySignatures.has(invSig);
-    if (matchesRecordIds(inv) || matchedBySig) {
-      if (inv.id) removedInvoiceIds.add(String(inv.id));
-      if (inv.invoiceNumber) removedInvoiceNumbers.add(norm(inv.invoiceNumber));
-      return false;
+    if (!(matchesRecordIds(inv) || matchedBySig)) {
+      nextInvoices.push(inv);
+      return;
     }
-    return true;
+    if (inv.id) removedInvoiceIds.add(String(inv.id));
+    if (inv.invoiceNumber) removedInvoiceNumbers.add(norm(inv.invoiceNumber));
+    const kept = invoiceKeptOnStayDelete(inv as any, cancelMeta);
+    if (kept) {
+      if (kept !== (inv as any)) invoicesCancelled += 1;
+      nextInvoices.push(kept as Invoice);
+    }
   });
 
   // 5. Filter POS orders linked to this stay/booking
@@ -289,6 +304,7 @@ export function computeGuestCascadeDelete(
       checkinsRemoved: data.checkins.length - nextCheckins.length,
       roomsReleased,
       invoicesRemoved: data.invoices.length - nextInvoices.length,
+      invoicesCancelled,
       posOrdersRemoved: data.posOrders.length - nextPosOrders.length,
       waterBottlesRemoved: data.waterBottles.length - nextWaterBottles.length,
       laundryOrdersRemoved: data.laundryOrders.length - nextLaundryOrders.length,

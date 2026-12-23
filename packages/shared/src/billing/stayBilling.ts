@@ -1035,6 +1035,49 @@ export function isProvisionalFolioInvoice(inv: AnyRec | null | undefined): boole
   return String(inv.invoiceNumber || '').trim().toUpperCase().startsWith('FOLIO/');
 }
 
+/**
+ * True for a legal invoice that already carries an issued number (Finalized, Superseded, Cancelled or a
+ * credit note). Such a number is part of the hotel's GST series and must never disappear from the data.
+ */
+export function isIssuedNumberedInvoice(inv: AnyRec | null | undefined): boolean {
+  if (!inv) return false;
+  if (isProvisionalFolioInvoice(inv)) return false;
+  if (!String(inv.invoiceNumber || '').trim()) return false;
+  const st = String(inv.invoiceStatus || '').toLowerCase().trim();
+  return (
+    inv.isFinalInvoice === true ||
+    inv.isCreditNote === true ||
+    inv.isSuperseded === true ||
+    st === 'finalized' ||
+    st === 'superseded' ||
+    st === 'cancelled'
+  );
+}
+
+/**
+ * What happens to an invoice when its guest / booking is deleted: an issued numbered invoice is kept and
+ * marked Cancelled (number stays in the series, amounts drop out of sales and GST); one that is already
+ * Superseded, Cancelled or a credit note is kept as it is. Returns null for drafts, which may be removed.
+ */
+export function invoiceKeptOnStayDelete(
+  inv: AnyRec,
+  meta: { at: string; by?: string }
+): AnyRec | null {
+  if (!isIssuedNumberedInvoice(inv)) return null;
+  const st = String(inv.invoiceStatus || '').toLowerCase().trim();
+  if (inv.isSuperseded === true || inv.isCreditNote === true || st === 'superseded' || st === 'cancelled') {
+    return inv;
+  }
+  return {
+    ...inv,
+    invoiceStatus: 'Cancelled',
+    isCancelled: true,
+    cancelledAt: meta.at,
+    ...(meta.by ? { cancelledBy: meta.by } : {}),
+    cancellationReason: 'Guest / booking deleted',
+  };
+}
+
 /** Infers the charge scope of an existing saved invoice record (backward-compatible with legacy records). */
 export function resolveInvoiceScope(inv: AnyRec | null | undefined): InvoiceScopeType {
   if (!inv) return 'Booking + Other Services';

@@ -1,5 +1,6 @@
 import type { Db } from "mongodb";
 import { deduplicateInvoicesByBooking } from "@directstay/shared/billing/invoiceConditions";
+import { invoiceKeptOnStayDelete, isIssuedNumberedInvoice } from "@directstay/shared/billing/stayBilling";
 import {
   InvoiceNumberSeries,
   normalizeInvoiceNumberingSettings,
@@ -293,9 +294,32 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
             }
           }
 
+          // A guest / booking deleted by an authorized Admin/Owner/SuperAdmin of their own hotel.
+          const deletedWithItsStay = (prevInv: any): boolean => {
+            const belongsToCaller =
+              isSuperAdminCaller || !callerHotelId || !prevInv?.hotelId || prevInv.hotelId === callerHotelId;
+            return Boolean(
+              belongsToCaller &&
+                (explicitDeletedInvSet.has(String(prevInv?.id || "")) ||
+                  (prevInv?.bookingId && explicitDeletedBkgSet.has(String(prevInv.bookingId))) ||
+                  (prevInv?.checkInId && explicitDeletedBkgSet.has(String(prevInv.checkInId))) ||
+                  (prevInv?.checkinId && explicitDeletedBkgSet.has(String(prevInv.checkinId))))
+            );
+          };
+          // An issued invoice number is part of the GST series: deleting the guest cancels the bill, it never
+          // removes it, so the series has no gaps.
+          const keptOnDeleteMeta = {
+            at: new Date().toISOString(),
+            by: String(caller?.username || caller?.rawRole || caller?.role || "").trim() || undefined,
+          };
+
           const dedupedInvs = deduplicateInvoicesByBooking(mergedStateData.invoices).map((inv: any) => {
             if (!inv) return inv;
             const prevInv = inv.id ? prevInvoicesById.get(String(inv.id)) : undefined;
+
+            if (prevInv && isIssuedNumberedInvoice(prevInv) && deletedWithItsStay(prevInv)) {
+              return invoiceKeptOnStayDelete(prevInv, keptOnDeleteMeta) || prevInv;
+            }
 
             // HARD IMMUTABILITY GUARD (BUG-P2-06):
             // Once an invoice is Finalized (isFinalInvoice === true or invoiceStatus === 'Finalized'),
@@ -540,21 +564,16 @@ export async function normalizeSyncedCheckinsAndInvoices(params: {
             });
           });
 
-          // Preserve any historical finalized invoices that a client payload omitted —
-          // UNLESS explicitly cascade-deleted by an authorized Admin/Owner/SuperAdmin for their own hotel.
+          // Preserve any historical finalized / numbered invoices that a client payload omitted. One whose guest
+          // or booking was deleted is kept as Cancelled (number kept); only an un-numbered draft goes.
           const presentInvIds = new Set(dedupedInvs.map((i: any) => String(i?.id || "")).filter(Boolean));
           for (const [prevId, prevInv] of prevInvoicesById.entries()) {
-            if (isFinalizedInvRecord(prevInv) && !presentInvIds.has(prevId)) {
-              const belongsToCaller =
-                isSuperAdminCaller || !callerHotelId || !prevInv?.hotelId || prevInv.hotelId === callerHotelId;
-              const isExplicitlyDeleted =
-                belongsToCaller &&
-                (explicitDeletedInvSet.has(prevId) ||
-                  (prevInv?.bookingId && explicitDeletedBkgSet.has(String(prevInv.bookingId))) ||
-                  (prevInv?.checkInId && explicitDeletedBkgSet.has(String(prevInv.checkInId))) ||
-                  (prevInv?.checkinId && explicitDeletedBkgSet.has(String(prevInv.checkinId))));
-              if (!isExplicitlyDeleted) {
+            if ((isFinalizedInvRecord(prevInv) || isIssuedNumberedInvoice(prevInv)) && !presentInvIds.has(prevId)) {
+              if (!deletedWithItsStay(prevInv)) {
                 dedupedInvs.push(prevInv);
+              } else {
+                const kept = invoiceKeptOnStayDelete(prevInv, keptOnDeleteMeta);
+                if (kept) dedupedInvs.push(kept);
               }
             }
           }
