@@ -29,7 +29,7 @@ export function createFinalizeCheckout(model: ReturnType<typeof createCheckoutCh
     if (!checkoutConfirmGuest) return;
     {
       // A separate food bill of this stay is not part of the check-out total: never let it be forgotten.
-      const pendingFood = computeConfirmGuestFinancials(checkoutConfirmGuest)?.settledFood;
+      const pendingFood = computeConfirmGuestFinancials(checkoutConfirmGuest, 0, coOv, { atCheckout: true })?.settledFood;
       if (pendingFood?.hasSettledFoodInvoice && pendingFood.pendingFoodDue > 0) {
         const ok = window.confirm(
           `Separate Food Bill ${pendingFood.pendingFoodInvoiceNumbers.join(', ')} still has ₹${pendingFood.pendingFoodDue.toLocaleString('en-IN')} to collect, and it is not in this check-out total.\n\n` +
@@ -101,7 +101,7 @@ export function createFinalizeCheckout(model: ReturnType<typeof createCheckoutCh
       effectiveOvForCalc = restOv;
     }
 
-    const calc = computeConfirmGuestFinancials(workingGuest, 0, effectiveOvForCalc);
+    const calc = computeConfirmGuestFinancials(workingGuest, 0, effectiveOvForCalc, { atCheckout: true });
     const legalSeriesCheck = resolveLegalInvoiceSeries({
       gstEnabled: calc.gstEnabled,
       isWithoutGst: !calc.gstEnabled,

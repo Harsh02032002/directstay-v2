@@ -23,7 +23,7 @@ export default function CheckoutBillSplit({ model, calc, liveEval, matchedBookin
     if (!checkoutConfirmGuest || !(want > 0)) return;
     const fine = Number(coDamageAmount) || 0;
     const totalWith = (d: number) =>
-      computeConfirmGuestFinancials(checkoutConfirmGuest, fine, { ...coOv, discount: String(d) }).grandTotal;
+      computeConfirmGuestFinancials(checkoutConfirmGuest, fine, { ...coOv, discount: String(d) }, { atCheckout: true }).grandTotal;
     const d = solveDiscountForTotal(totalWith, want);
     if (d === null) return;
     setCoOv((prev) => ({ ...prev, discount: String(d) }));

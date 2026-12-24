@@ -3,6 +3,7 @@ import { GuestCheckIn, ExtraCharge, PaymentRecord } from '@directstay/shared/typ
 import { BillCharge, BillPayment, BillSettings, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
 import { billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { getLocalTodayDateStr, resolveActualCheckOutDate } from '../../../../shared/lib/formatters';
 import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord, requestAtomicGrcNumber, toGrcPrintData } from '@directstay/shared/billing/stayBilling';
 import { getSettledFoodInvoiceSummaryForStay } from '@directstay/shared/billing/undoCheckoutLifecycle';
 import { defaultGrcTerms, renderGrcHtml } from '@directstay/shared/print/printTemplates';
@@ -195,7 +196,7 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
     setCoFoodSettleMode('Cash');
     setCoFoodSettleAmt('');
     setCoFoodHybridRows(createInitialHybridRows(0));
-    const initialCalc = computeConfirmGuestFinancials(guest, 0);
+    const initialCalc = computeConfirmGuestFinancials(guest, 0, {}, { atCheckout: true });
     setCoMarkPaid(initialCalc.balanceDue <= 0);
     setCoSplitTarget(initialCalc.balanceDue <= 0 && initialCalc.alreadyPaid > 0 ? 'advance' : 'checkout');
   };
@@ -243,9 +244,20 @@ export function useCheckoutConfirmation(model: ReturnType<typeof useFrontDesk>) 
   const computeConfirmGuestFinancials = (
     guest: GuestCheckIn,
     extraPendingFine = 0,
-    ov: Record<string, string> = coOv
+    ov: Record<string, string> = coOv,
+    opts: { atCheckout?: boolean } = {}
   ) => {
-    const effectiveOut = guest.checkOutDate || getTodayIst();
+    // At check-out, bill up to the day the guest actually leaves — the same date the check-out sends
+    // to the server — so an overstay (planned out yesterday) or an early check-out shows the nights
+    // that will be billed. Lists (In-House, Departures) keep the booked check-out date.
+    const effectiveOut = opts.atCheckout
+      ? resolveActualCheckOutDate({
+          checkInDate: guest.checkInDate,
+          plannedCheckOutDate: guest.checkOutDate,
+          isOpenStay: (guest as any).isOpenStay,
+          actualDateStr: getLocalTodayDateStr(),
+        }).effectiveCheckOutDate || getTodayIst()
+      : guest.checkOutDate || getTodayIst();
     const autoNights = stayNights(guest.checkInDate, effectiveOut, (guest as any).nights, String((guest as any).arrivalTime || (guest as any).checkInTime || ''));
     // Manual billable nights (e.g. 6 AM early check-in billed as 2 nights).
     const ovNightsRaw = coOvNum(ov, 'nights');
