@@ -23,7 +23,7 @@ export default function ConfirmCheckout({ model }: { model: ScreenModel }) {
   return (
     <>
       {checkoutConfirmGuest && (() => {
-        const calc = computeConfirmGuestFinancials(checkoutConfirmGuest, Number(coDamageAmount) || 0);
+        const calc = computeConfirmGuestFinancials(checkoutConfirmGuest, Number(coDamageAmount) || 0, coOv, { atCheckout: true });
         const halfGstRate = (calc.gstRate / 2).toFixed(1).replace(/\.0$/, '');
         const halfGstAmt = calc.cgst;
         const isSplitFoodActive = coSplitFoodBill && calc.foodSum > 0;
