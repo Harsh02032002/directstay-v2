@@ -18,6 +18,12 @@ export interface PrintHotel {
   restaurantName?: string;
   restaurantLogoUrl?: string;
   fssaiNumber?: string;
+  /** 'split' = logo + name on the left, GSTIN / State Code / SAC on the right. Default is the centred header. */
+  headerLayout?: 'standard' | 'split';
+  tagline?: string;
+  stateCode?: string;
+  roomSacCode?: string;
+  foodSacCode?: string;
 }
 
 export interface InvoicePrintData {
@@ -702,6 +708,63 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
   const footerThankYou =
     d.footerNote || `Thank you for choosing "${hotelDisplayName}" as your home away from home.`;
 
+  // Hotel opt-in "split" header: logo + name on the left, GSTIN / State Code / SAC on the right.
+  const isSplitHeader = h.headerLayout === 'split';
+  const splitGstin = isTax && hotelGstin ? hotelGstin : '';
+  const splitPhoneHtml = h.phone ? `<div>Phone No. :- ${esc(h.phone)}</div>` : '';
+  const splitWebsiteHtml = h.website ? `<div>Website :- ${esc(h.website)}</div>` : '';
+  const splitEmailHtml = hotelEmail ? `<div>Email :- ${esc(hotelEmail)}</div>` : '';
+  const splitStateHtml = h.stateCode ? `<div>State Code :- ${esc(h.stateCode)}</div>` : '';
+  const splitLogoHtml = headerLogoUrl
+    ? `<img class="mm-split-logo" src="${esc(headerLogoUrl)}" alt="${esc(hotelDisplayName)}"/>`
+    : '';
+  const splitNameHtml = `<div class="mm-split-name">${esc(String(hotelDisplayName).toUpperCase())}</div>${
+    h.tagline ? `<div class="mm-split-tag">${esc(h.tagline)}</div>` : ''
+  }`;
+  const splitHeaderHtml = !isSplitHeader
+    ? ''
+    : isSeparateFoodInvoice
+    ? `
+  <div class="mm-split mm-split-food">
+    ${splitGstin ? `<div class="mm-split-gst-top">GSTIN :- ${esc(splitGstin)}</div>` : ''}
+    <div class="mm-split-food-row">
+      <div class="mm-split-food-logo">${splitLogoHtml}</div>
+      <div class="mm-split-food-center">${splitNameHtml}</div>
+      <div class="mm-split-food-logo"></div>
+    </div>
+    <div class="mm-split-food-bottom">
+      <div class="mm-split-food-left">
+        ${addressLinesHtml}
+        ${splitPhoneHtml}
+        ${splitWebsiteHtml}
+        ${splitEmailHtml}
+      </div>
+      <div class="mm-split-food-right">
+        ${splitStateHtml}
+        ${h.foodSacCode ? `<div>SAC Code :- ${esc(h.foodSacCode)}</div>` : ''}
+        ${foodFssai ? `<div>FSSAI Lic. No. :- ${esc(foodFssai)}</div>` : ''}
+      </div>
+    </div>
+  </div>`
+    : `
+  <div class="mm-split mm-split-room">
+    <div class="mm-split-left">
+      ${splitLogoHtml ? `<div class="mm-split-logo-box">${splitLogoHtml}</div>` : ''}
+      <div class="mm-split-brand">
+        ${splitNameHtml}
+        ${addressLinesHtml}
+        ${splitPhoneHtml}
+      </div>
+    </div>
+    <div class="mm-split-right">
+      ${splitGstin ? `<div>GSTIN :- ${esc(splitGstin)}</div>` : ''}
+      ${splitStateHtml}
+      ${h.roomSacCode ? `<div>Room SAC Code :- ${esc(h.roomSacCode)}</div>` : ''}
+      ${splitWebsiteHtml}
+      ${splitEmailHtml}
+    </div>
+  </div>`;
+
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -803,6 +866,84 @@ ${BASE_CSS}
   }
   .mm-logo-spacer {
     width: 170px;
+    flex-shrink: 0;
+  }
+  .mm-split {
+    padding: 12px 14px 10px 14px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #000;
+  }
+  .mm-split-room {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .mm-split-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .mm-split-logo-box {
+    flex-shrink: 0;
+  }
+  .mm-split-logo {
+    display: block;
+    max-width: 150px;
+    max-height: 95px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .mm-split-name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .mm-split-tag {
+    font-size: 12px;
+    font-style: italic;
+    margin-bottom: 2px;
+  }
+  .mm-split-right {
+    text-align: right;
+    flex-shrink: 0;
+    max-width: 46%;
+    font-weight: 600;
+  }
+  .mm-split-gst-top {
+    text-align: right;
+    font-weight: 700;
+  }
+  .mm-split-food-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mm-split-food-logo {
+    width: 160px;
+    flex-shrink: 0;
+  }
+  .mm-split-food-center {
+    flex: 1;
+    text-align: center;
+  }
+  .mm-split-food-center .mm-split-name {
+    font-size: 19px;
+  }
+  .mm-split-food-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  .mm-split-food-right {
+    text-align: right;
+    font-weight: 600;
     flex-shrink: 0;
   }
   .mm-title-bar {
@@ -947,7 +1088,7 @@ ${BASE_CSS}
   </div>` : ''}
 
   <!-- HOTEL HEADER -->
-  <div class="mm-header">
+  ${isSplitHeader ? splitHeaderHtml : `<div class="mm-header">
     <div class="mm-logo">
       ${headerLogoUrl ? `<img src="${esc(headerLogoUrl)}" alt="${esc(hotelDisplayName)}"/>` : ''}
     </div>
@@ -959,13 +1100,13 @@ ${BASE_CSS}
       ${foodFssai ? `<div>FSSAI Lic. No. :- ${esc(foodFssai)}</div>` : ''}
     </div>
     <div class="mm-logo-spacer"></div>
-  </div>
+  </div>`}
 
   <!-- GST / PAN | TAX INVOICE | ORIGINAL FOR RECIPIENT -->
   <table class="mm-title-bar">
     <tr>
       <td style="width:36%;line-height:1.55;font-size:12px;font-weight:700;">
-        ${isTax && hotelGstin ? `GST No.:- ${esc(hotelGstin)}` : ''}
+        ${isTax && hotelGstin && !isSplitHeader ? `GST No.:- ${esc(hotelGstin)}` : ''}
       </td>
       <td style="width:28%;text-align:center;font-weight:700;font-size:13.5px;letter-spacing:0.3px;color:${isCreditNote ? '#991B1B' : '#000'};">
         ${esc(resolvedDocTitle)}

@@ -11,6 +11,46 @@ import {
   computeDisplayTaxBreakdown,
 } from './helpers';
 import { buildPosA4InvoiceStyles } from './htmlStyles';
+
+/**
+ * The hotel's own food bill header (opt-in per hotel): GSTIN top-right, logo left, name + tagline centre,
+ * address / phone / website / email bottom-left, State Code / SAC / FSSAI bottom-right. No outlet band.
+ */
+function buildSplitFoodHeaderHtml(hotel: PosA4HotelInfo, orderNumber: string, docTitle: string, isNoGst: boolean): string {
+  const left = [
+    hotel.address ? `<div>${escHtml(hotel.address)}</div>` : '',
+    hotel.phone ? `<div>Phone No. :- ${escHtml(hotel.phone)}</div>` : '',
+    hotel.website ? `<div>Website :- ${escHtml(hotel.website)}</div>` : '',
+    hotel.email ? `<div>Email :- ${escHtml(hotel.email)}</div>` : '',
+  ].join('');
+  const right = [
+    hotel.stateCode ? `<div>State Code :- ${escHtml(hotel.stateCode)}</div>` : '',
+    hotel.foodSacCode ? `<div>SAC Code :- ${escHtml(hotel.foodSacCode)}</div>` : '',
+    hotel.fssai ? `<div>FSSAI Lic. No. :- ${escHtml(hotel.fssai)}</div>` : '',
+  ].join('');
+  return `
+    <div class="split-header">
+      ${hotel.gstin && !isNoGst ? `<div class="split-gst">GSTIN :- ${escHtml(hotel.gstin)}</div>` : ''}
+      <div class="split-row">
+        <div class="split-logo">${
+          hotel.logoUrl ? `<img src="${escHtml(hotel.logoUrl)}" alt="${escHtml(hotel.name)} Logo" />` : ''
+        }</div>
+        <div class="split-center">
+          <div class="split-name">${escHtml(hotel.name.toUpperCase())}</div>
+          ${hotel.tagline ? `<div class="split-tag">${escHtml(hotel.tagline)}</div>` : ''}
+        </div>
+        <div class="split-logo"></div>
+      </div>
+      <div class="split-bottom">
+        <div class="split-left">${left}</div>
+        <div class="split-right">${right}</div>
+      </div>
+    </div>
+    <div class="split-title">
+      <span class="split-title-text">${escHtml(docTitle)}</span>
+      <span class="split-title-no">${escHtml(orderNumber)}</span>
+    </div>`;
+}
 /**
  * Generates a complete, self-contained A4 Food Tax Invoice / Bill of Supply HTML document.
  * Uses the exact same invoice number (`order.orderNumber`) and stored GST calculations as thermal receipts.
@@ -143,7 +183,7 @@ ${buildPosA4InvoiceStyles(customerDetailRows.length > 0)}
 </head>
 <body>
   <div class="sheet">
-    <div class="header">
+    ${hotel.headerLayout === 'split' ? buildSplitFoodHeaderHtml(hotel, order.orderNumber, docTitle, totals.isNoGst) : `<div class="header">
       <div class="brand-left">
         ${
           hotel.logoUrl
@@ -168,7 +208,7 @@ ${buildPosA4InvoiceStyles(customerDetailRows.length > 0)}
         <div class="inv-num-hero">${escHtml(order.orderNumber)}</div>
         ${hotel.gstin && !totals.isNoGst ? `<div class="gstin-pill">GSTIN: ${escHtml(hotel.gstin)}</div>` : ''}
       </div>
-    </div>
+    </div>`}
 
     <div class="body">
       <div class="info-grid">

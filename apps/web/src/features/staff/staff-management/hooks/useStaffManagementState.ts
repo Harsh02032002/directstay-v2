@@ -23,7 +23,9 @@ export function useStaffManagementState({
   checkins = [],
   bookings = [],
   rooms = [],
-  invoices = []
+  invoices = [],
+  attendanceMode = 'punch',
+  salaryRule = 'paid-leaves',
 }: StaffManagementViewProps): any {
   const [internalSubTab, setInternalSubTab] = useState<string>(() => {
     if (activeSubTab) return activeSubTab;
@@ -473,6 +475,8 @@ export function useStaffManagementState({
     bookings,
     rooms,
     invoices,
+    attendanceMode,
+    salaryRule,
     internalSubTab,
     setInternalSubTab,
     salaryFilter,

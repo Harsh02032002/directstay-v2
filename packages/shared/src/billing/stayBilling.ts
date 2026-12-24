@@ -282,6 +282,11 @@ export function hotelToPrintHotel(h: AnyRec | null | undefined): PrintHotel {
     restaurantName: String(x.posRestaurantName || '').trim(),
     restaurantLogoUrl: String(x.posLogoUrl || '').trim(),
     fssaiNumber: String(x.posFssaiNumber || x.fssai || '').trim(),
+    headerLayout: x.invoiceHeaderLayout === 'split' ? 'split' : 'standard',
+    tagline: String(x.invoiceTagline || '').trim(),
+    stateCode: String(x.invoiceStateCode || '').trim(),
+    roomSacCode: String(x.roomSacCode || '').trim(),
+    foodSacCode: String(x.foodSacCode || '').trim(),
   };
 }
 

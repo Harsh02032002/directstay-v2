@@ -17,7 +17,9 @@ import {
   CheckCircle2,
   AlertCircle,
   Building,
-  Database
+  Database,
+  FileText,
+  UserCheck,
 } from 'lucide-react';
 import { Hotel, HotelSettings, SaaSPackage, Staff, SubscriptionInvoice, SystemWebsiteConfig, UserRole } from '@directstay/shared/types/pms';
 import SubscriptionInvoiceModal from '../subscription/SubscriptionInvoiceModal';
@@ -32,6 +34,8 @@ import MasterSetupView from './profile/MasterSetupView';
 import PropertiesView from './profile/PropertiesView';
 import DataBackupView from './profile/DataBackupView';
 import LaundrySettingsView from './profile/LaundrySettingsView';
+import InvoiceHeaderSettingsView from './profile/InvoiceHeaderSettingsView';
+import HrmRulesSettingsView from './profile/HrmRulesSettingsView';
 import { showToast } from '@directstay/shared/lib/toast';
 import { ThemeSettingsCard } from '../platform/ThemeSettingsCard';
 
@@ -44,6 +48,8 @@ export type ConfigurationSectionType =
   | 'master'
   | 'shift'
   | 'laundry'
+  | 'invoice_header'
+  | 'hrm_rules'
   | 'coupons'
   | 'renewal'
   | 'compliance'
@@ -437,6 +443,8 @@ export default function ProfileSettingsView({
     { id: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
     { id: 'shift', label: 'Shift Setup', icon: Clock },
     { id: 'laundry', label: 'Laundry Settings', icon: Shirt },
+    { id: 'invoice_header', label: 'Bill Header', icon: FileText },
+    { id: 'hrm_rules', label: 'Attendance & Salary Rules', icon: UserCheck },
     { id: 'coupons', label: 'Coupons', icon: Tag },
     { id: 'properties', label: 'Properties', icon: Building },
     { id: 'renewal', label: 'SaaS Invoices & Renewal', icon: RefreshCw },
@@ -539,6 +547,22 @@ export default function ProfileSettingsView({
 
       {effectiveSec === 'laundry' && (
         <LaundrySettingsView
+          activeHotel={activeHotel}
+          onUpdateGlobalHotels={onUpdateGlobalHotels}
+          onAddAuditLog={onAddAuditLog}
+        />
+      )}
+
+      {effectiveSec === 'invoice_header' && (
+        <InvoiceHeaderSettingsView
+          activeHotel={activeHotel}
+          onUpdateGlobalHotels={onUpdateGlobalHotels}
+          onAddAuditLog={onAddAuditLog}
+        />
+      )}
+
+      {effectiveSec === 'hrm_rules' && (
+        <HrmRulesSettingsView
           activeHotel={activeHotel}
           onUpdateGlobalHotels={onUpdateGlobalHotels}
           onAddAuditLog={onAddAuditLog}

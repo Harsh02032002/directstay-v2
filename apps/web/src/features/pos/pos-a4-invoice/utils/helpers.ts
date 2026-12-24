@@ -14,6 +14,11 @@ export interface PosA4HotelInfo {
   foodGstRate?: number;
   /** FSSAI licence number of the restaurant / kitchen. */
   fssai?: string;
+  /** 'split' = the hotel's own food bill header (GSTIN top-right, logo left, name centre, details below). */
+  headerLayout?: 'standard' | 'split';
+  tagline?: string;
+  stateCode?: string;
+  foodSacCode?: string;
 }
 
 export interface PosA4InvoiceOptions {
@@ -130,6 +135,10 @@ export function resolvePosHotelInfo(
     website: String(hotelSettings?.website || '').trim() || undefined,
     foodGstRate:
       hotelSettings?.foodGstRate !== undefined ? Number(hotelSettings.foodGstRate) : undefined,
+    headerLayout: hotelSettings?.invoiceHeaderLayout === 'split' ? 'split' : 'standard',
+    tagline: String(hotelSettings?.invoiceTagline || '').trim() || undefined,
+    stateCode: String(hotelSettings?.invoiceStateCode || '').trim() || undefined,
+    foodSacCode: String(hotelSettings?.foodSacCode || '').trim() || undefined,
   };
 }
 

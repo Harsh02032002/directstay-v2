@@ -23,6 +23,90 @@ export interface PosA4PdfBuildOptions extends PosA4InvoiceOptions {
 }
 
 /**
+ * The hotel's own food bill header (opt-in): GSTIN top-right, logo left (aspect kept), name + tagline centre,
+ * address / phone / website / email bottom-left, State Code / SAC / FSSAI bottom-right, then a title strip.
+ * Returns the header height.
+ */
+function drawSplitFoodHeader(
+  pdf: A4PdfWriter,
+  hotel: PosA4HotelInfo,
+  orderNumber: string,
+  isNoGst: boolean,
+  isB2b: boolean,
+  logo: EmbeddedPdfJpeg | null,
+  box: { sheetLeft: number; sheetTop: number; sheetRight: number; innerLeft: number; innerRight: number; innerW: number }
+): number {
+  const { sheetLeft, sheetTop, sheetRight, innerLeft, innerRight, innerW } = box;
+  const black: [number, number, number] = [0, 0, 0];
+  let y = sheetTop + 18;
+  if (hotel.gstin && !isNoGst) {
+    pdf.text(`GSTIN :- ${hotel.gstin}`, innerRight, y, 8.6, true, black, 'right');
+  }
+  y += 6;
+
+  // Logo row
+  const logoMaxW = 120;
+  const logoMaxH = 62;
+  let logoW = 0;
+  let logoH = 0;
+  if (logo) {
+    const ratio = logo.width > 0 && logo.height > 0 ? logo.width / logo.height : 1;
+    logoH = logoMaxH;
+    logoW = logoH * ratio;
+    if (logoW > logoMaxW) {
+      logoW = logoMaxW;
+      logoH = logoW / ratio;
+    }
+    pdf.drawImage(pdf.registerJpeg(logo), innerLeft, y, logoW, logoH);
+  }
+  const rowH = Math.max(logoH, hotel.tagline ? 34 : 22);
+  const centerX = innerLeft + innerW / 2;
+  const nameY = y + rowH / 2 + (hotel.tagline ? -2 : 5);
+  pdf.text(hotel.name.toUpperCase(), centerX, nameY, 16, true, black, 'center');
+  if (hotel.tagline) pdf.text(hotel.tagline, centerX, nameY + 14, 9, false, black, 'center');
+  y += rowH + 8;
+
+  // Bottom: address + contacts left, state code / SAC / FSSAI right
+  const rightLines = [
+    hotel.stateCode ? `State Code :- ${hotel.stateCode}` : '',
+    hotel.foodSacCode ? `SAC Code :- ${hotel.foodSacCode}` : '',
+    hotel.fssai ? `FSSAI Lic. No. :- ${hotel.fssai}` : '',
+  ].filter(Boolean);
+  const rightW = rightLines.reduce((m, l) => Math.max(m, measurePdfTextWidth(l, 8, true)), 0);
+  const leftMaxW = Math.max(180, innerW - rightW - 20);
+  const leftLines = [
+    ...(hotel.address ? wrapPdfTextByWidth(hotel.address, leftMaxW, 8, false) : []),
+    ...(hotel.phone ? wrapPdfTextByWidth(`Phone No. :- ${hotel.phone}`, leftMaxW, 8, false) : []),
+    ...(hotel.website ? [`Website :- ${hotel.website}`] : []),
+    ...(hotel.email ? [`Email :- ${hotel.email}`] : []),
+  ];
+  const lineH = 10.5;
+  const blockH = Math.max(leftLines.length, rightLines.length) * lineH;
+  leftLines.forEach((ln, i) => pdf.text(ln, innerLeft, y + 8 + i * lineH, 8, false, black));
+  const rightStart = y + 8 + blockH - rightLines.length * lineH;
+  rightLines.forEach((ln, i) => pdf.text(ln, innerRight, rightStart + i * lineH, 8, true, black, 'right'));
+  y += blockH + 6;
+
+  pdf.setStroke(23, 18, 15);
+  pdf.setLineWidth(1.2);
+  pdf.line(sheetLeft, y, sheetRight, y);
+
+  // Title strip
+  const title = isNoGst
+    ? 'BILL OF SUPPLY - FOOD & BEVERAGE'
+    : isB2b
+    ? 'B2B TAX INVOICE - FOOD & BEVERAGE'
+    : 'TAX INVOICE - FOOD & BEVERAGE';
+  pdf.text(title, innerLeft, y + 14, 8.4, true, [23, 18, 15]);
+  pdf.text(orderNumber, innerRight, y + 14, 9.5, true, [23, 18, 15], 'right');
+  y += 21;
+  pdf.setStroke(229, 217, 195);
+  pdf.setLineWidth(0.8);
+  pdf.line(sheetLeft, y, sheetRight, y);
+  return y - sheetTop;
+}
+
+/**
  * Generates raw A4 PDF bytes for a POS food order using the exact stored invoice number & totals.
  */
 export function buildPosA4InvoicePdfBytes(
@@ -47,91 +131,103 @@ export function buildPosA4InvoicePdfBytes(
   const innerW = sheetW - padX * 2;
   const innerRight = innerLeft + innerW;
 
-  // --- 1. Header Band (Dynamic height, optional embedded logo, full wrapped address & contacts) ---
-  const logoImgName = options.logoJpeg ? pdf.registerJpeg(options.logoJpeg) : null;
-  const logoBoxSize = 44;
-  const brandTextX = logoImgName ? innerLeft + logoBoxSize + 12 : innerLeft;
+  let headerH: number;
+  if (hotel.headerLayout === 'split') {
+    headerH = drawSplitFoodHeader(pdf, hotel, order.orderNumber, totals.isNoGst, !!cust.gstin, options.logoJpeg || null, {
+      sheetLeft,
+      sheetTop,
+      sheetRight,
+      innerLeft,
+      innerRight,
+      innerW,
+    });
+  } else {
+    // --- 1. Header Band (Dynamic height, optional embedded logo, full wrapped address & contacts) ---
+    const logoImgName = options.logoJpeg ? pdf.registerJpeg(options.logoJpeg) : null;
+    const logoBoxSize = 44;
+    const brandTextX = logoImgName ? innerLeft + logoBoxSize + 12 : innerLeft;
 
-  const badgeText = totals.isNoGst
-    ? 'BILL OF SUPPLY - FOOD & BEVERAGE'
-    : cust.gstin
-    ? 'B2B TAX INVOICE - FOOD & BEVERAGE'
-    : 'TAX INVOICE - FOOD & BEVERAGE';
-  const badgeFontSize = 7.5;
-  const badgeTextW = measurePdfTextWidth(badgeText, badgeFontSize, true);
-  const badgeW = Math.min(200, Math.max(138, badgeTextW + 18));
-  const badgeX = innerRight - badgeW;
+    const badgeText = totals.isNoGst
+      ? 'BILL OF SUPPLY - FOOD & BEVERAGE'
+      : cust.gstin
+      ? 'B2B TAX INVOICE - FOOD & BEVERAGE'
+      : 'TAX INVOICE - FOOD & BEVERAGE';
+    const badgeFontSize = 7.5;
+    const badgeTextW = measurePdfTextWidth(badgeText, badgeFontSize, true);
+    const badgeW = Math.min(200, Math.max(138, badgeTextW + 18));
+    const badgeX = innerRight - badgeW;
 
-  const leftBrandMaxW = Math.max(160, badgeX - brandTextX - 14);
-  const showOutlet = Boolean(
-    hotel.outletName && hotel.outletName.toLowerCase() !== hotel.name.toLowerCase()
-  );
-  const hotelAddressLines = hotel.address
-    ? wrapPdfTextByWidth(hotel.address, leftBrandMaxW, 8, false)
-    : [];
-  const contactParts = [
-    hotel.phone ? `Phone: ${hotel.phone}` : '',
-    hotel.email ? `Email: ${hotel.email}` : '',
-    hotel.website ? `Web: ${hotel.website}` : '',
-    hotel.fssai ? `FSSAI Lic. No.: ${hotel.fssai}` : '',
-  ].filter(Boolean);
-  const contactLines =
-    contactParts.length > 0
-      ? wrapPdfTextByWidth(contactParts.join(' | '), leftBrandMaxW, 7.8, false)
+    const leftBrandMaxW = Math.max(160, badgeX - brandTextX - 14);
+    const showOutlet = Boolean(
+      hotel.outletName && hotel.outletName.toLowerCase() !== hotel.name.toLowerCase()
+    );
+    const hotelAddressLines = hotel.address
+      ? wrapPdfTextByWidth(hotel.address, leftBrandMaxW, 8, false)
       : [];
+    const contactParts = [
+      hotel.phone ? `Phone: ${hotel.phone}` : '',
+      hotel.email ? `Email: ${hotel.email}` : '',
+      hotel.website ? `Web: ${hotel.website}` : '',
+      hotel.fssai ? `FSSAI Lic. No.: ${hotel.fssai}` : '',
+    ].filter(Boolean);
+    const contactLines =
+      contactParts.length > 0
+        ? wrapPdfTextByWidth(contactParts.join(' | '), leftBrandMaxW, 7.8, false)
+        : [];
 
-  let leftContentH = 22; // Hotel name line
-  if (showOutlet) leftContentH += 12;
-  if (hotelAddressLines.length > 0) leftContentH += 3 + hotelAddressLines.length * 10.5;
-  if (contactLines.length > 0) leftContentH += 2 + contactLines.length * 10.5;
+    let leftContentH = 22; // Hotel name line
+    if (showOutlet) leftContentH += 12;
+    if (hotelAddressLines.length > 0) leftContentH += 3 + hotelAddressLines.length * 10.5;
+    if (contactLines.length > 0) leftContentH += 2 + contactLines.length * 10.5;
 
-  const rightContentH = hotel.gstin && !totals.isNoGst ? 56 : 44;
-  const headerH = Math.max(76, Math.max(leftContentH, rightContentH, logoImgName ? logoBoxSize : 0) + 24);
+    const rightContentH = hotel.gstin && !totals.isNoGst ? 56 : 44;
+    headerH = Math.max(76, Math.max(leftContentH, rightContentH, logoImgName ? logoBoxSize : 0) + 24);
 
-  pdf.setFill(23, 18, 15);
-  pdf.fillRect(sheetLeft, sheetTop, sheetW, headerH);
-  pdf.setStroke(196, 154, 58);
-  pdf.setLineWidth(1.2);
-  pdf.line(sheetLeft, sheetTop + headerH, sheetRight, sheetTop + headerH);
-
-  if (logoImgName) {
-    const logoY = sheetTop + (headerH - logoBoxSize) / 2;
-    pdf.setFill(255, 255, 255);
+    pdf.setFill(23, 18, 15);
+    pdf.fillRect(sheetLeft, sheetTop, sheetW, headerH);
     pdf.setStroke(196, 154, 58);
-    pdf.setLineWidth(0.9);
-    pdf.fillAndStrokeRect(innerLeft, logoY, logoBoxSize, logoBoxSize);
-    pdf.drawImage(logoImgName, innerLeft + 2, logoY + 2, logoBoxSize - 4, logoBoxSize - 4);
-  }
+    pdf.setLineWidth(1.2);
+    pdf.line(sheetLeft, sheetTop + headerH, sheetRight, sheetTop + headerH);
 
-  let hy = sheetTop + 26;
-  pdf.text(hotel.name, brandTextX, hy, 15.5, true, [245, 216, 138]);
-  hy += 13;
-  if (showOutlet && hotel.outletName) {
-    pdf.text(hotel.outletName.toUpperCase(), brandTextX, hy, 7.8, true, [226, 213, 193]);
-    hy += 11.5;
-  }
-  if (hotelAddressLines.length > 0) {
-    hy += 1;
-    hotelAddressLines.forEach((ln) => {
-      pdf.text(ln, brandTextX, hy, 8, false, [216, 203, 184]);
-      hy += 10.5;
-    });
-  }
-  if (contactLines.length > 0) {
-    hy += 1.5;
-    contactLines.forEach((ln) => {
-      pdf.text(ln, brandTextX, hy, 7.8, false, [216, 203, 184]);
-      hy += 10.5;
-    });
-  }
+    if (logoImgName) {
+      const logoY = sheetTop + (headerH - logoBoxSize) / 2;
+      pdf.setFill(255, 255, 255);
+      pdf.setStroke(196, 154, 58);
+      pdf.setLineWidth(0.9);
+      pdf.fillAndStrokeRect(innerLeft, logoY, logoBoxSize, logoBoxSize);
+      pdf.drawImage(logoImgName, innerLeft + 2, logoY + 2, logoBoxSize - 4, logoBoxSize - 4);
+    }
 
-  const badgeY = sheetTop + 16;
-  pdf.setFill(196, 154, 58);
-  pdf.fillRect(badgeX, badgeY, badgeW, 17);
-  pdf.text(badgeText, badgeX + badgeW / 2, badgeY + 11.3, badgeFontSize, true, [23, 18, 15], 'center');
-  pdf.text(order.orderNumber, innerRight, badgeY + 34, 12.5, true, [255, 255, 255], 'right');
-  if (hotel.gstin && !totals.isNoGst) {
-    pdf.text(`GSTIN: ${hotel.gstin}`, innerRight, badgeY + 48, 8.2, true, [245, 216, 138], 'right');
+    let hy = sheetTop + 26;
+    pdf.text(hotel.name, brandTextX, hy, 15.5, true, [245, 216, 138]);
+    hy += 13;
+    if (showOutlet && hotel.outletName) {
+      pdf.text(hotel.outletName.toUpperCase(), brandTextX, hy, 7.8, true, [226, 213, 193]);
+      hy += 11.5;
+    }
+    if (hotelAddressLines.length > 0) {
+      hy += 1;
+      hotelAddressLines.forEach((ln) => {
+        pdf.text(ln, brandTextX, hy, 8, false, [216, 203, 184]);
+        hy += 10.5;
+      });
+    }
+    if (contactLines.length > 0) {
+      hy += 1.5;
+      contactLines.forEach((ln) => {
+        pdf.text(ln, brandTextX, hy, 7.8, false, [216, 203, 184]);
+        hy += 10.5;
+      });
+    }
+
+    const badgeY = sheetTop + 16;
+    pdf.setFill(196, 154, 58);
+    pdf.fillRect(badgeX, badgeY, badgeW, 17);
+    pdf.text(badgeText, badgeX + badgeW / 2, badgeY + 11.3, badgeFontSize, true, [23, 18, 15], 'center');
+    pdf.text(order.orderNumber, innerRight, badgeY + 34, 12.5, true, [255, 255, 255], 'right');
+    if (hotel.gstin && !totals.isNoGst) {
+      pdf.text(`GSTIN: ${hotel.gstin}`, innerRight, badgeY + 48, 8.2, true, [245, 216, 138], 'right');
+    }
   }
 
   // --- 2. Two-Column Info Cards (Explicit per-card cream fill, exact wrapped right-aligned values) ---
@@ -521,7 +617,7 @@ export async function downloadPosA4InvoicePdf(
   options: PosA4InvoiceOptions = {}
 ): Promise<void> {
   try {
-    const logoJpeg = await loadLogoAsPdfJpeg(hotel.logoUrl);
+    const logoJpeg = await loadLogoAsPdfJpeg(hotel.logoUrl, { keepAspect: hotel.headerLayout === 'split' });
     const bytes = buildPosA4InvoicePdfBytes(order, hotel, {
       ...options,
       logoJpeg,

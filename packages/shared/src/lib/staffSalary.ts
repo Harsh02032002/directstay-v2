@@ -9,6 +9,13 @@
  *  - More than 4 leave days → each extra day is cut.
  *  - A day with no attendance marked counts as Absent. Half Day counts as half a leave.
  *  - Days before the joining date are not counted; base pay is pro-rated for those.
+ *
+ * Optional hotel rule 'weekly-off-bonus' (Property Setup → Attendance & Salary Rules):
+ *  - Pay = (days present + weekly-off days) × salary / 30. Half Day counts as half a day present.
+ *  - One weekly-off day for every full 7 days present (7 → 8, 14 → 16, 21 → 24).
+ *  - 26 or more days present → 4 weekly-off days (30 present = 34 days pay, 31 present = 35).
+ *
+ * Salary advances paid in a month are taken off that month's payable (remaining salary).
  */
 
 export type AttendanceStatus = 'Present' | 'Absent' | 'Half Day' | 'On Leave';
@@ -26,6 +33,44 @@ export type AttendanceLog = Record<string, AttendanceEntry | AttendanceStatus | 
 
 export const PAID_LEAVES_PER_MONTH = 4;
 export const SALARY_DAY_BASIS = 30;
+
+export type SalaryRule = 'paid-leaves' | 'weekly-off-bonus';
+export const SALARY_RULE_LABEL: Record<SalaryRule, string> = {
+  'paid-leaves': '4 paid leaves a month',
+  'weekly-off-bonus': 'Weekly-off bonus days',
+};
+export function salaryRuleOf(h?: { salaryRule?: string } | null): SalaryRule {
+  return h?.salaryRule === 'weekly-off-bonus' ? 'weekly-off-bonus' : 'paid-leaves';
+}
+/** Weekly-off days earned: 1 per full 7 days present, 4 once 26 or more days are present. */
+export function weeklyOffBonusDays(daysPresent: number): number {
+  const d = Math.max(0, Number(daysPresent) || 0);
+  if (d >= 26) return 4;
+  return Math.floor(d / 7);
+}
+
+export interface SalaryAdvance {
+  id: string;
+  month: string; // YYYY-MM the advance is taken from
+  date: string; // YYYY-MM-DD paid on
+  amount: number;
+  mode?: string;
+  note?: string;
+  recordedBy?: string;
+  recordedAt?: string;
+}
+export function advancesForMonth(list: SalaryAdvance[] | null | undefined, month: string): SalaryAdvance[] {
+  return (Array.isArray(list) ? list : []).filter((a) => a && a.month === month && Number(a.amount) > 0);
+}
+export function advanceTotalForMonth(list: SalaryAdvance[] | null | undefined, month: string): number {
+  return round2(advancesForMonth(list, month).reduce((s, a) => s + (Number(a.amount) || 0), 0));
+}
+/** Remaining salary after advances; an advance larger than the payable shows as excess (carried by the hotel). */
+export function salaryAfterAdvances(payable: number, advanceTotal: number) {
+  const p = Math.max(0, Number(payable) || 0);
+  const a = Math.max(0, Number(advanceTotal) || 0);
+  return { payable: round2(p), advance: round2(a), remaining: round2(Math.max(0, p - a)), excessAdvance: round2(Math.max(0, a - p)) };
+}
 
 export interface SalaryBreakdown {
   month: string;
@@ -47,6 +92,13 @@ export interface SalaryBreakdown {
   payable: number;
   /** false while the month is still running */
   monthComplete: boolean;
+  rule: SalaryRule;
+  /** present + halfDays / 2 */
+  workedDays: number;
+  /** weekly-off days added (weekly-off-bonus rule only, else 0) */
+  bonusDays: number;
+  /** days paid for (weekly-off-bonus: workedDays + bonusDays) */
+  paidDays: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -64,7 +116,9 @@ export function computeMonthlySalary(input: {
   attendanceLog?: AttendanceLog | null;
   today: string; // YYYY-MM-DD (IST)
   joiningDate?: string;
+  rule?: SalaryRule;
 }): SalaryBreakdown {
+  const rule: SalaryRule = input.rule === 'weekly-off-bonus' ? 'weekly-off-bonus' : 'paid-leaves';
   const salary = Math.max(0, Number(input.salary) || 0);
   const [y, m] = input.month.split('-').map(Number);
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -90,8 +144,36 @@ export function computeMonthlySalary(input: {
   const eligibleDays = Math.max(0, daysInMonth - startDay + 1);
   const basePay = startDay > 1 ? round2((salary * eligibleDays) / daysInMonth) : salary;
   const leaveDays = absent + onLeave + unmarked + halfDays / 2;
+  const workedDays = present + halfDays / 2;
+  if (rule === 'weekly-off-bonus') {
+    const bonusDays = weeklyOffBonusDays(workedDays);
+    const paidDays = workedDays + bonusDays;
+    const payable = Math.max(0, round2(paidDays * perDay));
+    return {
+      month: input.month,
+      daysInMonth,
+      countedDays,
+      present,
+      halfDays,
+      absent,
+      onLeave,
+      unmarked,
+      leaveDays,
+      perDay: round2(perDay),
+      basePay,
+      leaveAdjustmentDays: perDay > 0 ? round2(paidDays - basePay / perDay) : 0,
+      leaveAdjustment: round2(payable - basePay),
+      payable,
+      monthComplete: lastDay >= daysInMonth,
+      rule,
+      workedDays,
+      bonusDays,
+      paidDays,
+    };
+  }
   const leaveAdjustmentDays = eligibleDays > 0 && countedDays > 0 ? PAID_LEAVES_PER_MONTH - leaveDays : 0;
   const leaveAdjustment = round2(leaveAdjustmentDays * perDay);
+  const paidLeavePayable = Math.max(0, round2(basePay + leaveAdjustment));
   return {
     month: input.month,
     daysInMonth,
@@ -106,7 +188,11 @@ export function computeMonthlySalary(input: {
     basePay,
     leaveAdjustmentDays,
     leaveAdjustment,
-    payable: Math.max(0, round2(basePay + leaveAdjustment)),
+    payable: paidLeavePayable,
     monthComplete: lastDay >= daysInMonth,
+    rule,
+    workedDays,
+    bonusDays: 0,
+    paidDays: perDay > 0 ? round2(paidLeavePayable / perDay) : 0,
   };
 }

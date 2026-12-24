@@ -551,6 +551,8 @@ export const AppLegacyTabsA: React.FC = () => {
             bookings={bookings}
             rooms={rooms}
             invoices={rawInvoices.filter(i => !i.hotelId || i.hotelId === effectiveTenantHotelId)}
+            attendanceMode={hotelSettings.attendanceMode === 'simple' ? 'simple' : 'punch'}
+            salaryRule={hotelSettings.salaryRule === 'weekly-off-bonus' ? 'weekly-off-bonus' : 'paid-leaves'}
           />
         );
       case 'userList':

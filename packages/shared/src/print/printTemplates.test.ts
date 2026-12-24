@@ -108,3 +108,86 @@ test('hotel settings map POS restaurant name, logo and FSSAI into the print hote
   assert.equal(plain.restaurantName, '');
   assert.equal(plain.fssaiNumber, '');
 });
+
+const gstRoomBill = calculateBill({
+  charges: [{ id: 'r', kind: 'room', description: 'Room Charges @ 2,000.00', amount: 2000, date: '1 Night', roomNumber: '101', nights: 1, rate: 2000 }],
+  payments: [],
+  gstEnabled: true,
+  settings: { ...DEFAULT_BILL_SETTINGS },
+});
+
+const splitHotel = {
+  name: 'The Talko Bell',
+  address: 'SH 74, Near Block Office, Vaishali',
+  phoneNumber: '7061519310, 7004336870',
+  emailAddress: 'thetalkobell@gmail.com',
+  website: 'www.thetalkobell.com',
+  gstNumber: '10AAOFT4429L1ZY',
+  logoUrl: 'data:image/png;base64,LOGO',
+  posFssaiNumber: '10422110000134',
+  invoiceHeaderLayout: 'split',
+  invoiceTagline: 'Comfort & Cuisine',
+  invoiceStateCode: '10, Bihar',
+  roomSacCode: '996311',
+  foodSacCode: '00441067',
+};
+
+test('split header (hotel opt-in): room bill shows logo/name left and GSTIN, State Code, Room SAC right, no FSSAI', () => {
+  const room = renderInvoiceHtml({
+    hotel: hotelToPrintHotel(splitHotel),
+    invoiceNumber: '26-27/0010',
+    invoiceDate: '24-Dec-2026',
+    guestName: 'Test Guest',
+    roomLabel: '101',
+    bill: gstRoomBill,
+  });
+  const head = room.slice(room.indexOf('<thead><tr><td>'), room.indexOf('</td></tr></thead>'));
+  assert.match(head, /mm-split-room/);
+  assert.match(head, /THE TALKO BELL/);
+  assert.match(head, /Comfort &amp; Cuisine/);
+  assert.match(head, /GSTIN :- 10AAOFT4429L1ZY/);
+  assert.match(head, /State Code :- 10, Bihar/);
+  assert.match(head, /Room SAC Code :- 996311/);
+  assert.match(head, /Website :- www\.thetalkobell\.com/);
+  assert.doesNotMatch(head, /FSSAI/);
+  assert.doesNotMatch(head, /GST No\.:-/, 'GSTIN is not repeated in the title bar');
+});
+
+test('split header: food bill shows GSTIN top, centre name, State Code / SAC / FSSAI', () => {
+  const foodBill = calculateBill({
+    charges: [{ id: 'f1', kind: 'food', description: 'Food Bill — Order #POS-3001', amount: 500, date: '24-Dec-2026', roomNumber: '101' }],
+    payments: [],
+    gstEnabled: true,
+    settings: { ...DEFAULT_BILL_SETTINGS },
+  });
+  const food = renderInvoiceHtml({
+    hotel: hotelToPrintHotel(splitHotel),
+    invoiceNumber: '26-27/0011-F',
+    invoiceDate: '24-Dec-2026',
+    guestName: 'Test Guest',
+    roomLabel: '101',
+    bill: foodBill,
+  });
+  const head = food.slice(food.indexOf('<thead><tr><td>'), food.indexOf('</td></tr></thead>'));
+  assert.match(head, /mm-split-food/);
+  assert.match(head, /mm-split-gst-top">GSTIN :- 10AAOFT4429L1ZY/);
+  assert.match(head, /SAC Code :- 00441067/);
+  assert.match(head, /FSSAI Lic\. No\. :- 10422110000134/);
+  assert.doesNotMatch(head, /Room SAC/);
+});
+
+test('hotels without the split option keep the standard header', () => {
+  const std = renderInvoiceHtml({
+    hotel: hotelToPrintHotel({ ...splitHotel, invoiceHeaderLayout: undefined }),
+    invoiceNumber: '26-27/0012',
+    invoiceDate: '24-Dec-2026',
+    guestName: 'Test Guest',
+    roomLabel: '101',
+    bill: gstRoomBill,
+  });
+  const head = std.slice(std.indexOf('<thead><tr><td>'), std.indexOf('</td></tr></thead>'));
+  assert.match(head, /class="mm-header"/);
+  assert.doesNotMatch(head, /mm-split/);
+  assert.doesNotMatch(head, /Room SAC|State Code/);
+  assert.match(head, /GST No\.:- 10AAOFT4429L1ZY/);
+});

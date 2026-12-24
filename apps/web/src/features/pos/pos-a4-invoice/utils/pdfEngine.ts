@@ -311,7 +311,10 @@ export class A4PdfWriter {
  * white-backed JPEG so it embeds directly into the vector PDF header.
  * Returns null safely if unavailable, offline, or blocked by third-party CORS.
  */
-export async function loadLogoAsPdfJpeg(logoUrl?: string): Promise<EmbeddedPdfJpeg | null> {
+export async function loadLogoAsPdfJpeg(
+  logoUrl?: string,
+  opts: { keepAspect?: boolean } = {}
+): Promise<EmbeddedPdfJpeg | null> {
   const url = String(logoUrl || '').trim();
   if (!url || typeof window === 'undefined' || typeof document === 'undefined') return null;
 
@@ -332,24 +335,26 @@ export async function loadLogoAsPdfJpeg(logoUrl?: string): Promise<EmbeddedPdfJp
       window.clearTimeout(timer);
       try {
         const size = 160;
-        const pad = 10;
+        const natW = img.naturalWidth || img.width || size;
+        const natH = img.naturalHeight || img.height || size;
+        // keepAspect: canvas takes the logo's own shape (e.g. a wide oval), so nothing is cropped or squeezed.
+        const pad = opts.keepAspect ? 0 : 10;
+        const canvasH = opts.keepAspect ? 240 : size;
+        const canvasW = opts.keepAspect ? Math.max(1, Math.min(720, Math.round((canvasH * natW) / Math.max(1, natH)))) : size;
         const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
+        canvas.width = canvasW;
+        canvas.height = canvasH;
         const ctx = canvas.getContext('2d');
         if (!ctx) return finish(null);
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, size, size);
+        ctx.fillRect(0, 0, canvasW, canvasH);
 
-        const natW = img.naturalWidth || img.width || size;
-        const natH = img.naturalHeight || img.height || size;
-        const maxDraw = size - pad * 2;
-        const scale = Math.min(maxDraw / natW, maxDraw / natH);
+        const scale = Math.min((canvasW - pad * 2) / natW, (canvasH - pad * 2) / natH);
         const drawW = natW * scale;
         const drawH = natH * scale;
-        const dx = (size - drawW) / 2;
-        const dy = (size - drawH) / 2;
+        const dx = (canvasW - drawW) / 2;
+        const dy = (canvasH - drawH) / 2;
         ctx.drawImage(img, dx, dy, drawW, drawH);
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
@@ -360,7 +365,7 @@ export async function loadLogoAsPdfJpeg(logoUrl?: string): Promise<EmbeddedPdfJp
         for (let i = 0; i < binStr.length; i++) {
           bytes[i] = binStr.charCodeAt(i);
         }
-        finish({ bytes, width: size, height: size });
+        finish({ bytes, width: canvasW, height: canvasH });
       } catch {
         finish(null);
       }

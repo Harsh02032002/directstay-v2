@@ -23,6 +23,8 @@ interface StaffAttendanceViewProps {
   onAddAuditLog?: (action: string, details: string) => void;
   /** Saves the staff list (attendance is stored per date on each staff record). */
   onUpdateStaff?: (updated: Staff[]) => void;
+  /** Hotel rule 'Status only': no Clock In / Out action or time, just the day's status. */
+  simpleMode?: boolean;
 }
 
 export interface AttendanceRecord {
@@ -42,6 +44,7 @@ export default function StaffAttendanceView({
   hotelName = 'DirectStay Hotel',
   onAddAuditLog,
   onUpdateStaff,
+  simpleMode = false,
 }: StaffAttendanceViewProps) {
   const todayStr = getTodayIst();
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -117,6 +120,14 @@ export default function StaffAttendanceView({
       notes: punchNote || existing.notes,
     };
 
+    if (simpleMode) {
+      if (!saveAttendance(selectedStaffId, { status: punchStatus, note: punchNote || existing.notes })) return;
+      const msg = `${targetStaff.name} marked ${punchStatus} for ${selectedDate}.`;
+      onAddAuditLog?.('Staff Attendance Recorded', msg);
+      showToast(msg, 'success', 4000, 'Attendance Saved');
+      setPunchNote('');
+      return;
+    }
     if (!saveAttendance(selectedStaffId, { status: updated.status, punchIn: updated.punchIn, punchOut: updated.punchOut, note: updated.notes })) return;
     const logMsg = `Attendance punch recorded: ${targetStaff.name} (${punchAction} at ${punchTime}, Status: ${punchStatus}).`;
     onAddAuditLog?.('Staff Attendance Recorded', logMsg);
@@ -140,7 +151,7 @@ export default function StaffAttendanceView({
       status,
       punchIn: status === 'Present' || status === 'Half Day' ? (rec.punchIn || '07:30 AM') : undefined,
     };
-    if (!saveAttendance(staffId, { status: updated.status, punchIn: updated.punchIn })) return;
+    if (!saveAttendance(staffId, simpleMode ? { status } : { status: updated.status, punchIn: updated.punchIn })) return;
     onAddAuditLog?.('Staff Attendance Recorded', `${s.name} marked ${status} for ${selectedDate}.`);
     showToast(`Marked ${s.name} as ${status} for ${selectedDate}.`, 'info', 3000);
   };
@@ -167,13 +178,15 @@ export default function StaffAttendanceView({
       <div className="bg-white border border-luxury-brown-100 rounded-3xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-mono uppercase tracking-wider font-bold mb-1.5">
-            <Clock className="w-3.5 h-3.5 text-emerald-600" /> Daily Duty Punch &amp; Attendance Desk
+            <Clock className="w-3.5 h-3.5 text-emerald-600" /> {simpleMode ? 'Daily Attendance Desk' : <>Daily Duty Punch &amp; Attendance Desk</>}
           </div>
           <h2 className="text-xl font-serif font-bold text-luxury-brown-950 flex items-center gap-2">
             Staff Attendance &amp; Shift Logs
           </h2>
           <p className="text-xs text-luxury-brown-500 mt-0.5">
-            Real-time biometric &amp; manual shift clock-ins, daily logs, and duty presence records for {hotelName}.
+            {simpleMode
+              ? `Mark each staff member Present, Half Day, On Leave or Absent for the day at ${hotelName}.`
+              : `Real-time biometric & manual shift clock-ins, daily logs, and duty presence records for ${hotelName}.`}
           </p>
         </div>
 
@@ -222,12 +235,12 @@ export default function StaffAttendanceView({
         <div className="flex items-center justify-between pb-3 border-b border-luxury-brown-50">
           <h3 className="text-xs font-serif font-bold uppercase tracking-wider text-luxury-brown-800 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-luxury-gold-600" />
-            Punch In / Out
+            {simpleMode ? 'Mark Attendance' : 'Punch In / Out'}
           </h3>
           <span className="text-[10px] font-mono text-luxury-brown-400">Date: {selectedDate}</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${simpleMode ? 'md:grid-cols-3' : 'md:grid-cols-5'} gap-3 text-xs`}>
           <div>
             <label className="font-mono font-bold text-[10px] uppercase text-luxury-brown-600 block mb-1">Employee</label>
             <select
@@ -243,6 +256,7 @@ export default function StaffAttendanceView({
             </select>
           </div>
 
+          {!simpleMode && (<>
           <div>
             <label className="font-mono font-bold text-[10px] uppercase text-luxury-brown-600 block mb-1">Action</label>
             <select
@@ -265,6 +279,7 @@ export default function StaffAttendanceView({
               className="w-full bg-white border border-luxury-brown-200 rounded-xl px-3 py-2 font-mono"
             />
           </div>
+          </>)}
 
           <div>
             <label className="font-mono font-bold text-[10px] uppercase text-luxury-brown-600 block mb-1">Status</label>
@@ -285,7 +300,7 @@ export default function StaffAttendanceView({
               type="submit"
               className="w-full py-2.5 px-4 bg-luxury-brown-950 hover:bg-luxury-brown-900 text-luxury-gold-400 font-bold rounded-xl shadow-xs transition-colors cursor-pointer text-xs flex items-center justify-center gap-1.5"
             >
-              <Check className="w-3.5 h-3.5" /> Save Punch
+              <Check className="w-3.5 h-3.5" /> {simpleMode ? 'Save Attendance' : 'Save Punch'}
             </button>
           </div>
         </div>
@@ -328,8 +343,8 @@ export default function StaffAttendanceView({
               <tr className="border-b border-luxury-brown-100 text-[10px] font-mono uppercase text-luxury-brown-500 bg-luxury-beige-50/60">
                 <th className="py-2.5 px-4">Staff Member</th>
                 <th className="py-2.5 px-4">Department &amp; Shift</th>
-                <th className="py-2.5 px-4">Punch In</th>
-                <th className="py-2.5 px-4">Punch Out</th>
+                {!simpleMode && <th className="py-2.5 px-4">Punch In</th>}
+                {!simpleMode && <th className="py-2.5 px-4">Punch Out</th>}
                 <th className="py-2.5 px-4">Attendance Status</th>
                 <th className="py-2.5 px-4 text-right">Quick Mark</th>
               </tr>
@@ -355,6 +370,7 @@ export default function StaffAttendanceView({
                       <div className="font-semibold text-luxury-brown-800">{s.department}</div>
                       <div className="text-[10px] font-mono text-luxury-gold-700">{rec.shift}</div>
                     </td>
+                    {!simpleMode && (<>
                     <td className="py-3 px-4 font-mono">
                       {rec.punchIn ? (
                         <span className="text-emerald-700 font-bold">{rec.punchIn}</span>
@@ -369,6 +385,7 @@ export default function StaffAttendanceView({
                         <span className="text-slate-400">On Duty</span>
                       )}
                     </td>
+                    </>)}
                     <td className="py-3 px-4">
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold ${

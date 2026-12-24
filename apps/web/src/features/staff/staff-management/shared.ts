@@ -18,6 +18,9 @@ export interface StaffManagementViewProps {
   bookings?: Booking[];
   rooms?: Room[];
   invoices?: Invoice[];
+  /** Hotel HRM rules (Property Setup → Attendance & Salary Rules). */
+  attendanceMode?: 'punch' | 'simple';
+  salaryRule?: 'paid-leaves' | 'weekly-off-bonus';
 }
 export interface InventoryItem {
   id: string;

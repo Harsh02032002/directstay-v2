@@ -270,6 +270,33 @@ export function buildPosA4InvoiceStyles(hasCustomerDetails: boolean): string {
       color: #17120F;
       font-size: 10.5px;
     }
+    .split-header {
+      padding: 12px 18px 10px;
+      color: #000;
+      font-size: 11.5px;
+      line-height: 1.5;
+      border-bottom: 1.5px solid #17120F;
+    }
+    .split-gst { text-align: right; font-weight: 700; }
+    .split-row { display: flex; align-items: center; gap: 10px; }
+    .split-logo { width: 150px; flex-shrink: 0; }
+    .split-logo img { display: block; max-width: 150px; max-height: 92px; width: auto; height: auto; object-fit: contain; }
+    .split-center { flex: 1; text-align: center; }
+    .split-name { font-family: Georgia, serif; font-size: 21px; font-weight: 700; letter-spacing: 0.5px; }
+    .split-tag { font-size: 12px; font-style: italic; }
+    .split-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-top: 6px; }
+    .split-right { text-align: right; font-weight: 600; flex-shrink: 0; }
+    .split-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 18px;
+      border-bottom: 1px solid #E5D9C3;
+      font-weight: 800;
+      font-size: 11.5px;
+      color: #17120F;
+    }
+    .split-title-no { font-family: 'Courier New', Consolas, monospace; }
     .center { text-align: center; }
     .right { text-align: right; }
     .bold { font-weight: 700; }

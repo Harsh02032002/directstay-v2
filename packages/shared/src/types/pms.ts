@@ -233,6 +233,20 @@ export interface Hotel {
   posLogoUrl?: string;
   /** Restaurant name printed on POS / food bills instead of the hotel name (empty = hotel name). */
   posRestaurantName?: string;
+  /** Bill header style. 'standard' (default) = centred name; 'split' = logo + name left, GSTIN / State / SAC right. */
+  invoiceHeaderLayout?: 'standard' | 'split';
+  /** Line under the hotel name on bills, e.g. "Comfort & Cuisine". */
+  invoiceTagline?: string;
+  /** Printed as "State Code: ..." on bills, e.g. "10, Bihar". */
+  invoiceStateCode?: string;
+  /** Printed on the room bill header, e.g. "996311". */
+  roomSacCode?: string;
+  /** Printed on the food bill header, e.g. "996331". */
+  foodSacCode?: string;
+  /** Staff attendance: 'punch' (default) records Clock In / Out time; 'simple' records only the day's status. */
+  attendanceMode?: 'punch' | 'simple';
+  /** Monthly salary rule: 'paid-leaves' (default, 4 paid leaves) or 'weekly-off-bonus' (1 paid day per 7 worked, 4 at 26+). */
+  salaryRule?: 'paid-leaves' | 'weekly-off-bonus';
   posPricesIncludeGst?: boolean;
   roomRateIncludesGst?: boolean;
   taxOnAncillary?: boolean;
@@ -826,6 +840,8 @@ export interface Staff {
   shiftTiming?: string;
   /** Daily attendance by date (YYYY-MM-DD). Unmarked days count as absent for salary. */
   attendanceLog?: Record<string, { status: 'Present' | 'Absent' | 'Half Day' | 'On Leave'; punchIn?: string; punchOut?: string; note?: string; markedAt?: string }>;
+  /** Salary advances paid during a month; the month's remaining salary = payable − advances of that month. */
+  salaryAdvances?: Array<{ id: string; month: string; date: string; amount: number; mode?: string; note?: string; recordedBy?: string; recordedAt?: string }>;
   // Performance attributes
   checkInsCount?: number;
   checkOutsCount?: number;
@@ -1234,6 +1250,20 @@ export interface HotelSettings {
   posLogoUrl?: string;
   /** Restaurant name printed on POS / food bills instead of the hotel name (empty = hotel name). */
   posRestaurantName?: string;
+  /** Bill header style. 'standard' (default) = centred name; 'split' = logo + name left, GSTIN / State / SAC right. */
+  invoiceHeaderLayout?: 'standard' | 'split';
+  /** Line under the hotel name on bills, e.g. "Comfort & Cuisine". */
+  invoiceTagline?: string;
+  /** Printed as "State Code: ..." on bills, e.g. "10, Bihar". */
+  invoiceStateCode?: string;
+  /** Printed on the room bill header, e.g. "996311". */
+  roomSacCode?: string;
+  /** Printed on the food bill header, e.g. "996331". */
+  foodSacCode?: string;
+  /** Staff attendance: 'punch' (default) records Clock In / Out time; 'simple' records only the day's status. */
+  attendanceMode?: 'punch' | 'simple';
+  /** Monthly salary rule: 'paid-leaves' (default, 4 paid leaves) or 'weekly-off-bonus' (1 paid day per 7 worked, 4 at 26+). */
+  salaryRule?: 'paid-leaves' | 'weekly-off-bonus';
   posPricesIncludeGst?: boolean;
   roomRateIncludesGst?: boolean;
   taxOnAncillary?: boolean;

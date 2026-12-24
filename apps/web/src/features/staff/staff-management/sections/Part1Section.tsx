@@ -16,6 +16,7 @@ export const Part1Section: React.FC = () => {
     rolePermissions,
     leaveRequests,
     hotelName,
+    attendanceMode,
     onUpdateRolePermissions,
     onUpdateStaff,
     onUpdateLeaveRequests,
@@ -155,6 +156,7 @@ export const Part1Section: React.FC = () => {
           hotelName={hotelName}
           onAddAuditLog={onUpdateAuditLogs}
           onUpdateStaff={onUpdateStaff}
+          simpleMode={attendanceMode === 'simple'}
         />
       )}
 {internalSubTab === 'roster' && (
