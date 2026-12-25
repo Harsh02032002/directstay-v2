@@ -27,6 +27,8 @@ export const SUPERADMIN_ROUTE_ALIASES: Record<string, SuperAdminSubTabType | 'pr
   pages: 'pages',
   banners: 'banners',
   hotelWebsites: 'hotelWebsites',
+  // The path is lower-cased before the lookup, so the tab's own URL (/superadmin/hotelWebsites) needs this on refresh.
+  hotelwebsites: 'hotelWebsites',
   'hotel-websites': 'hotelWebsites',
   support: 'support',
   push: 'push',

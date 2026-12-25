@@ -1,4 +1,4 @@
-import { settledRoomStayIds } from '../../apps/web/src/app/integrated-hub/mappers/hydrateOpsFinanceStaff';
+import { settledRoomStayIds, hydrateOpsFinanceStaff } from '../../apps/web/src/app/integrated-hub/mappers/hydrateOpsFinanceStaff';
 
 let failed = 0;
 const ok = (name: string, cond: boolean) => {
@@ -28,5 +28,29 @@ ok('paid final invoice makes the order paid', s4.has('B4'));
 
 const s5 = settledRoomStayIds([], [], [{ id: 'INV5', bookingId: 'B5', invoiceStatus: 'Superseded', isPaid: true, totalAmount: 900, amountPaid: 900 }]);
 ok('superseded invoice is ignored', !s5.has('B5'));
+
+// The POS card of a room order paid with the room bill shows no Due amount (and so no Settle button).
+{
+  let posOrders: any[] = [];
+  const ctx: any = new Proxy(
+    {
+      mappedRooms: [], currentRole: 'Admin', billSettings: {},
+      appBookings: [{ id: 'B6', paymentStatus: 'Fully Paid', amountPaid: 7560, dueAmount: 0 }],
+      appCheckins: [{ id: 'B6', status: 'Checked Out' }],
+      appInvoices: [{ id: 'INV6', bookingId: 'B6', invoiceStatus: 'Finalized', isPaid: true, paymentStatus: 'Paid', totalAmount: 7560, amountPaid: 7560 }],
+      appPosOrders: [
+        { id: 'P6', hotelId: 'h', bookingId: 'B6', roomNumber: '801', orderType: 'Room Service', paymentMethod: 'Room Charge', paymentStatus: 'Unpaid', grandTotal: 420, totalAmount: 420, amountPaid: 0, balanceDue: 420, items: [] },
+        { id: 'P7', hotelId: 'h', bookingId: 'B7', roomNumber: '802', orderType: 'Room Service', paymentMethod: 'Room Charge', paymentStatus: 'Unpaid', grandTotal: 300, totalAmount: 300, amountPaid: 0, balanceDue: 300, items: [] },
+      ],
+      setPosOrders: (v: any[]) => { posOrders = v; },
+    },
+    { get: (t: any, k: string) => (k in t ? t[k] : k.startsWith('set') ? () => {} : k.startsWith('app') ? [] : undefined) },
+  );
+  hydrateOpsFinanceStaff(ctx);
+  const p6 = posOrders.find((o) => o.id === 'P6');
+  const p7 = posOrders.find((o) => o.id === 'P7');
+  ok('room order paid with the room bill: Paid, nothing due', p6?.paymentStatus === 'Paid' && p6?.balanceDue === 0 && p6?.amountPaid === 420);
+  ok('room order of an unsettled stay keeps its due', p7?.paymentStatus !== 'Paid' && p7?.balanceDue === 300);
+}
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }

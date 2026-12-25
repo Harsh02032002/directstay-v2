@@ -148,7 +148,9 @@ export function useGuestUserListState({
     checkins.forEach((c) => {
       if (!c.guestName) return;
       const key = getNormalizedKey(c.guestName, c.mobile);
-      const isCurrentlyInHouse = c.status !== 'CheckedOut' && c.status !== 'Cancelled';
+      // Stays are saved as 'Checked Out' (with a space) as well as 'CheckedOut'; both mean the guest has left.
+      const stayStatus = String(c.status || '').toLowerCase().replace(/[\s_-]/g, '');
+      const isCurrentlyInHouse = !(c as any).isCheckedOut && stayStatus !== 'checkedout' && stayStatus !== 'cancelled';
       const tariff = Number(c.roomRate || (c as any).tariff || c.totalAmount || 0);
 
       const existing = guestMap.get(key);

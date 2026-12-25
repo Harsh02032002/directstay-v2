@@ -210,8 +210,11 @@ export function hydrateOpsFinanceStaff(ctx: any) {
           instructions: po.notes || anyPo.instructions,
           dateTime: anyPo.createdAt || po.date || '',
           payments: Array.isArray(anyPo.payments) ? anyPo.payments : undefined,
-          amountPaid: anyPo.amountPaid !== undefined ? Number(anyPo.amountPaid) : undefined,
-          balanceDue: anyPo.balanceDue !== undefined ? Number(anyPo.balanceDue) : undefined,
+          // Paid with the room bill: nothing is left to collect on the POS order, so no Due amount and no Settle button.
+          amountPaid: roomBillCleared
+            ? Number(po.grandTotal ?? anyPo.totalAmount) || 0
+            : anyPo.amountPaid !== undefined ? Number(anyPo.amountPaid) : undefined,
+          balanceDue: roomBillCleared ? 0 : anyPo.balanceDue !== undefined ? Number(anyPo.balanceDue) : undefined,
           paymentSummary: anyPo.paymentSummary,
           isOpenCheck: Boolean(anyPo.isOpenCheck),
           isHeld: Boolean(po.isHeld || anyPo.isHeld),
