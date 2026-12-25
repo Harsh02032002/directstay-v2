@@ -33,8 +33,8 @@ export function createPrintKotTicket(ctx: any) {
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>KOT ${escHtml(kot.orderNumber)}</title>
       <style>
-        @page { size: 80mm auto; margin: 4mm; }
-        body { font-family: 'Courier New', monospace; color: #111; margin: 0; padding: 8px; max-width: 320px; margin-inline: auto; font-size: 12px; }
+        @page { size: 80mm 297mm; margin: 4mm; }
+        body { font-family: 'Courier New', monospace; color: #111; margin: 0; padding: 8px; max-width: 72mm; box-sizing: border-box; margin-inline: auto; font-size: 12px; }
         .center { text-align: center; }
         .hr { border-top: 1px dashed #111; margin: 6px 0; }
         table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
@@ -76,7 +76,7 @@ export function createPrintKotTicket(ctx: any) {
       <div class="hr"></div>
       <div class="center" style="font-size:10.5px;margin-top:6px">Prepared via DirectStay POS • ${isWithGst ? 'Taxable KOT' : 'Non-GST KOT'}</div>
       </body></html>`;
-    openPrintWindow(html, true);
+    openPrintWindow(html, true, { widthMm: 80, marginMm: 4 });
   };
   return printKotTicket;
 }

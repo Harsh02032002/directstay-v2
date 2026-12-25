@@ -1,4 +1,5 @@
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { fitThermalPageToContent } from '@directstay/shared/print/printDocument';
 export const BUILTIN_COUPONS: { code: string; type: 'percent' | 'fixed'; value: number; minSubtotal: number }[] = [
   { code: 'WELCOME10', type: 'percent', value: 10, minSubtotal: 200 },
   { code: 'FESTIVE15', type: 'percent', value: 15, minSubtotal: 500 },
@@ -67,7 +68,7 @@ export const printThermalDocument = (docTitle: string, bodyHtml: string) => {
   <meta charset="utf-8" />
   <title>${escapeHtml(docTitle)}</title>
   <style>
-    @page { size: 80mm auto; margin: 2mm; }
+    @page { size: 80mm 297mm; margin: 2mm; }
     * { box-sizing: border-box; }
     html, body {
       width: 74mm;
@@ -140,6 +141,7 @@ export const printThermalDocument = (docTitle: string, bodyHtml: string) => {
 
   const triggerPrint = () => {
     try {
+      fitThermalPageToContent(doc, 80, 2);
       win.focus();
       win.print();
     } finally {
