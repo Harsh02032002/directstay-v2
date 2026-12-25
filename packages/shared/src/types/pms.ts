@@ -177,6 +177,9 @@ export interface Hotel {
   parentHotelName?: string;
   propertyRequestedBy?: string;
   propertyRequestedAt?: string;
+  /** Set when the hotel signed up itself from the website (self-onboarding) and waits for SuperAdmin approval. */
+  registrationSource?: 'website';
+  registrationRequestedAt?: string;
   roomTierLimit?: '1-10' | '10-20' | '20-30' | '30-50';
   username?: string;
   password?: string;
