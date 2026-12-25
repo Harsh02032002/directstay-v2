@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldAlert, Search, Download, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AuditLogEntry } from '@directstay/shared/types/hub';
 import { PAGE_SIZE_OPTIONS } from '@directstay/shared';
@@ -9,6 +9,8 @@ import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 interface AuditLogsModuleProps {
   logs: AuditLogEntry[];
   loading?: boolean;
+  /** Told about the chosen From/To dates (YYYY-MM-DD, India) so the caller can load exactly that period. */
+  onDateRangeChange?: (fromDate: string, toDate: string) => void;
 }
 
 const normalizeDateStr = (val: unknown): string => {
@@ -65,18 +67,20 @@ const DEFAULT_SAMPLE_LOGS: AuditLogEntry[] = [
   },
 ];
 
-export const AuditLogsModule: React.FC<AuditLogsModuleProps> = ({ logs, loading }) => {
+export const AuditLogsModule: React.FC<AuditLogsModuleProps> = ({ logs, loading, onDateRangeChange }) => {
   const effectiveLogs = logs && logs.length > 0 ? logs : DEFAULT_SAMPLE_LOGS;
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(25);
-  const [fromDate, setFromDate] = useState(() => {
-    const d = new Date();
-    d.setDate(1);
-    return d.toISOString().slice(0, 10);
-  });
+  // Opens on today's logs; "This Month" / "All Time" or the date boxes show older ones.
+  const [fromDate, setFromDate] = useState(() => getTodayIst());
   const [toDate, setToDate] = useState(() => getTodayIst());
+  useEffect(() => {
+    onDateRangeChange?.(fromDate, toDate);
+    setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromDate, toDate]);
 
   const filtered = effectiveLogs.filter((l) => {
     const matchText =

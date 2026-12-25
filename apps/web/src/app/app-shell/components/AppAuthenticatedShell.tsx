@@ -8,6 +8,7 @@ import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER, buildDirectStayWhatsapp
 import { resolvePosCapabilities } from '../../../features/pos/posConfigHelpers';
 import { Shield, ChevronRight } from 'lucide-react';
 import { getRoleBasePath } from '../routingAndSnapshots';
+import { usePosQrOrderBeep } from '../../../features/notifications/usePosQrOrderBeep';
 import { StandalonePosLayout } from '../lazyScreens';
 import { useAppShell } from '../context';
 import { AppToastOverlay } from './AppToastOverlay';
@@ -179,6 +180,9 @@ export const AppAuthenticatedShell: React.FC = () => {
     selectedHotelId
   ).filter((n) => !n.isRead).length;
 
+  // Beep on the POS screen when a guest orders from the QR menu.
+  usePosQrOrderBeep(rawPosOrders, selectedHotelId, currentRole !== 'SuperAdmin' && activeTab === 'pos');
+
   const handleOpenPublicWebsitePreview = () => {
     const targetHotelId = selectedHotelId || hotels[0]?.id || 'hotel-1';
     setPublicHotelBookingId(targetHotelId);
@@ -237,6 +241,7 @@ export const AppAuthenticatedShell: React.FC = () => {
               isRealtimeConnected={isRealtimeConnected}
               badgeCount={notificationBadge}
               onRefresh={refreshNotificationsFromServer}
+              beepOnNew
             />
           }
         >
@@ -380,6 +385,7 @@ export const AppAuthenticatedShell: React.FC = () => {
               isRealtimeConnected={isRealtimeConnected}
               badgeCount={notificationBadge}
               onRefresh={refreshNotificationsFromServer}
+              beepOnNew={activeTab === 'pos'}
             />
           </div>
         </header>

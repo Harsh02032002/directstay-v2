@@ -24,7 +24,7 @@ export function mergeAuditLogLists(primary: AuditLog[], secondary: AuditLog[]): 
 
 export function useServerAuditLogs(
   fallbackLogs: AuditLog[],
-  opts: { enabled?: boolean; hotelId?: string; page?: number; limit?: number } = {}
+  opts: { enabled?: boolean; hotelId?: string; page?: number; limit?: number; from?: string; to?: string } = {}
 ): {
   logs: AuditLog[];
   loading: boolean;
@@ -43,6 +43,8 @@ export function useServerAuditLogs(
     hotelId: opts.hotelId,
     page,
     limit,
+    from: opts.from,
+    to: opts.to,
   });
 
   const serverLogs = query.data?.logs ?? null;

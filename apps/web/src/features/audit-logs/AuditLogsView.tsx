@@ -145,9 +145,41 @@ interface AuditLogsViewProps {
   hotelName?: string;
 }
 
+/** Today's date in India (YYYY-MM-DD). */
+function indiaTodayKey(): string {
+  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
+/** Start/end of one India day (00:00–24:00 IST) as epoch ms and ISO strings for the API. */
+function indiaDayRange(dayKey: string) {
+  const start = Date.parse(`${dayKey}T00:00:00+05:30`);
+  const end = start + 24 * 60 * 60 * 1000;
+  return { start, end, fromIso: new Date(start).toISOString(), toIso: new Date(end - 1).toISOString() };
+}
+
 export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: AuditLogsViewProps) {
-  // Full history comes from the audit_logs collection; state logs are merged in (and used if the API fails)
-  const { logs: auditLogs } = useServerAuditLogs(stateAuditLogs);
+  // The screen shows one day at a time (today by default); older days are picked with the date box.
+  const [dayKey, setDayKey] = useState<string>(() => indiaTodayKey());
+  const dayRange = useMemo(() => indiaDayRange(dayKey), [dayKey]);
+  // That day's history comes from the audit_logs collection; state logs are merged in (and used if the API fails)
+  const { logs: allLoadedLogs } = useServerAuditLogs(stateAuditLogs, { from: dayRange.fromIso, to: dayRange.toIso });
+  const auditLogs = useMemo(
+    () =>
+      allLoadedLogs.filter((log) => {
+        const t = parseAuditTimestampMs(log.dateTime || (log as any).persistedAt);
+        return t >= dayRange.start && t < dayRange.end;
+      }),
+    [allLoadedLogs, dayRange]
+  );
+  const isToday = dayKey === indiaTodayKey();
+  const dayLabel = isToday
+    ? 'Today'
+    : new Date(dayRange.start + 330 * 60_000).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('All');
   const [actorFilter, setActorFilter] = useState('All');
@@ -208,6 +240,7 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
   const paginatedLogs = filteredLogs.slice(startIdx, startIdx + pageSize);
 
   const handleResetFilters = () => {
+    setDayKey(indiaTodayKey());
     setSearch('');
     setActionFilter('All');
     setActorFilter('All');
@@ -232,7 +265,7 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
 
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-mono bg-luxury-beige-100 text-luxury-brown-800 px-2.5 py-1 rounded border border-luxury-brown-200 font-bold">
-            Total Ledger: {sortedLogs.length} Events
+            {dayLabel}: {sortedLogs.length} Events
           </span>
           <span className="text-[10px] font-mono bg-luxury-brown-950 text-[color:var(--ds-accent-2,#C5A059)] px-2.5 py-1 rounded border border-[color:var(--ds-accent-2,#C5A059)]/20 uppercase tracking-widest">
             🔐 Ledger State: Immutable Append-Only
@@ -254,16 +287,35 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
 
       {/* Audit Log Filters */}
       <div className="bg-white border border-luxury-brown-200/50 rounded-xl p-4 shadow-3xs grid grid-cols-1 md:grid-cols-12 gap-4 no-print">
-        {/* Search */}
-        <div className="relative md:col-span-5 text-xs">
+        {/* Day */}
+        <div className="text-xs md:col-span-2">
           <label className="block text-[10px] uppercase font-mono font-bold text-luxury-brown-500 mb-1">
-            Search Action, Details, User, Audit ID, or Date
+            Date
+          </label>
+          <input
+            type="date"
+            value={dayKey}
+            max={indiaTodayKey()}
+            onChange={(e) => {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+              setDayKey(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Show audit logs of this date"
+            className="w-full px-3 py-2 bg-white border border-luxury-brown-200 rounded-lg text-xs focus:outline-none focus:border-luxury-gold-500"
+          />
+        </div>
+
+        {/* Search */}
+        <div className="relative md:col-span-3 text-xs">
+          <label className="block text-[10px] uppercase font-mono font-bold text-luxury-brown-500 mb-1">
+            Search Action, Details, User or Audit ID
           </label>
           <div className="relative">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-luxury-brown-400" />
             <input
               type="text"
-              placeholder="Search action, details, user, audit ID (AUD-...), or YYYY-MM-DD..."
+              placeholder="Search action, details, user or audit ID (AUD-...)"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -333,7 +385,7 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
           <button
             type="button"
             onClick={handleResetFilters}
-            title="Reset search and filters"
+            title="Back to today and clear search and filters"
             className="w-full px-2.5 py-2 border border-luxury-brown-200 hover:bg-luxury-beige-50 text-luxury-brown-700 rounded-lg font-mono text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -373,7 +425,7 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
 
         {paginatedLogs.length === 0 ? (
           <div className="p-12 text-center text-luxury-brown-405 italic text-sm">
-            No audit records matching specified query constraints.
+            No audit records for this date and filters. Pick another date above to see older days.
           </div>
         ) : (
           <div className="overflow-x-auto text-xs text-slate-800">

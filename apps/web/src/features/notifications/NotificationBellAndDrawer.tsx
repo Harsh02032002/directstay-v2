@@ -15,9 +15,12 @@ import {
   ExternalLink,
   Clock,
   RefreshCw,
-  Wallet
+  Wallet,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { AppNotification, UserRole } from '@directstay/shared/types/pms';
+import { isNotificationBeepOn, playNotificationBeep, setNotificationBeepOn } from './notificationBeep';
 
 interface NotificationBellAndDrawerProps {
   notifications: AppNotification[];
@@ -32,6 +35,8 @@ interface NotificationBellAndDrawerProps {
   isRealtimeConnected?: boolean;
   onRefresh?: () => void;
   badgeCount?: number;
+  /** Play a short beep when a new unread notification arrives (used on the POS screen). */
+  beepOnNew?: boolean;
 }
 
 export function resolveNotificationActionLink(
@@ -147,17 +152,41 @@ export default function NotificationBellAndDrawer({
   error = null,
   isRealtimeConnected = false,
   onRefresh,
-  badgeCount
+  badgeCount,
+  beepOnNew = false
 }: NotificationBellAndDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
+  const [beepOn, setBeepOn] = useState(() => isNotificationBeepOn());
   const drawerRef = useRef<HTMLDivElement>(null);
+  const seenUnreadIdsRef = useRef<Set<string>>(new Set());
+  const mountedAtRef = useRef<number>(Date.now());
 
   const visibleNotifications = filterNotificationsForRoleAndHotel(
     notifications,
     currentRole,
     selectedHotelId
   );
+
+  // Beep once per new unread notification. Notifications that already existed when the screen opened (or after a
+  // reload) are only remembered, never beeped for.
+  const unreadIdsKey = visibleNotifications
+    .filter((n) => !n.isRead)
+    .map((n) => n.id)
+    .join('|');
+  useEffect(() => {
+    // Remember ids even while beeping is off, so opening POS later does not beep for older notifications.
+    const seen = seenUnreadIdsRef.current;
+    let hasNew = false;
+    for (const n of visibleNotifications) {
+      if (n.isRead || !n.id || seen.has(n.id)) continue;
+      seen.add(n.id);
+      const createdMs = Date.parse(n.createdAt || '');
+      if (Number.isFinite(createdMs) && createdMs >= mountedAtRef.current - 5000) hasNew = true;
+    }
+    if (hasNew && beepOnNew && isNotificationBeepOn()) playNotificationBeep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unreadIdsKey]);
 
   const unreadCount = typeof badgeCount === 'number'
     ? badgeCount
@@ -315,6 +344,22 @@ export default function NotificationBellAndDrawer({
             </div>
 
             <div className="flex items-center gap-1.5">
+              {beepOnNew && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !beepOn;
+                    setNotificationBeepOn(next);
+                    setBeepOn(next);
+                    if (next) playNotificationBeep();
+                  }}
+                  title={beepOn ? 'Sound on: beep for new notifications (click to mute)' : 'Sound off (click to turn on)'}
+                  aria-label={beepOn ? 'Mute notification sound' : 'Turn on notification sound'}
+                  className="p-1 text-luxury-gold-300 hover:text-white rounded-lg cursor-pointer"
+                >
+                  {beepOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                </button>
+              )}
               {onRefresh && (
                 <button
                   type="button"
