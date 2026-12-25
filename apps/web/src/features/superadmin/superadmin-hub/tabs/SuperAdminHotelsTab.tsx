@@ -1,7 +1,25 @@
-import React from 'react';
-import { Plus, Trash2, ShieldAlert, ExternalLink, Building, Phone, Mail, X, CheckCircle, Edit, Eye, RefreshCw, Sliders, Search, FileText } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Plus, Trash2, ShieldAlert, ExternalLink, Building, Phone, Mail, X, CheckCircle, Edit, Eye, RefreshCw, Sliders, Search, FileText, FilePlus } from 'lucide-react';
 import { showToast } from '@directstay/shared/lib/toast';
 import { useSuperAdminHub } from '../context';
+import { paginateItems } from '../../../../data/readOnlyQueries';
+import { CreateSubscriptionInvoiceModal } from '../modals/CreateSubscriptionInvoiceModal';
+
+/** Hotel Properties table shows this many hotels per page. */
+const HOTELS_PER_PAGE = 10;
+
+/** A hotel that asked to join: a website sign-up, an owner's request for another property, or anything still waiting. */
+const isRegistrationRequest = (h: any): boolean =>
+  Boolean(h?.registrationSource === 'website' || h?.propertyRequestedAt || (h?.status || 'Approved') === 'Pending');
+
+const requestedAtOf = (h: any): string =>
+  String(h?.registrationRequestedAt || h?.propertyRequestedAt || h?.createdAt || h?.trialStartDate || '');
+
+const formatRequestDate = (raw: string): string => {
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t)) return raw || '';
+  return new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+};
 
 export const SuperAdminHotelsTab: React.FC<any> = () => {
   const {
@@ -23,7 +41,15 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
     getDaysLeft,
     getHotelStats,
     handleImpersonate,
+    onUpdateHotels,
+    packagesList,
   } = useSuperAdminHub();
+  const [hotelPage, setHotelPage] = useState(1);
+  const [invoiceForHotel, setInvoiceForHotel] = useState<any>(null);
+  // A new filter or search starts again from page 1.
+  useEffect(() => {
+    setHotelPage(1);
+  }, [hotelFilter, hotelSearch]);
   return (
     <>
       {activeSubTab === 'hotels' && (() => {
@@ -48,11 +74,13 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
         }).length;
         const countActive = hotels.filter(h => h.subscriptionStatus === 'Active' && getHotelStatus(h) === 'Approved').length;
         const countSuspended = hotels.filter(h => getHotelStatus(h) === 'Suspended' || getHotelStatus(h) === 'Rejected').length;
+        const countRequestsWaiting = hotels.filter(h => isRegistrationRequest(h) && getHotelStatus(h) === 'Pending').length;
 
         const filteredHotels = hotels.filter(h => {
           const st = getHotelStatus(h);
           let matchesStatus = true;
-          if (hotelFilter === 'Pending') matchesStatus = st === 'Pending';
+          if (hotelFilter === 'Requests') matchesStatus = isRegistrationRequest(h);
+          else if (hotelFilter === 'Pending') matchesStatus = st === 'Pending';
           else if (hotelFilter === 'Approved') matchesStatus = st === 'Approved';
           else if (hotelFilter === 'Trial') matchesStatus = h.subscriptionPlan === 'Trial';
           else if (hotelFilter === 'Expiring') {
@@ -74,6 +102,17 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
             (h.subscriptionPlan || '').toLowerCase().includes(q)
           );
         });
+        // Registration Requests: the ones waiting for approval first, newest request first.
+        if (hotelFilter === 'Requests') {
+          filteredHotels.sort((a, b) => {
+            const wa = getHotelStatus(a) === 'Pending' ? 0 : 1;
+            const wb = getHotelStatus(b) === 'Pending' ? 0 : 1;
+            if (wa !== wb) return wa - wb;
+            return (Date.parse(requestedAtOf(b)) || 0) - (Date.parse(requestedAtOf(a)) || 0);
+          });
+        }
+        const { rows: pageHotels, pagination: hotelPagination, startIndex: hotelStart, endIndex: hotelEnd } =
+          paginateItems<(typeof filteredHotels)[number]>(filteredHotels, hotelPage, HOTELS_PER_PAGE);
 
         return (
           <div className="space-y-6 animate-fade-in" id="hotel-management-panel">
@@ -118,6 +157,7 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
             <div className="flex flex-wrap gap-2 pb-1">
               {[
                 { key: 'All', label: 'All Hotels', count: countAll, color: 'text-luxury-brown-600 bg-luxury-beige-100' },
+                { key: 'Requests', label: 'Registration Requests', count: countRequestsWaiting, color: 'text-amber-700 bg-amber-50 border-amber-100' },
                 { key: 'Pending', label: 'Pending Approval', count: countPending, color: 'text-amber-700 bg-amber-50 border-amber-100' },
                 { key: 'Approved', label: 'Approved', count: countApproved, color: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
                 { key: 'Trial', label: 'Free Trial', count: countTrial, color: 'text-indigo-700 bg-indigo-50 border-indigo-100' },
@@ -165,11 +205,13 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                     {filteredHotels.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-12 text-center text-luxury-brown-400 font-medium">
-                          No tenant properties matching the selected status filter.
+                          {hotelFilter === 'Requests'
+                            ? 'No registration requests yet. Hotels that sign up from the website, or owners who ask for another property, will appear here.'
+                            : 'No tenant properties matching the selected status filter.'}
                         </td>
                       </tr>
                     ) : (
-                      filteredHotels.map(hotel => {
+                      pageHotels.map(hotel => {
                         const stats = getHotelStats(hotel.id);
                         const daysLeft = getDaysLeft(hotel.subscriptionEndDate);
                         const isTrial = hotel.subscriptionPlan === 'Trial';
@@ -197,6 +239,16 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                       title={`Extra property requested by ${hotel.parentHotelName || hotel.parentHotelId}`}
                                     >
                                       + Property of {hotel.parentHotelName || hotel.parentHotelId}
+                                    </div>
+                                  )}
+                                  {isRegistrationRequest(hotel) && hotelFilter === 'Requests' && (
+                                    <div className="text-[10px] font-semibold text-amber-700 truncate max-w-[180px]">
+                                      {hotel.parentHotelId || hotel.propertyRequestedAt
+                                        ? `Requested by ${hotel.propertyRequestedBy || 'owner'}`
+                                        : hotel.registrationSource === 'website'
+                                          ? 'Website sign-up'
+                                          : 'Waiting for approval'}
+                                      {requestedAtOf(hotel) ? ` · ${formatRequestDate(requestedAtOf(hotel))}` : ''}
                                     </div>
                                   )}
                                   <div className="flex items-center gap-1.5 mt-0.5">
@@ -317,6 +369,19 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                   </button>
                                 )}
 
+                                {status === 'Pending' && hotelFilter === 'Requests' && (
+                                  <button
+                                    onClick={() => {
+                                      if (window.confirm(`Reject the registration request of "${hotel.name}"?`)) handleUpdateStatus(hotel.id, 'Rejected');
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[11px] transition-all cursor-pointer whitespace-nowrap"
+                                    title="Reject this registration request"
+                                  >
+                                    <X className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Reject</span>
+                                  </button>
+                                )}
+
                                 {(status === 'Suspended' || status === 'Rejected') && (
                                   <button
                                     onClick={() => handleUpdateStatus(hotel.id, 'Approved')}
@@ -339,15 +404,36 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                   </button>
                                 )}
 
-                                {Array.isArray(hotel.subscriptionInvoices) && hotel.subscriptionInvoices.length > 0 && (
-                                  <button
-                                    onClick={() => setViewingSubscriptionInvoice(hotel.subscriptionInvoices![0])}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-luxury-beige-100 hover:bg-luxury-gold-500 text-luxury-brown-900 font-mono font-bold text-[10px] border border-luxury-brown-200 transition-all cursor-pointer whitespace-nowrap"
-                                    title="View / Print Latest Subscription Renewal Invoice"
-                                  >
-                                    <FileText className="w-3 h-3 shrink-0" />
-                                    <span>Invoice</span>
-                                  </button>
+                                {Array.isArray(hotel.subscriptionInvoices) && hotel.subscriptionInvoices.length > 0 ? (
+                                  <>
+                                    <button
+                                      onClick={() => setViewingSubscriptionInvoice(hotel.subscriptionInvoices![0])}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-luxury-beige-100 hover:bg-luxury-gold-500 text-luxury-brown-900 font-mono font-bold text-[10px] border border-luxury-brown-200 transition-all cursor-pointer whitespace-nowrap"
+                                      title="View / Print / Download the latest subscription invoice"
+                                    >
+                                      <FileText className="w-3 h-3 shrink-0" />
+                                      <span>Invoice</span>
+                                    </button>
+                                    <button
+                                      onClick={() => setInvoiceForHotel(hotel)}
+                                      className="p-1.5 rounded-xl bg-white hover:bg-luxury-beige-100 text-luxury-brown-700 border border-luxury-brown-200 transition-all cursor-pointer"
+                                      title="Make a new invoice for a payment received (plan and validity are not changed)"
+                                      aria-label="Make new invoice"
+                                    >
+                                      <FilePlus className="w-3 h-3" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  status !== 'Pending' && (
+                                    <button
+                                      onClick={() => setInvoiceForHotel(hotel)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-luxury-gold-500 text-luxury-brown-900 font-mono font-bold text-[10px] border border-dashed border-luxury-brown-300 transition-all cursor-pointer whitespace-nowrap"
+                                      title="Make an invoice for a payment received (plan and validity are not changed)"
+                                    >
+                                      <FilePlus className="w-3 h-3 shrink-0" />
+                                      <span>Make Invoice</span>
+                                    </button>
+                                  )
                                 )}
 
                                 {/* Icon Action Bar */}
@@ -441,7 +527,63 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                   </tbody>
                 </table>
               </div>
+              {filteredHotels.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t border-luxury-brown-100 bg-luxury-beige-50/40 text-xs text-luxury-brown-600">
+                  <span>
+                    Showing <b>{hotelStart + 1}</b>–<b>{hotelEnd}</b> of <b>{hotelPagination.total}</b> hotels
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={!hotelPagination.hasPrevPage}
+                      onClick={() => setHotelPage(hotelPagination.page - 1)}
+                      className="px-3 py-1.5 rounded-lg border border-luxury-brown-200 bg-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-luxury-beige-50 cursor-pointer"
+                    >
+                      Prev
+                    </button>
+                    {Array.from({ length: hotelPagination.totalPages }, (_, i) => i + 1).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setHotelPage(n)}
+                        aria-current={n === hotelPagination.page ? 'page' : undefined}
+                        className={`min-w-[32px] px-2 py-1.5 rounded-lg border font-bold cursor-pointer ${
+                          n === hotelPagination.page
+                            ? 'bg-luxury-brown-900 border-luxury-brown-950 text-white'
+                            : 'bg-white border-luxury-brown-200 text-luxury-brown-700 hover:bg-luxury-beige-50'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={!hotelPagination.hasNextPage}
+                      onClick={() => setHotelPage(hotelPagination.page + 1)}
+                      className="px-3 py-1.5 rounded-lg border border-luxury-brown-200 bg-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-luxury-beige-50 cursor-pointer"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
+            {invoiceForHotel && (
+              <CreateSubscriptionInvoiceModal
+                key={invoiceForHotel.id}
+                hotel={invoiceForHotel}
+                hotels={hotels}
+                packagesList={packagesList}
+                roomCount={getHotelStats(invoiceForHotel.id)?.totalRooms || 0}
+                onClose={() => setInvoiceForHotel(null)}
+                onSave={(updatedHotels, invoice) => {
+                  onUpdateHotels?.(updatedHotels);
+                  setInvoiceForHotel(null);
+                  setViewingSubscriptionInvoice(invoice);
+                  showToast(`Invoice ${invoice.invoiceNumber} saved for "${invoice.hotelName}".`, 'success');
+                }}
+              />
+            )}
           </div>
         );
       })()}

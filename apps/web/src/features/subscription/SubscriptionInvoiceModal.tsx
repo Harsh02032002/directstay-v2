@@ -1,7 +1,16 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Printer, Download, X, Pencil, CheckCircle2, Crown, ShieldCheck, Building2, Calendar, CreditCard, Sparkles, Receipt } from 'lucide-react';
 import { SubscriptionInvoice } from '@directstay/shared/types/pms';
 import { downloadSubscriptionInvoicePdf } from '@directstay/shared/print/pdfDownload';
+import { renderSubscriptionInvoiceHtml } from '@directstay/shared/print/subscriptionInvoiceHtml';
+import { openPrintWindow } from '@directstay/shared/print/printDocument';
+
+/** "7978563771" / "+917978563771" -> "+91 79785 63771"; anything else is kept as typed. */
+const formatIndianPhone = (raw?: string): string | undefined => {
+  const digits = String(raw || '').replace(/\D/g, '');
+  const ten = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits.length === 10 ? digits : '';
+  return ten ? `+91 ${ten.slice(0, 5)} ${ten.slice(5)}` : raw || undefined;
+};
 
 interface SubscriptionInvoiceModalProps {
   invoice: SubscriptionInvoice | null;
@@ -32,6 +41,19 @@ export default function SubscriptionInvoiceModal({
   const [editRef, setEditRef] = useState('');
   const [editMethod, setEditMethod] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  // The A4 tax invoice (same layout as the invoices made by hand for clients), shown here and used for print / PDF.
+  const invoiceHtml = useMemo(
+    () =>
+      invoice
+        ? renderSubscriptionInvoiceHtml(invoice, {
+            // Seller name and e-mail stay "DirectStay PMS" / contact@directstay.online, as on the invoices sent so far.
+            phone: formatIndianPhone(supportPhone),
+            gstin: gstNumber,
+            sac: sacCode,
+          })
+        : '',
+    [invoice, supportPhone, gstNumber, sacCode]
+  );
   if (!invoice) return null;
 
   const openEdit = () => {
@@ -45,7 +67,7 @@ export default function SubscriptionInvoiceModal({
 
   const saveEdit = () => {
     const total = Math.round(Math.max(0, Number(editTotal) || 0) * 100) / 100;
-    const rate = editIncludesGst ? 5 : 0;
+    const rate = editIncludesGst ? Number(invoice.gstRate) || 5 : 0;
     const base = rate ? Math.round((total / (1 + rate / 100)) * 100) / 100 : total;
     const gst = Math.round((total - base) * 100) / 100;
     const half = Math.round((gst / 2) * 100) / 100;
@@ -69,16 +91,19 @@ export default function SubscriptionInvoiceModal({
     String(invoice.invoiceNumber || 'RCPT').replace(/^DS-SUB/i, 'RCPT');
 
   const handlePrint = () => {
-    window.print();
+    if (docMode === 'invoice') openPrintWindow(invoiceHtml, true);
+    else window.print();
   };
 
+  // Opens the same A4 invoice with the print dialog: choose "Save as PDF" to download it.
   const handleDownloadPdf = () => {
-    downloadSubscriptionInvoicePdf(invoice, businessName, supportPhone, supportEmail);
+    if (docMode === 'invoice') openPrintWindow(invoiceHtml, true);
+    else downloadSubscriptionInvoicePdf(invoice, businessName, supportPhone, supportEmail);
   };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/75 p-4 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-3xl border border-luxury-brown-200 shadow-2xl w-full max-w-3xl my-4 animate-fade-in text-luxury-brown-950">
+      <div className={`bg-white rounded-3xl border border-luxury-brown-200 shadow-2xl w-full ${docMode === 'invoice' ? 'max-w-4xl' : 'max-w-3xl'} my-4 animate-fade-in text-luxury-brown-950`}>
         {/* Top Action Bar (Hidden in Print) */}
         <div className="sticky top-0 z-10 rounded-t-3xl bg-gradient-to-r from-luxury-brown-900 via-luxury-brown-950 to-[#140D09] text-white px-6 py-4 flex items-center justify-between gap-3 border-b border-luxury-gold-500/20 no-print">
           <div className="flex items-center gap-2.5">
@@ -189,7 +214,7 @@ export default function SubscriptionInvoiceModal({
             </div>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={editIncludesGst} onChange={(e) => setEditIncludesGst(e.target.checked)} />
-              <span>Total includes 5% GST (base and CGST/SGST are worked out from the total)</span>
+              <span>Total includes {Number(invoice.gstRate) || 5}% GST (base and GST are worked out from the total)</span>
             </label>
             <input
               value={editNotes}
@@ -216,7 +241,18 @@ export default function SubscriptionInvoiceModal({
           </div>
         )}
 
-        {/* Printable Invoice Sheet */}
+        {docMode === 'invoice' && (
+          <iframe
+            title={`Tax invoice ${invoice.invoiceNumber}`}
+            srcDoc={invoiceHtml}
+            sandbox="allow-same-origin"
+            className="block w-full rounded-b-3xl border-0 bg-[#f1ece4]"
+            style={{ height: 1180 }}
+          />
+        )}
+
+        {/* Printable Payment Receipt */}
+        {docMode === 'receipt' && (
         <div className="p-6 md:p-10 space-y-7 bg-white print:p-6" id="printable-subscription-invoice">
           {/* Header: Brand & Tax Invoice Badge */}
           <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-6 border-b-2 border-luxury-brown-900">
@@ -453,6 +489,7 @@ export default function SubscriptionInvoiceModal({
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

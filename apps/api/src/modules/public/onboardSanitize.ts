@@ -115,6 +115,9 @@ export function buildSelfOnboardHotel(params: {
     // Always waits for SuperAdmin approval; the form cannot activate itself.
     status: 'Pending',
     subscriptionStatus: 'Pending',
+    // Lets the SuperAdmin "Registration Requests" tab tell a website sign-up apart from hotels the SuperAdmin added.
+    registrationSource: 'website',
+    registrationRequestedAt: new Date().toISOString(),
     trialStartDate: todayYmd,
     subscriptionEndDate: addDaysYmd(todayYmd, days),
   };
