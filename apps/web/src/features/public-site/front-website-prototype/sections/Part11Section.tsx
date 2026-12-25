@@ -402,7 +402,7 @@ export const Part11Section: React.FC = () => {
                   <p>
                     {selectedPlan === 'Trial'
                       ? 'Your 7-day trial activates upon registration with ₹0 upfront payment. At trial expiry, your hotel data, rooms, and guest records are NEVER deleted — you can upgrade seamlessly to a Monthly Pack (₹1,899), Annual Special Offer (₹5,999), or Premium Property Pack (₹17,000).'
-                      : `Billed at ₹${planDetails.price.toLocaleString()} + 5% GST (2.5% CGST + 2.5% SGST = ₹${totalAmount.toLocaleString()} total) for ${planDetails.period}.`}
+                      : `Billed at ₹${planDetails.price.toLocaleString()} + 18% GST (9% CGST + 9% SGST = ₹${totalAmount.toLocaleString()} total) for ${planDetails.period}.`}
                   </p>
                 </div>
 

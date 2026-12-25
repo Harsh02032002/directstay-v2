@@ -16,6 +16,8 @@ import {
   warmStateReadPath,
 } from "./core";
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { buildPublicSiteData, buildRobotsTxt, buildSitemapEntries } from '@directstay/shared/seo/publicSite';
+import { createPublicSeoHtmlMiddleware, loadPublicSiteData } from "../modules/seo/seo.routes";
 
 export async function registerServerWebAndCrons(
   app: express.Express,
@@ -32,39 +34,15 @@ export async function registerServerWebAndCrons(
   // DYNAMIC SEO ENDPOINTS: /robots.txt, /sitemap.xml & 301/302 REDIRECTS
   // =========================================================================
   app.get("/robots.txt", async (_req, res) => {
+    let body = "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://directstay.online/sitemap.xml\n";
     try {
-      const db = await getMongoDatabase();
-      const doc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
-      const seoSettings = doc?.data?.systemWebsite?.seoSettings;
-      const siteUrl = String(seoSettings?.siteUrl || "https://directstay.online").replace(/\/+$/, "");
-      const customRobots = String(seoSettings?.robotsTxt || "").trim();
-      const body =
-        customRobots ||
-        [
-          "User-agent: *",
-          "Allow: /",
-          "Allow: /features/",
-          "Allow: /pricing/",
-          "Allow: /free-trial/",
-          "Allow: /blog/",
-          "Allow: /about/",
-          "Allow: /contact/",
-          "Disallow: /api/",
-          "Disallow: /superadmin",
-          "Disallow: /admin",
-          "Disallow: /hotelowner",
-          "",
-          `Sitemap: ${siteUrl}/sitemap.xml`,
-        ].join("\n");
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-      res.setHeader("Pragma", "no-cache");
-      res.setHeader("Expires", "0");
-      return res.send(body);
-    } catch {
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      return res.send("User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://directstay.online/sitemap.xml\n");
-    }
+      body = buildRobotsTxt(await loadPublicSiteData());
+    } catch {}
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+    return res.send(body);
   });
 
   app.get("/sitemap.xml", async (_req, res) => {
@@ -72,8 +50,8 @@ export async function registerServerWebAndCrons(
       const db = await getMongoDatabase();
       const doc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
       const rawData = doc?.data || {};
-      const seoSettings = rawData?.systemWebsite?.seoSettings || {};
-      const siteUrl = String(seoSettings?.siteUrl || "https://directstay.online").replace(/\/+$/, "");
+      const siteData = buildPublicSiteData({ systemWebsite: rawData.systemWebsite, packages: rawData.packages });
+      const siteUrl = siteData.siteUrl;
       const today = getTodayIst();
       const nowMs = Date.now();
 
@@ -85,39 +63,14 @@ export async function registerServerWebAndCrons(
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&apos;");
 
-      const overrides: Record<string, any> = seoSettings?.pageSeoOverrides || {};
-      const builtInRoutes: Array<{ key: string; path: string; changefreq: string; priority: string }> = [
-        { key: "home", path: "/", changefreq: "daily", priority: "1.0" },
-        { key: "features", path: "/features/", changefreq: "weekly", priority: "0.9" },
-        { key: "gallery", path: "/gallery/", changefreq: "weekly", priority: "0.85" },
-        { key: "pricing", path: "/pricing/", changefreq: "weekly", priority: "0.95" },
-        { key: "free-trial", path: "/free-trial/", changefreq: "weekly", priority: "0.9" },
-        { key: "hotel-reservation-software", path: "/hotel-reservation-software/", changefreq: "weekly", priority: "0.85" },
-        { key: "hotel-billing-software", path: "/hotel-billing-software/", changefreq: "weekly", priority: "0.85" },
-        { key: "blog", path: "/blog/", changefreq: "weekly", priority: "0.85" },
-        { key: "about", path: "/about/", changefreq: "monthly", priority: "0.7" },
-        { key: "contact", path: "/contact/", changefreq: "monthly", priority: "0.7" },
-        { key: "privacy-policy", path: "/privacy-policy/", changefreq: "yearly", priority: "0.5" },
-        { key: "terms-and-conditions", path: "/terms-and-conditions/", changefreq: "yearly", priority: "0.5" },
-        { key: "refund-policy", path: "/refund-policy/", changefreq: "yearly", priority: "0.5" },
-        { key: "data-security", path: "/data-security/", changefreq: "monthly", priority: "0.6" },
-      ];
-
-      const urls: Array<{ loc: string; lastmod: string; changefreq: string; priority: string }> = [];
-      for (const route of builtInRoutes) {
-        const ov = overrides[route.key];
-        if (ov?.robotsIndex === "noindex") continue;
-        const customLoc = ov?.canonicalUrl?.trim()
-          ? ov.canonicalUrl.trim()
-          : ov?.customSlug?.trim()
-          ? `${siteUrl}/${String(ov.customSlug).replace(/^\/+|\/+$/g, "")}/`
-          : `${siteUrl}${route.path}`;
-        urls.push({ loc: customLoc, lastmod: today, changefreq: route.changefreq, priority: route.priority });
-      }
+      // Built-in pages, landing pages and published blog posts (shared with the page HTML and llms.txt).
+      const urls: Array<{ loc: string; lastmod: string; changefreq: string; priority: string }> = siteData.seo.sitemapEnabled
+        ? buildSitemapEntries(siteData, today)
+        : [];
 
       const customPages: any[] = Array.isArray(rawData.customPages) ? rawData.customPages : [];
       customPages.forEach((p) => {
-        if (!p || !p.slug) return;
+        if (!siteData.seo.sitemapEnabled || !p || !p.slug) return;
         const status = p.status || (p.published ? "published" : "draft");
         const isScheduledLive =
           status === "scheduled" && p.scheduledAt && !Number.isNaN(new Date(p.scheduledAt).getTime()) && new Date(p.scheduledAt).getTime() <= nowMs;
@@ -130,24 +83,6 @@ export async function registerServerWebAndCrons(
           lastmod: String(p.updatedAt || p.createdAt || today).slice(0, 10),
           changefreq: "weekly",
           priority: "0.8",
-        });
-      });
-
-      const blogs: any[] = Array.isArray(rawData?.systemWebsite?.blogs) ? rawData.systemWebsite.blogs : [];
-      blogs.forEach((b) => {
-        if (!b || !b.title) return;
-        const status = b.status || (b.published ? "published" : "draft");
-        const isScheduledLive =
-          status === "scheduled" && b.scheduledAt && !Number.isNaN(new Date(b.scheduledAt).getTime()) && new Date(b.scheduledAt).getTime() <= nowMs;
-        if (!(status === "published" || isScheduledLive)) return;
-        if (b.seo?.robotsIndex === "noindex") return;
-        const slug = String(b.slug || b.id).replace(/^\/+|\/+$/g, "");
-        if (!slug) return;
-        urls.push({
-          loc: `${siteUrl}/blog/${slug}/`,
-          lastmod: String(b.updatedAt || b.publishedAt || today).slice(0, 10),
-          changefreq: "monthly",
-          priority: "0.75",
         });
       });
 
@@ -184,6 +119,7 @@ export async function registerServerWebAndCrons(
       p.startsWith("/@") ||
       p === "/robots.txt" ||
       p === "/sitemap.xml" ||
+      p === "/llms.txt" ||
       /\.(js|css|png|jpg|jpeg|svg|ico|webp|woff2?|map)$/i.test(p)
     ) {
       return next();
@@ -279,21 +215,6 @@ export async function registerServerWebAndCrons(
       return res.status(404).type("text/plain").send("Asset not found (stale build chunk)");
     });
 
-    app.use(
-      express.static(distPath, {
-        etag: true,
-        lastModified: true,
-        setHeaders: (res, filePath) => {
-          if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?|avif)$/i.test(filePath)) {
-            res.setHeader("Cache-Control", "public, max-age=86400");
-          } else {
-            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
-            res.setHeader("Pragma", "no-cache");
-            res.setHeader("Expires", "0");
-          }
-        },
-      })
-    );
     let cachedDistIndexHtml = "";
     const readSpaIndexHtml = (): string => {
       const candidates = [
@@ -315,6 +236,25 @@ export async function registerServerWebAndCrons(
     };
     // Warm cached SPA HTML at boot so live `npm run build` wipes of dist/ never cause ENOENT
     readSpaIndexHtml();
+
+    // Public pages (/, /pricing/, landing pages, blog posts): SEO head + readable content in the HTML itself.
+    app.use(createPublicSeoHtmlMiddleware(readSpaIndexHtml));
+
+    app.use(
+      express.static(distPath, {
+        etag: true,
+        lastModified: true,
+        setHeaders: (res, filePath) => {
+          if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?|avif)$/i.test(filePath)) {
+            res.setHeader("Cache-Control", "public, max-age=86400");
+          } else {
+            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+            res.setHeader("Pragma", "no-cache");
+            res.setHeader("Expires", "0");
+          }
+        },
+      })
+    );
 
     app.get("*", (req, res) => {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");

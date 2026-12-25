@@ -255,30 +255,7 @@ function buildJsonLdForRoute(route) {
           description: '7-day full-feature hotel management software trial.',
           url: `${DOMAIN}/free-trial/`,
         },
-        {
-          '@type': 'Offer',
-          name: 'Monthly Hotel PMS Subscription',
-          price: '1899',
-          priceCurrency: 'INR',
-          description: 'Monthly hotel PMS subscription (plus 18% GST).',
-          url: `${DOMAIN}/pricing/`,
-        },
-        {
-          '@type': 'Offer',
-          name: '6-Month Pro Pack Subscription',
-          price: '7999',
-          priceCurrency: 'INR',
-          description: '6-month hotel PMS subscription (plus 18% GST).',
-          url: `${DOMAIN}/pricing/`,
-        },
-        {
-          '@type': 'Offer',
-          name: 'Annual Enterprise Subscription',
-          price: '17000',
-          priceCurrency: 'INR',
-          description: 'Annual hotel PMS subscription (plus 5% GST = ₹17,850 total).',
-          url: `${DOMAIN}/pricing/`,
-        },
+        // Paid plans are not written here: the live server adds them from the SuperAdmin pricing cards.
       ],
     },
   ];

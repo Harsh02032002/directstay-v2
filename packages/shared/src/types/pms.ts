@@ -1361,6 +1361,26 @@ export interface SaaSSeoSettings {
   organizationEmail?: string;
   faqSchemaItems?: Array<{ q: string; a: string }>;
   pageSeoOverrides?: Record<string, SeoMetaConfig>;
+  /** Bing Webmaster Tools verification code (content of the msvalidate.01 meta tag). */
+  bingSiteVerification?: string;
+  /** IndexNow key; served at /<key>.txt and sent with IndexNow submissions. */
+  indexNowKey?: string;
+  /** Custom /llms.txt text; empty uses the built-in summary. */
+  llmsTxt?: string;
+  /** Official social / directory profile URLs (Organization sameAs). */
+  sameAs?: string[];
+  /** Product videos for VideoObject markup on the home and gallery pages. */
+  videos?: SeoVideoItem[];
+}
+
+export interface SeoVideoItem {
+  title: string;
+  description?: string;
+  url: string;
+  embedUrl?: string;
+  thumbnailUrl: string;
+  uploadDate: string;
+  duration?: string;
 }
 
 export interface CustomPage {

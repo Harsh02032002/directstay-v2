@@ -1,4 +1,6 @@
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { LANDING_PAGES } from '@directstay/shared/seo/landingPages';
+import { buildPublicJsonLd, buildPublicPlans, buildPublicSiteData, describePlan, isCanonicalHost, resolvePublicRoute } from '@directstay/shared/seo/publicSite';
 export const DIRECTSTAY_DOMAIN = 'https://directstay.online';
 
 export const DEFAULT_HERO_BG_IMAGE_URL = '/hero-resort.webp';
@@ -45,6 +47,14 @@ export type PublicSeoPageKey =
   | 'free-trial'
   | 'hotel-reservation-software'
   | 'hotel-billing-software'
+  | 'hotel-management-software-india'
+  | 'hotel-pms-for-small-hotels'
+  | 'affordable-hotel-management-software'
+  | 'hotel-channel-manager'
+  | 'hotel-pos-software'
+  | 'hotel-booking-engine'
+  | 'homestay-management-software'
+  | 'hotel-management-mobile-app'
   | 'about'
   | 'contact'
   | 'privacy-policy'
@@ -66,7 +76,7 @@ export interface PublicSeoPageConfig {
   breadcrumbLabel: string;
 }
 
-export const PUBLIC_SEO_PAGES: Record<PublicSeoPageKey, PublicSeoPageConfig> = {
+export const PUBLIC_SEO_PAGES = {
   home: {
     key: 'home',
     path: '/',
@@ -311,7 +321,26 @@ export const PUBLIC_SEO_PAGES: Record<PublicSeoPageKey, PublicSeoPageConfig> = {
     secondaryKeywords: ['Hotel Tech Insights', 'Hotel SaaS Guides'],
     breadcrumbLabel: 'Blog Post',
   },
-};
+} as Record<PublicSeoPageKey, PublicSeoPageConfig>;
+
+// SEO landing pages: title, description and H1 come from the shared content, so the page HTML from the server
+// and this app always say the same thing (packages/shared/src/seo/landingPages.ts).
+for (const lp of LANDING_PAGES) {
+  (PUBLIC_SEO_PAGES as Record<string, PublicSeoPageConfig>)[lp.slug] = {
+    key: lp.slug as PublicSeoPageKey,
+    path: `/${lp.slug}/`,
+    canonicalUrl: `${DIRECTSTAY_DOMAIN}/${lp.slug}/`,
+    title: lp.title,
+    description: lp.description,
+    h1: lp.h1,
+    primaryKeyword: lp.primaryKeyword,
+    secondaryKeywords: lp.keywords,
+    breadcrumbLabel: lp.breadcrumb,
+  };
+}
+
+/** Landing page keys (pages whose content is the shared SEO copy). */
+export const SEO_LANDING_PAGE_KEYS = new Set<string>(LANDING_PAGES.map((p) => p.slug));
 
 // Legacy slug redirects (301/replaceState mapping for permanently changed URLs)
 export const LEGACY_SEO_REDIRECTS: Record<string, PublicSeoPageKey> = {
@@ -449,6 +478,7 @@ export function buildStructuredDataJsonLd(
     supportEmail?: string;
     contactAddress?: string;
     logoUrl?: string;
+    systemWebsite?: any;
     blogPost?: {
       title: string;
       slug: string;
@@ -527,40 +557,18 @@ export function buildStructuredDataJsonLd(
         'Housekeeping Status Tracking, Laundry & Room Service Allocation',
         'Restaurant POS Terminal, Inventory Stock Ledger & Daily Financial Reports',
       ],
-      offers: [
-        {
+      // Plans and GST come from the SuperAdmin pricing cards (no prices written in code).
+      offers: (() => {
+        const plans = buildPublicPlans(options?.systemWebsite, []);
+        return plans.map((p) => ({
           '@type': 'Offer',
-          name: '7-Day Free Trial',
-          price: '0',
+          name: p.name,
+          price: String(p.price),
           priceCurrency: 'INR',
-          description: '7-day free evaluation of DirectStay PMS features with zero setup charges.',
-          url: `${DIRECTSTAY_DOMAIN}/free-trial/`,
-        },
-        {
-          '@type': 'Offer',
-          name: 'Monthly Pack',
-          price: '1899',
-          priceCurrency: 'INR',
-          description: 'Monthly hotel PMS subscription (Total ₹2,241 with 18% GST).',
-          url: `${DIRECTSTAY_DOMAIN}/pricing/`,
-        },
-        {
-          '@type': 'Offer',
-          name: 'Annual Pack – Special Offer',
-          price: '5999',
-          priceCurrency: 'INR',
-          description: 'Annual Special Offer (50% OFF from ₹11,999; Total ₹7,079 with 18% GST).',
-          url: `${DIRECTSTAY_DOMAIN}/pricing/`,
-        },
-        {
-          '@type': 'Offer',
-          name: 'Premium Property Pack',
-          price: '17000',
-          priceCurrency: 'INR',
-          description: 'Complete Hotel Management + OTA Connectivity (Total ₹17,850 with 5% GST).',
-          url: `${DIRECTSTAY_DOMAIN}/pricing/`,
-        },
-      ],
+          description: describePlan(p),
+          url: `${DIRECTSTAY_DOMAIN}/${p.price === 0 ? 'free-trial' : 'pricing'}/`,
+        }));
+      })(),
     },
   ];
 
@@ -650,6 +658,8 @@ export function applySeoHeadTags(
     supportEmail?: string;
     contactAddress?: string;
     logoUrl?: string;
+    /** Whole SuperAdmin website config: lets the JSON-LD use the same data as the server-rendered page. */
+    systemWebsite?: any;
     seoSettings?: {
       siteUrl?: string;
       defaultTitle?: string;
@@ -775,7 +785,9 @@ export function applySeoHeadTags(
     override?.imageAlt ||
     pageTitle;
 
-  const robotsIndex = itemSeo?.robotsIndex || override?.robotsIndex || 'index';
+  // Another host serving these pages (the staging site) is never indexed; the server sends noindex for it too.
+  const onCanonicalHost = isCanonicalHost(window.location.host, siteUrl);
+  const robotsIndex = !onCanonicalHost ? 'noindex' : itemSeo?.robotsIndex || override?.robotsIndex || 'index';
   const robotsFollow = itemSeo?.robotsFollow || override?.robotsFollow || 'follow';
   const robotsContent =
     robotsIndex === 'noindex'
@@ -822,12 +834,24 @@ export function applySeoHeadTags(
     document.head.appendChild(gaInline);
   }
 
-  // Structured Data JSON-LD (SoftwareApplication, Organization, FAQ, Article, Breadcrumbs)
-  const jsonLdObj = buildStructuredDataJsonLd(pageKey, options);
-  let scriptEl = document.getElementById('directstay-jsonld') as HTMLScriptElement | null;
+  // Structured Data JSON-LD. Public pages the server renders use the same shared builder (same plans and
+  // FAQs as the page HTML); custom CMS pages and built-in guides keep the older builder.
+  let jsonLdObj: Record<string, any> | null = null;
+  if (options?.systemWebsite && !options?.customPage) {
+    try {
+      const sharedData = buildPublicSiteData({ systemWebsite: options.systemWebsite });
+      const sharedRoute = resolvePublicRoute(window.location.pathname, sharedData);
+      if (sharedRoute) jsonLdObj = buildPublicJsonLd(sharedRoute, sharedData);
+    } catch {
+      jsonLdObj = null;
+    }
+  }
+  if (!jsonLdObj) jsonLdObj = buildStructuredDataJsonLd(pageKey, options);
+  document.getElementById('directstay-jsonld')?.remove();
+  let scriptEl = document.getElementById('directstay-jsonld-schema') as HTMLScriptElement | null;
   if (!scriptEl) {
     scriptEl = document.createElement('script');
-    scriptEl.id = 'directstay-jsonld';
+    scriptEl.id = 'directstay-jsonld-schema';
     scriptEl.type = 'application/ld+json';
     document.head.appendChild(scriptEl);
   }
@@ -1110,7 +1134,7 @@ export const SEO_HOTELIER_GUIDES: HotelierGuideArticle[] = [
     relatedLabel: 'See DirectStay Pricing Plans',
     content: [
       'When comparing hotel PMS pricing, look for transparent plans that include all core modules—reservations, check-in, billing, POS, housekeeping, and reports—without charging extra for each module.',
-      'DirectStay offers a 7-Day Free Trial (₹0), Monthly Plan (₹1,899/month + GST), 6-Month Plan (₹7,999/6 months + GST), and 1-Year Enterprise Plan (₹14,000/year + GST).',
+      'DirectStay offers a 7-day free trial and flat subscription plans with GST shown separately and no commission on bookings. Current plans and prices are on the pricing page.',
     ],
   },
   {

@@ -5,6 +5,9 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { runSiteSeoAudit, DIRECTSTAY_DOMAIN, PUBLIC_SEO_PAGES, PublicSeoPageKey } from '../../../public-site/seoManager';
 import { useSuperAdminHub } from '../context';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { LANDING_PAGES } from '@directstay/shared/seo/landingPages';
+import { buildLlmsTxt, buildPublicSiteData, buildRobotsTxt, DEFAULT_HOME_FAQS } from '@directstay/shared/seo/publicSite';
+import { SeoAiSearchControls } from './SeoAiSearchControls';
 
 export const WebsiteCmsSeoPanel: React.FC<any> = ({ handleSaveWebsiteCms }: any) => {
   const {
@@ -38,6 +41,9 @@ export const WebsiteCmsSeoPanel: React.FC<any> = ({ handleSaveWebsiteCms }: any)
                 'free-trial',
                 'hotel-reservation-software',
                 'hotel-billing-software',
+                ...LANDING_PAGES.map((lp) => lp.slug as PublicSeoPageKey).filter(
+                  (k) => k !== 'hotel-reservation-software' && k !== 'hotel-billing-software'
+                ),
                 'blog',
                 'about',
                 'contact',
@@ -453,16 +459,35 @@ export const WebsiteCmsSeoPanel: React.FC<any> = ({ handleSaveWebsiteCms }: any)
                       <label className="font-mono uppercase text-[10px] font-bold text-luxury-brown-700 block mb-1">
                         robots.txt Rules (Served live at /robots.txt)
                       </label>
+                      <p className="text-[11px] text-luxury-brown-600 mb-1.5">
+                        Leave empty to use the built-in rules (recommended): Google, Bing, ChatGPT, Perplexity and Claude may read public
+                        pages; admin panels, APIs and private booking links stay blocked. Text typed here replaces the built-in rules.
+                      </p>
                       <textarea
-                        rows={5}
-                        value={
-                          seoCfg.robotsTxt ??
-                          `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /superadmin\nDisallow: /admin\nDisallow: /hotelowner\n\nSitemap: ${seoCfg.siteUrl || DIRECTSTAY_DOMAIN}/sitemap.xml`
-                        }
+                        rows={6}
+                        value={seoCfg.robotsTxt || ''}
+                        placeholder={buildRobotsTxt(buildPublicSiteData({ systemWebsite: { ...cmsConfig, seoSettings: { ...seoCfg, robotsTxt: '' } } }))}
                         onChange={(e) => updateSeo({ robotsTxt: e.target.value })}
                         className="w-full p-3 rounded-xl border border-luxury-brown-200 font-mono text-[11px] bg-luxury-beige-50/40"
                       />
+                      {String(seoCfg.robotsTxt || '').trim() !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => updateSeo({ robotsTxt: '' })}
+                          className="mt-1.5 text-[11px] font-bold text-luxury-brown-800 underline cursor-pointer"
+                        >
+                          Use built-in robots.txt rules
+                        </button>
+                      )}
                     </div>
+
+                    <SeoAiSearchControls
+                      seoCfg={seoCfg}
+                      updateSeo={updateSeo}
+                      llmsPlaceholder={buildLlmsTxt(buildPublicSiteData({ systemWebsite: { ...cmsConfig, seoSettings: { ...seoCfg, llmsTxt: '' } } }))}
+                      defaultFaqs={DEFAULT_HOME_FAQS}
+                      siteUrl={seoCfg.siteUrl || DIRECTSTAY_DOMAIN}
+                    />
                   </div>
 
                   {/* 301 / 302 Redirect Manager */}

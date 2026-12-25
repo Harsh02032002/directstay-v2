@@ -1,6 +1,8 @@
 import React from 'react';
 import { Building, ShieldCheck, CreditCard, Hotel, LogIn, ArrowRight, Phone, Calendar, Home } from 'lucide-react';
-import { PublicSeoPageKey } from '../../seoManager';
+import { PublicSeoPageKey, SEO_LANDING_PAGE_KEYS } from '../../seoManager';
+import { buildPublicPlans, describePlan } from '@directstay/shared/seo/publicSite';
+import { LandingPageContent } from '../../front-website/sections/LandingPageContent';
 import { MobileSwipeGallery, DEFAULT_LEGAL_PAGES } from '../shared';
 import { useFrontWebsitePrototype } from '../context';
 
@@ -255,66 +257,9 @@ export const Part1Section: React.FC = () => {
             </div>
 
             {/* Specialized Product Module Breakdown for /hotel-reservation-software/, /hotel-billing-software/, /free-trial/, /about/ */}
-            {activeSeoPage === 'hotel-reservation-software' && (
-              <div className="pt-6 border-t border-[color:var(--ds-accent-2,#C5A059)]/15">
-                <MobileSwipeGallery desktopGridClass="md:grid md:grid-cols-3 md:gap-5" label="Swipe Reservation Modules →">
-                  <div className="h-full rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
-                    <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
-                      Real-Time Room Availability Calendar
-                    </h2>
-                    <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      View date-wise room occupancy across Standard, Deluxe, Executive, and Suite categories. Prevent double bookings and assign rooms instantaneously.
-                    </p>
-                  </div>
-                  <div className="h-full rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
-                    <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
-                      Advance Bookings &amp; Walk-In Check-Ins
-                    </h2>
-                    <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      Record advance reservation deposits, capture Aadhaar/Passport ID proofs (GRC), manage companion guests, and convert reservations to active stays in one click.
-                    </p>
-                  </div>
-                  <div className="h-full rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
-                    <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
-                      Flexible Occupancy &amp; Extra Guest Rules
-                    </h2>
-                    <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      Configure Base Occupancy, Max Occupancy, Extra Person Charges, and Optional Hotel Services per room so tariffs calculate accurately every time.
-                    </p>
-                  </div>
-                </MobileSwipeGallery>
-              </div>
-            )}
-
-            {activeSeoPage === 'hotel-billing-software' && (
-              <div className="pt-6 border-t border-[color:var(--ds-accent-2,#C5A059)]/15">
-                <MobileSwipeGallery desktopGridClass="md:grid md:grid-cols-3 md:gap-5" label="Swipe Billing Modules →">
-                  <div className="h-full rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
-                    <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
-                      GST-Compliant Hotel Tax Invoicing
-                    </h2>
-                    <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      Generate accurate CGST &amp; SGST hotel bills with B2B customer GSTIN support, customizable invoice conditions, and instant A4 print or PDF download.
-                    </p>
-                  </div>
-                  <div className="h-full rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
-                    <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
-                      Unified Guest Stay Folio &amp; POS Sync
-                    </h2>
-                    <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      Automatically consolidate room rent, extra bed, extra person charges, restaurant POS food orders, laundry, and water/room services onto a single check-out bill.
-                    </p>
-                  </div>
-                  <div className="h-full rounded-2xl bg-[#18110B] border border-[color:var(--ds-accent-2,#C5A059)]/25 p-5 space-y-2">
-                    <h2 className="text-base font-serif font-bold text-[color:var(--ds-accent-light,#E5C687)]">
-                      Advance Deposits, Split Settlements &amp; Ledgers
-                    </h2>
-                    <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      Track advance collections, apply check-out discounts or bill adjustments, settle via Cash, UPI, Card, or Bank Transfer, and sync directly with daily cash handovers.
-                    </p>
-                  </div>
-                </MobileSwipeGallery>
-              </div>
+            {/* SEO landing pages (/hotel-reservation-software/, /hotel-channel-manager/ …): shared copy, FAQs and links */}
+            {SEO_LANDING_PAGE_KEYS.has(activeSeoPage) && (
+              <LandingPageContent slug={activeSeoPage} systemWebsite={systemWebsite} navigateSeo={navigateSeo} />
             )}
 
             {activeSeoPage === 'free-trial' && (
@@ -341,7 +286,13 @@ export const Part1Section: React.FC = () => {
                       3. Choose a Plan Only When Ready
                     </h2>
                     <p className="text-xs text-[#D5C7B4] leading-relaxed">
-                      Upgrade seamlessly to our Monthly Pack (₹1,899/month), Annual Pack – Special Offer (₹5,999/year, 50% OFF), or Premium Property Pack (₹17,000/year) while keeping all your configured rooms and data intact.
+                      {(() => {
+                        // Plans and GST come from the SuperAdmin pricing cards, so this text never goes out of date.
+                        const paid = buildPublicPlans(systemWebsite, []).filter((p) => p.price > 0);
+                        return paid.length > 0
+                          ? `Upgrade to a paid plan when you are ready (${paid.map(describePlan).join('; ')}) and keep all your configured rooms and data.`
+                          : 'Upgrade to a paid plan when you are ready and keep all your configured rooms and data. See the pricing page for current plans.';
+                      })()}
                     </p>
                   </div>
                 </MobileSwipeGallery>

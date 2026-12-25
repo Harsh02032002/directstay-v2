@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown, Sparkles, ArrowRight, BookOpen } from 'lucide-react';
-import { MobileSwipeGallery, HOTEL_PMS_FAQS } from '../shared';
+import { MobileSwipeGallery } from '../shared';
+import { buildPublicSiteData, homeFaqs, pricingCardDisplay } from '@directstay/shared/seo/publicSite';
 import { useFrontWebsitePrototype } from '../context';
 
 export const Part6Section: React.FC = () => {
@@ -46,6 +47,8 @@ export const Part6Section: React.FC = () => {
           >
             {pricingCards.map((plan, idx) => {
               const isHighlighted = Boolean(plan.isPopular ?? plan.isHighlighted);
+              // GST total and discount are calculated from the price, not copied from the typed card text.
+              const priceDisplay = pricingCardDisplay(plan);
               const isAnnualSpecial =
                 plan.planKey === 'HalfYearly' ||
                 String(plan.title || '').toLowerCase().includes('annual') ||
@@ -100,15 +103,16 @@ export const Part6Section: React.FC = () => {
                         <span className={`text-xs font-mono ${isHighlighted ? 'text-[#D7C8B5]' : 'text-[#B7A691]'}`}>
                           {plan.periodText}
                         </span>
-                        {isAnnualSpecial && (
+                        {isAnnualSpecial && priceDisplay.discountPercent !== null && (
                           <span className="ml-auto inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono font-bold">
-                            50% OFF
+                            {priceDisplay.discountPercent}% OFF
                           </span>
                         )}
                       </div>
-                      {isAnnualSpecial && (
+                      {isAnnualSpecial && priceDisplay.regularPrice !== null && !/regular/i.test(String(plan.gstText || '')) && (
                         <p className="text-xs font-mono text-[#B7A691] mt-1">
-                          Regular Price: <span className="line-through text-rose-300/90">₹11,999</span>
+                          Regular Price:{' '}
+                          <span className="line-through text-rose-300/90">₹{priceDisplay.regularPrice.toLocaleString('en-IN')}</span>
                         </p>
                       )}
                       <p
@@ -120,7 +124,7 @@ export const Part6Section: React.FC = () => {
                             : 'text-[#D4AF6A]'
                         }`}
                       >
-                        {plan.gstText}
+                        {priceDisplay.gstLine}
                       </p>
                     </div>
 
@@ -242,7 +246,8 @@ export const Part6Section: React.FC = () => {
             <h3 className="text-lg sm:text-xl font-serif font-semibold text-[#FAF6F0] text-center">
               Frequently Asked Questions About DirectStay Hotel PMS
             </h3>
-            {HOTEL_PMS_FAQS.slice(0, 4).map((item, idx) => {
+            {/* Same questions and answers as the FAQ schema and the server-rendered page; prices come from the Pricing cards */}
+            {homeFaqs(buildPublicSiteData({ systemWebsite })).map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <div

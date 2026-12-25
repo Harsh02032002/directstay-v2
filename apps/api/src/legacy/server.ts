@@ -66,6 +66,7 @@ import { startAiosellAutoSyncWatcher } from "../modules/ota/aiosellAutoSync";
 import { registerAiRoutes } from "../modules/ai/ai.routes";
 import { registerPlatformRoutes } from "../modules/platform/platform.routes";
 import { registerWebsiteRoutes } from "../modules/website/website.routes";
+import { registerSeoRoutes } from "../modules/seo/seo.routes";
 import { registerAccountDeletionRoutes } from "../modules/platform/accountDeletion.routes";
 import { registerPushRoutes } from "../modules/push/push.routes";
 
@@ -569,6 +570,7 @@ async function startServer() {
   registerWebsiteRoutes(app, legacyRouteCtx, "main");
   registerAccountDeletionRoutes(app, legacyRouteCtx, "main");
   registerPushRoutes(app, legacyRouteCtx, "main");
+  registerSeoRoutes(app, legacyRouteCtx);
 
 
 

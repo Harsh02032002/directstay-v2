@@ -1,6 +1,8 @@
 import React from 'react';
 import { Hotel } from 'lucide-react';
 import { useFrontWebsitePrototype } from '../context';
+import type { PublicSeoPageKey } from '../../seoManager';
+import { LANDING_PAGES } from '@directstay/shared/seo/landingPages';
 
 export const Part8Section: React.FC = () => {
   const {
@@ -90,6 +92,20 @@ export const Part8Section: React.FC = () => {
                     Hotel Billing &amp; Invoice Software
                   </a>
                 </li>
+                {LANDING_PAGES.filter((lp) => lp.slug !== 'hotel-reservation-software' && lp.slug !== 'hotel-billing-software').map((lp) => (
+                  <li key={lp.slug}>
+                    <a
+                      href={`/${lp.slug}/`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateToSeoRoute(lp.slug as PublicSeoPageKey);
+                      }}
+                      className="hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors text-left cursor-pointer"
+                    >
+                      {lp.breadcrumb}
+                    </a>
+                  </li>
+                ))}
                 <li>
                   <a
                     href="/pricing/"
@@ -329,7 +345,7 @@ export const Part8Section: React.FC = () => {
               </div>
             </div>
             <p className="text-[11px] text-[#9E8D78]">
-              All listed subscription packages are subject to 5% GST (2.5% CGST + 2.5% SGST) standard regulations.
+              All listed subscription packages are subject to 18% GST (9% CGST + 9% SGST, or 18% IGST outside Odisha).
             </p>
           </div>
         </div>

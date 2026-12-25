@@ -223,7 +223,8 @@ export const WebsiteCmsTab: React.FC<any> = () => {
               </div>
             )}
 
-            <WebsiteCmsSeoPanel />
+            {/* Save SEO Live needs the same save as the rest of the Website CMS (it did nothing without it). */}
+            <WebsiteCmsSeoPanel handleSaveWebsiteCms={handleSaveWebsiteCms} />
             {cmsSubPanel === 'payments' && (() => {
               const payCfg = cmsConfig.paymentSettings || {};
               const updatePay = (patch: Partial<NonNullable<SystemWebsiteConfig['paymentSettings']>>) =>

@@ -1,0 +1,185 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildPublicSiteData,
+  buildPublicPlans,
+  resolvePublicRoute,
+  injectPublicSeo,
+  buildPublicJsonLd,
+  buildRobotsTxt,
+  buildLlmsTxt,
+  buildSitemapEntries,
+  blogContentToHtml,
+  describePlan,
+  routeFaqs,
+  pricingCardDisplay,
+  NAMED_CRAWLERS,
+} from './publicSite';
+import { LANDING_PAGES } from './landingPages';
+
+const TEMPLATE =
+  '<!doctype html><html><head><title>Old</title><meta name="description" content="old" />' +
+  '<meta name="keywords" content="old" /><!-- DIRECTSTAY_SEO_START --><link rel="canonical" href="x" /><!-- DIRECTSTAY_SEO_END -->\n</head>' +
+  '<body><div id="root"></div><script type="module" src="/assets/index-abc.js"></script></body></html>';
+
+const sampleWebsite = {
+  businessName: 'DirectStay',
+  supportPhone: '7978563771',
+  supportEmail: 'support@example.com',
+  contactAddress: 'Puri, Odisha',
+  pricingCards: [
+    { id: 't', planKey: 'Trial', title: '7-Day Free Trial', priceText: '₹0', periodText: '/ 7 Days', gstText: '0', features: ['All modules'] },
+    { id: 'm', planKey: 'Monthly', title: 'Monthly Pack', priceText: '₹1,899', periodText: '/ Month', gstText: '18%', features: [] },
+    { id: 'y', planKey: 'Yearly', title: 'Yearly Pack', priceText: '₹14,000', periodText: '/ Year', gstText: '+ 18% GST (Total ₹1)', features: [] },
+  ],
+  blogs: [
+    { id: 'b1', slug: 'good-post', title: 'Good <Post>', summary: 'S', content: '## Intro\nHello **world**\n- a\n- b', status: 'published', published: true, publishedAt: '2026-12-01' },
+    { id: 'b2', slug: 'draft-post', title: 'Draft', content: 'x', status: 'draft', published: true },
+    { id: 'b3', slug: 'hidden-post', title: 'Hidden', content: 'x', status: 'published', seo: { robotsIndex: 'noindex' } },
+  ],
+  seoSettings: {
+    googleSiteVerification: 'abc123"><script>',
+    bingSiteVerification: 'BING99',
+    googleAnalyticsId: 'G-ABCD1234',
+    pageSeoOverrides: { pricing: { seoTitle: 'Custom pricing title', robotsIndex: 'index' }, gallery: { robotsIndex: 'noindex' } },
+  },
+};
+
+test('plans come from SuperAdmin pricing cards and GST totals are calculated, not copied', () => {
+  const plans = buildPublicPlans(sampleWebsite, []);
+  assert.equal(plans.length, 3);
+  assert.equal(plans[1].price, 1899);
+  assert.equal(plans[1].gstRate, 18);
+  assert.equal(plans[1].total, 2240.82);
+  assert.equal(plans[2].total, 16520);
+  assert.equal(plans[0].gstRate, 0);
+  assert.match(describePlan(plans[1]), /Monthly Pack: ₹1,899 per month \+ 18% GST \(₹2,240\.82 including GST\)/);
+  assert.doesNotMatch(describePlan(plans[2]), /Total ₹1\b/);
+});
+
+test('every landing page resolves, has unique title/description and an H1 in the HTML', () => {
+  const data = buildPublicSiteData({ systemWebsite: sampleWebsite });
+  const titles = new Set<string>();
+  const descs = new Set<string>();
+  for (const lp of LANDING_PAGES) {
+    const route = resolvePublicRoute(`/${lp.slug}/`, data);
+    assert.ok(route, lp.slug);
+    assert.equal(route!.kind, 'landing');
+    titles.add(route!.title);
+    descs.add(route!.description);
+    const html = injectPublicSeo(TEMPLATE, route!, data);
+    assert.equal((html.match(/<h1>/g) || []).length, 1, `${lp.slug} has one h1`);
+    assert.ok(html.includes(`<link rel="canonical" id="directstay-canonical-link" href="https://directstay.online/${lp.slug}/" />`));
+    assert.ok(!html.includes('href="x"'), 'old SEO block removed');
+    assert.ok(html.includes('<div id="root"><div id="ds-ssr">'));
+    assert.ok(html.includes('/assets/index-abc.js'), 'app bundle kept');
+    assert.ok(lp.sections.length >= 2 && lp.faqs.length >= 3, lp.slug);
+  }
+  assert.equal(titles.size, LANDING_PAGES.length);
+  assert.equal(descs.size, LANDING_PAGES.length);
+  assert.equal(LANDING_PAGES.length, 10);
+});
+
+test('verification codes and GA4 are escaped and only valid ids are used', () => {
+  const data = buildPublicSiteData({ systemWebsite: sampleWebsite });
+  const html = injectPublicSeo(TEMPLATE, resolvePublicRoute('/', data)!, data);
+  assert.ok(html.includes('<meta name="google-site-verification" content="abc123script" />'));
+  assert.ok(html.includes('<meta name="msvalidate.01" content="BING99" />'));
+  assert.ok(html.includes('googletagmanager.com/gtag/js?id=G-ABCD1234'));
+  const bad = buildPublicSiteData({ systemWebsite: { seoSettings: { googleAnalyticsId: "G-1');alert(1)//" } } });
+  assert.equal(bad.seo.googleAnalyticsId, '');
+});
+
+test('SuperAdmin overrides reach the page HTML; noindex pages leave the sitemap', () => {
+  const data = buildPublicSiteData({ systemWebsite: sampleWebsite });
+  const html = injectPublicSeo(TEMPLATE, resolvePublicRoute('/pricing', data)!, data);
+  assert.ok(html.includes('<title>Custom pricing title</title>'));
+  const gallery = injectPublicSeo(TEMPLATE, resolvePublicRoute('/gallery/', data)!, data);
+  assert.ok(gallery.includes('<meta name="robots" content="noindex, follow" />'));
+  const locs = buildSitemapEntries(data, '2026-12-25').map((e) => e.loc);
+  assert.ok(!locs.includes('https://directstay.online/gallery/'));
+  assert.ok(locs.includes('https://directstay.online/hotel-channel-manager/'));
+  assert.ok(locs.includes('https://directstay.online/blog/good-post/'));
+  assert.ok(!locs.some((l) => l.includes('draft-post') || l.includes('hidden-post')));
+  assert.equal(new Set(locs).size, locs.length, 'no duplicates');
+});
+
+test('JSON-LD has the required types and FAQ answers match the visible page', () => {
+  const data = buildPublicSiteData({ systemWebsite: sampleWebsite });
+  const home = buildPublicJsonLd(resolvePublicRoute('/', data)!, data);
+  const types = home['@graph'].map((n: any) => n['@type']).flat();
+  for (const t of ['Organization', 'WebSite', 'SoftwareApplication', 'Product', 'FAQPage', 'WebPage']) assert.ok(types.includes(t), t);
+  const route = resolvePublicRoute('/affordable-hotel-management-software/', data)!;
+  const ld = buildPublicJsonLd(route, data);
+  const faq = ld['@graph'].find((n: any) => n['@type'] === 'FAQPage');
+  const html = injectPublicSeo(TEMPLATE, route, data);
+  for (const q of faq.mainEntity) assert.ok(html.includes(q.acceptedAnswer.text.replace(/&/g, '&amp;')), q.name);
+  assert.ok(!JSON.stringify(ld).includes('{PLANS}'));
+  assert.ok(ld['@graph'].some((n: any) => n['@type'] === 'BreadcrumbList'));
+  const post = buildPublicJsonLd(resolvePublicRoute('/blog/good-post/', data)!, data);
+  assert.ok(post['@graph'].some((n: any) => n['@type'] === 'BlogPosting' && n.datePublished === '2026-12-01'));
+  assert.equal(resolvePublicRoute('/blog/draft-post/', data), null);
+  for (const r of LANDING_PAGES) assert.ok(routeFaqs(resolvePublicRoute(`/${r.slug}`, data)!, data).every((f) => !f.a.includes('{PLANS}')));
+});
+
+test('a script-closing string in CMS text cannot break out of the JSON-LD script', () => {
+  const data = buildPublicSiteData({
+    systemWebsite: { ...sampleWebsite, seoSettings: { faqSchemaItems: [{ q: 'Q</script><script>alert(1)</script>', a: 'A' }] } },
+  });
+  const html = injectPublicSeo(TEMPLATE, resolvePublicRoute('/', data)!, data);
+  const ld = /<script id="directstay-jsonld-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1];
+  assert.ok(!ld.includes('</script'));
+  assert.equal(JSON.parse(ld)['@context'], 'https://schema.org');
+  assert.ok(!html.includes('<script>alert(1)'));
+});
+
+test('robots.txt names the AI crawlers and keeps private paths blocked; custom text wins', () => {
+  const data = buildPublicSiteData({ systemWebsite: sampleWebsite });
+  const robots = buildRobotsTxt(data);
+  for (const bot of NAMED_CRAWLERS) assert.ok(robots.includes(`User-agent: ${bot}`), bot);
+  assert.equal((robots.match(/Disallow: \/api\//g) || []).length, 2);
+  assert.ok(robots.includes('Sitemap: https://directstay.online/sitemap.xml'));
+  const custom = buildPublicSiteData({ systemWebsite: { seoSettings: { robotsTxt: 'User-agent: *\nDisallow: /' } } });
+  assert.equal(buildRobotsTxt(custom), 'User-agent: *\nDisallow: /\n');
+});
+
+test('llms.txt lists product pages, solutions, plans and contact', () => {
+  const data = buildPublicSiteData({ systemWebsite: sampleWebsite });
+  const txt = buildLlmsTxt(data);
+  assert.ok(txt.startsWith('# DirectStay PMS\n\n> '));
+  for (const lp of LANDING_PAGES) assert.ok(txt.includes(`https://directstay.online/${lp.slug}/`), lp.slug);
+  assert.ok(txt.includes('Monthly Pack: ₹1,899 per month + 18% GST'));
+  assert.ok(txt.includes('7978563771'));
+  assert.ok(txt.includes('/blog/good-post/'));
+});
+
+test('blog text in HTML, Markdown-like lines or plain paragraphs becomes safe HTML', () => {
+  const html = blogContentToHtml('# Title\n## Intro\nHello **world**\n- a\n- b\n<script>alert(1)</script>\n<p onclick="x()">ok</p>');
+  assert.ok(html.includes('<h2>Title</h2>'));
+  assert.ok(html.includes('<strong>world</strong>'));
+  assert.ok(html.includes('<ul>'));
+  assert.ok(!/<script/i.test(html));
+  assert.ok(!/onclick/i.test(html));
+});
+
+test('unknown paths are left to the app', () => {
+  const data = buildPublicSiteData({});
+  for (const p of ['/admin', '/superadmin', '/api/x', '/site/abc', '/blog/none/', '/hotel-channel-manager/extra']) {
+    assert.equal(resolvePublicRoute(p, data), null, p);
+  }
+  assert.equal(resolvePublicRoute('/HOTEL-CHANNEL-MANAGER', data)?.key, 'hotel-channel-manager');
+});
+
+test('pricing cards: typed totals are recalculated and the discount comes from the regular price', () => {
+  const annual = pricingCardDisplay({ title: 'Annual Pack', priceText: '₹6,999', periodText: '/ Year', gstText: 'Regular Price: ₹11,999 • + 18% GST (Total ₹6,299)' });
+  assert.equal(annual.gstLine, 'Regular Price: ₹11,999 • + 18% GST (Total ₹8,258.82)');
+  assert.equal(annual.regularPrice, 11999);
+  assert.equal(annual.discountPercent, 42);
+  const premium = pricingCardDisplay({ title: 'Premium', priceText: '₹17,000', periodText: '/ Year', gstText: '+ 5% GST • Total ₹13,649' });
+  assert.equal(premium.gstLine, '+ 5% GST • Total ₹17,850');
+  assert.equal(premium.discountPercent, null);
+  const plain = pricingCardDisplay({ title: 'Monthly', priceText: '₹1,899', periodText: '/ Month', gstText: '18%' });
+  assert.equal(plain.gstLine, '18%');
+  const trial = pricingCardDisplay({ title: 'Trial', priceText: '₹0', gstText: '0' });
+  assert.equal(trial.gstLine, '0');
+});

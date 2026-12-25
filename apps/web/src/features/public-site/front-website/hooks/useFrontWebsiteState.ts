@@ -160,6 +160,7 @@ export function useFrontWebsiteState({
       contactAddress: systemWebsite?.contactAddress || 'Puri & Bhubaneswar, Odisha, India',
       logoUrl: systemWebsite?.logoUrl || '',
       seoSettings: systemWebsite?.seoSettings,
+      systemWebsite,
       customPage: activeCustomPage || undefined,
     });
     if (activeSeoPage === 'home') {

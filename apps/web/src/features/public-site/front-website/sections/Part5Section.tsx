@@ -1,7 +1,8 @@
 import React from 'react';
 import { Hotel, ArrowRight, Phone, Mail, MapPin } from 'lucide-react';
 import { INITIAL_CUSTOM_PAGES } from '../../../../data/dummyData';
-import { trackSeoConversionEvent } from '../../seoManager';
+import { trackSeoConversionEvent, type PublicSeoPageKey } from '../../seoManager';
+import { LANDING_PAGES } from '@directstay/shared/seo/landingPages';
 import { useFrontWebsite } from '../context';
 
 export const Part5Section: React.FC = () => {
@@ -306,6 +307,20 @@ export const Part5Section: React.FC = () => {
                     Hotel Billing &amp; Invoice Software
                   </a>
                 </li>
+                {LANDING_PAGES.filter((lp) => lp.slug !== 'hotel-reservation-software' && lp.slug !== 'hotel-billing-software').map((lp) => (
+                  <li key={lp.slug}>
+                    <a
+                      href={`/${lp.slug}/`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateToSeoRoute(lp.slug as PublicSeoPageKey);
+                      }}
+                      className="hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors text-left cursor-pointer"
+                    >
+                      {lp.breadcrumb}
+                    </a>
+                  </li>
+                ))}
                 <li>
                   <a
                     href="/pricing/"
