@@ -50,7 +50,22 @@ ds_reload_and_check() { # restart the app (if $1 = 1) and wait until it answers 
     got="$(ds_served_build)"; [ -n "$want" ] && [ "$got" = "$want" ] && break; sleep 0.5
   done
   [ "$got" = "$want" ] || { log "app serves web build '$got', expected '$want'"; return 1; }
-  curl -sf -m 10 "http://127.0.0.1:${PORT}/" | grep -q 'id="root"' || { log "home page check failed"; return 1; }
+  # Home page: retried for a few seconds (a fresh process can still be finishing its start-up), and on failure
+  # the log says why (HTTP status, size, first bytes) instead of only "failed".
+  local page code ok=0
+  page="$(mktemp)"
+  for ((i = 0; i < 15; i++)); do
+    code="$(curl -s -m 10 -o "$page" -w '%{http_code}' "http://127.0.0.1:${PORT}/" 2>/dev/null || true)"
+    if [ "$code" = 200 ] && grep -q 'id="root"' "$page"; then ok=1; break; fi
+    sleep 1
+  done
+  if [ "$ok" != 1 ]; then
+    log "home page check failed: HTTP ${code:-no answer}, $(wc -c < "$page") bytes; start of page:"
+    head -c 300 "$page" | tr -c '[:print:]\n' ' '; echo
+    rm -f "$page"
+    return 1
+  fi
+  rm -f "$page"
   curl -sf -m 10 -o /dev/null "http://127.0.0.1:${PORT}/assets/$want" || { log "main script check failed"; return 1; }
   # Stay up: no pm2 restart and /api/ready keeps answering for DS_STABLE_SECS.
   local restarts0 status
