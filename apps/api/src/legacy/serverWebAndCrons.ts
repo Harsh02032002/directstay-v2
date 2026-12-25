@@ -16,7 +16,7 @@ import {
   warmStateReadPath,
 } from "./core";
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
-import { buildPublicSiteData, buildRobotsTxt, buildSitemapEntries } from '@directstay/shared/seo/publicSite';
+import { buildPublicSiteData, buildRobotsTxt, buildSitemapEntries, isPublishedCmsItem } from '@directstay/shared/seo/publicSite';
 import { createPublicSeoHtmlMiddleware, loadPublicSiteData } from "../modules/seo/seo.routes";
 
 export async function registerServerWebAndCrons(
@@ -71,10 +71,7 @@ export async function registerServerWebAndCrons(
       const customPages: any[] = Array.isArray(rawData.customPages) ? rawData.customPages : [];
       customPages.forEach((p) => {
         if (!siteData.seo.sitemapEnabled || !p || !p.slug) return;
-        const status = p.status || (p.published ? "published" : "draft");
-        const isScheduledLive =
-          status === "scheduled" && p.scheduledAt && !Number.isNaN(new Date(p.scheduledAt).getTime()) && new Date(p.scheduledAt).getTime() <= nowMs;
-        if (!(status === "published" || isScheduledLive)) return;
+        if (!isPublishedCmsItem(p, nowMs)) return;
         if (p.seo?.robotsIndex === "noindex") return;
         const cleanSlug = String(p.slug).replace(/^\/+|\/+$/g, "");
         if (!cleanSlug) return;

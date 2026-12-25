@@ -96,16 +96,22 @@ export interface PublicSiteInput {
 
 const str = (v: unknown, max = 2000): string => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-/** Same rule as the web app: an explicit status wins over the old `published` flag. */
+/**
+ * Is a blog post / custom page live? The SuperAdmin list's Publish switch used to change only the `published`
+ * flag and leave `status` as it was, and the website shows posts by that flag. So the flag decides when it is
+ * set; `status` decides only when the flag is missing. A scheduled post goes live at its time unless it was
+ * published by hand earlier.
+ */
 export function isPublishedCmsItem(item: any, nowMs: number = Date.now()): boolean {
   if (!item || typeof item !== 'object') return false;
-  const status = item.status || (item.published ? 'published' : 'draft');
-  if (status === 'published') return true;
-  if (status === 'scheduled' && item.scheduledAt) {
-    const ts = new Date(item.scheduledAt).getTime();
+  const status = String(item.status || '');
+  if (status === 'scheduled' && item.published !== true) {
+    const ts = item.scheduledAt ? new Date(item.scheduledAt).getTime() : NaN;
     return !Number.isNaN(ts) && ts <= nowMs;
   }
-  return false;
+  if (item.published === true) return true;
+  if (item.published === false) return false;
+  return status === 'published';
 }
 
 function parseRupees(text: unknown): number | null {

@@ -228,7 +228,12 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
   };
 
   const handleTogglePublishBlog = (id: string) => {
-    const nextBlogs = blogsList.map((b) => (b.id === id ? { ...b, published: !b.published } : b));
+    // Status follows the switch, so the sitemap and search pages agree with the list and the website.
+    const nextBlogs = blogsList.map((b) => {
+      if (b.id !== id) return b;
+      const published = !b.published;
+      return { ...b, published, status: published ? ('published' as const) : ('draft' as const), scheduledAt: published ? '' : b.scheduledAt };
+    });
     persistUpdatedBlogs(nextBlogs);
     showToast('Updated blog publish status on Home Page.', 'success');
   };

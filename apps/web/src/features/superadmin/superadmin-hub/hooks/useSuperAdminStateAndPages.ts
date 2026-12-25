@@ -428,7 +428,12 @@ export function useSuperAdminStateAndPages({
   };
 
   const handleTogglePublishPage = (id: string) => {
-    const updated = customPagesList.map(p => p.id === id ? { ...p, published: !p.published } : p);
+    // Status follows the switch, so the sitemap agrees with the list and the website.
+    const updated = customPagesList.map((p) => {
+      if (p.id !== id) return p;
+      const published = !p.published;
+      return { ...p, published, status: published ? ('published' as const) : ('draft' as const), scheduledAt: published ? '' : p.scheduledAt };
+    });
     if (onUpdateCustomPages) {
       onUpdateCustomPages(updated);
     }

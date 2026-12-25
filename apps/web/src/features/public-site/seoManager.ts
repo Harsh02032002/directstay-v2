@@ -1,6 +1,6 @@
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { LANDING_PAGES } from '@directstay/shared/seo/landingPages';
-import { buildPublicJsonLd, buildPublicPlans, buildPublicSiteData, describePlan, isCanonicalHost, resolvePublicRoute } from '@directstay/shared/seo/publicSite';
+import { buildPublicJsonLd, buildPublicPlans, buildPublicSiteData, describePlan, isCanonicalHost, isPublishedCmsItem, resolvePublicRoute } from '@directstay/shared/seo/publicSite';
 export const DIRECTSTAY_DOMAIN = 'https://directstay.online';
 
 export const DEFAULT_HERO_BG_IMAGE_URL = '/hero-resort.webp';
@@ -1158,13 +1158,7 @@ export function isCmsItemPublished(item: {
   status?: 'draft' | 'scheduled' | 'published';
   scheduledAt?: string;
 }): boolean {
-  const status = item?.status || (item?.published ? 'published' : 'draft');
-  if (status === 'published') return true;
-  if (status === 'scheduled' && item?.scheduledAt) {
-    const ts = new Date(item.scheduledAt).getTime();
-    return !Number.isNaN(ts) && ts <= Date.now();
-  }
-  return false;
+  return isPublishedCmsItem(item);
 }
 
 export function findMatchingSeoRedirect(

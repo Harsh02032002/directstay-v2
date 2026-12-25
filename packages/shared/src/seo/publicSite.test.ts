@@ -10,6 +10,7 @@ import {
   buildLlmsTxt,
   buildSitemapEntries,
   blogContentToHtml,
+  isPublishedCmsItem,
   describePlan,
   routeFaqs,
   pricingCardDisplay,
@@ -34,7 +35,7 @@ const sampleWebsite = {
   ],
   blogs: [
     { id: 'b1', slug: 'good-post', title: 'Good <Post>', summary: 'S', content: '## Intro\nHello **world**\n- a\n- b', status: 'published', published: true, publishedAt: '2026-12-01' },
-    { id: 'b2', slug: 'draft-post', title: 'Draft', content: 'x', status: 'draft', published: true },
+    { id: 'b2', slug: 'draft-post', title: 'Draft', content: 'x', status: 'draft', published: false },
     { id: 'b3', slug: 'hidden-post', title: 'Hidden', content: 'x', status: 'published', seo: { robotsIndex: 'noindex' } },
   ],
   seoSettings: {
@@ -208,4 +209,39 @@ test('client reviews: only real entries, no stars without a rating, text escaped
   assert.equal((html.match(/Rating: /g) || []).length, 1);
   assert.ok(html.includes('Rating: 5 out of 5'));
   assert.ok(!html.includes('no name'));
+});
+
+test('blog/page publish rule: the Publish switch decides, status only when the switch was never used', () => {
+  const now = Date.parse('2026-12-25T10:00:00Z');
+  // Saved as draft in the editor, then published from the SuperAdmin list (old switch left status as draft).
+  assert.equal(isPublishedCmsItem({ status: 'draft', published: true }, now), true);
+  // Published in the editor, then switched off in the list.
+  assert.equal(isPublishedCmsItem({ status: 'published', published: false }, now), false);
+  assert.equal(isPublishedCmsItem({ status: 'published', published: true }, now), true);
+  assert.equal(isPublishedCmsItem({ status: 'draft', published: false }, now), false);
+  // Old posts with only the flag, or only the status.
+  assert.equal(isPublishedCmsItem({ published: true }, now), true);
+  assert.equal(isPublishedCmsItem({ status: 'published' }, now), true);
+  assert.equal(isPublishedCmsItem({ title: 'x' }, now), false);
+  // Scheduled: live at its time, or earlier if published by hand.
+  assert.equal(isPublishedCmsItem({ status: 'scheduled', published: false, scheduledAt: '2026-12-25T09:00:00Z' }, now), true);
+  assert.equal(isPublishedCmsItem({ status: 'scheduled', published: false, scheduledAt: '2026-12-26T09:00:00Z' }, now), false);
+  assert.equal(isPublishedCmsItem({ status: 'scheduled', published: true, scheduledAt: '2026-12-26T09:00:00Z' }, now), true);
+  assert.equal(isPublishedCmsItem(null, now), false);
+
+  // Such a post now gets its own server page and a sitemap entry.
+  const data = buildPublicSiteData({
+    systemWebsite: {
+      blogs: [
+        { id: 'b1', title: 'Prevent double bookings', slug: 'prevent-double-bookings', status: 'draft', published: true, content: 'Text' },
+        { id: 'b2', title: 'Hidden post', slug: 'hidden-post', status: 'published', published: false, content: 'Text' },
+      ],
+    },
+  });
+  assert.deepEqual(data.blogs.map((b) => b.slug), ['prevent-double-bookings']);
+  assert.ok(resolvePublicRoute('/blog/prevent-double-bookings/', data));
+  assert.equal(resolvePublicRoute('/blog/hidden-post/', data), null);
+  const locs = buildSitemapEntries(data, '2026-12-25').map((e) => e.loc);
+  assert.ok(locs.some((l) => l.endsWith('/blog/prevent-double-bookings/')));
+  assert.ok(!locs.some((l) => l.includes('hidden-post')));
 });
