@@ -78,7 +78,8 @@ export const Part4Section: React.FC = () => {
                     <Quote className="w-8 h-8 text-[#D4AF6A]/15 absolute top-6 right-6 pointer-events-none" />
                     <div className="space-y-3.5 relative z-10">
                       <div className="flex items-center gap-1">
-                        {[...Array(Math.max(1, Math.min(5, Number(t.rating) || 5)))].map((_, i) => (
+                        {/* Stars only when the client gave a rating (0 = no rating) */}
+                        {[...Array(Math.max(0, Math.min(5, Math.round(Number(t.rating) || 0))))].map((_, i) => (
                           <Star key={i} className="w-4 h-4 text-[color:var(--ds-accent-light,#E5C687)] fill-[color:var(--ds-accent-light,#E5C687)]" />
                         ))}
                       </div>

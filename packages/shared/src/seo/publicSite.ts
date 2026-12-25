@@ -70,7 +70,10 @@ export interface PublicSiteData {
   plans: PublicPlan[];
   homeFaqs: LandingFaq[];
   featureCards: Array<{ title: string; description: string; bullets: string[] }>;
+  /** Real client reviews entered in SuperAdmin (Website CMS -> Client Testimonials). rating 0 = no rating given. */
   testimonials: Array<{ authorName: string; hotelName: string; content: string; rating: number }>;
+  testimonialsHeading: string;
+  testimonialsSubtitle: string;
   blogs: PublicBlog[];
   seo: {
     googleSiteVerification: string;
@@ -299,9 +302,13 @@ export function buildPublicSiteData(input: PublicSiteInput, nowMs: number = Date
         authorName: str(t?.authorName, 120),
         hotelName: str(t?.hotelName, 160),
         content: str(t?.content, 1200),
-        rating: Math.max(0, Math.min(5, Number(t?.rating) || 0)),
+        // 0 = the client gave no rating; never shown as stars.
+        rating: Math.max(0, Math.min(5, Math.round(Number(t?.rating) || 0))),
       }))
-      .filter((t: { authorName: string; content: string }) => t.authorName && t.content),
+      .filter((t: { authorName: string; content: string }) => t.authorName && t.content)
+      .slice(0, 24),
+    testimonialsHeading: str(sw.testimonialsHeading, 160),
+    testimonialsSubtitle: str(sw.testimonialsSubtitle, 300),
     blogs,
     seo: {
       googleSiteVerification: str(seo.googleSiteVerification, 200).replace(/[^A-Za-z0-9_-]/g, ''),
@@ -1031,11 +1038,13 @@ function blogListHtml(data: PublicSiteData, limit: number): string {
 function testimonialsHtml(data: PublicSiteData): string {
   if (!data.testimonials.length) return '';
   return (
-    '<section><h2>What hotel owners say</h2><div class="grid">' +
+    `<section id="reviews"><h2>${escapeHtml(data.testimonialsHeading || 'What hotel owners say about DirectStay')}</h2>` +
+    (data.testimonialsSubtitle ? para(data.testimonialsSubtitle) : '') +
+    '<div class="grid">' +
     data.testimonials
       .map(
         (t) =>
-          `<figure class="card"><blockquote>${escapeHtml(t.content)}</blockquote>` +
+          `<figure class="card">${t.rating ? `<p>Rating: ${t.rating} out of 5</p>` : ''}<blockquote>${escapeHtml(t.content)}</blockquote>` +
           `<figcaption>${escapeHtml(t.authorName)}${t.hotelName ? `, ${escapeHtml(t.hotelName)}` : ''}</figcaption></figure>`
       )
       .join('') +

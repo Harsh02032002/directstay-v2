@@ -3,6 +3,7 @@ import { Check, ChevronDown, Sparkles, ArrowRight, BookOpen } from 'lucide-react
 import { MobileSwipeGallery } from '../shared';
 import { buildPublicSiteData, homeFaqs, pricingCardDisplay } from '@directstay/shared/seo/publicSite';
 import { useFrontWebsitePrototype } from '../context';
+import { ClientReviews } from './ClientReviews';
 
 export const Part6Section: React.FC = () => {
   const {
@@ -17,6 +18,7 @@ export const Part6Section: React.FC = () => {
     publishedBlogs,
     handleStartOnboard,
   } = useFrontWebsitePrototype();
+  const publicData = buildPublicSiteData({ systemWebsite });
   return (
     <>
 {(isMainSixSectionPage || activeSeoPage === 'free-trial') && (
@@ -241,13 +243,16 @@ export const Part6Section: React.FC = () => {
             </blockquote>
           </div>
 
+          {/* Real client reviews from SuperAdmin; hidden while there are none */}
+          <ClientReviews data={publicData} />
+
           {/* Compact FAQs inside About Section */}
           <div className="max-w-5xl mx-auto space-y-3">
             <h3 className="text-lg sm:text-xl font-serif font-semibold text-[#FAF6F0] text-center">
               Frequently Asked Questions About DirectStay Hotel PMS
             </h3>
             {/* Same questions and answers as the FAQ schema and the server-rendered page; prices come from the Pricing cards */}
-            {homeFaqs(buildPublicSiteData({ systemWebsite })).map((item, idx) => {
+            {homeFaqs(publicData).map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <div

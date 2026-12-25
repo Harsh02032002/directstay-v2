@@ -183,3 +183,29 @@ test('pricing cards: typed totals are recalculated and the discount comes from t
   const trial = pricingCardDisplay({ title: 'Trial', priceText: '₹0', gstText: '0' });
   assert.equal(trial.gstLine, '0');
 });
+
+test('client reviews: only real entries, no stars without a rating, text escaped, hidden when empty', () => {
+  const empty = buildPublicSiteData({ systemWebsite: { testimonials: [] } });
+  const homeEmpty = injectPublicSeo('<html><head><title>x</title></head><body><div id="root"></div></body></html>', resolvePublicRoute('/', empty)!, empty);
+  assert.ok(!homeEmpty.includes('id="reviews"'));
+
+  const data = buildPublicSiteData({
+    systemWebsite: {
+      testimonialsHeading: 'Hotel owners on DirectStay',
+      testimonials: [
+        { id: 'a', authorName: 'A. Client', hotelName: 'Hotel One, Raipur', content: 'Billing is fast <b>now</b>', rating: 5 },
+        { id: 'b', authorName: 'B. Client', hotelName: '', content: 'Good support', rating: 0 },
+        { id: 'c', authorName: '', hotelName: 'X', content: 'no name', rating: 5 },
+        { id: 'd', authorName: 'D', hotelName: 'Y', content: '   ', rating: 4 },
+      ],
+    },
+  });
+  assert.equal(data.testimonials.length, 2);
+  assert.equal(data.testimonials[1].rating, 0);
+  const html = injectPublicSeo('<html><head><title>x</title></head><body><div id="root"></div></body></html>', resolvePublicRoute('/', data)!, data);
+  assert.ok(html.includes('<h2>Hotel owners on DirectStay</h2>'));
+  assert.ok(html.includes('Billing is fast &lt;b&gt;now&lt;/b&gt;'));
+  assert.equal((html.match(/Rating: /g) || []).length, 1);
+  assert.ok(html.includes('Rating: 5 out of 5'));
+  assert.ok(!html.includes('no name'));
+});

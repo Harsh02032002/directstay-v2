@@ -372,6 +372,9 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
               <h3 className="text-sm uppercase font-mono tracking-wider font-bold text-luxury-gold-600 pb-2 border-b border-luxury-brown-100">
                 6. Client Testimonials Section (#testimonials)
               </h3>
+              <p className="text-[11px] text-luxury-brown-600 bg-white border border-luxury-brown-100 rounded-xl px-3 py-2">
+                Add only real reviews from DirectStay clients, in their own words, with their permission to show their name. Choose "No rating" if the client did not give stars. The reviews section appears on the website only after the first review is saved.
+              </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
@@ -431,8 +434,23 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                    <select
+                      value={Number(t.rating) || 0}
+                      onChange={(e) => {
+                        const next = [...testimonials];
+                        next[idx] = { ...t, rating: Number(e.target.value) };
+                        updateCmsField('testimonials', next);
+                      }}
+                      className="text-xs bg-luxury-beige-50/60 border border-luxury-brown-100 rounded-lg px-2 py-1 text-luxury-brown-700"
+                      aria-label="Rating given by the client"
+                    >
+                      <option value={0}>No rating</option>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>{n} ★</option>
+                      ))}
+                    </select>
                     <textarea
-                      rows={2}
+                      rows={3}
                       value={t.content}
                       onChange={(e) => {
                         const next = [...testimonials];
@@ -458,19 +476,30 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
                     type="text"
-                    placeholder="Author Name (e.g. Raghunath P.)"
+                    placeholder="Client name"
                     value={newAuthor}
                     onChange={(e) => setNewAuthor(e.target.value)}
                     className="text-xs bg-luxury-beige-50/50 border border-luxury-brown-100 rounded-xl px-3 py-2 text-luxury-brown-950"
                   />
                   <input
                     type="text"
-                    placeholder="Hotel Name (e.g. Mayfair Puri)"
+                    placeholder="Hotel name, city"
                     value={newHotelNameTestimonial}
                     onChange={(e) => setNewHotelNameTestimonial(e.target.value)}
                     className="text-xs bg-luxury-beige-50/50 border border-luxury-brown-100 rounded-xl px-3 py-2 text-luxury-brown-950"
                   />
-                  <div className="flex gap-1.5 items-center">
+                  <div className="flex flex-wrap gap-1.5 items-center">
+                    <button
+                      type="button"
+                      onClick={() => setNewRating(0)}
+                      className={`text-xs px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
+                        newRating === 0
+                          ? 'bg-luxury-gold-500 text-luxury-brown-950'
+                          : 'bg-luxury-beige-50 border border-luxury-brown-100 text-luxury-brown-600'
+                      }`}
+                    >
+                      No rating
+                    </button>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -488,12 +517,12 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <input
-                    type="text"
-                    placeholder="Review Message..."
+                  <textarea
+                    rows={3}
+                    placeholder="Review in the client's own words"
                     value={newContent}
                     onChange={(e) => setNewContent(e.target.value)}
-                    className="flex-1 text-xs bg-luxury-beige-50/50 border border-luxury-brown-100 rounded-xl px-3 py-2 text-luxury-brown-950"
+                    className="flex-1 resize-y text-xs bg-luxury-beige-50/50 border border-luxury-brown-100 rounded-xl px-3 py-2 text-luxury-brown-950"
                   />
                   <button
                     type="button"
@@ -505,7 +534,7 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                       const newTestimonial: Testimonial = {
                         id: `t-${Date.now()}`,
                         authorName: newAuthor.trim(),
-                        hotelName: newHotelNameTestimonial.trim() || 'Resort Operator',
+                        hotelName: newHotelNameTestimonial.trim(),
                         content: newContent.trim(),
                         rating: newRating
                       };
@@ -513,7 +542,7 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                       setNewAuthor('');
                       setNewHotelNameTestimonial('');
                       setNewContent('');
-                      setNewRating(5);
+                      setNewRating(0);
                     }}
                     className="px-5 py-2 bg-luxury-brown-900 hover:bg-luxury-brown-950 text-white font-serif font-bold text-xs rounded-xl cursor-pointer shrink-0"
                   >

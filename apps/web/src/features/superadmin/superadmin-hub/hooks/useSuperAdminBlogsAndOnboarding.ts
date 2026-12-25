@@ -244,7 +244,8 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
   const [newAuthor, setNewAuthor] = useState('');
   const [newHotelNameTestimonial, setNewHotelNameTestimonial] = useState('');
   const [newContent, setNewContent] = useState('');
-  const [newRating, setNewRating] = useState(5);
+  // 0 = no rating; a star rating is chosen only when the client gave one.
+  const [newRating, setNewRating] = useState(0);
 
   const [saveSuccess, setSaveSuccess] = useState(false);
 
