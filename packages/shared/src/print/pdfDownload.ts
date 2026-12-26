@@ -16,6 +16,7 @@ import { openPrintWindow } from './printDocument';
 import { defaultGrcTerms, InvoicePrintData, renderGrcHtml, renderInvoiceHtml } from './printTemplates';
 import {
   hotelToPrintHotel,
+  stayOccupancy,
   resolveConsistentInvoiceTotals,
   resolveInvoiceSnapshotSchedule,
   stayInvoicePrintDate,
@@ -1423,6 +1424,11 @@ export function invoiceRecordToPrintHtml(
         : effectiveFilterKind === 'room_only'
         ? 'room_only'
         : String((invoice as any).invoiceScope || '') || undefined,
+    mealPlan:
+      String((checkinRecord as any)?.mealPlan || (checkinRecord as any)?.planName || (bookingRecord as any)?.mealPlan || (invoice as any).mealPlan || '').trim() ||
+      undefined,
+    occupancy: stayOccupancy((checkinRecord || {}) as any, (bookingRecord || {}) as any),
+    roomCount: Array.isArray(invoice.roomNumbers) && invoice.roomNumbers.length > 0 ? invoice.roomNumbers.length : undefined,
     bill,
     footerNote: invoice.notes || undefined,
     documentTitle: isCreditNoteDoc ? 'CREDIT NOTE / CHECKOUT REVERSAL' : docTitle,

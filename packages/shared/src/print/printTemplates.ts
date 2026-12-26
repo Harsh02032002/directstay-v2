@@ -3,108 +3,14 @@
  *  - renderInvoiceHtml(): exact replica of "HOTEL M M PRESTIGE" Tax Invoice (ledger layout)
  *  - renderGrcHtml():     exact replica of "HOTEL RAJ RESIDENCY" Guest Registration Card
  */
-import { BillResult, formatDateLabel, formatMoney } from '../billing/billCalculator';
+import { formatDateLabel, formatMoney } from '../billing/billCalculator';
+import type { GrcPrintData, InvoicePrintData, PrintHotel } from './printTypes';
+import { INVOICE_PAGINATE_SCRIPT } from './invoicePaginate';
+import { analysePrintInvoice } from './invoiceAnalysis';
+import { renderDesignedInvoiceHtml, resolveInvoiceDesign } from './invoiceDesigns';
 
-export interface PrintHotel {
-  name: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
-  gstNumber?: string;
-  panNumber?: string;
-  logoUrl?: string;
-  /** Restaurant bill details from POS settings, used on separate food invoices. */
-  restaurantName?: string;
-  restaurantLogoUrl?: string;
-  fssaiNumber?: string;
-  /** 'split' = logo + name on the left, GSTIN / State Code / SAC on the right. Default is the centred header. */
-  headerLayout?: 'standard' | 'split';
-  tagline?: string;
-  stateCode?: string;
-  roomSacCode?: string;
-  foodSacCode?: string;
-}
+export type { GrcPrintData, InvoicePrintData, PrintHotel } from './printTypes';
 
-export interface InvoicePrintData {
-  hotel: PrintHotel;
-  invoiceNumber: string;
-  invoiceDate: string; // "05-Nov-2025"
-  reservationNo?: string;
-  grcNumber?: string;
-  guestName: string;
-  guestMobile?: string;
-  guestEmail?: string;
-  guestAddress?: string;
-  guestCity?: string;
-  guestState?: string;
-  guestNationality?: string;
-  placeOfSupply?: string;
-  companyName?: string;
-  companyGstin?: string;
-  comingFrom?: string;
-  goingTo?: string;
-  tourNo?: string;
-  roomLabel: string; // "402 (POD)"
-  roomNumber?: string;
-  roomType?: string;
-  pax?: number | string;
-  adults?: number | string;
-  children?: number | string;
-  bookingSource?: string;
-  checkIn?: string; // "04-Nov-2025 01:33 PM"
-  checkOut?: string;
-  nights?: number;
-  durationLabel?: string;
-  isHourlyStay?: boolean;
-  stayHours?: number | string;
-  plannedCheckOutDate?: string;
-  isEarlyCheckOut?: boolean;
-  earlyCheckOutNote?: string;
-  invoiceScope?: string;
-  bill: BillResult;
-  copyLabel?: string; // ORIGINAL FOR RECIPIENT
-  footerNote?: string;
-  documentTitle?: string;
-  isCreditNote?: boolean;
-  isSuperseded?: boolean;
-  supersededByInvoiceNumber?: string;
-  originalInvoiceNumber?: string;
-  creditNoteReason?: string;
-  reversedPayments?: Array<{ date: string; method: string; reference?: string; amount: number; note?: string }>;
-}
-
-export interface GrcPrintData {
-  hotel: PrintHotel;
-  regNo: string;
-  date: string; // "01-11-2026"
-  guestName: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  nationality?: string;
-  mobile?: string;
-  adults?: number | string;
-  children?: number | string;
-  arrival?: string; // "01-11-2026, 09:11 AM"
-  departure?: string;
-  roomNo?: string;
-  roomType?: string;
-  roomCharge?: number | string;
-  planName?: string;
-  taxMode?: 'Include' | 'Exclude' | string;
-  bookingNo?: string;
-  company?: string;
-  comingFrom?: string;
-  goingTo?: string;
-  tourNo?: string;
-  voucherNo?: string;
-  guestIdType?: string;
-  guestIdNumber?: string;
-  checkInTime?: string; // "12pm noon"
-  checkOutTime?: string; // "11am"
-  terms?: string[];
-}
 
 export const esc = (v: unknown): string =>
   String(v === undefined || v === null ? '' : v)
@@ -114,76 +20,6 @@ export const esc = (v: unknown): string =>
     .replace(/"/g, '&quot;');
 
 const money = (v: number) => (v === 0 ? '0.00' : formatMoney(v));
-
-/**
- * Splits a long hotel invoice into A4 sheets before printing. Every sheet gets the full bill heading (hotel + invoice
- * meta + ledger column titles) on top and the signature box at the bottom; the totals stay with the last ledger rows.
- * Browsers only repeat a <thead> that is small, and our heading is about a third of a page, so CSS alone is not enough.
- * Runs on load (print window, preview iframe) and again on beforeprint; does nothing when the bill fits on one page.
- * Plain ES5 on purpose: this string is injected into a template literal, so it must not contain backticks or "${".
- */
-const INVOICE_PAGINATE_SCRIPT = `
-(function () {
-  var done = false;
-  function run() {
-    if (done) return;
-    done = true;
-    try {
-      var outer = document.querySelector('.mm-outer');
-      var frame = outer && outer.querySelector('table.mm-page');
-      if (!frame || !frame.tHead || !frame.tFoot || !frame.tBodies[0]) return;
-      var mm = 96 / 25.4;
-      var pageH = 277 * mm - 30;
-      outer.style.width = '190mm';
-      outer.style.maxWidth = '190mm';
-      var restore = function (els) { for (var k = 0; k < els.length; k++) { els[k].style.width = ''; els[k].style.maxWidth = ''; } };
-      if (frame.offsetHeight <= pageH) { restore([outer]); return; }
-      var cell = frame.tBodies[0].rows[0].cells[0];
-      var ledger = cell.querySelector('table.mm-ledger-table');
-      if (!ledger || !ledger.tBodies[0]) { restore([outer]); return; }
-      var rows = Array.prototype.slice.call(ledger.tBodies[0].rows);
-      var tail = Array.prototype.filter.call(cell.children, function (el) { return el !== ledger; });
-      var fixed = frame.tHead.offsetHeight + frame.tFoot.offsetHeight + (ledger.tHead ? ledger.tHead.offsetHeight : 0) + 8;
-      var tailH = 0;
-      for (var t = 0; t < tail.length; t++) tailH += tail[t].offsetHeight;
-      var chunks = [[]];
-      var used = 0;
-      for (var i = 0; i < rows.length; i++) {
-        var h = rows[i].offsetHeight;
-        var need = used + h + (i === rows.length - 1 ? tailH : 0);
-        if (chunks[chunks.length - 1].length && fixed + need > pageH) { chunks.push([]); used = 0; }
-        chunks[chunks.length - 1].push(rows[i]);
-        used += h;
-      }
-      if (fixed + used + tailH > pageH) chunks.push([]);
-      if (chunks.length < 2) { restore([outer]); return; }
-      ledger.tBodies[0].innerHTML = '';
-      for (t = 0; t < tail.length; t++) tail[t].parentNode.removeChild(tail[t]);
-      var blank = outer.cloneNode(true);
-      var sheets = [];
-      for (var c = 0; c < chunks.length; c++) {
-        var sheet = c === 0 ? outer : blank.cloneNode(true);
-        var sheetLedger = sheet.querySelector('table.mm-ledger-table');
-        for (var r = 0; r < chunks[c].length; r++) sheetLedger.tBodies[0].appendChild(chunks[c][r]);
-        if (!chunks[c].length) sheetLedger.parentNode.removeChild(sheetLedger);
-        if (c === chunks.length - 1) {
-          var sheetCell = sheet.querySelector('table.mm-page').tBodies[0].rows[0].cells[0];
-          for (t = 0; t < tail.length; t++) sheetCell.appendChild(tail[t]);
-        }
-        sheet.className += ' mm-sheet';
-        if (c > 0) sheets[c - 1].parentNode.insertBefore(sheet, sheets[c - 1].nextSibling);
-        sheets.push(sheet);
-      }
-      restore(sheets);
-    } catch (e) {
-      /* keep the single long sheet if anything goes wrong */
-    }
-  }
-  if (document.readyState === 'complete') run();
-  else window.addEventListener('load', run);
-  window.addEventListener('beforeprint', run);
-})();
-`;
 
 const BASE_CSS = `
   @page { size: A4 portrait; margin: 8mm 10mm; }
@@ -203,18 +39,32 @@ const BASE_CSS = `
 // Separate Food Bills (itemized dishes + Unit Rate), and POS Food Bill # summaries.
 // ---------------------------------------------------------------------------
 export function renderInvoiceHtml(d: InvoicePrintData): string {
-  const b = d.bill;
-  const isCreditNote = Boolean(
-    d.isCreditNote ||
-      String(d.invoiceNumber || '').toUpperCase().startsWith('CN/') ||
-      String(d.documentTitle || '').toUpperCase().includes('CREDIT NOTE')
-  );
-  const isTax = Boolean(
-    (b.isGstInvoice && Math.abs(Number(b.totalTax || 0)) > 0) ||
-      (isCreditNote && Math.abs(Number(b.totalTax || 0)) > 0)
-  );
-  const h = d.hotel;
-  const hotelEmail = String(h.email || (h as { emailAddress?: string }).emailAddress || '').trim();
+  const design = resolveInvoiceDesign(d.hotel?.design);
+  if (design !== 'classic') return renderDesignedInvoiceHtml(d, design);
+  const {
+    b,
+    isCreditNote,
+    isTax,
+    h,
+    hotelEmail,
+    origInvoiceRef,
+    addressLines,
+    hotelGstin,
+    guestAddrParts,
+    placeOfSupply,
+    billableNightsCount,
+    nightsDisplay,
+    paxDisplay,
+    primaryRoomShort,
+    chargeLines,
+    isSeparateFoodInvoice,
+    resolvedDocTitle,
+    isSupersededInv,
+    parseFoodLine,
+    hotelDisplayName,
+    headerLogoUrl,
+    foodFssai,
+  } = analysePrintInvoice(d);
 
   const fmtRs = (v: number, withDot = false) => {
     const n = Number(v) || 0;
@@ -228,135 +78,7 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
     return n < 0 ? `-${money(Math.abs(n))}` : money(n);
   };
 
-  const origInvoiceRef =
-    d.originalInvoiceNumber ||
-    (isCreditNote && String(d.invoiceNumber || '').toUpperCase().startsWith('CN/')
-      ? String(d.invoiceNumber).slice(3)
-      : '');
-
-  const addressLinesHtml = String(h.address || '')
-    .split(/\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((l) => `<div>${esc(l)}</div>`)
-    .join('');
-
-  const hotelGstin = String(h.gstNumber || (h as { gstin?: string }).gstin || '').trim();
-  // Address prints on one line: "Durg, CG, India" (not one part per line).
-  const guestAddrLine = String(d.guestAddress || '')
-    .split(/\n|,/)
-    .map((x) => x.trim())
-    .filter(Boolean)
-    .join(', ');
-  const guestAddrParts = guestAddrLine ? [guestAddrLine] : [];
-  if (guestAddrParts.length === 0) {
-    const cityState = [d.guestCity, d.guestState].filter(Boolean).join(', ');
-    if (cityState) guestAddrParts.push(cityState);
-  }
-  // Place of Supply is always the hotel's own (Tax Setup), never the guest's state or city.
-  const placeOfSupply = d.placeOfSupply || '';
-
-  const extractDateToken = (s?: string) => {
-    const m = String(s || '').trim().match(/^(\d{1,2}[\s-][A-Za-z]{3}[\s-]\d{4}|\d{4}-\d{2}-\d{2})/);
-    return m ? m[1] : String(s || '').trim().slice(0, 11);
-  };
-  const sameDateCheckInOut = Boolean(
-    d.checkIn && d.checkOut && extractDateToken(d.checkIn) === extractDateToken(d.checkOut)
-  );
-  const billableNightsCount = Math.max(1, Number(d.nights) || 1);
-  const nightsDisplay =
-    d.durationLabel ||
-    (d.isHourlyStay && !d.isEarlyCheckOut && billableNightsCount <= 1
-      ? d.stayHours
-        ? `${d.stayHours} Hours`
-        : '1'
-      : sameDateCheckInOut && billableNightsCount > 1
-      ? `Same-Day Early Check-Out • ${billableNightsCount} Nights`
-      : String(billableNightsCount));
-
-  const paxDisplay =
-    d.pax !== undefined && d.pax !== null && String(d.pax).trim() !== ''
-      ? String(d.pax)
-      : d.adults !== undefined || d.children !== undefined
-      ? String(Math.max(1, Number(d.adults || 1) + Number(d.children || 0)))
-      : '1';
-
-  const primaryRoomShort = String(d.roomNumber || d.roomLabel || '').replace(/\s*\(.*\)$/, '').trim();
-
-  // Detect Separate Food Invoice (strictly keeps dish-wise columns + Unit Rate for Separate Food Bills)
-  const chargeLines = b.lines.filter((l) => l.type === 'charge');
-  const allChargeLinesAreFood =
-    chargeLines.length > 0 &&
-    chargeLines.every(
-      (l) =>
-        l.kind === 'food' ||
-        /Food & Beverage|Food & Restaurant|POS Room Charge|Food Bill|Order #POS/i.test(String(l.description || ''))
-    );
-  const scopeLower = String(d.invoiceScope || '').toLowerCase();
-  const isExplicitCombinedInv = Boolean(
-    scopeLower === 'all' ||
-      scopeLower === 'booking + other services' ||
-      String(d.invoiceNumber || '').includes(' + ') ||
-      Number(b.legacy?.roomCharges || 0) > 0
-  );
-  const isSeparateFoodInvoice = Boolean(
-    !isExplicitCombinedInv &&
-      (/RESTAURANT\s*&\s*FOOD/i.test(String(d.documentTitle || '')) ||
-        String(d.invoiceNumber || '').toUpperCase().endsWith('-F') ||
-        scopeLower === 'food_only' ||
-        (allChargeLinesAreFood && Number(b.legacy?.roomCharges || 0) <= 0 && Number(b.legacy?.foodCharges || 0) > 0))
-  );
-
-  // Title in center of title bar (exact HOTEL M M PRESTIGE: TAX INVOICE / BILL OF SUPPLY)
-  const resolvedDocTitle = isCreditNote
-    ? 'CREDIT NOTE / CHECKOUT REVERSAL'
-    : isSeparateFoodInvoice
-    ? d.documentTitle || (isTax ? 'RESTAURANT & FOOD TAX INVOICE' : 'RESTAURANT & FOOD BILL OF SUPPLY')
-    : d.documentTitle && /ROOM TARIFF/i.test(d.documentTitle)
-    ? d.documentTitle
-    : isTax
-    ? 'TAX INVOICE'
-    : 'BILL OF SUPPLY';
-
-  const isSupersededInv = Boolean(!isCreditNote && d.isSuperseded);
-
-  // Parses actual POS dish name, quantity, unit rate, and order reference for Separate Food Invoices
-  const parseFoodLine = (l: (typeof chargeLines)[number]) => {
-    const raw = String(l.description || '').trim();
-    const orderMatch = raw.match(/\[Order\s*#([^\]]+)\]/i) || raw.match(/Order\s*#([A-Za-z0-9_-]+)/i);
-    const orderRef = String(l.orderNo || (orderMatch ? orderMatch[1].trim() : '') || '').trim();
-    const withoutOrder = raw.replace(/\s*\[Order\s*#[^\]]+\]/i, '').trim();
-    const qtyRateMatch = withoutOrder.match(/\((\d+)\s*[×x]\s*(?:₹|Rs\.?\s*)?([0-9,]+(?:\.\d+)?)\)\s*$/i);
-    const qtyOnlyMatch = !qtyRateMatch ? withoutOrder.match(/\((\d+)\s*[×x]/i) : null;
-
-    const qty = Math.max(
-      1,
-      Number(l.qty) > 0
-        ? Number(l.qty)
-        : qtyRateMatch
-        ? Number(qtyRateMatch[1])
-        : qtyOnlyMatch
-        ? Number(qtyOnlyMatch[1])
-        : 1
-    );
-    const lineAmt = Math.abs(Number(l.charges || 0));
-    const parsedRate = qtyRateMatch ? Number(qtyRateMatch[2].replace(/,/g, '')) : NaN;
-    const unitRate =
-      l.unitRate !== undefined && Number.isFinite(Number(l.unitRate))
-        ? Number(l.unitRate)
-        : Number.isFinite(parsedRate) && parsedRate > 0
-        ? parsedRate
-        : qty > 0
-        ? Math.round((lineAmt / qty) * 100) / 100
-        : lineAmt;
-
-    const dishName =
-      String(l.itemName || '').trim() ||
-      (qtyRateMatch ? withoutOrder.slice(0, qtyRateMatch.index).trim() : withoutOrder) ||
-      'Food Item';
-
-    return { dishName, qty, unitRate, orderRef };
-  };
+  const addressLinesHtml = addressLines.map((l) => `<div>${esc(l)}</div>`).join('');
 
   // Left & Right Meta Rows (EXACT HOTEL M M PRESTIGE field order & bold emphasis!)
   const leftMetaRows: Array<{ k: string; v: string; bold?: boolean; rawHtml?: boolean }> = [
@@ -701,10 +423,6 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
         <td style="padding:5px 8px;text-align:center;font-weight:700;border-top:1.5px solid #000;">Rs 0.00</td>
       </tr>`;
 
-  // Separate food invoices carry the restaurant's own name, logo and FSSAI number when set in POS settings.
-  const hotelDisplayName = (isSeparateFoodInvoice && String(h.restaurantName || '').trim()) || h.name || 'Hotel';
-  const headerLogoUrl = (isSeparateFoodInvoice && String(h.restaurantLogoUrl || '').trim()) || h.logoUrl || '';
-  const foodFssai = isSeparateFoodInvoice ? String(h.fssaiNumber || '').trim() : '';
   const footerThankYou =
     d.footerNote || `Thank you for choosing "${hotelDisplayName}" as your home away from home.`;
 

@@ -287,6 +287,10 @@ export function hotelToPrintHotel(h: AnyRec | null | undefined): PrintHotel {
     stateCode: String(x.invoiceStateCode || '').trim(),
     roomSacCode: String(x.roomSacCode || '').trim(),
     foodSacCode: String(x.foodSacCode || '').trim(),
+    design: String(x.invoiceDesign || '').trim() || undefined,
+    accentColor: String(x.invoiceAccentColor || '').trim() || undefined,
+    jurisdiction: String(x.invoiceJurisdiction || '').trim() || undefined,
+    checkOutTime: String(x.checkOutTime || '').trim() || undefined,
   };
 }
 
@@ -713,8 +717,18 @@ export function toInvoicePrintData(params: {
     isEarlyCheckOut: durationInfo.isEarlyCheckOut,
     earlyCheckOutNote: durationInfo.policyNote,
     invoiceScope: isFoodOnly ? 'food_only' : (rawScope || undefined),
+    mealPlan: String(c.mealPlan || c.planName || b.mealPlan || b.planName || inv.mealPlan || '').trim() || undefined,
+    occupancy: stayOccupancy(c, b),
+    roomCount: params.folio.roomNumbers.length || undefined,
     bill: params.bill,
   };
+}
+
+/** "Single" / "Double" from the booked room or the stay, when it was recorded. */
+export function stayOccupancy(c: AnyRec, b: AnyRec): string | undefined {
+  const rooms = [...(Array.isArray(c?.bookedRooms) ? c.bookedRooms : []), ...(Array.isArray(b?.bookedRooms) ? b.bookedRooms : [])];
+  const fromRoom = rooms.map((r: AnyRec) => String(r?.occupancyType || '').trim()).find(Boolean);
+  return fromRoom || String(c?.occupancyType || b?.occupancyType || '').trim() || undefined;
 }
 
 const ddmmyyyy = (raw?: string): string => {

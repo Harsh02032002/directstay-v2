@@ -11,6 +11,8 @@ import {
   computeDisplayTaxBreakdown,
 } from './helpers';
 import { buildPosA4InvoiceStyles } from './htmlStyles';
+import { renderInvoiceDoc, resolveInvoiceDesign } from '@directstay/shared/print/invoiceDesigns';
+import { posOrderToDesignDoc } from './designDoc';
 
 /**
  * The hotel's own food bill header (opt-in per hotel): GSTIN top-right, logo left, name + tagline centre,
@@ -60,6 +62,8 @@ export function buildPosA4InvoiceHtml(
   hotel: PosA4HotelInfo,
   options: PosA4InvoiceOptions = {}
 ): string {
+  const design = resolveInvoiceDesign(hotel.design);
+  if (design !== 'classic') return renderInvoiceDoc(posOrderToDesignDoc(order, hotel, options), design);
   const cust = resolvePosInvoiceCustomerDetails(order, options.linkedBooking);
   const totals = computeDisplayTaxBreakdown(
     order,

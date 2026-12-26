@@ -10,7 +10,9 @@ import {
   resolveItemCategory,
   computeDisplayTaxBreakdown,
 } from './helpers';
-import { printPosA4Invoice } from './htmlBuilder';
+import { buildPosA4InvoiceHtml, printPosA4Invoice } from './htmlBuilder';
+import { openPrintWindow } from '@directstay/shared/print/printDocument';
+import { resolveInvoiceDesign } from '@directstay/shared/print/invoiceDesigns';
 import {
   type EmbeddedPdfJpeg,
   A4PdfWriter,
@@ -616,6 +618,12 @@ export async function downloadPosA4InvoicePdf(
   hotel: PosA4HotelInfo,
   options: PosA4InvoiceOptions = {}
 ): Promise<void> {
+  if (resolveInvoiceDesign(hotel.design) !== 'classic') {
+    // Other bill designs are HTML pages: open the print view, where "Save as PDF" gives the same bill.
+    openPrintWindow(buildPosA4InvoiceHtml(order, hotel, options));
+    showToast('Choose "Save as PDF" in the print window to download this bill.', 'info');
+    return;
+  }
   try {
     const logoJpeg = await loadLogoAsPdfJpeg(hotel.logoUrl, { keepAspect: hotel.headerLayout === 'split' });
     const bytes = buildPosA4InvoicePdfBytes(order, hotel, {
