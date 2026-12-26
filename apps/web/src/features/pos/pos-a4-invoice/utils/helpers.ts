@@ -19,6 +19,10 @@ export interface PosA4HotelInfo {
   tagline?: string;
   stateCode?: string;
   foodSacCode?: string;
+  /** Bill design picked in Bill Header ('classic' = the standard A4 food bill). */
+  design?: string;
+  accentColor?: string;
+  jurisdiction?: string;
 }
 
 export interface PosA4InvoiceOptions {
@@ -139,6 +143,9 @@ export function resolvePosHotelInfo(
     tagline: String(hotelSettings?.invoiceTagline || '').trim() || undefined,
     stateCode: String(hotelSettings?.invoiceStateCode || '').trim() || undefined,
     foodSacCode: String(hotelSettings?.foodSacCode || '').trim() || undefined,
+    design: String(hotelSettings?.invoiceDesign || '').trim() || undefined,
+    accentColor: String(hotelSettings?.invoiceAccentColor || '').trim() || undefined,
+    jurisdiction: String(hotelSettings?.invoiceJurisdiction || '').trim() || undefined,
   };
 }
 

@@ -246,6 +246,12 @@ export interface Hotel {
   roomSacCode?: string;
   /** Printed on the food bill header, e.g. "996331". */
   foodSacCode?: string;
+  /** Bill design for room and food bills: 'classic' (default), 'ledger' (hotel register), 'modern', 'gst'. */
+  invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst';
+  /** Colour of the 'modern' bill design (hex). */
+  invoiceAccentColor?: string;
+  /** City printed as "Subject to <city> Jurisdiction" on bills. */
+  invoiceJurisdiction?: string;
   /** Staff attendance: 'punch' (default) records Clock In / Out time; 'simple' records only the day's status. */
   attendanceMode?: 'punch' | 'simple';
   /** Monthly salary rule: 'paid-leaves' (default, 4 paid leaves) or 'weekly-off-bonus' (1 paid day per 7 worked, 4 at 26+). */
@@ -1263,6 +1269,12 @@ export interface HotelSettings {
   roomSacCode?: string;
   /** Printed on the food bill header, e.g. "996331". */
   foodSacCode?: string;
+  /** Bill design for room and food bills: 'classic' (default), 'ledger' (hotel register), 'modern', 'gst'. */
+  invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst';
+  /** Colour of the 'modern' bill design (hex). */
+  invoiceAccentColor?: string;
+  /** City printed as "Subject to <city> Jurisdiction" on bills. */
+  invoiceJurisdiction?: string;
   /** Staff attendance: 'punch' (default) records Clock In / Out time; 'simple' records only the day's status. */
   attendanceMode?: 'punch' | 'simple';
   /** Monthly salary rule: 'paid-leaves' (default, 4 paid leaves) or 'weekly-off-bonus' (1 paid day per 7 worked, 4 at 26+). */
