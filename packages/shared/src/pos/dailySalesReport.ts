@@ -67,8 +67,13 @@ export interface PosDailySalesOrderRow {
   qr: boolean;
 }
 
+/** Report tabs: every bill, or one kind of order. "Dine In" covers table orders. */
+export type PosDailySalesOrderType = 'Dine In' | 'Takeaway' | 'Room Service' | 'Delivery';
+
 export interface PosDailySalesReport {
   day: string;
+  /** Set when the report is for one order type only. */
+  orderType?: PosDailySalesOrderType;
   orderCount: number;
   itemQty: number;
   subtotal: number;
@@ -113,9 +118,13 @@ export function buildPosDailySalesReport(input: {
   orders: PosOrderRecord[];
   day: string;
   menuItems?: { id: string; category?: string }[];
+  /** Only this kind of order (the report's Table / Takeaway / Room Service tabs). */
+  orderType?: PosDailySalesOrderType;
 }): PosDailySalesReport {
-  const { day } = input;
-  const dayOrders = (input.orders || []).filter((o) => posOrderIstDay(o.dateTime) === day);
+  const { day, orderType } = input;
+  const dayOrders = (input.orders || []).filter(
+    (o) => posOrderIstDay(o.dateTime) === day && (!orderType || o.orderType === orderType)
+  );
   const active = dayOrders.filter((o) => !o.isHeld && o.kotStatus !== 'Cancelled');
   const cancelledOrders = dayOrders.filter((o) => o.kotStatus === 'Cancelled');
   const categoryOf = new Map((input.menuItems || []).map((m) => [m.id, m.category || '']));
@@ -216,6 +225,7 @@ export function buildPosDailySalesReport(input: {
 
   return {
     day,
+    ...(orderType ? { orderType } : {}),
     orderCount: active.length,
     itemQty,
     subtotal: sum((o) => o.subtotal),
@@ -245,6 +255,20 @@ export function buildPosDailySalesReport(input: {
     orders: orders.sort((a, b) => a.time.localeCompare(b.time) || a.orderNumber.localeCompare(b.orderNumber)),
   };
 }
+
+/** Bills of each order type on one day (not held, not cancelled), for the report's tab counts. */
+export function countPosOrdersByType(orders: PosOrderRecord[], day: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const o of orders || []) {
+    if (posOrderIstDay(o.dateTime) !== day || o.isHeld || o.kotStatus === 'Cancelled') continue;
+    out[o.orderType || 'Other'] = (out[o.orderType || 'Other'] || 0) + 1;
+  }
+  return out;
+}
+
+/** Name shown for an order type in the report ("Dine In" is shown as table orders). */
+export const posOrderTypeLabel = (t?: string): string =>
+  t === 'Dine In' ? 'Table / Dine-in' : t || 'All orders';
 
 const esc = (v: unknown) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -332,9 +356,9 @@ export function renderPosDailySalesReportHtml(
     ? `${section('Summary', summary)}${section('Payment received', collection)}${section('Order type', rows(report.orderTypes))}`
     : `<div class="grid">${section('Summary', summary)}${section('Payment received', collection)}${section('Order type', rows(report.orderTypes))}${section('Category', rows(report.categories))}</div>`;
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>POS Daily Sales ${esc(report.day)}</title><style>${css}</style></head><body>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>POS Daily Sales ${esc(report.day)}${report.orderType ? ` ${esc(report.orderType)}` : ''}</title><style>${css}</style></head><body>
 <h1>${esc(opts.hotelName || 'Restaurant')}</h1>
-<div class="sub">POS Daily Sales Report · ${esc(formatReportDay(report.day))}</div>
+<div class="sub">POS Daily Sales Report${report.orderType ? ` · ${esc(posOrderTypeLabel(report.orderType))} only` : ''} · ${esc(formatReportDay(report.day))}</div>
 ${top}
 ${thermal ? section('Category', rows(report.categories)) : ''}
 ${section('Item-wise sales', itemTable)}

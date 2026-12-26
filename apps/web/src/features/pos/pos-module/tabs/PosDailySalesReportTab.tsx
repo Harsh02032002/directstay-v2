@@ -3,8 +3,11 @@ import React, { useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Download, Printer, Receipt } from 'lucide-react';
 import {
   buildPosDailySalesReport,
+  countPosOrdersByType,
   formatReportDay,
+  posOrderTypeLabel,
   renderPosDailySalesReportHtml,
+  type PosDailySalesOrderType,
   type PosDailySalesRow,
 } from '@directstay/shared/pos/dailySalesReport';
 import { addDaysIst, getTodayIst } from '@directstay/shared/dates/reportingDates';
@@ -31,14 +34,34 @@ const RowList: React.FC<{ rows: PosDailySalesRow[]; empty: string }> = ({ rows, 
   );
 
 export const PosDailySalesReportTab: React.FC = () => {
-  const { activeSubTab, orders, menuItems, hotelName, loggedInUser } = usePosModule();
+  const { activeSubTab, orders, menuItems, hotelName, loggedInUser, posCapabilities } = usePosModule();
   const today = getTodayIst();
   const [day, setDay] = useState(today);
+  const [typeTab, setTypeTab] = useState<PosDailySalesOrderType | ''>('');
 
   const report = useMemo(
-    () => buildPosDailySalesReport({ orders: orders || [], day, menuItems: menuItems || [] }),
-    [orders, menuItems, day]
+    () =>
+      buildPosDailySalesReport({
+        orders: orders || [],
+        day,
+        menuItems: menuItems || [],
+        orderType: typeTab || undefined,
+      }),
+    [orders, menuItems, day, typeTab]
   );
+  const typeCounts = useMemo(() => countPosOrdersByType(orders || [], day), [orders, day]);
+  const restaurantOn = posCapabilities?.inHouseRestaurantAvailable !== false;
+  const typeTabs: { id: PosDailySalesOrderType | ''; label: string; count: number }[] = [
+    { id: '', label: 'All Orders', count: Object.values(typeCounts).reduce((s, n) => s + n, 0) },
+    ...(restaurantOn || typeCounts['Dine In']
+      ? [{ id: 'Dine In' as const, label: 'Table / Dine-in', count: typeCounts['Dine In'] || 0 }]
+      : []),
+    ...(restaurantOn || typeCounts['Takeaway']
+      ? [{ id: 'Takeaway' as const, label: 'Takeaway', count: typeCounts['Takeaway'] || 0 }]
+      : []),
+    { id: 'Room Service', label: 'Room Service', count: typeCounts['Room Service'] || 0 },
+    ...(typeCounts['Delivery'] ? [{ id: 'Delivery' as const, label: 'Delivery', count: typeCounts['Delivery'] }] : []),
+  ];
 
   if (activeSubTab !== 'daily_sales') return null;
 
@@ -80,7 +103,10 @@ export const PosDailySalesReportTab: React.FC = () => {
         o.amount
       )
     );
-    exportToCsv(`POS-Daily-Sales-${report.day}.csv`, rows);
+    exportToCsv(
+      `POS-Daily-Sales-${report.day}${report.orderType ? `-${report.orderType.replace(/\s+/g, '-')}` : ''}.csv`,
+      rows
+    );
   };
 
   const kpis: { label: string; value: string; sub: string; tone: string }[] = [
@@ -104,7 +130,10 @@ export const PosDailySalesReportTab: React.FC = () => {
           </h2>
           <p className="text-xs text-slate-500">
             {formatReportDay(report.day)}
-            {day === today ? ' (today)' : ''} · all POS bills of the day: dine-in, takeaway, room service and QR menu
+            {day === today ? ' (today)' : ''} ·{' '}
+            {report.orderType
+              ? `${posOrderTypeLabel(report.orderType)} bills only`
+              : 'all POS bills of the day: dine-in, takeaway, room service and QR menu'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -146,6 +175,33 @@ export const PosDailySalesReportTab: React.FC = () => {
             <Download className="w-3.5 h-3.5" /> Excel
           </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Order type">
+        {typeTabs.map((t) => {
+          const active = typeTab === t.id;
+          return (
+            <button
+              key={t.id || 'all'}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTypeTab(t.id)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                active
+                  ? 'bg-[color:var(--ds-primary,#17120F)] text-[#F5D88A] border-transparent shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {t.label}
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] ${active ? 'bg-white/15 text-[#F5D88A]' : 'bg-slate-100 text-slate-600'}`}
+              >
+                {t.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">

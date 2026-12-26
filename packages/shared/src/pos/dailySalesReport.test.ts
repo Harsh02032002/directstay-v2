@@ -169,3 +169,27 @@ test('empty day gives zeros, and both print layouts render', () => {
   assert.match(roll, /width:72mm/);
   assert.match(roll, /NET SALES/);
 });
+
+test('order type tab: only that kind of order, everything else unchanged', async () => {
+  const { countPosOrdersByType } = await import('./dailySalesReport');
+  const orders = [
+    order({ orderNumber: 'D1', orderType: 'Dine In', tableNumber: '4', grandTotal: 300, paymentStatus: 'Paid', paymentMethod: 'UPI' }),
+    order({ orderNumber: 'D2', orderType: 'Dine In', grandTotal: 200, paymentStatus: 'Unpaid' }),
+    order({ orderNumber: 'T1', orderType: 'Takeaway', grandTotal: 150, paymentStatus: 'Paid', paymentMethod: 'Cash' }),
+    order({ orderNumber: 'R1', orderType: 'Room Service', roomNumber: '301', grandTotal: 130.2, paymentMethod: 'Room Charge', paymentStatus: 'Unpaid (Room Folio)' }),
+    order({ orderNumber: 'R2', orderType: 'Room Service', grandTotal: 99, kotStatus: 'Cancelled' }),
+  ];
+  const dine = buildPosDailySalesReport({ orders, day: '2026-12-26', orderType: 'Dine In' });
+  assert.equal(dine.orderType, 'Dine In');
+  assert.deepEqual([dine.orderCount, dine.netSales, dine.collected, dine.due.amount, dine.roomFolio.amount], [2, 500, 300, 200, 0]);
+  assert.deepEqual(dine.orders.map((o) => o.orderNumber), ['D1', 'D2']);
+  const take = buildPosDailySalesReport({ orders, day: '2026-12-26', orderType: 'Takeaway' });
+  assert.deepEqual([take.orderCount, take.netSales, take.payments[0].label], [1, 150, 'Cash']);
+  const room = buildPosDailySalesReport({ orders, day: '2026-12-26', orderType: 'Room Service' });
+  assert.deepEqual([room.orderCount, room.netSales, room.roomFolio.amount, room.cancelled.count], [1, 130.2, 130.2, 1]);
+  const all = buildPosDailySalesReport({ orders, day: '2026-12-26' });
+  assert.equal(all.orderType, undefined);
+  assert.equal(all.netSales, dine.netSales + take.netSales + room.netSales);
+  assert.deepEqual(countPosOrdersByType(orders, '2026-12-26'), { 'Dine In': 2, Takeaway: 1, 'Room Service': 1 });
+  assert.match(renderPosDailySalesReportHtml(room, { hotelName: 'H' }), /Room Service only/);
+});
