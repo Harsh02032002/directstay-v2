@@ -214,7 +214,14 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
         ? currentState.packages
         : [];
 
-      const targetPayment = existingPayments.find((p) => p && p.id === paymentId);
+      // Payments submitted from the hotel's renewal checkout are kept on the hotel (subscriptionPayments); older
+      // ones are in ownerPayments.
+      const inOwnerPayments = existingPayments.some((p) => p && p.id === paymentId);
+      const targetPayment =
+        existingPayments.find((p) => p && p.id === paymentId) ||
+        existingHotels
+          .flatMap((h) => (Array.isArray(h?.subscriptionPayments) ? h.subscriptionPayments : []))
+          .find((p: any) => p && p.id === paymentId);
       if (!targetPayment) {
         return res.status(404).json({
           success: false,
@@ -419,7 +426,7 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
             }
           : p
       );
-      currentState.ownerPayments = updatedPayments;
+      if (inOwnerPayments) currentState.ownerPayments = updatedPayments;
 
       await db.collection("pms_app_state").replaceOne(
         { _id: "FULL_PMS_BACKUP" as any },
@@ -430,7 +437,7 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
         },
         { upsert: true }
       );
-      await syncCollectionDocs(db, "owner_payments", updatedPayments);
+      if (inOwnerPayments) await syncCollectionDocs(db, "owner_payments", updatedPayments);
 
       await persistNotificationsBatch(db, [
         {
@@ -450,10 +457,13 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
         },
       ]);
 
+      const hotelPayment = Array.isArray(updatedHotelRecord?.subscriptionPayments)
+        ? updatedHotelRecord.subscriptionPayments.find((p: any) => p && p.id === paymentId)
+        : undefined;
       return res.json({
         success: true,
         decision,
-        payment: updatedPayments.find((p) => p && p.id === paymentId),
+        payment: updatedPayments.find((p) => p && p.id === paymentId) || hotelPayment,
         hotel: updatedHotelRecord,
         invoice: generatedInvoice,
       });

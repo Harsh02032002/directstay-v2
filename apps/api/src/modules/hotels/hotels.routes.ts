@@ -343,16 +343,17 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
         });
       }
 
-      const duplicateRef = existingOwnerPayments.some(
-        (p) =>
-          p &&
-          p.type === "Subscription Renewal" &&
-          String(p.utrNumber || p.referenceNo || "")
-            .trim()
-            .toLowerCase() === cleanRef.toLowerCase() &&
-          p.status !== "Rejected" &&
-          p.status !== "Failed"
-      );
+      // SaaS payments are kept on each hotel (subscriptionPayments); older ones may also be in ownerPayments.
+      const sameRef = (p: any) =>
+        p &&
+        String(p.utrNumber || p.referenceNo || "")
+          .trim()
+          .toLowerCase() === cleanRef.toLowerCase() &&
+        p.status !== "Rejected" &&
+        p.status !== "Failed";
+      const duplicateRef =
+        existingOwnerPayments.some((p) => p && p.type === "Subscription Renewal" && sameRef(p)) ||
+        existingHotels.some((h) => Array.isArray(h?.subscriptionPayments) && h.subscriptionPayments.some(sameRef));
       if (duplicateRef) {
         return res.status(409).json({
           success: false,
@@ -457,8 +458,6 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
         };
       });
 
-      const updatedOwnerPayments = [paymentLedgerEntry, ...existingOwnerPayments];
-
       const saNotif = {
         id: `NTF-RNW-${hotelId}-${Date.now()}`,
         hotelId: "SUPERADMIN",
@@ -480,8 +479,9 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
 
       const updatedState = {
         ...currentState,
+        // Not added to ownerPayments: that list is the hotel's own owner ledger in its Finance Hub, where a SaaS fee
+        // would show as an owner withdrawal. SuperAdmin reads the payment from the hotel's subscriptionPayments.
         hotels: updatedHotels,
-        ownerPayments: updatedOwnerPayments,
         notifications: [saNotif, ...existingNotifs],
       };
 
@@ -495,7 +495,7 @@ export function registerHotelsRoutes(app: Express, legacyCtx: LegacyRouteContext
         { upsert: true }
       );
 
-      await syncAllDomainCollections(db, updatedState, new Set(["hotels", "ownerPayments", "notifications"]));
+      await syncAllDomainCollections(db, updatedState, new Set(["hotels", "notifications"]));
 
       const clean = sanitizeNotificationForClient(saNotif);
       broadcastSseEventToAuthorized("notification", clean, (client) =>

@@ -1,5 +1,5 @@
-import React from 'react';
-import { SubscriptionPaymentRecord } from '@directstay/shared/types/pms';
+import React, { useState } from 'react';
+import { buildSubscriptionLedger, type SubscriptionLedgerRow } from '@directstay/shared/billing/subscriptionLedger';
 import { computeDaysRemaining } from '../../../subscription/MembershipRenewalCheckout';
 import { DEFAULT_WHATSAPP_NUMBER, buildDirectStayWhatsappUrl } from '../../../../shared/ui/WhatsAppSupportWidget';
 import { Activity } from 'lucide-react';
@@ -17,7 +17,12 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
     setActivityFilter,
     handleVerifySubscriptionPayment,
     filteredActivities,
+    openRenewalModalForHotel,
+    handleRejectRenewalRequest,
+    setViewingSubscriptionInvoice,
   } = useSuperAdminHub();
+  const [paymentPage, setPaymentPage] = useState(1);
+  const PAYMENTS_PER_PAGE = 10;
   return (
     <>
             {/* Live SaaS Activity Stream */}
@@ -96,17 +101,9 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
 
             {/* SaaS Payments Ledger, Renewal Verification & Upgrade History */}
             {(() => {
-              const allPayments: SubscriptionPaymentRecord[] = [];
-              const seenIds = new Set<string>();
-              hotels.forEach((h) => {
-                (h.subscriptionPayments || []).forEach((p) => {
-                  if (p && !seenIds.has(p.id)) {
-                    seenIds.add(p.id);
-                    allPayments.push(p);
-                  }
-                });
-              });
-              allPayments.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+              // Payments the hotels submitted, payments recorded by the Renew form, older Renew-form invoices that
+              // have no payment entry, and pending requests (see buildSubscriptionLedger).
+              const allPayments: SubscriptionLedgerRow[] = buildSubscriptionLedger(hotels);
 
               const pendingCount = allPayments.filter((p) => p.status === 'Pending').length;
               const approvedCount = allPayments.filter((p) => p.status === 'Approved').length;
@@ -117,6 +114,12 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
 
               const filteredPayments = allPayments.filter((p) =>
                 paymentStatusFilter === 'All' ? true : p.status === paymentStatusFilter
+              );
+              const paymentPages = Math.max(1, Math.ceil(filteredPayments.length / PAYMENTS_PER_PAGE));
+              const currentPaymentPage = Math.min(paymentPage, paymentPages);
+              const pagePayments = filteredPayments.slice(
+                (currentPaymentPage - 1) * PAYMENTS_PER_PAGE,
+                currentPaymentPage * PAYMENTS_PER_PAGE
               );
 
               const expiringOrExpiredHotels = hotels
@@ -158,7 +161,10 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                         <button
                           key={st}
                           type="button"
-                          onClick={() => setPaymentStatusFilter(st)}
+                          onClick={() => {
+                            setPaymentStatusFilter(st);
+                            setPaymentPage(1);
+                          }}
                           className={`px-3 py-1 rounded-lg border cursor-pointer ${
                             paymentStatusFilter === st
                               ? 'bg-luxury-brown-950 text-luxury-gold-400 border-luxury-brown-950'
@@ -185,7 +191,7 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-luxury-brown-100">
-                            {filteredPayments.slice(0, 20).map((pay) => (
+                            {pagePayments.map((pay) => (
                               <tr key={pay.id} className="hover:bg-luxury-beige-50/40">
                                 <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">{pay.createdAt}</td>
                                 <td className="py-2.5 px-3 font-bold text-luxury-brown-950">{pay.hotelName}</td>
@@ -193,6 +199,7 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                                   <span className="font-semibold block">{pay.packageName}</span>
                                   <span className="text-[10px] font-mono text-luxury-gold-700">
                                     {pay.isUpgrade ? `Upgrade from ${pay.previousPackageName || 'Previous'}` : 'Renewal'}
+                                    {pay.source === 'request' ? ' • Hotel request' : pay.source === 'invoice' ? ' • Renew form' : ''}
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-3 font-mono text-[11px]">
@@ -202,7 +209,7 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                                 <td className="py-2.5 px-3 font-mono font-bold text-right">
                                   ₹{Number(pay.totalAmount || 0).toLocaleString('en-IN')}
                                   <span className="block text-[9px] text-luxury-brown-500">
-                                    Base ₹{Number(pay.baseAmount || 0).toLocaleString('en-IN')} + {pay.gstRate || 18}% GST
+                                    Base ₹{Number(pay.baseAmount || 0).toLocaleString('en-IN')} + {pay.gstRate ?? 18}% GST
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-3">
@@ -219,7 +226,29 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                  {pay.status === 'Pending' ? (
+                                  {pay.status === 'Pending' && pay.source === 'request' ? (
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const h = hotels.find((x: { id: string }) => x.id === pay.hotelId);
+                                          if (h) openRenewalModalForHotel(h);
+                                        }}
+                                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer"
+                                      >
+                                        Review &amp; Approve
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (window.confirm(`Reject the renewal request of ${pay.hotelName}?`)) handleRejectRenewalRequest(pay.hotelId);
+                                        }}
+                                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] cursor-pointer"
+                                      >
+                                        Reject
+                                      </button>
+                                    </div>
+                                  ) : pay.status === 'Pending' ? (
                                     <div className="inline-flex items-center gap-1.5">
                                       <button
                                         type="button"
@@ -241,6 +270,15 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                                         Reject
                                       </button>
                                     </div>
+                                  ) : pay.invoice ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewingSubscriptionInvoice(pay.invoice)}
+                                      className="text-[11px] font-mono font-bold text-luxury-gold-700 hover:underline cursor-pointer"
+                                      title="View invoice"
+                                    >
+                                      {pay.invoiceNumber || 'View invoice'}
+                                    </button>
                                   ) : (
                                     <span className="text-[10px] font-mono text-luxury-brown-500">
                                       {pay.invoiceNumber || (pay.verifiedBy ? `By ${pay.verifiedBy}` : 'Recorded')}
@@ -251,6 +289,35 @@ export const SuperAdminDashboardActivity: React.FC<any> = () => {
                             ))}
                           </tbody>
                         </table>
+                        {paymentPages > 1 && (
+                          <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-luxury-brown-100 bg-luxury-beige-50/40 text-[11px] font-mono">
+                            <span className="text-luxury-brown-600">
+                              {(currentPaymentPage - 1) * PAYMENTS_PER_PAGE + 1}–
+                              {Math.min(currentPaymentPage * PAYMENTS_PER_PAGE, filteredPayments.length)} of {filteredPayments.length}
+                            </span>
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={currentPaymentPage <= 1}
+                                onClick={() => setPaymentPage(currentPaymentPage - 1)}
+                                className="px-2.5 py-1 rounded-lg border border-luxury-brown-200 bg-white font-bold disabled:opacity-40 cursor-pointer"
+                              >
+                                Prev
+                              </button>
+                              <span className="text-luxury-brown-700">
+                                Page {currentPaymentPage} / {paymentPages}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={currentPaymentPage >= paymentPages}
+                                onClick={() => setPaymentPage(currentPaymentPage + 1)}
+                                className="px-2.5 py-1 rounded-lg border border-luxury-brown-200 bg-white font-bold disabled:opacity-40 cursor-pointer"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="p-5 rounded-xl bg-luxury-beige-50/50 border border-luxury-brown-100 text-center text-xs text-luxury-brown-500">

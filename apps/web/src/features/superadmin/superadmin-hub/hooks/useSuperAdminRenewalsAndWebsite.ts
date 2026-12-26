@@ -4,6 +4,7 @@ import { INITIAL_SYSTEM_WEBSITE } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { sendRenewalReceiptEmail } from '../../../notifications/pmsEmailDispatcher';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { recordApprovedSubscriptionPayment } from '@directstay/shared/billing/subscriptionLedger';
 
 export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   const {
@@ -94,11 +95,12 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     const validUntilStr = endObj.toISOString().split('T')[0];
 
     const matchedPkg = packagesList.find((p) => p.id === renewalSelectedPkgId);
-    const gstRate = renewalIncludeGst ? 5 : 0;
+    // SaaS subscriptions carry 18% GST (9% CGST + 9% SGST), the same rate the website and the hotel checkout use.
+    const gstRate = renewalIncludeGst ? 18 : 0;
     const baseAmt = Math.max(0, Number(renewalBaseAmount) || 0);
     const gstAmt = Math.round((baseAmt * gstRate) / 100);
-    const cgstAmt = Number(((baseAmt * (gstRate / 2)) / 100).toFixed(2));
-    const sgstAmt = Number(((baseAmt * (gstRate / 2)) / 100).toFixed(2));
+    const cgstAmt = Number((gstAmt / 2).toFixed(2));
+    const sgstAmt = Number((gstAmt / 2).toFixed(2));
     const totalAmt = baseAmt + gstAmt;
 
     const includedModules: string[] = [];
@@ -156,9 +158,16 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
       notes: renewalNotes.trim(),
     };
 
+    const approvedAtStamp = new Date().toISOString().replace('T', ' ').slice(0, 16);
     const updatedHotels = hotels.map((h) => {
       if (h.id === renewalModalHotel.id) {
         const existingInvoices = Array.isArray(h.subscriptionInvoices) ? h.subscriptionInvoices : [];
+        // Record the payment too, so it shows in the Subscription Payments list and in verified revenue.
+        const subscriptionPayments = recordApprovedSubscriptionPayment(h.subscriptionPayments, newSubInvoice, {
+          paymentId: `SUB-PAY-${Date.now()}`,
+          at: approvedAtStamp,
+          by: 'Super Admin',
+        });
         return {
           ...h,
           status: 'Approved' as const,
@@ -171,11 +180,12 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
             ? {
                 ...h.renewalRequest,
                 status: 'Approved' as const,
-                approvedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+                approvedAt: approvedAtStamp,
                 approvedBy: 'Super Admin',
               }
             : undefined,
           subscriptionInvoices: [newSubInvoice, ...existingInvoices],
+          subscriptionPayments,
         };
       }
       return h;
@@ -422,9 +432,16 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   ) => {
     setVerifyingPaymentId(paymentId);
     try {
+      // The server accepts this only from a signed-in SuperAdmin, so send the session token.
+      const readSession = (k: string) => sessionStorage.getItem(k) || localStorage.getItem(k) || '';
       const res = await fetch('/api/subscriptions/verify-payment', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-session-token': readSession('pms_session_token') || readSession('pms_auth_token'),
+          'x-user-role': 'SuperAdmin',
+          'x-hotel-id': 'SUPERADMIN',
+        },
         body: JSON.stringify({ paymentId, decision, rejectionReason }),
       });
       const data = await res.json();

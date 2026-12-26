@@ -255,14 +255,14 @@ export const SuperAdminRenewalAndInvoiceModals: React.FC<any> = () => {
                     onChange={(e) => setRenewalIncludeGst(e.target.checked)}
                     className="rounded text-luxury-gold-600 w-4 h-4"
                   />
-                  <span>Include 5% GST on Renewal Tax Invoice (2.5% CGST + 2.5% SGST)</span>
+                  <span>Include 18% GST on Renewal Tax Invoice (9% CGST + 9% SGST)</span>
                 </label>
                 <div className="text-right font-mono">
                   <span className="text-[10px] text-luxury-brown-500 block uppercase">Total Invoice Amount</span>
                   <span className="text-base font-bold text-emerald-700">
                     ₹{(
                       Math.max(0, Number(renewalBaseAmount) || 0) +
-                      (renewalIncludeGst ? Math.round((Math.max(0, Number(renewalBaseAmount) || 0) * 5) / 100) : 0)
+                      (renewalIncludeGst ? Math.round((Math.max(0, Number(renewalBaseAmount) || 0) * 18) / 100) : 0)
                     ).toLocaleString('en-IN')}
                   </span>
                 </div>
