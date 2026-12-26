@@ -2,6 +2,7 @@ import React from 'react';
 import { FileCheck2 } from 'lucide-react';
 import { formatINRDecimal, getDayName } from '../../../../shared/lib/formatters';
 import GuestStayDetails from './GuestStayDetails';
+import NightTariffRow from './NightTariffRow';
 import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
 import { stayNightSchedule } from '@directstay/shared/billing/stayTariff';
 import { checkInMinutesOfDay } from '@directstay/shared/billing/folioCollector';
@@ -12,22 +13,22 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
     guestName, safeRoomNumbers, netOutstanding, allowCreditCheckout, totalCollectingNow, coRoomInspected,
     setCoRoomInspected, coMinibarVerified, setCoMinibarVerified, waterBottleEnabled, coLinenVerified,
     setCoLinenVerified, existingServices, rawCheckin, rawBooking, nightsOverride, addedServices,
-    coCheckOutDate, guestDetailsError,
+    coCheckOutDate, guestDetailsError, tariffStay, hotelId, currentRole,
   } = model;
   const shownOutDate = guestDetailsError && !/^\d{4}-\d{2}-\d{2}$/.test(coCheckOutDate) ? String(checkOutDate).slice(0, 10) : coCheckOutDate;
 
-  // Night-wise tariff (shown when the stay has more than one night or a late check-out fee).
+  // Night-wise tariff: the nights on this bill (check-out date, check-in time and billable nights picked here).
   const schedule = stayNightSchedule(
-    rawCheckin ? { ...(rawCheckin as any), ...(nightsOverride > 0 ? { billableNightsOverride: nightsOverride } : {}) } : null,
+    tariffStay || (rawCheckin ? { ...(rawCheckin as any), ...(nightsOverride > 0 ? { billableNightsOverride: nightsOverride } : {}) } : null),
     (rawBooking as any) || (booking as any)
   );
+  const nightRows = schedule.rows.slice(0, Math.max(1, nights));
   const lateFee = Number((rawCheckin as any)?.lateCheckOutCharge ?? (rawBooking as any)?.lateCheckOutCharge) || 0;
   const lateTime = String((rawCheckin as any)?.lateCheckOutTime || (rawBooking as any)?.lateCheckOutTime || '');
   const lateMins = checkInMinutesOfDay(lateTime);
   const lateLabel =
     lateMins === null ? '' : `${((Math.floor(lateMins / 60) + 11) % 12) + 1}:${String(lateMins % 60).padStart(2, '0')} ${lateMins >= 720 ? 'PM' : 'AM'}`;
   const lateTypedHere = (addedServices || []).some((sv: any) => /late check/i.test(String(sv?.description || '')));
-  const dd = (d: string) => `${d.slice(8, 10)}-${d.slice(5, 7)}`;
 
   return (
     <>
@@ -69,17 +70,17 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
             </div>
           </div>
 
-          {(schedule.rows.length > 1 || lateFee > 0) && (
+          {(nightRows.length > 0 || lateFee > 0) && (
             <div className="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1.5">
-              {schedule.rows.length > 1 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-mono uppercase text-slate-400 mr-1">Night-wise tariff:</span>
-                  {schedule.rows.map((r) => (
-                    <span key={r.date} className="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[10.5px] font-mono font-bold text-slate-800">
-                      {dd(r.date)} {formatINRDecimal(r.rate)}
-                    </span>
-                  ))}
-                </div>
+              {nightRows.length > 0 && (
+                <NightTariffRow
+                  rows={nightRows}
+                  savedStay={rawCheckin as any}
+                  savedBooking={(rawBooking as any) || null}
+                  checkOutDate={shownOutDate}
+                  hotelId={hotelId}
+                  currentRole={currentRole}
+                />
               )}
               {lateFee > 0 && (
                 <p className="text-[11px] text-amber-900">

@@ -277,6 +277,7 @@ export const HubGlobalModals: React.FC = () => {
         waterBottles={appWaterBottles}
         waterBottleEnabled={Boolean(hotelSettings?.waterBottleEnabled)}
         rooms={appRooms}
+        currentRole={String(currentRole || '')}
         onClose={() => setCheckoutClearanceBooking(null)}
         onCompleteFinalCheckout={handleCompleteCheckoutClearance}
         onRegisterLostFound={(item) => {

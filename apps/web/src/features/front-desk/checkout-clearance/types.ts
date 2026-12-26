@@ -16,6 +16,8 @@ export interface CheckoutClearanceModalProps {
   waterBottles?: Record<string, any>[];
   waterBottleEnabled?: boolean;
   rooms?: Record<string, any>[];
+  /** Logged-in role: changing the rate of nights already on the stay needs Admin / Owner / Manager. */
+  currentRole?: string;
   onClose: () => void;
   onPreviewInvoice: (booking: BookingRecord) => void;
   onCompleteFinalCheckout: (payload: {

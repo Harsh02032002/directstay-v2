@@ -42,6 +42,7 @@ export function useCheckoutClearance({
   waterBottles = [],
   waterBottleEnabled = false,
   rooms = [],
+  currentRole,
   onClose,
   onPreviewInvoice,
   onCompleteFinalCheckout,
@@ -367,6 +368,9 @@ export function useCheckoutClearance({
 
   const { folio, bill } = stayBill;
   const nights = folio.nights || Math.max(1, Number(booking.nights) || 1);
+  // The stay as this screen bills it (check-out date, check-in time and billable nights picked here): the
+  // night-wise tariff row reads it, so it lists exactly the nights on the bill.
+  const tariffStay = withNights(rawCheckin || null);
   const autoNights = stayNights(
     String((rawCheckin as any)?.checkInDate || booking.checkInDate || '').slice(0, 10),
     checkOutDateError ? String((rawCheckin as any)?.checkOutDate || booking.checkOutDate || '').slice(0, 10) : coCheckOutDate,
@@ -649,7 +653,7 @@ export function useCheckoutClearance({
     secondaryPayMethod, setSecondaryPayMethod, secondaryRef, setSecondaryRef, extraSplitRows,
     setExtraSplitRows, onPreviewInvoice, activeGstRate, handleConfirmCheckout,
     guestDetails, setGuestDetail, initialGuestDetails, guestEdits, guestDetailsError, coCheckOutDate,
-    setCoCheckOutDate, autoCheckOutDate, maxCheckOutDate, todayStr,
+    setCoCheckOutDate, autoCheckOutDate, maxCheckOutDate, todayStr, tariffStay, hotelId, currentRole,
   };
 }
 
