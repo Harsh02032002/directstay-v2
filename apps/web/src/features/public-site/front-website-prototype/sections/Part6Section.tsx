@@ -51,16 +51,10 @@ export const Part6Section: React.FC = () => {
               const isHighlighted = Boolean(plan.isPopular ?? plan.isHighlighted);
               // GST total and discount are calculated from the price, not copied from the typed card text.
               const priceDisplay = pricingCardDisplay(plan);
-              const isAnnualSpecial =
-                plan.planKey === 'HalfYearly' ||
-                String(plan.title || '').toLowerCase().includes('annual') ||
-                String(plan.priceText || '').includes('5,999');
-              const isPremiumPack =
-                plan.planKey === 'Yearly' ||
-                String(plan.title || '').toLowerCase().includes('premium') ||
-                String(plan.priceText || '').includes('17,000') ||
-                String(plan.priceText || '').includes('18,000') ||
-                String(plan.priceText || '').includes('12,999');
+              // A first-year offer: the card's GST text names a regular price above the price.
+              const isOfferPlan = priceDisplay.regularPrice !== null;
+              // Plans with the OTA channel manager carry the OTA note.
+              const isOtaPlan = /channel manager|\bota\b/i.test(`${plan.title || ''} ${plan.description || ''}`);
 
               return (
                 <div
@@ -105,16 +99,17 @@ export const Part6Section: React.FC = () => {
                         <span className={`text-xs font-mono ${isHighlighted ? 'text-[#D7C8B5]' : 'text-[#B7A691]'}`}>
                           {plan.periodText}
                         </span>
-                        {isAnnualSpecial && priceDisplay.discountPercent !== null && (
+                        {isOfferPlan && priceDisplay.saveAmount !== null && (
                           <span className="ml-auto inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono font-bold">
-                            {priceDisplay.discountPercent}% OFF
+                            Save ₹{priceDisplay.saveAmount.toLocaleString('en-IN')}
                           </span>
                         )}
                       </div>
-                      {isAnnualSpecial && priceDisplay.regularPrice !== null && !/regular/i.test(String(plan.gstText || '')) && (
+                      {isOfferPlan && priceDisplay.regularPrice !== null && (
                         <p className="text-xs font-mono text-[#B7A691] mt-1">
                           Regular Price:{' '}
                           <span className="line-through text-rose-300/90">₹{priceDisplay.regularPrice.toLocaleString('en-IN')}</span>
+                          <span className="text-[#B7A691]"> · first year offer</span>
                         </p>
                       )}
                       <p
@@ -148,7 +143,7 @@ export const Part6Section: React.FC = () => {
                       ))}
                     </ul>
 
-                    {isPremiumPack && (
+                    {isOtaPlan && (
                       <p className="mt-3 pt-2.5 border-t border-[#D4AF6A]/20 text-[10.5px] italic text-[#C7B9A5] leading-relaxed">
                         *OTA connections and synchronization are subject to supported integrations, OTA approvals and third-party charges.
                       </p>
@@ -157,7 +152,7 @@ export const Part6Section: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => handleStartOnboard(plan.planKey || 'Trial')}
+                    onClick={() => handleStartOnboard(plan.planKey || 'Trial', plan.id)}
                     disabled={isSubmittingOnboard}
                     className={
                       isHighlighted

@@ -173,7 +173,7 @@ test('unknown paths are left to the app', () => {
 
 test('pricing cards: typed totals are recalculated and the discount comes from the regular price', () => {
   const annual = pricingCardDisplay({ title: 'Annual Pack', priceText: '₹6,999', periodText: '/ Year', gstText: 'Regular Price: ₹11,999 • + 18% GST (Total ₹6,299)' });
-  assert.equal(annual.gstLine, 'Regular Price: ₹11,999 • + 18% GST (Total ₹8,258.82)');
+  assert.equal(annual.gstLine, '+ 18% GST (Total ₹8,258.82)');
   assert.equal(annual.regularPrice, 11999);
   assert.equal(annual.discountPercent, 42);
   const premium = pricingCardDisplay({ title: 'Premium', priceText: '₹17,000', periodText: '/ Year', gstText: '+ 5% GST • Total ₹13,649' });
@@ -244,4 +244,32 @@ test('blog/page publish rule: the Publish switch decides, status only when the s
   const locs = buildSitemapEntries(data, '2026-12-25').map((e) => e.loc);
   assert.ok(locs.some((l) => l.endsWith('/blog/prevent-double-bookings/')));
   assert.ok(!locs.some((l) => l.includes('hidden-post')));
+});
+
+test('2027 plans: first-year price, regular price, save amount, renewal and GST', async () => {
+  const { DIRECTSTAY_PRICING_CARDS } = await import('./pricingCards');
+  const plans = buildPublicPlans({ pricingCards: DIRECTSTAY_PRICING_CARDS }, []);
+  assert.deepEqual(
+    plans.map((p) => [p.name, p.price, p.period, p.gstRate, p.regularPrice, p.renewalPrice]),
+    [
+      ['7-Day Free Trial', 0, 'for 7 days', 0, null, null],
+      ['Standard Plan – PMS', 5999, 'per year', 18, 6999, 6999],
+      ['Professional Plan – PMS + Channel Manager', 13999, 'per year', 18, 17999, 17999],
+      ['Advanced Plan – PMS + Channel Manager', 24000, 'per year', 18, null, 24000],
+    ]
+  );
+  assert.equal(
+    describePlan(plans[1]),
+    'Standard Plan – PMS: ₹5,999 per year + 18% GST (₹7,078.82 including GST) for the first year (regular ₹6,999, save ₹1,000), annual renewal ₹6,999'
+  );
+  assert.equal(
+    describePlan(plans[3]),
+    'Advanced Plan – PMS + Channel Manager: ₹24,000 per year + 18% GST (₹28,320 including GST), annual renewal ₹24,000'
+  );
+  const std = pricingCardDisplay(DIRECTSTAY_PRICING_CARDS[1]);
+  assert.deepEqual([std.regularPrice, std.saveAmount, std.gstLine], [6999, 1000, '+ 18% GST • Annual renewal – ₹6,999']);
+  const pro = pricingCardDisplay(DIRECTSTAY_PRICING_CARDS[2]);
+  assert.deepEqual([pro.regularPrice, pro.saveAmount], [17999, 4000]);
+  const adv = pricingCardDisplay(DIRECTSTAY_PRICING_CARDS[3]);
+  assert.deepEqual([adv.regularPrice, adv.saveAmount, adv.gstLine], [null, null, '+ 18% GST • Annual renewal – ₹24,000']);
 });
