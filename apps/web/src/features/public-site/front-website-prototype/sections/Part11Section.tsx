@@ -13,6 +13,9 @@ export const Part11Section: React.FC = () => {
     setCurrentStep,
     selectedPlan,
     setSelectedPlan,
+    selectedPlanCardId,
+    setSelectedPlanCardId,
+    pricingCards,
     ownerFullName,
     setOwnerFullName,
     hotelName,
@@ -373,22 +376,30 @@ export const Part11Section: React.FC = () => {
                 <div className="bg-black/40 border border-luxury-gold-500/10 p-4 rounded-xl space-y-2 mt-2">
                   <span className="text-[10px] font-mono uppercase text-luxury-gold-400 font-bold">Plan Pricing &amp; Period Choice</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {[
-                      { key: 'Trial', name: '7-Day Free Trial (₹0)' },
-                      { key: 'Monthly', name: 'Monthly Pack (₹1,899)' },
-                      { key: 'HalfYearly', name: 'Annual Offer (₹5,999 • 50% OFF)' },
-                      { key: 'Yearly', name: 'Premium Pack (₹17,000)' }
-                    ].map(pItem => (
-                      <button
-                        key={pItem.key}
-                        type="button"
-                        onClick={() => setSelectedPlan(pItem.key as any)}
-                        className={`py-2 px-3 rounded-lg border text-left transition-all flex items-center justify-between gap-2 whitespace-normal ${selectedPlan === pItem.key ? 'border-luxury-gold-500 bg-luxury-gold-500/20 font-bold text-white' : 'border-[#8C7355]/10 bg-black/20 text-luxury-brown-200'}`}
-                      >
-                        <span className="whitespace-normal">{pItem.name}</span>
-                        {selectedPlan === pItem.key && <span className="w-1.5 h-1.5 rounded-full bg-luxury-gold-400 shrink-0" />}
-                      </button>
-                    ))}
+                    {/* Same plans as the pricing cards (SuperAdmin Website CMS) */}
+                    {pricingCards.map((card) => {
+                      const isOn =
+                        card.planKey === 'Trial'
+                          ? selectedPlan === 'Trial'
+                          : selectedPlan === card.planKey && selectedPlanCardId === card.id;
+                      const priceLabel = card.planKey === 'Trial' ? '₹0' : `${card.priceText} ${card.periodText || ''}`.trim();
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlan(card.planKey);
+                            setSelectedPlanCardId(card.planKey === 'Trial' ? null : card.id);
+                          }}
+                          className={`py-2 px-3 rounded-lg border text-left transition-all flex items-center justify-between gap-2 whitespace-normal ${isOn ? 'border-luxury-gold-500 bg-luxury-gold-500/20 font-bold text-white' : 'border-[#8C7355]/10 bg-black/20 text-luxury-brown-200'}`}
+                        >
+                          <span className="whitespace-normal">
+                            {card.title} ({priceLabel})
+                          </span>
+                          {isOn && <span className="w-1.5 h-1.5 rounded-full bg-luxury-gold-400 shrink-0" />}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

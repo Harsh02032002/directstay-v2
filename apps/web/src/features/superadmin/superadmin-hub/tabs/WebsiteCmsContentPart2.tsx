@@ -2,6 +2,7 @@ import React from 'react';
 import { Testimonial, WebsitePricingCard } from '@directstay/shared/types/pms';
 import { Plus, Trash2, X, PlusCircle } from 'lucide-react';
 import { showToast } from '@directstay/shared/lib/toast';
+import { DIRECTSTAY_PRICING_CARDS } from '@directstay/shared/seo/pricingCards';
 import { useSuperAdminHub } from '../context';
 
 export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPillars, testimonials }: any) => {
@@ -27,6 +28,27 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                 <h3 className="text-sm uppercase font-mono tracking-wider font-bold text-luxury-gold-600">
                   4. Pricing Plans Section (#pricing)
                 </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        'Replace all pricing cards with the current DirectStay plans?\n\n7-Day Free Trial (₹0)\nStandard Plan – PMS (₹5,999 first year, renewal ₹6,999)\nProfessional Plan – PMS + Channel Manager (₹13,999 first year, renewal ₹17,999)\nAdvanced Plan – PMS + Channel Manager (₹24,000 / year)\n\nNothing changes on the website until you click "Save All Website Changes".'
+                      )
+                    ) {
+                      return;
+                    }
+                    updateCmsField(
+                      'pricingCards',
+                      DIRECTSTAY_PRICING_CARDS.map((c) => ({ ...c, features: [...c.features] }))
+                    );
+                    showToast('New plans loaded. Click "Save All Website Changes" to publish them.', 'success');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-luxury-gold-500 hover:bg-luxury-gold-600 text-luxury-brown-950 text-xs font-bold cursor-pointer"
+                >
+                  Load Standard / Professional / Advanced plans
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -51,6 +73,7 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Pricing Plan Card
                 </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

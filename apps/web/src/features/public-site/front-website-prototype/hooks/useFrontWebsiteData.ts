@@ -18,6 +18,7 @@ export function useFrontWebsiteData(ctx: any): any {
     setCurrentStep,
     selectedPlan,
     setSelectedPlan,
+    setSelectedPlanCardId,
     demoHotelName,
     demoEmail,
     demoPhone,
@@ -183,8 +184,9 @@ export function useFrontWebsiteData(ctx: any): any {
     return rooms;
   };
 
-  const handleStartOnboard = (plan: typeof selectedPlan) => {
+  const handleStartOnboard = (plan: typeof selectedPlan, cardId?: string) => {
     setSelectedPlan(plan);
+    setSelectedPlanCardId(plan === 'Trial' ? null : cardId || null);
     setIsSubmittingOnboard(false);
     setShowWizard(true);
     setCurrentStep('branding');
@@ -349,7 +351,10 @@ export function useFrontWebsiteData(ctx: any): any {
         subscriptionStatus: selectedPlan === 'Trial' ? 'New Trial' : 'Paid Customer',
         selectedPlan,
         leadSource,
-        salespersonNotes: `Registered via self-service onboarding (${selectedPlan}). Room Tier: ${roomTier}.`,
+        salespersonNotes:
+          selectedPlan === 'Trial'
+            ? `Registered via self-service onboarding (${selectedPlan}). Room Tier: ${roomTier}.`
+            : `Registered via self-service onboarding (${planDetails.name}, ₹${planDetails.price.toLocaleString('en-IN')} / ${planDetails.period} + 18% GST). Room Tier: ${roomTier}.`,
         nextFollowUpDate: nextFollowUp.toISOString().split('T')[0],
         followUpHistory: [
           {

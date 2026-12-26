@@ -28,6 +28,8 @@ export interface PublicPlan {
   /** price + GST, rounded to paise; null when the GST rate is unknown. */
   total: number | null;
   regularPrice: number | null;
+  /** Yearly renewal price when the card says "renewal ₹…" (first-year offer plans). */
+  renewalPrice: number | null;
   description: string;
   features: string[];
   badge: string;
@@ -150,6 +152,7 @@ export function buildPublicPlans(systemWebsite: any, packages: any[]): PublicPla
     let gstRate: number | null = pct ? Number(pct[1]) : null;
     if (gstRate === null && (price === 0 || /^0+$/.test(gstText))) gstRate = 0;
     const regular = /regular[^₹0-9]*₹?\s*([0-9][0-9,]*)/i.exec(gstText + ' ' + str(c.description));
+    const renewal = /renewal[^₹0-9]*₹?\s*([0-9][0-9,]*)/i.exec(gstText + ' ' + str(c.description));
     plans.push({
       key: str(c.planKey || c.id, 40),
       name: str(c.title, 120),
@@ -158,6 +161,7 @@ export function buildPublicPlans(systemWebsite: any, packages: any[]): PublicPla
       gstRate,
       total: gstRate === null ? null : round2(price * (1 + gstRate / 100)),
       regularPrice: regular ? Number(regular[1].replace(/,/g, '')) : null,
+      renewalPrice: renewal ? Number(renewal[1].replace(/,/g, '')) : null,
       description: str(c.description, 400),
       features: (Array.isArray(c.features) ? c.features : []).map((f: unknown) => str(f, 200)).filter(Boolean).slice(0, 20),
       badge: str(c.badgeText, 60),
@@ -178,6 +182,7 @@ export function buildPublicPlans(systemWebsite: any, packages: any[]): PublicPla
       gstRate,
       total: round2(price * (1 + gstRate / 100)),
       regularPrice: Number(p.regularPriceYearly) > 0 ? Number(p.regularPriceYearly) : null,
+      renewalPrice: null,
       description: str(p.description || p.tagline, 400),
       features: (Array.isArray(p.features) ? p.features : []).map((f: unknown) => str(f, 200)).filter(Boolean).slice(0, 20),
       badge: str(p.badge, 60),
@@ -199,6 +204,12 @@ export function describePlan(p: PublicPlan): string {
   } else if (p.price > 0 && p.gstRate === null) {
     s += ' + GST';
   }
+  if (p.price > 0 && p.regularPrice !== null && p.regularPrice > p.price) {
+    s += ` for the first year (regular ${formatInr(p.regularPrice)}, save ${formatInr(p.regularPrice - p.price)})`;
+  }
+  if (p.price > 0 && p.renewalPrice !== null && p.renewalPrice > 0) {
+    s += `, annual renewal ${formatInr(p.renewalPrice)}`;
+  }
   return s;
 }
 
@@ -207,10 +218,15 @@ export function describePlan(p: PublicPlan): string {
  * recalculated from the price and GST rate, and the discount badge comes from the regular price, so a typo in
  * the card text cannot show a wrong total or discount on the website.
  */
-export function pricingCardDisplay(card: any): { gstLine: string; regularPrice: number | null; discountPercent: number | null } {
+export function pricingCardDisplay(card: any): {
+  gstLine: string;
+  regularPrice: number | null;
+  discountPercent: number | null;
+  saveAmount: number | null;
+} {
   const plan = buildPublicPlans({ pricingCards: [card] }, [])[0];
   const raw = str(card?.gstText, 300);
-  if (!plan) return { gstLine: raw, regularPrice: null, discountPercent: null };
+  if (!plan) return { gstLine: raw, regularPrice: null, discountPercent: null, saveAmount: null };
   let gstLine = raw;
   if (plan.total !== null && plan.price > 0 && plan.gstRate) {
     const totalText = `Total ${formatInr(plan.total)}`;
@@ -220,7 +236,9 @@ export function pricingCardDisplay(card: any): { gstLine: string; regularPrice: 
   }
   const regularPrice = plan.regularPrice && plan.regularPrice > plan.price ? plan.regularPrice : null;
   const discountPercent = regularPrice ? Math.round(((regularPrice - plan.price) / regularPrice) * 100) : null;
-  return { gstLine, regularPrice, discountPercent };
+  // The card shows the regular price struck through next to the price, so it is not repeated in the GST line.
+  if (regularPrice) gstLine = gstLine.replace(/regular\s*price\s*:?\s*₹?\s*[0-9][0-9,]*\s*(?:[•|,;-]\s*)?/i, '').trim();
+  return { gstLine, regularPrice, discountPercent, saveAmount: regularPrice ? regularPrice - plan.price : null };
 }
 
 export function plansSummaryText(plans: PublicPlan[], siteUrl: string): string {

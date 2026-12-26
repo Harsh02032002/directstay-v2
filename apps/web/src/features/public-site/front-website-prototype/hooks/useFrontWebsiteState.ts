@@ -40,6 +40,8 @@ export function useFrontWebsiteState({
     return 'branding';
   });
   const [selectedPlan, setSelectedPlan] = useState<'Trial' | 'Monthly' | 'HalfYearly' | 'Yearly'>('Trial');
+  // Which pricing card was picked: the three yearly plans share planKey 'Yearly' and differ in price.
+  const [selectedPlanCardId, setSelectedPlanCardId] = useState<string | null>(null);
   const [activeCustomPage, setActiveCustomPage] = useState<CustomPage | null>(null);
   const [activeGuideArticle, setActiveGuideArticle] = useState<HotelierGuideArticle | null>(null);
   const [activeGuideIndex, setActiveGuideIndex] = useState<number | null>(null);
@@ -281,7 +283,23 @@ export function useFrontWebsiteState({
   ];
 
   // Price calculation
+  const pricingCards =
+    Array.isArray(systemWebsite.pricingCards) &&
+    systemWebsite.pricingCards.length > 0
+      ? systemWebsite.pricingCards
+      : INITIAL_SYSTEM_WEBSITE.pricingCards || [];
   const getPlanDetails = (plan: typeof selectedPlan) => {
+    // Price and name come from the pricing card the visitor clicked (SuperAdmin Website CMS).
+    const card = pricingCards.find((c) => c.id === selectedPlanCardId && c.planKey === plan);
+    if (card && plan !== 'Trial') {
+      const price = Number(String(card.priceText || '').replace(/[^0-9.]/g, '')) || 0;
+      return {
+        name: card.title,
+        price,
+        period: String(card.periodText || '').replace(/^[\s/]+/, '') || 'Year',
+        description: card.description || '',
+      };
+    }
     switch (plan) {
       case 'Trial':
         return { name: '7-Day Free Trial', price: 0, period: '7 Days', description: 'Duration: 7 Days • Experience core PMS features with no obligations.' };
@@ -290,7 +308,7 @@ export function useFrontWebsiteState({
       case 'HalfYearly':
         return { name: 'Annual Pack – Special Offer', price: 5999, period: 'Year', description: 'Regular Price: ₹11,999 (50% OFF) • Full PMS Suite.' };
       case 'Yearly':
-        return { name: 'Premium Property Pack', price: 17000, period: 'Year', description: 'Complete Hotel Management + OTA Connectivity.' };
+        return { name: 'Standard Plan – PMS', price: 5999, period: 'Year', description: 'Save ₹1,000 on your first year.' };
     }
   };
 
@@ -378,11 +396,6 @@ export function useFrontWebsiteState({
     Array.isArray(systemWebsite.featureCards) && systemWebsite.featureCards.length > 0
       ? systemWebsite.featureCards
       : INITIAL_SYSTEM_WEBSITE.featureCards || [];
-  const pricingCards =
-    Array.isArray(systemWebsite.pricingCards) &&
-    systemWebsite.pricingCards.length > 0
-      ? systemWebsite.pricingCards
-      : INITIAL_SYSTEM_WEBSITE.pricingCards || [];
   const visionPillars =
     Array.isArray(systemWebsite.visionPillars) && systemWebsite.visionPillars.length > 0
       ? systemWebsite.visionPillars
@@ -403,6 +416,8 @@ export function useFrontWebsiteState({
     setCurrentStep,
     selectedPlan,
     setSelectedPlan,
+    selectedPlanCardId,
+    setSelectedPlanCardId,
     activeCustomPage,
     setActiveCustomPage,
     activeGuideArticle,

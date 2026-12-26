@@ -15,7 +15,7 @@ export const HOTEL_PMS_FAQS = [
   },
   {
     q: 'What are the subscription pricing plans after the 7-day free trial?',
-    a: 'We offer transparent, flat-rate plans: Monthly Pack at ₹1,899/month (₹2,241 with 18% GST), Annual Pack – Special Offer at ₹5,999/year (50% OFF from ₹11,999; ₹7,079 with 18% GST), and Premium Property Pack with OTA Connectivity at ₹17,000/year (₹17,850 with 5% GST). There are zero per-booking commissions.'
+    a: 'We offer three yearly plans, all + 18% GST and with zero per-booking commission: Standard Plan – PMS at ₹5,999 for the first year (regular ₹6,999, annual renewal ₹6,999); Professional Plan – PMS + Channel Manager at ₹13,999 for the first year (regular ₹17,999, annual renewal ₹17,999); and Advanced Plan – PMS + Channel Manager with direct booking engine and hotel website at ₹24,000/year (annual renewal ₹24,000).'
   },
   {
     q: 'Is my hotel and guest data secure and isolated?',
@@ -289,7 +289,7 @@ By registering for a 7-Day Free Trial or subscribing to a paid plan on DirectSta
 
 2. 7-Day Free Trial & SaaS Subscriptions
 • 7-Day Free Trial: New properties receive 7 days of full-feature access at ₹0 with no credit card required.
-• Paid Subscription Plans: After or during the trial, properties may select the Monthly Pack (₹1,899/month + 5% GST), Annual Special Offer (₹5,999/year + 5% GST), or Premium Property Pack (₹17,000/year + 5% GST).
+• Paid Subscription Plans: After or during the trial, properties may select the Standard Plan – PMS (₹5,999 for the first year, annual renewal ₹6,999), the Professional Plan – PMS + Channel Manager (₹13,999 for the first year, annual renewal ₹17,999) or the Advanced Plan – PMS + Channel Manager (₹24,000/year, annual renewal ₹24,000). 18% GST is added to all plan prices.
 • Zero Commission Policy: DirectStay charges a flat SaaS subscription fee and takes 0% commission on your hotel room bookings or POS sales.
 
 3. Account Approval & Authorized Use
