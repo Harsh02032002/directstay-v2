@@ -8,12 +8,39 @@ import { DesignDoc, printDataToDoc } from './designs/designDoc';
 import { renderGstDesign } from './designs/gstDesign';
 import { renderLedgerDesign } from './designs/ledgerDesign';
 import { renderModernDesign } from './designs/modernDesign';
+import { renderLuxuryDesign } from './designs/luxuryDesigns';
 import { renderPremiumDesign } from './designs/premiumDesigns';
 
-export type InvoiceDesignId = 'classic' | 'ledger' | 'modern' | 'gst' | 'royal' | 'minimal' | 'executive';
-const DESIGN_IDS: readonly InvoiceDesignId[] = ['classic', 'ledger', 'modern', 'gst', 'royal', 'minimal', 'executive'];
+export type InvoiceDesignId =
+  | 'classic'
+  | 'ledger'
+  | 'modern'
+  | 'gst'
+  | 'royal'
+  | 'minimal'
+  | 'executive'
+  | 'heritage'
+  | 'noir'
+  | 'emerald'
+  | 'monogram'
+  | 'signature';
+const DESIGN_IDS: readonly InvoiceDesignId[] = [
+  'classic',
+  'ledger',
+  'modern',
+  'gst',
+  'royal',
+  'minimal',
+  'executive',
+  'heritage',
+  'noir',
+  'emerald',
+  'monogram',
+  'signature',
+];
 
-export const INVOICE_DESIGN_OPTIONS: Array<{ id: InvoiceDesignId; title: string; text: string }> = [
+/** premium: shown with the Premium badge and under the Premium filter of the template gallery. */
+export const INVOICE_DESIGN_OPTIONS: Array<{ id: InvoiceDesignId; title: string; text: string; premium?: boolean }> = [
   {
     id: 'classic',
     title: 'Classic Ledger',
@@ -40,21 +67,54 @@ export const INVOICE_DESIGN_OPTIONS: Array<{ id: InvoiceDesignId; title: string;
     id: 'royal',
     title: 'Royal Gold',
     text: 'Premium look for luxury hotels: centred serif name between gold rules, navy title band and gold-on-navy total.',
+    premium: true,
   },
   {
     id: 'minimal',
     title: 'Minimal',
     text: 'Black and grey only, thin lines and lots of white space. Saves ink and prints sharp on any printer.',
+    premium: true,
   },
   {
     id: 'executive',
     title: 'Executive',
     text: 'Dark full-width header with your name in white, a stripe in your colour and soft detail cards.',
+    premium: true,
+  },
+  {
+    id: 'heritage',
+    title: 'Heritage Palace',
+    text: 'Palace style: cream page, maroon and gold double frame, round crest with your logo and a small-caps serif name.',
+    premium: true,
+  },
+  {
+    id: 'noir',
+    title: 'Noir Gold',
+    text: 'Black header with your name in gold, logo in a gold ring, black-and-gold table and total. Bold and luxurious.',
+    premium: true,
+  },
+  {
+    id: 'emerald',
+    title: 'Emerald Resort',
+    text: 'Resort feel: deep green header with a rounded edge, gold touches, GST details as chips and soft mint cards.',
+    premium: true,
+  },
+  {
+    id: 'monogram',
+    title: 'Boutique Monogram',
+    text: 'Boutique hotel look: round monogram (your logo or initials), rose-gold lines, airy letter-spaced name.',
+    premium: true,
+  },
+  {
+    id: 'signature',
+    title: 'Signature',
+    text: 'Split header: a block in your colour with the bill title and number, your logo and name beside it.',
+    premium: true,
   },
 ];
 
 /** Designs that use the hotel's colour (INVOICE_ACCENT_COLORS). */
-export const ACCENT_DESIGNS: readonly InvoiceDesignId[] = ['modern', 'executive'];
+export const ACCENT_DESIGNS: readonly InvoiceDesignId[] = ['modern', 'executive', 'signature'];
 
 export const INVOICE_ACCENT_COLORS: Array<{ id: string; label: string }> = [
   { id: '#1e3a8a', label: 'Blue' },
@@ -75,6 +135,9 @@ export function renderInvoiceDoc(doc: DesignDoc, design: InvoiceDesignId): strin
   if (design === 'ledger') return renderLedgerDesign(doc);
   if (design === 'gst') return renderGstDesign(doc);
   if (design === 'royal' || design === 'minimal' || design === 'executive') return renderPremiumDesign(doc, design);
+  if (design === 'heritage' || design === 'noir' || design === 'emerald' || design === 'monogram' || design === 'signature') {
+    return renderLuxuryDesign(doc, design);
+  }
   return renderModernDesign(doc);
 }
 
