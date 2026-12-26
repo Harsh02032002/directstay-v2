@@ -180,7 +180,7 @@ export const AppAuthenticatedShell: React.FC = () => {
     selectedHotelId
   ).filter((n) => !n.isRead).length;
 
-  // Beep on the POS screen when a guest orders from the QR menu.
+  // On the POS screen, keep beeping while a guest's QR-menu order waits to be accepted or rejected.
   usePosQrOrderBeep(rawPosOrders, selectedHotelId, currentRole !== 'SuperAdmin' && activeTab === 'pos');
 
   const handleOpenPublicWebsitePreview = () => {

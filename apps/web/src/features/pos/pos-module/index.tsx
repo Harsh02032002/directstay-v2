@@ -7,6 +7,7 @@ import { usePosModuleSettlementAndKds } from './hooks/usePosModuleSettlementAndK
 import { usePosModuleCatalogAndReports } from './hooks/usePosModuleCatalogAndReports';
 import type { PosModuleProps } from './types';
 import { PosModuleHeader } from './components/PosModuleHeader';
+import { PosQrOrderAlertBar } from './components/PosQrOrderAlertBar';
 import { PosTerminalLeftColumn } from './tabs/PosTerminalLeftColumn';
 import { PosTerminalMenuColumn } from './tabs/PosTerminalMenuColumn';
 import { PosTerminalCartColumn } from './tabs/PosTerminalCartColumn';
@@ -45,6 +46,7 @@ export const PosModule: React.FC<PosModuleProps> = (props) => {
     <PosModuleProvider value={ctx}>
       <div className="space-y-4">
         <PosModuleHeader />
+        <PosQrOrderAlertBar />
 
         {isTerminalView && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start min-w-0">
