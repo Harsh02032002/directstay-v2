@@ -141,7 +141,7 @@ export const MONTHLY_RENEWAL_PACKAGE: SaaSPackage = {
   maxRooms: 999,
   roomTierLabel: 'Unlimited Rooms',
   otaLimit: 0,
-  badge: 'Current plan',
+  badge: 'Monthly',
   billingCycle: 'Monthly',
   isActive: true,
   sortOrder: 0,

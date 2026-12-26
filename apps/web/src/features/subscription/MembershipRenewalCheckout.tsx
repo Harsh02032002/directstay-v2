@@ -493,7 +493,8 @@ export default function MembershipRenewalCheckout({
                 </span>
               </div>
 
-              <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${activePackages.length > 3 ? 'xl:grid-cols-4' : ''}`}>
+              {/* Columns follow the space this checkout has (it is narrow on the login screen, wide in Settings). */}
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))]">
                 {activePackages.map((pkg) => {
                   const isSelected = pkg.id === selectedPkg?.id;
                   const isMonthly = renewalPlanKey(pkg) === 'Monthly';
