@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   CheckCircle2,
   Copy,
@@ -14,159 +15,20 @@ import {
   ArrowUpRight,
   Clock,
 } from 'lucide-react';
-import { Hotel, SaaSPackage, SystemWebsiteConfig } from '@directstay/shared/types/pms';
+import { Hotel, SaaSPackage, SubscriptionPaymentRecord, SystemWebsiteConfig } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
+import {
+  isRenewingSameYearlyPlan,
+  RENEWAL_PLAN_CATALOG,
+  renewalBasePrice,
+  renewalPlanKey,
+  renewalPlanOptions,
+} from '@directstay/shared/billing/renewalPlans';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER } from '../../shared/ui/WhatsAppSupportWidget';
 
-export const DEFAULT_SAAS_PACKAGES_CATALOG: SaaSPackage[] = [
-  {
-    id: 'pkg-full-pms',
-    code: 'full-pms',
-    name: 'Full PMS',
-    tagline: 'Complete Hotel PMS — Unlimited Rooms',
-    priceMonthly: 599,
-    priceYearly: 5999,
-    regularPriceYearly: 9999,
-    discountPercent: 40,
-    discountLabel: 'Annual Best Value',
-    gstRate: 18,
-    durationDays: 365,
-    maxRooms: 999,
-    roomTierLabel: 'Unlimited Rooms',
-    otaLimit: 0,
-    otaLimitLabel: 'Direct PMS Operations',
-    badge: 'Full PMS',
-    billingCycle: 'Yearly',
-    isActive: true,
-    isPopular: false,
-    sortOrder: 1,
-    trialEnabled: true,
-    trialDays: 7,
-    renewalGraceDays: 7,
-    autoReminderDaysBefore: 7,
-    renewalRulesText: 'Annual license renews for 365 days upon verified payment. Expired hotels retain all data safely.',
-    description: 'Complete cloud Hotel PMS with Front Desk, GST Billing, POS, Inventory, Housekeeping, Staff & Reports for unlimited rooms.',
-    features: [
-      'Unlimited Rooms & Floors',
-      'Front Desk, Reservations & Digital GRC',
-      'GST Billing, Tax Invoices & Credit Notes',
-      'POS Restaurant & Room Service Billing',
-      'Housekeeping, Laundry & Lost/Found',
-      'Staff Roles, Daily Collection & Reports',
-    ],
-    buttonText: 'Select Full PMS',
-    modules: {
-      ota: false,
-      staff: true,
-      reports: true,
-      cashHandover: true,
-      expenses: true,
-      invoices: true,
-      policies: true,
-      website: true,
-      pos: true,
-      inventory: true,
-    },
-  },
-  {
-    id: 'pkg-pms-cm-starter',
-    code: 'pms-cm-starter',
-    name: 'PMS + Channel Manager Starter',
-    tagline: 'Full PMS + OTA Sync for up to 10 Rooms',
-    priceMonthly: 1299,
-    priceYearly: 12999,
-    regularPriceYearly: 15999,
-    discountPercent: 19,
-    discountLabel: 'Most Popular',
-    gstRate: 18,
-    durationDays: 365,
-    maxRooms: 10,
-    roomTierLabel: 'Up to 10 Rooms (OTA Sync)',
-    otaLimit: 10,
-    otaLimitLabel: 'OTA Sync up to 10 Rooms',
-    badge: 'Popular',
-    billingCycle: 'Yearly',
-    isActive: true,
-    isPopular: true,
-    sortOrder: 2,
-    trialEnabled: true,
-    trialDays: 7,
-    renewalGraceDays: 7,
-    autoReminderDaysBefore: 7,
-    renewalRulesText: 'Includes real-time OTA sync up to 10 rooms + Full PMS. Instant upgrade available anytime.',
-    description: 'Full PMS paired with real-time OTA Channel Manager sync (MakeMyTrip, Goibibo, Booking.com, Agoda) for properties up to 10 rooms.',
-    features: [
-      'Everything in Full PMS',
-      'Real-Time OTA Channel Manager (Up to 10 Rooms)',
-      'Automated Rate & Inventory Push',
-      'Instant OTA Booking Auto-Import',
-      'Zero Overbooking Protection',
-      'Priority WhatsApp & Onboarding Support',
-    ],
-    buttonText: 'Select Starter + OTA',
-    modules: {
-      ota: true,
-      staff: true,
-      reports: true,
-      cashHandover: true,
-      expenses: true,
-      invoices: true,
-      policies: true,
-      website: true,
-      pos: true,
-      inventory: true,
-    },
-  },
-  {
-    id: 'pkg-pms-cm-growth',
-    code: 'pms-cm-growth',
-    name: 'PMS + Channel Manager Growth',
-    tagline: 'Full PMS + Growth Channel Manager',
-    priceMonthly: 1499,
-    priceYearly: 14999,
-    regularPriceYearly: 18999,
-    discountPercent: 21,
-    discountLabel: 'Growth Pro',
-    gstRate: 18,
-    durationDays: 365,
-    maxRooms: 999,
-    roomTierLabel: 'Unlimited Rooms + Growth OTA',
-    otaLimit: 999,
-    otaLimitLabel: 'Growth Channel Manager (Multi-OTA)',
-    badge: 'Best Value',
-    billingCycle: 'Yearly',
-    isActive: true,
-    isPopular: false,
-    sortOrder: 3,
-    trialEnabled: true,
-    trialDays: 7,
-    renewalGraceDays: 7,
-    autoReminderDaysBefore: 7,
-    renewalRulesText: 'Full PMS + Growth Channel Manager for expanding hotels & resorts with unlimited room scaling.',
-    description: 'Full PMS + Growth Channel Manager built for high-occupancy hotels and resorts needing unrestricted OTA rate, inventory, and booking automation.',
-    features: [
-      'Everything in Full PMS (Unlimited Rooms)',
-      'Growth Channel Manager (Full OTA Sync)',
-      'Bulk Rate Plan & Seasonal Yield Updates',
-      'Multi-Channel Settlement & Commission Ledger',
-      'Direct Booking Engine + Digital QR Menu',
-      'Dedicated Account & WhatsApp Support',
-    ],
-    buttonText: 'Select Growth + OTA',
-    modules: {
-      ota: true,
-      staff: true,
-      reports: true,
-      cashHandover: true,
-      expenses: true,
-      invoices: true,
-      policies: true,
-      website: true,
-      pos: true,
-      inventory: true,
-    },
-  },
-];
+// Plans offered for renewal / upgrade when SuperAdmin has not saved its own package list: the website plans
+// (Standard / Professional / Advanced, yearly + 18% GST).
+export const DEFAULT_SAAS_PACKAGES_CATALOG: SaaSPackage[] = RENEWAL_PLAN_CATALOG;
 
 export function resolveEffectiveActivePackages(packages?: SaaSPackage[]): SaaSPackage[] {
   if (Array.isArray(packages) && packages.length > 0) {
@@ -194,7 +56,8 @@ interface MembershipRenewalCheckoutProps {
   initialPackageId?: string;
   requestedBy?: string;
   onClose?: () => void;
-  onSubmitted?: (renewalRequest: any) => void;
+  /** Called after the server saved the request; `payment` is the pending payment entry it added to the hotel. */
+  onSubmitted?: (renewalRequest: any, payment?: SubscriptionPaymentRecord) => void;
   isModal?: boolean;
 }
 
@@ -208,7 +71,10 @@ export default function MembershipRenewalCheckout({
   onSubmitted,
   isModal = true,
 }: MembershipRenewalCheckoutProps) {
-  const activePackages = useMemo(() => resolveEffectiveActivePackages(packages), [packages]);
+  const activePackages = useMemo(
+    () => renewalPlanOptions(resolveEffectiveActivePackages(packages), hotel),
+    [packages, hotel]
+  );
 
   const defaultSelectedPkg = useMemo(() => {
     if (initialPackageId) {
@@ -219,6 +85,7 @@ export default function MembershipRenewalCheckout({
       const byHotel = activePackages.find((p) => p.id === hotel.packageId);
       if (byHotel) return byHotel;
     }
+    // A monthly hotel starts on its monthly plan (listed first); everyone else on the first yearly plan.
     return activePackages[0];
   }, [activePackages, hotel?.packageId, initialPackageId]);
 
@@ -241,7 +108,8 @@ export default function MembershipRenewalCheckout({
     [packages, activePackages, hotel?.packageId]
   );
 
-  const baseAmount = Number(selectedPkg?.priceYearly || selectedPkg?.priceMonthly || 5999);
+  const planKey = renewalPlanKey(selectedPkg);
+  const baseAmount = renewalBasePrice(selectedPkg, hotel);
   const gstRate = Number(selectedPkg?.gstRate ?? systemWebsite?.paymentSettings?.defaultGstRate ?? 18);
   const gstAmount = Math.round(baseAmount * (gstRate / 100));
   const cgstAmount = Number((gstAmount / 2).toFixed(2));
@@ -267,12 +135,31 @@ export default function MembershipRenewalCheckout({
     `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&format=png&data=${encodeURIComponent(upiDeepLink)}`,
     `https://quickchart.io/qr?size=240&margin=2&text=${encodeURIComponent(upiDeepLink)}`,
   ];
-  const upiQrUrl = qrUrls[Math.min(qrProviderIdx, qrUrls.length - 1)];
+  // The QR is drawn in the page (no outside service); the online QR images are only a fallback.
+  const [localQr, setLocalQr] = useState('');
+  const [localQrFailed, setLocalQrFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    QRCode.toDataURL(upiDeepLink, { width: 240, margin: 1, errorCorrectionLevel: 'M' })
+      .then((url: string) => {
+        if (!cancelled) setLocalQr(url);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLocalQr('');
+          setLocalQrFailed(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [upiDeepLink]);
+  const upiQrUrl = localQr || (localQrFailed ? qrUrls[Math.min(qrProviderIdx, qrUrls.length - 1)] : '');
 
   const isUpgrade =
     Boolean(currentHotelPkg) &&
     selectedPkg?.id !== currentHotelPkg?.id &&
-    Number(selectedPkg?.priceYearly || 0) > Number(currentHotelPkg?.priceYearly || 0);
+    renewalBasePrice(selectedPkg, hotel) > renewalBasePrice(currentHotelPkg, hotel);
 
   const handleCopy = (text: string, label: string) => {
     try {
@@ -302,7 +189,7 @@ export default function MembershipRenewalCheckout({
           hotelId: hotel.id,
           requestedPackageId: selectedPkg?.id,
           requestedPackageName: selectedPkg?.name || 'Full PMS',
-          requestedPlan: 'Yearly',
+          requestedPlan: planKey,
           requestedAmount: baseAmount,
           baseAmount,
           gstRate,
@@ -329,7 +216,7 @@ export default function MembershipRenewalCheckout({
 
       setSubmittedRecord(data.renewalRequest);
       showToast('Payment reference submitted! Activation occurs automatically once verified by DirectStay billing.', 'success');
-      if (onSubmitted) onSubmitted(data.renewalRequest);
+      if (onSubmitted) onSubmitted(data.renewalRequest, data.payment);
     } catch (err: any) {
       setSubmitError(err?.message || 'Network error while submitting payment verification.');
     } finally {
@@ -442,15 +329,21 @@ export default function MembershipRenewalCheckout({
                 {/* Direct UPI & QR Only (No Card / Bank / Gateway Tabs) */}
                 <div className="space-y-3">
                   <div className="bg-white rounded-2xl border border-luxury-brown-200 p-4 flex flex-col items-center text-center space-y-2.5 shadow-xs">
-                    <img
-                      src={upiQrUrl}
-                      referrerPolicy="no-referrer"
-                      onError={() => {
-                        if (qrProviderIdx < qrUrls.length - 1) setQrProviderIdx(qrProviderIdx + 1);
-                      }}
-                      alt={`DirectStay UPI QR Code for ${selectedPkg?.name}`}
-                      className="w-44 h-44 rounded-xl border border-luxury-brown-100 object-contain bg-white"
-                    />
+                    {upiQrUrl ? (
+                      <img
+                        src={upiQrUrl}
+                        referrerPolicy="no-referrer"
+                        onError={() => {
+                          if (!localQr && qrProviderIdx < qrUrls.length - 1) setQrProviderIdx(qrProviderIdx + 1);
+                        }}
+                        alt={`DirectStay UPI QR Code for ${selectedPkg?.name}`}
+                        className="w-44 h-44 rounded-xl border border-luxury-brown-100 object-contain bg-white"
+                      />
+                    ) : (
+                      <div className="w-44 h-44 rounded-xl border border-luxury-brown-100 bg-luxury-beige-50 flex items-center justify-center text-[11px] text-luxury-brown-500">
+                        Making QR…
+                      </div>
+                    )}
                     <div>
                       <p className="text-[11px] font-bold text-luxury-brown-950">{upiPayeeName}</p>
                       <div className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1 rounded-lg bg-luxury-beige-50 border border-luxury-brown-200 text-[11px] font-mono">
@@ -499,7 +392,7 @@ export default function MembershipRenewalCheckout({
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-luxury-beige-100 border border-luxury-gold-400/50 text-luxury-brown-900 font-mono text-[10px] font-bold">
-                      {selectedPkg?.durationDays || 365} Days License
+                      {planKey === 'Monthly' ? '1 Month' : '1 Year'} License
                     </span>
                   </div>
 
@@ -600,11 +493,12 @@ export default function MembershipRenewalCheckout({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${activePackages.length > 3 ? 'xl:grid-cols-4' : ''}`}>
                 {activePackages.map((pkg) => {
                   const isSelected = pkg.id === selectedPkg?.id;
-                  const isCurrent = pkg.id === hotel?.packageId;
-                  const pkgBase = Number(pkg.priceYearly || pkg.priceMonthly || 0);
+                  const isMonthly = renewalPlanKey(pkg) === 'Monthly';
+                  const isCurrent = isMonthly || pkg.id === hotel?.packageId;
+                  const pkgBase = renewalBasePrice(pkg, hotel);
                   const pkgGst = Number(pkg.gstRate ?? 18);
                   const pkgTotal = pkgBase + Math.round(pkgBase * (pkgGst / 100));
                   const featureLines =
@@ -639,15 +533,17 @@ export default function MembershipRenewalCheckout({
                         </div>
                         <div>
                           <h5 className="font-serif font-bold text-base text-luxury-brown-950">{pkg.name}</h5>
-                          <p className="text-[11px] text-luxury-brown-600">{pkg.tagline || pkg.description}</p>
+                          <p className="text-[11px] text-luxury-brown-600">
+                            {isRenewingSameYearlyPlan(pkg, hotel) ? 'Annual renewal price' : pkg.tagline || pkg.description}
+                          </p>
                         </div>
                         <div className="pt-1">
                           <div className="flex items-baseline gap-1.5">
                             <span className="text-2xl font-serif font-bold text-luxury-brown-950">
                               ₹{pkgBase.toLocaleString('en-IN')}
                             </span>
-                            <span className="text-[11px] font-mono text-luxury-brown-500">/ year</span>
-                            {pkg.regularPriceYearly && pkg.regularPriceYearly > pkgBase && (
+                            <span className="text-[11px] font-mono text-luxury-brown-500">{isMonthly ? '/ month' : '/ year'}</span>
+                            {!isMonthly && pkg.regularPriceYearly && pkg.regularPriceYearly > pkgBase && (
                               <span className="text-[11px] font-mono line-through text-luxury-brown-400">
                                 ₹{pkg.regularPriceYearly.toLocaleString('en-IN')}
                               </span>
@@ -656,6 +552,11 @@ export default function MembershipRenewalCheckout({
                           <p className="text-[10px] font-mono text-luxury-brown-500">
                             + {pkgGst}% GST (Total ₹{pkgTotal.toLocaleString('en-IN')})
                           </p>
+                          {!isMonthly && pkg.regularPriceYearly && pkg.regularPriceYearly > pkgBase && (
+                            <p className="text-[10px] font-mono text-luxury-brown-500">
+                              Annual renewal – ₹{pkg.regularPriceYearly.toLocaleString('en-IN')}
+                            </p>
+                          )}
                         </div>
                         <ul className="space-y-1 pt-2 border-t border-luxury-brown-100">
                           {featureLines.slice(0, 5).map((feat, i) => (

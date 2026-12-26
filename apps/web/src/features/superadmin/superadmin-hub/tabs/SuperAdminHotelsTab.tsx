@@ -37,6 +37,7 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
     handleUpdateStatus,
     setViewingSubscriptionInvoice,
     openRenewalModalForHotel,
+    handleRejectRenewalRequest,
     setOnboardingStep,
     getDaysLeft,
     getHotelStats,
@@ -75,11 +76,15 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
         const countActive = hotels.filter(h => h.subscriptionStatus === 'Active' && getHotelStatus(h) === 'Approved').length;
         const countSuspended = hotels.filter(h => getHotelStatus(h) === 'Suspended' || getHotelStatus(h) === 'Rejected').length;
         const countRequestsWaiting = hotels.filter(h => isRegistrationRequest(h) && getHotelStatus(h) === 'Pending').length;
+        // Renewal / plan-change payments a hotel sent from /admin (UTR), waiting for SuperAdmin to verify.
+        const hasPendingRenewal = (h: any) => h?.renewalRequest?.status === 'Pending';
+        const countRenewalsWaiting = hotels.filter(hasPendingRenewal).length;
 
         const filteredHotels = hotels.filter(h => {
           const st = getHotelStatus(h);
           let matchesStatus = true;
           if (hotelFilter === 'Requests') matchesStatus = isRegistrationRequest(h);
+          else if (hotelFilter === 'Renewals') matchesStatus = hasPendingRenewal(h);
           else if (hotelFilter === 'Pending') matchesStatus = st === 'Pending';
           else if (hotelFilter === 'Approved') matchesStatus = st === 'Approved';
           else if (hotelFilter === 'Trial') matchesStatus = h.subscriptionPlan === 'Trial';
@@ -158,6 +163,7 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
               {[
                 { key: 'All', label: 'All Hotels', count: countAll, color: 'text-luxury-brown-600 bg-luxury-beige-100' },
                 { key: 'Requests', label: 'Registration Requests', count: countRequestsWaiting, color: 'text-amber-700 bg-amber-50 border-amber-100' },
+                { key: 'Renewals', label: 'Renewal Requests', count: countRenewalsWaiting, color: 'text-teal-700 bg-teal-50 border-teal-100' },
                 { key: 'Pending', label: 'Pending Approval', count: countPending, color: 'text-amber-700 bg-amber-50 border-amber-100' },
                 { key: 'Approved', label: 'Approved', count: countApproved, color: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
                 { key: 'Trial', label: 'Free Trial', count: countTrial, color: 'text-indigo-700 bg-indigo-50 border-indigo-100' },
@@ -207,7 +213,9 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                         <td colSpan={7} className="py-12 text-center text-luxury-brown-400 font-medium">
                           {hotelFilter === 'Requests'
                             ? 'No registration requests yet. Hotels that sign up from the website, or owners who ask for another property, will appear here.'
-                            : 'No tenant properties matching the selected status filter.'}
+                            : hotelFilter === 'Renewals'
+                              ? 'No renewal requests waiting. When a hotel pays from /admin (Renew / change plan) and enters the UTR, it appears here.'
+                              : 'No tenant properties matching the selected status filter.'}
                         </td>
                       </tr>
                     ) : (
@@ -249,6 +257,17 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                           ? 'Website sign-up'
                                           : 'Waiting for approval'}
                                       {requestedAtOf(hotel) ? ` · ${formatRequestDate(requestedAtOf(hotel))}` : ''}
+                                    </div>
+                                  )}
+                                  {hasPendingRenewal(hotel) && (
+                                    <div
+                                      data-testid="renewal-request-line"
+                                      className="text-[10px] font-semibold text-teal-700 max-w-[220px]"
+                                      title={`UTR ${hotel.renewalRequest.transactionReference || '-'} • sent ${hotel.renewalRequest.requestedAt || ''}`}
+                                    >
+                                      Renewal: {hotel.renewalRequest.requestedPackageName} ({hotel.renewalRequest.requestedPlan}) • ₹
+                                      {Number(hotel.renewalRequest.totalAmount || hotel.renewalRequest.requestedAmount || 0).toLocaleString('en-IN')} • UTR{' '}
+                                      {hotel.renewalRequest.transactionReference || '-'}
                                     </div>
                                   )}
                                   <div className="flex items-center gap-1.5 mt-0.5">
@@ -367,6 +386,31 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                     <CheckCircle className="w-3.5 h-3.5 shrink-0" />
                                     <span>Approve</span>
                                   </button>
+                                )}
+
+                                {hasPendingRenewal(hotel) && (
+                                  <>
+                                    <button
+                                      onClick={() => openRenewalModalForHotel(hotel)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-[11px] transition-all cursor-pointer whitespace-nowrap"
+                                      title="Check the UTR in the bank / UPI app, then verify and activate the plan"
+                                    >
+                                      <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Review &amp; Approve Renewal</span>
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        if (window.confirm(`Reject the renewal request of "${hotel.name}" (UTR ${hotel.renewalRequest.transactionReference || '-'})?`)) {
+                                          handleRejectRenewalRequest(hotel.id);
+                                        }
+                                      }}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[11px] transition-all cursor-pointer whitespace-nowrap"
+                                      title="Reject this renewal request"
+                                    >
+                                      <X className="w-3.5 h-3.5 shrink-0" />
+                                      <span>Reject Renewal</span>
+                                    </button>
+                                  </>
                                 )}
 
                                 {status === 'Pending' && hotelFilter === 'Requests' && (

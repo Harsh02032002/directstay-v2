@@ -175,3 +175,34 @@ export function recordApprovedSubscriptionPayment(
   };
   return [entry, ...list];
 }
+
+/**
+ * The payment entries to keep when SuperAdmin rejects a hotel's renewal request: the pending payment the hotel
+ * submitted with that UTR becomes rejected, so the payments list stops showing it as waiting.
+ */
+export function recordRejectedSubscriptionPayment(
+  existing: SubscriptionPaymentRecord[] | undefined,
+  transactionReference: string | undefined,
+  opts: { at: string; by: string }
+): SubscriptionPaymentRecord[] {
+  const list = Array.isArray(existing) ? existing.filter(Boolean) : [];
+  const ref = norm(transactionReference);
+  if (!ref) return list;
+  return list.map((p) =>
+    p.status === 'Pending' && norm(p.utrNumber) === ref ? { ...p, status: 'Rejected' as const, verifiedAt: opts.at, verifiedBy: opts.by } : p
+  );
+}
+
+/**
+ * The hotel after it sent a renewal payment from /admin: the pending request plus the payment entry the server
+ * added. The app saves the whole hotel list afterwards, so the entry must be in it or that save would drop it.
+ */
+export function withSubmittedRenewal<T extends { subscriptionPayments?: SubscriptionPaymentRecord[]; renewalRequest?: any }>(
+  hotel: T,
+  renewalRequest: any,
+  payment?: SubscriptionPaymentRecord | null
+): T {
+  const list = Array.isArray(hotel.subscriptionPayments) ? hotel.subscriptionPayments.filter(Boolean) : [];
+  const next = payment && payment.id && !list.some((p) => p.id === payment.id) ? [payment, ...list] : list;
+  return { ...hotel, renewalRequest, subscriptionPayments: next };
+}

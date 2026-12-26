@@ -9,6 +9,7 @@ import { resolvePosCapabilities } from '../../../features/pos/posConfigHelpers';
 import { Shield, ChevronRight } from 'lucide-react';
 import { getRoleBasePath } from '../routingAndSnapshots';
 import { usePosQrOrderBeep } from '../../../features/notifications/usePosQrOrderBeep';
+import { RenewalReminderBanner } from '../../../features/subscription/RenewalReminderBanner';
 import { StandalonePosLayout } from '../lazyScreens';
 import { useAppShell } from '../context';
 import { AppToastOverlay } from './AppToastOverlay';
@@ -402,6 +403,21 @@ export const AppAuthenticatedShell: React.FC = () => {
             <AppEmbeddedPublicBookingPage />
           ) : (
             <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
+              {currentRole === 'Admin' && (
+                <RenewalReminderBanner
+                  hotel={hotels.find((h) => h.id === selectedHotelId)}
+                  onRenew={() => {
+                    // Settings → "SaaS Invoices & Renewal": plans, UPI QR and the UTR form.
+                    try {
+                      sessionStorage.setItem('pms_profile_section', 'renewal');
+                    } catch {
+                      /* private mode */
+                    }
+                    setActiveTab('profile');
+                    window.dispatchEvent(new CustomEvent('directstay:profile-nav', { detail: { section: 'renewal' } }));
+                  }}
+                />
+              )}
               <AppTabContent />
             </div>
           )}

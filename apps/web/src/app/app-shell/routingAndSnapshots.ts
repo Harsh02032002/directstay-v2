@@ -97,6 +97,8 @@ export const ADMIN_ROUTE_ALIASES: Record<string, { tab: string; subTab?: string 
   profile: { tab: 'profile' },
   properties: { tab: 'profile', subTab: 'properties' },
   'profile-setup': { tab: 'profile', subTab: 'master' },
+  renewal: { tab: 'profile', subTab: 'renewal' },
+  'saas-renewal': { tab: 'profile', subTab: 'renewal' },
   'tax-setup': { tab: 'profile', subTab: 'tax' },
   tax: { tab: 'profile', subTab: 'tax' },
   'payment-mode': { tab: 'profile', subTab: 'payment_mode' },

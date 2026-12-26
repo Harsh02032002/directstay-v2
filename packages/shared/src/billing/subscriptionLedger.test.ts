@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Hotel, SubscriptionInvoice, SubscriptionPaymentRecord } from '../types/pms';
-import { buildSubscriptionLedger, ledgerTimestamp, recordApprovedSubscriptionPayment } from './subscriptionLedger';
+import { buildSubscriptionLedger, ledgerTimestamp, recordApprovedSubscriptionPayment, recordRejectedSubscriptionPayment, withSubmittedRenewal } from './subscriptionLedger';
 
 const inv = (over: Partial<SubscriptionInvoice> = {}): SubscriptionInvoice => ({
   id: 'SUB-INV-1',
@@ -136,4 +136,28 @@ test('approving with the Renew form marks the pending payment with the same UTR,
 
   const rows = buildSubscriptionLedger([hotel({ subscriptionInvoices: [inv({ transactionReference: 'CASH-1' })], subscriptionPayments: added })]);
   assert.equal(rows.length, 2, 'the new invoice is linked to its payment entry, not listed twice');
+});
+
+test('rejecting a renewal marks the pending payment with the same UTR as rejected', () => {
+  const list = [
+    { id: 'p1', hotelId: 'h1', hotelName: 'H', status: 'Pending', utrNumber: '7778889990', totalAmount: 7079, createdAt: '2026-12-26 10:00' },
+    { id: 'p0', hotelId: 'h1', hotelName: 'H', status: 'Approved', utrNumber: '1112223330', totalAmount: 2241, createdAt: '2026-11-26 10:00' },
+  ] as any[];
+  const out = recordRejectedSubscriptionPayment(list, ' 7778889990 ', { at: '2026-12-26 11:00', by: 'Super Admin' });
+  assert.deepEqual(out.map((p) => [p.id, p.status]), [['p1', 'Rejected'], ['p0', 'Approved']]);
+  assert.equal(out[0].verifiedBy, 'Super Admin');
+  // No UTR: nothing changes.
+  assert.deepEqual(recordRejectedSubscriptionPayment(list, '', { at: 'x', by: 'y' }).map((p) => p.status), ['Pending', 'Approved']);
+});
+
+test('after sending a renewal, the hotel keeps the payment entry the server added (once)', () => {
+  const old = { id: 'p0', hotelId: 'h1', hotelName: 'H', status: 'Approved', totalAmount: 2241, createdAt: '2026-11-26 10:00' } as any;
+  const pay = { id: 'p1', hotelId: 'h1', hotelName: 'H', status: 'Pending', utrNumber: '5550001112', totalAmount: 8259, createdAt: '2026-12-26 10:00' } as any;
+  const hotel = { id: 'h1', subscriptionPayments: [old] } as any;
+  const req = { id: 'RNW-1', status: 'Pending' };
+  const out = withSubmittedRenewal(hotel, req, pay);
+  assert.deepEqual(out.subscriptionPayments.map((p: any) => p.id), ['p1', 'p0']);
+  assert.equal(out.renewalRequest, req);
+  assert.deepEqual(withSubmittedRenewal(out, req, pay).subscriptionPayments.map((p: any) => p.id), ['p1', 'p0']);
+  assert.deepEqual(withSubmittedRenewal({ id: 'h2' } as any, req, undefined).subscriptionPayments, []);
 });

@@ -452,7 +452,7 @@ export function useSuperAdminStateAndPages({
   const [hoveredRegIndex, setHoveredRegIndex] = useState<number | null>(null);
   const [activityFilter, setActivityFilter] = useState<'All' | 'Registration' | 'Approval' | 'Renewal' | 'Upgrade' | 'Suspension'>('All');
 
-  const [hotelFilter, setHotelFilter] = useState<'All' | 'Requests' | 'Pending' | 'Approved' | 'Trial' | 'Expiring' | 'Expired' | 'Active' | 'Suspended'>('All');
+  const [hotelFilter, setHotelFilter] = useState<'All' | 'Requests' | 'Renewals' | 'Pending' | 'Approved' | 'Trial' | 'Expiring' | 'Expired' | 'Active' | 'Suspended'>('All');
   const [hotelSearch, setHotelSearch] = useState('');
   const [viewingHotel, setViewingHotel] = useState<Hotel | null>(null);
   const [editingHotel, setEditingHotel] = useState<Hotel | null>(null);

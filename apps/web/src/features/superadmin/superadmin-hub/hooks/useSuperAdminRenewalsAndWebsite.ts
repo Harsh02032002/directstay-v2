@@ -4,7 +4,7 @@ import { INITIAL_SYSTEM_WEBSITE } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { sendRenewalReceiptEmail } from '../../../notifications/pmsEmailDispatcher';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
-import { recordApprovedSubscriptionPayment } from '@directstay/shared/billing/subscriptionLedger';
+import { recordApprovedSubscriptionPayment, recordRejectedSubscriptionPayment } from '@directstay/shared/billing/subscriptionLedger';
 
 export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   const {
@@ -68,7 +68,8 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
         : 'Free Trial Package');
 
     setRenewalModalHotel(hotel);
-    setRenewalSelectedPkgId(matchedPkg?.id || '');
+    // Keep the plan the hotel asked for even when SuperAdmin has no saved package list (it then uses the built-in plans).
+    setRenewalSelectedPkgId(matchedPkg?.id || req?.requestedPackageId || hotel.packageId || '');
     setRenewalSelectedPkgName(defaultPkgName);
     setRenewalSelectedPlan(plan);
     setRenewalBaseAmount(defaultPrice);
@@ -226,6 +227,7 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   const handleRejectRenewalRequest = (hotelId: string) => {
     const target = hotels.find((h) => h.id === hotelId);
     if (!target || !target.renewalRequest) return;
+    const rejectedAt = new Date().toISOString().replace('T', ' ').slice(0, 16);
     const updatedHotels = hotels.map((h) => {
       if (h.id === hotelId && h.renewalRequest) {
         return {
@@ -233,9 +235,14 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
           renewalRequest: {
             ...h.renewalRequest,
             status: 'Rejected' as const,
-            approvedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+            approvedAt: rejectedAt,
             approvedBy: 'Super Admin',
           },
+          // The payment the hotel submitted with this UTR stops showing as waiting in the payments list.
+          subscriptionPayments: recordRejectedSubscriptionPayment(h.subscriptionPayments, h.renewalRequest.transactionReference, {
+            at: rejectedAt,
+            by: 'Super Admin',
+          }),
         };
       }
       return h;

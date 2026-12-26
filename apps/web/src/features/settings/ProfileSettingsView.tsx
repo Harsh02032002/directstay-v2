@@ -24,6 +24,8 @@ import {
 import { Hotel, HotelSettings, SaaSPackage, Staff, SubscriptionInvoice, SystemWebsiteConfig, UserRole } from '@directstay/shared/types/pms';
 import SubscriptionInvoiceModal from '../subscription/SubscriptionInvoiceModal';
 import MembershipRenewalCheckout, { computeDaysRemaining, resolveEffectiveActivePackages } from '../subscription/MembershipRenewalCheckout';
+import { isRenewingSameYearlyPlan, renewalBasePrice, renewalPlanKey, renewalPlanOptions } from '@directstay/shared/billing/renewalPlans';
+import { withSubmittedRenewal } from '@directstay/shared/billing/subscriptionLedger';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER } from '../../shared/ui/WhatsAppSupportWidget';
 import TaxSetupView from './profile/TaxSetupView';
 import PaymentModeView from './profile/PaymentModeView';
@@ -596,7 +598,7 @@ export default function ProfileSettingsView({
       )}
 
       {effectiveSec === 'renewal' && (() => {
-        const activePlans = resolveEffectiveActivePackages(packages);
+        const activePlans = renewalPlanOptions(resolveEffectiveActivePackages(packages), activeHotel);
         const daysLeft = computeDaysRemaining(activeHotel.subscriptionEndDate);
         const isExpired = activeHotel.subscriptionStatus === 'Expired' || (daysLeft !== null && daysLeft < 0);
         const isExpiring = !isExpired && daysLeft !== null && daysLeft <= 30;
@@ -670,10 +672,11 @@ export default function ProfileSettingsView({
             {/* Dynamic Upgrade & Renewal Plans Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {activePlans.map((pkg) => {
-                const base = Number(pkg.priceYearly || pkg.priceMonthly || 5999);
+                const base = renewalBasePrice(pkg, activeHotel);
+                const perMonth = renewalPlanKey(pkg) === 'Monthly';
                 const gst = Number(pkg.gstRate ?? 18);
                 const tot = base + Math.round(base * (gst / 100));
-                const isCur = pkg.id === activeHotel.packageId;
+                const isCur = perMonth || pkg.id === activeHotel.packageId;
                 return (
                   <div
                     key={pkg.id}
@@ -693,9 +696,11 @@ export default function ProfileSettingsView({
                         )}
                       </div>
                       <h4 className="font-serif font-bold text-base text-luxury-brown-950">{pkg.name}</h4>
-                      <p className="text-[11px] text-luxury-brown-600">{pkg.tagline || pkg.roomTierLabel}</p>
+                      <p className="text-[11px] text-luxury-brown-600">
+                        {isRenewingSameYearlyPlan(pkg, activeHotel) ? 'Annual renewal price' : pkg.tagline || pkg.roomTierLabel}
+                      </p>
                       <p className="text-xl font-serif font-bold text-luxury-brown-950 pt-1">
-                        ₹{base.toLocaleString('en-IN')} <span className="text-[11px] font-normal">/ Year</span>
+                        ₹{base.toLocaleString('en-IN')} <span className="text-[11px] font-normal">{perMonth ? '/ Month' : '/ Year'}</span>
                       </p>
                       <p className="text-[10px] font-mono text-luxury-brown-500">
                         + {gst}% GST (Total ₹{tot.toLocaleString('en-IN')})
@@ -841,9 +846,12 @@ export default function ProfileSettingsView({
               initialPackageId={checkoutInitialPkgId}
               requestedBy={loggedInUser || activeHotel.username || 'Hotel Admin'}
               onClose={() => setShowRenewalCheckout(false)}
-              onSubmitted={(reqObj) => {
+              onSubmitted={(reqObj, payment) => {
+                // Keep the payment entry the server added, so this save does not wipe it.
                 onUpdateGlobalHotels(
-                  hotels.map((h) => (h.id === activeHotel.id ? { ...h, renewalRequest: reqObj } : h))
+                  hotels.map((h) =>
+                    h.id === activeHotel.id ? withSubmittedRenewal(h, reqObj, payment) : h
+                  )
                 );
                 onAddAuditLog?.(
                   'Submitted Membership Renewal Payment',
