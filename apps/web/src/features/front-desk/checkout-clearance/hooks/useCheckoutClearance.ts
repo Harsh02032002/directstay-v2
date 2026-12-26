@@ -13,6 +13,14 @@ import type { CheckoutClearanceModalProps } from '../types';
 import { serviceToChargeKind } from '../utils/serviceToChargeKind';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
+export type CheckoutGstMode = 'non_gst' | 'gst_extra' | 'including_gst';
+
+export const CHECKOUT_GST_MODE_LABELS: Record<CheckoutGstMode, string> = {
+  non_gst: 'Non-GST',
+  gst_extra: 'GST Extra',
+  including_gst: 'Including GST',
+};
+
 export function useCheckoutClearance({
   booking,
   hotelId,
@@ -131,6 +139,27 @@ export function useCheckoutClearance({
     )
   );
 
+  // GST mode of the bill already made for this stay (null when there is none). Picking another mode at check-out
+  // replaces that bill: it is marked Superseded and a new bill is made under a new number.
+  const invoiceGstMode: CheckoutGstMode | null = isGstLockedByExistingInvoice
+    ? !existingInvHasGst
+      ? 'non_gst'
+      : ((rawCheckin as any)?.roomRateIncludesGst ??
+          (rawBooking as any)?.roomRateIncludesGst ??
+          settings.roomRateIncludesGst)
+      ? 'including_gst'
+      : 'gst_extra'
+    : null;
+  const selectedGstMode: CheckoutGstMode = !isGstEnabled ? 'non_gst' : isInclusiveGst ? 'including_gst' : 'gst_extra';
+  const gstModeChangedFromInvoice = invoiceGstMode !== null && invoiceGstMode !== selectedGstMode;
+  // A draft bill (FOLIO/… or not yet finalized) only gets its final number at check-out, so nothing is replaced.
+  const existingBillIsDraft = Boolean(
+    existingInvoice &&
+      (!existingInvoice.invoiceNumber ||
+        String(existingInvoice.invoiceNumber).startsWith('FOLIO/') ||
+        (existingInvoice.invoiceStatus !== 'Finalized' && existingInvoice.isFinalInvoice !== true))
+  );
+
   // Payment Clearance State (Single, Split Payment, or Refund)
   const [isSplitPayment, setIsSplitPayment] = useState<boolean>(false);
   const [coMarkPaid, setCoMarkPaid] = useState<boolean>(false);
@@ -215,7 +244,9 @@ export function useCheckoutClearance({
   // Single Source of Truth Bill Calculation
   const withNights = (rec: any) => {
     if (!rec) return rec;
-    const next = { ...rec };
+    // The stay record's saved "rate includes GST" flag wins over the bill settings, so the GST mode picked on
+    // this screen is put on the copy too; otherwise the totals here would not follow the Including GST button.
+    const next = { ...rec, roomRateIncludesGst: isInclusiveGst };
     if (nightsOverride > 0) next.billableNightsOverride = nightsOverride;
     else delete next.billableNightsOverride;
     return next;
@@ -423,6 +454,14 @@ export function useCheckoutClearance({
       );
       if (!ok) return;
     }
+    if (gstModeChangedFromInvoice && invoiceGstMode && !existingBillIsDraft) {
+      const ok = window.confirm(
+        `Bill ${existingInvoice?.invoiceNumber || ''} was made as ${CHECKOUT_GST_MODE_LABELS[invoiceGstMode]}.\n\n` +
+          `Checking out as ${CHECKOUT_GST_MODE_LABELS[selectedGstMode]} marks that bill Superseded and makes a new bill with a new number.\n` +
+          `Press OK to continue.`
+      );
+      if (!ok) return;
+    }
     const paymentsToRecord: Array<{ amount: number; method: PaymentMethod; referenceNo: string; notes: string }> = [];
 
     if (splitFoodRoomBill && foodPreTaxAuth > 0) {
@@ -519,6 +558,7 @@ export function useCheckoutClearance({
     setChargeCategory, chargeDesc, setChargeDesc, chargeAmt, setChargeAmt, handleRemoveAddedCharge,
     extrasTotal, discount, setDiscount, nightsOverride, setNightsOverride, autoNights, applyNegotiatedTotal, isGstLockedByExistingInvoice, existingInvoice, gstAmount,
     isInclusiveGst, configuredRoomGst, setIsGstEnabled, setIsInclusiveGst, cgstAmt, sgstAmt, grandTotal,
+    invoiceGstMode, gstModeChangedFromInvoice, existingBillIsDraft, selectedGstMode,
     paymentsList, alreadyPaid, refundableExcess, foodPreTaxAuth, rawCheckin, rawBooking, posOrders,
     useConfiguredPay, hotelPayCfg, splitFoodGrandTotal, splitFoodRoomBill, setSplitFoodRoomBill,
     setRoomSettleMode, setRoomSettleAmt, splitRoomBalanceDue, setRoomHybridRows, setFoodSettleMode,

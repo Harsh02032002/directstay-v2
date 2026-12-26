@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { formatINRDecimal } from '../../../../shared/lib/formatters';
-import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
+import { CHECKOUT_GST_MODE_LABELS, type CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
 
 export default function BillAdjustments({ model }: { model: CheckoutClearanceModel }) {
   const {
@@ -9,7 +9,7 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
     isGstLockedByExistingInvoice, existingInvoice, isGstEnabled, gstAmount, isInclusiveGst,
     configuredRoomGst, setIsGstEnabled, setIsInclusiveGst, cgstAmt, sgstAmt, grandTotal, paymentsList,
     alreadyPaid, refundableExcess, netOutstanding, nightsOverride, setNightsOverride, autoNights,
-    applyNegotiatedTotal,
+    applyNegotiatedTotal, invoiceGstMode, gstModeChangedFromInvoice, existingBillIsDraft, selectedGstMode,
   } = model;
   const [agreedTotal, setAgreedTotal] = useState('');
 
@@ -113,94 +113,104 @@ export default function BillAdjustments({ model }: { model: CheckoutClearanceMod
                   </span>
                 </div>
 
-                {/* Single Clean GST Invoice Checkbox (or Locked Badge if Invoice Exists) */}
+                {/* GST billing mode: Non-GST / GST Extra / Including GST. When a bill is already made for this
+                    stay it opens on that bill's mode; picking another one re-issues the bill at check-out. */}
                 <div className="py-2.5 border-t border-b border-dashed space-y-2">
-                  {isGstLockedByExistingInvoice ? (
-                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                  {isGstLockedByExistingInvoice && invoiceGstMode && (
+                    <div
+                      data-testid="checkout-gst-existing-bill"
+                      className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1"
+                    >
                       <div className="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <Info className="w-3.5 h-3.5 shrink-0" />
                         <span>
-                          Locked Invoice ({existingInvoice?.invoiceNumber}):{' '}
-                          {isGstEnabled
-                            ? `GST Invoice (${formatINRDecimal(gstAmount)} Tax)`
-                            : 'Without GST (0% Bill of Supply)'}
+                          {existingBillIsDraft ? 'Draft bill' : 'Bill already made'} ({existingInvoice?.invoiceNumber}):{' '}
+                          {CHECKOUT_GST_MODE_LABELS[invoiceGstMode]}
                         </span>
                       </div>
                       <p className="text-[10px] text-amber-800">
-                        GST mode cannot be edited on an already-generated invoice. Generate a separate invoice in the Invoice module if needed.
+                        {existingBillIsDraft
+                          ? gstModeChangedFromInvoice
+                            ? `The final bill will be made as ${CHECKOUT_GST_MODE_LABELS[selectedGstMode]}.`
+                            : 'You can pick another GST mode below. The final bill at check-out uses it.'
+                          : gstModeChangedFromInvoice
+                          ? `Check-out will mark bill ${existingInvoice?.invoiceNumber || ''} Superseded and make a new bill with a new number.`
+                          : 'You can pick another GST mode below. The bill is then re-issued with a new number at check-out.'}
                       </p>
                     </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono uppercase font-bold text-slate-600">
-                          GST Billing Mode (3 Options)
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
-                            !isGstEnabled
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : isInclusiveGst
-                              ? 'bg-blue-50 text-blue-800 border-blue-200'
-                              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          }`}
-                        >
-                          {!isGstEnabled
-                            ? 'Non-GST (0%)'
-                            : isInclusiveGst
-                            ? `Including GST (${configuredRoomGst}%)`
-                            : `GST Extra (+${configuredRoomGst}%)`}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsGstEnabled(false);
-                            setIsInclusiveGst(false);
-                          }}
-                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
-                            !isGstEnabled
-                              ? 'bg-amber-50 border-amber-400 text-amber-950 font-extrabold shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
-                          }`}
-                        >
-                          <div className="text-[11px] font-bold">Non-GST</div>
-                          <div className="text-[9px] opacity-75">0% Tax</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsGstEnabled(true);
-                            setIsInclusiveGst(false);
-                          }}
-                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
-                            isGstEnabled && !isInclusiveGst
-                              ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-extrabold shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
-                          }`}
-                        >
-                          <div className="text-[11px] font-bold">GST Extra</div>
-                          <div className="text-[9px] opacity-75">+{configuredRoomGst}% on top</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsGstEnabled(true);
-                            setIsInclusiveGst(true);
-                          }}
-                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
-                            isGstEnabled && isInclusiveGst
-                              ? 'bg-blue-50 border-blue-400 text-blue-950 font-extrabold shadow-2xs'
-                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
-                          }`}
-                        >
-                          <div className="text-[11px] font-bold">Including GST</div>
-                          <div className="text-[9px] opacity-75">Reverse {configuredRoomGst}% split</div>
-                        </button>
-                      </div>
-                    </div>
                   )}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono uppercase font-bold text-slate-600">
+                        GST Billing Mode (3 Options)
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold border ${
+                          !isGstEnabled
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : isInclusiveGst
+                            ? 'bg-blue-50 text-blue-800 border-blue-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}
+                      >
+                        {!isGstEnabled
+                          ? 'Non-GST (0%)'
+                          : isInclusiveGst
+                          ? `Including GST (${configuredRoomGst}%)`
+                          : `GST Extra (+${configuredRoomGst}%)`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        data-testid="checkout-gst-mode-non_gst"
+                        onClick={() => {
+                          setIsGstEnabled(false);
+                          setIsInclusiveGst(false);
+                        }}
+                        className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                          !isGstEnabled
+                            ? 'bg-amber-50 border-amber-400 text-amber-950 font-extrabold shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold">Non-GST</div>
+                        <div className="text-[9px] opacity-75">0% Tax</div>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="checkout-gst-mode-gst_extra"
+                        onClick={() => {
+                          setIsGstEnabled(true);
+                          setIsInclusiveGst(false);
+                        }}
+                        className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                          isGstEnabled && !isInclusiveGst
+                            ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-extrabold shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold">GST Extra</div>
+                        <div className="text-[9px] opacity-75">+{configuredRoomGst}% on top</div>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="checkout-gst-mode-including_gst"
+                        onClick={() => {
+                          setIsGstEnabled(true);
+                          setIsInclusiveGst(true);
+                        }}
+                        className={`p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                          isGstEnabled && isInclusiveGst
+                            ? 'bg-blue-50 border-blue-400 text-blue-950 font-extrabold shadow-2xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold">Including GST</div>
+                        <div className="text-[9px] opacity-75">Reverse {configuredRoomGst}% split</div>
+                      </button>
+                    </div>
+                  </div>
 
                   {isGstEnabled && gstAmount > 0 ? (
                     <div className="flex justify-between text-[11px] font-mono text-slate-600">

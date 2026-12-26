@@ -101,11 +101,14 @@ export function useHubCheckoutClearance(ctx: any): any {
         (existingPrimaryInv.gstRate === undefined && Number(existingPrimaryInv.totalTax || 0) <= 0)
       : false;
 
-    const effectiveGstEnabled = existingPrimaryInv
-      ? !lockedExistingNoGst
-      : payload.withGst !== undefined
-      ? payload.withGst
-      : Number(payload.updatedGstRate) > 0;
+    // The check-out screen opens on the GST mode of a bill that is already made. If staff pick another mode there,
+    // the server re-issues that bill under a new number (the old one is marked Superseded).
+    const effectiveGstEnabled =
+      payload.withGst !== undefined
+        ? payload.withGst
+        : existingPrimaryInv
+        ? !lockedExistingNoGst
+        : Number(payload.updatedGstRate) > 0;
 
     // Map ONLY newly added checkout charges to BillCharge[] (never duplicating existingServices!)
     const existingIds = new Set((targetBkg.otherServices || []).map((s) => s.id));
@@ -171,9 +174,15 @@ export function useHubCheckoutClearance(ctx: any): any {
       linkedCheckin?.id,
     ]);
 
+    // Same as the check-out screen: the GST mode picked there goes on the stay copies, because a saved
+    // "rate includes GST" flag on the stay overrides the bill settings.
+    const withPickedGstMode = <T,>(rec: T): T =>
+      rec && payload.roomRateIncludesGst !== undefined
+        ? ({ ...(rec as any), roomRateIncludesGst: payload.roomRateIncludesGst } as T)
+        : rec;
     const { folio, bill } = buildStayBill({
-      booking: rawAppBkg || targetBkg,
-      checkin: linkedCheckin || null,
+      booking: withPickedGstMode(rawAppBkg || targetBkg),
+      checkin: withPickedGstMode(linkedCheckin || null),
       posOrders: appPosOrders,
       laundryOrders: appLaundryOrders,
       waterBottles: appWaterBottles,
