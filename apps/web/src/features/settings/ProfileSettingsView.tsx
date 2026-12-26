@@ -24,7 +24,14 @@ import {
 import { Hotel, HotelSettings, SaaSPackage, Staff, SubscriptionInvoice, SystemWebsiteConfig, UserRole } from '@directstay/shared/types/pms';
 import SubscriptionInvoiceModal from '../subscription/SubscriptionInvoiceModal';
 import MembershipRenewalCheckout, { computeDaysRemaining, resolveEffectiveActivePackages } from '../subscription/MembershipRenewalCheckout';
-import { isRenewingSameYearlyPlan, renewalBasePrice, renewalPlanKey, renewalPlanOptions } from '@directstay/shared/billing/renewalPlans';
+import {
+  ALL_RENEWAL_PLANS,
+  isRenewingSameYearlyPlan,
+  renewalBasePrice,
+  renewalPlanFamily,
+  renewalPlanOptions,
+  samePlanIn,
+} from '@directstay/shared/billing/renewalPlans';
 import { withSubmittedRenewal } from '@directstay/shared/billing/subscriptionLedger';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER } from '../../shared/ui/WhatsAppSupportWidget';
 import TaxSetupView from './profile/TaxSetupView';
@@ -598,11 +605,15 @@ export default function ProfileSettingsView({
       )}
 
       {effectiveSec === 'renewal' && (() => {
-        const activePlans = renewalPlanOptions(resolveEffectiveActivePackages(packages), activeHotel);
+        const allPlans = resolveEffectiveActivePackages(packages);
+        // Cards show the yearly plans with the monthly price under each; the checkout has the Yearly / Monthly switch.
+        const activePlans = renewalPlanOptions(allPlans, 'Yearly');
+        const monthlyPlans = renewalPlanOptions(allPlans, 'Monthly');
+        const hotelPkg = allPlans.find((p) => p.id === activeHotel.packageId) || ALL_RENEWAL_PLANS.find((p) => p.id === activeHotel.packageId);
         const daysLeft = computeDaysRemaining(activeHotel.subscriptionEndDate);
         const isExpired = activeHotel.subscriptionStatus === 'Expired' || (daysLeft !== null && daysLeft < 0);
         const isExpiring = !isExpired && daysLeft !== null && daysLeft <= 30;
-        const currentPkg = activePlans.find((p) => p.id === activeHotel.packageId) || activePlans[0];
+        const currentPkg = hotelPkg || activePlans[0];
         const paymentHistory = Array.isArray(activeHotel.subscriptionPayments) ? activeHotel.subscriptionPayments : [];
         const waPhone = systemWebsite?.whatsappNumber || systemWebsite?.supportPhone || DEFAULT_WHATSAPP_NUMBER;
 
@@ -673,10 +684,10 @@ export default function ProfileSettingsView({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {activePlans.map((pkg) => {
                 const base = renewalBasePrice(pkg, activeHotel);
-                const perMonth = renewalPlanKey(pkg) === 'Monthly';
+                const monthlyPkg = samePlanIn(monthlyPlans, pkg);
                 const gst = Number(pkg.gstRate ?? 18);
                 const tot = base + Math.round(base * (gst / 100));
-                const isCur = perMonth || pkg.id === activeHotel.packageId;
+                const isCur = Boolean(hotelPkg) && renewalPlanFamily(hotelPkg) === renewalPlanFamily(pkg);
                 return (
                   <div
                     key={pkg.id}
@@ -700,11 +711,16 @@ export default function ProfileSettingsView({
                         {isRenewingSameYearlyPlan(pkg, activeHotel) ? 'Annual renewal price' : pkg.tagline || pkg.roomTierLabel}
                       </p>
                       <p className="text-xl font-serif font-bold text-luxury-brown-950 pt-1">
-                        ₹{base.toLocaleString('en-IN')} <span className="text-[11px] font-normal">{perMonth ? '/ Month' : '/ Year'}</span>
+                        ₹{base.toLocaleString('en-IN')} <span className="text-[11px] font-normal">/ Year</span>
                       </p>
                       <p className="text-[10px] font-mono text-luxury-brown-500">
                         + {gst}% GST (Total ₹{tot.toLocaleString('en-IN')})
                       </p>
+                      {monthlyPkg && (
+                        <p className="text-[11px] font-semibold text-luxury-brown-800">
+                          or ₹{renewalBasePrice(monthlyPkg, activeHotel).toLocaleString('en-IN')} / Month + {gst}% GST
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"

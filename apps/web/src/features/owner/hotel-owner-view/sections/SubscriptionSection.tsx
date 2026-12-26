@@ -2,7 +2,14 @@ import React from 'react';
 import { CreditCard, AlertCircle, Clock } from 'lucide-react';
 import SubscriptionInvoiceModal from '../../../subscription/SubscriptionInvoiceModal';
 import MembershipRenewalCheckout, { computeDaysRemaining, resolveEffectiveActivePackages } from '../../../subscription/MembershipRenewalCheckout';
-import { isRenewingSameYearlyPlan, renewalBasePrice, renewalPlanKey, renewalPlanOptions } from '@directstay/shared/billing/renewalPlans';
+import {
+  ALL_RENEWAL_PLANS,
+  isRenewingSameYearlyPlan,
+  renewalBasePrice,
+  renewalPlanFamily,
+  renewalPlanOptions,
+  samePlanIn,
+} from '@directstay/shared/billing/renewalPlans';
 import { withSubmittedRenewal } from '@directstay/shared/billing/subscriptionLedger';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER } from '../../../../shared/ui/WhatsAppSupportWidget';
 import { useHotelOwnerView } from '../context';
@@ -27,7 +34,11 @@ export const SubscriptionSection: React.FC = () => {
   return (
     <>
 {activeSubTab === 'subscription' && (() => {
-        const dynamicPlans = renewalPlanOptions(resolveEffectiveActivePackages(packages), hotel);
+        const allPlans = resolveEffectiveActivePackages(packages);
+        // Cards show the yearly plans with the monthly price under each; the checkout has the Yearly / Monthly switch.
+        const dynamicPlans = renewalPlanOptions(allPlans, 'Yearly');
+        const monthlyPlans = renewalPlanOptions(allPlans, 'Monthly');
+        const hotelPkg = allPlans.find((p) => p.id === hotel?.packageId) || ALL_RENEWAL_PLANS.find((p) => p.id === hotel?.packageId);
         const daysRemaining = computeDaysRemaining(hotel?.subscriptionEndDate);
         const isExpired = hotel?.subscriptionStatus === 'Expired' || (daysRemaining !== null && daysRemaining < 0);
         const isExpiringSoon = !isExpired && daysRemaining !== null && daysRemaining <= 30;
@@ -160,10 +171,10 @@ export const SubscriptionSection: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {dynamicPlans.map((pkg) => {
                 const pkgPrice = renewalBasePrice(pkg, hotel);
-                const perMonth = renewalPlanKey(pkg) === 'Monthly';
+                const monthlyPkg = samePlanIn(monthlyPlans, pkg);
                 const pkgGst = Number(pkg.gstRate ?? 18);
                 const pkgTotal = pkgPrice + Math.round(pkgPrice * (pkgGst / 100));
-                const isCurrent = perMonth || pkg.id === hotel?.packageId;
+                const isCurrent = Boolean(hotelPkg) && renewalPlanFamily(hotelPkg) === renewalPlanFamily(pkg);
                 return (
                   <div
                     key={pkg.id}
@@ -189,11 +200,16 @@ export const SubscriptionSection: React.FC = () => {
                         {isRenewingSameYearlyPlan(pkg, hotel) ? 'Annual renewal price' : pkg.tagline || pkg.roomTierLabel}
                       </p>
                       <p className="text-2xl font-serif font-bold mt-2">
-                        ₹{pkgPrice.toLocaleString('en-IN')} <span className="text-xs font-normal">{perMonth ? '/ Month' : '/ Year'}</span>
+                        ₹{pkgPrice.toLocaleString('en-IN')} <span className="text-xs font-normal">/ Year</span>
                       </p>
                       <p className="text-[11px] font-mono text-luxury-brown-500">
                         + {pkgGst}% GST (Total ₹{pkgTotal.toLocaleString('en-IN')})
                       </p>
+                      {monthlyPkg && (
+                        <p className="text-[11px] font-semibold text-luxury-brown-800">
+                          or ₹{renewalBasePrice(monthlyPkg, hotel).toLocaleString('en-IN')} / Month + {pkgGst}% GST
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"

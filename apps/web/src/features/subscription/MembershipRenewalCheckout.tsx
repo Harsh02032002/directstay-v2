@@ -18,17 +18,20 @@ import {
 import { Hotel, SaaSPackage, SubscriptionPaymentRecord, SystemWebsiteConfig } from '@directstay/shared/types/pms';
 import { showToast } from '@directstay/shared/lib/toast';
 import {
+  ALL_RENEWAL_PLANS,
+  defaultRenewalCycle,
   isRenewingSameYearlyPlan,
-  RENEWAL_PLAN_CATALOG,
   renewalBasePrice,
   renewalPlanKey,
   renewalPlanOptions,
+  samePlanIn,
+  type RenewalCycle,
 } from '@directstay/shared/billing/renewalPlans';
 import WhatsAppSupportWidget, { DEFAULT_WHATSAPP_NUMBER } from '../../shared/ui/WhatsAppSupportWidget';
 
 // Plans offered for renewal / upgrade when SuperAdmin has not saved its own package list: the website plans
-// (Standard / Professional / Advanced, yearly + 18% GST).
-export const DEFAULT_SAAS_PACKAGES_CATALOG: SaaSPackage[] = RENEWAL_PLAN_CATALOG;
+// (Standard / Professional / Advanced), yearly and monthly, + 18% GST.
+export const DEFAULT_SAAS_PACKAGES_CATALOG: SaaSPackage[] = ALL_RENEWAL_PLANS;
 
 export function resolveEffectiveActivePackages(packages?: SaaSPackage[]): SaaSPackage[] {
   if (Array.isArray(packages) && packages.length > 0) {
@@ -71,25 +74,26 @@ export default function MembershipRenewalCheckout({
   onSubmitted,
   isModal = true,
 }: MembershipRenewalCheckoutProps) {
-  const activePackages = useMemo(
-    () => renewalPlanOptions(resolveEffectiveActivePackages(packages), hotel),
-    [packages, hotel]
-  );
+  const allPackages = useMemo(() => resolveEffectiveActivePackages(packages), [packages]);
+  // Yearly or monthly: a monthly hotel starts on the monthly plans, everyone else on the yearly plans.
+  const [cycle, setCycle] = useState<RenewalCycle>(() => defaultRenewalCycle(hotel));
+  const activePackages = useMemo(() => renewalPlanOptions(allPackages, cycle), [allPackages, cycle]);
 
   const defaultSelectedPkg = useMemo(() => {
-    if (initialPackageId) {
-      const byInit = activePackages.find((p) => p.id === initialPackageId || p.code === initialPackageId);
-      if (byInit) return byInit;
-    }
-    if (hotel?.packageId) {
-      const byHotel = activePackages.find((p) => p.id === hotel.packageId);
-      if (byHotel) return byHotel;
-    }
-    // A monthly hotel starts on its monthly plan (listed first); everyone else on the first yearly plan.
-    return activePackages[0];
-  }, [activePackages, hotel?.packageId, initialPackageId]);
+    const options = renewalPlanOptions(allPackages, defaultRenewalCycle(hotel));
+    return samePlanIn(options, initialPackageId) || samePlanIn(options, hotel?.packageId) || options[0];
+    // Only the first render uses it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [selectedPkgId, setSelectedPkgId] = useState<string>(defaultSelectedPkg?.id || '');
+  const switchCycle = (next: RenewalCycle) => {
+    if (next === cycle) return;
+    const nextOptions = renewalPlanOptions(allPackages, next);
+    const current = activePackages.find((p) => p.id === selectedPkgId) || activePackages[0];
+    setSelectedPkgId((samePlanIn(nextOptions, current) || nextOptions[0])?.id || '');
+    setCycle(next);
+  };
   const [paymentMethod, setPaymentMethod] = useState<'UPI QR / Direct UPI' | 'Bank Transfer (NEFT/IMPS)' | 'Payment Gateway'>('UPI QR / Direct UPI');
   const [utrRef, setUtrRef] = useState('');
   const [payerNotes, setPayerNotes] = useState('');
@@ -104,8 +108,8 @@ export default function MembershipRenewalCheckout({
   );
 
   const currentHotelPkg = useMemo(
-    () => (packages || activePackages).find((p) => p.id === hotel?.packageId),
-    [packages, activePackages, hotel?.packageId]
+    () => allPackages.find((p) => p.id === hotel?.packageId) || ALL_RENEWAL_PLANS.find((p) => p.id === hotel?.packageId),
+    [allPackages, hotel?.packageId]
   );
 
   const planKey = renewalPlanKey(selectedPkg);
@@ -390,6 +394,14 @@ export default function MembershipRenewalCheckout({
                         {selectedPkg?.roomTierLabel || `Up to ${selectedPkg?.maxRooms} Rooms`}
                         {selectedPkg?.otaLimitLabel ? ` • ${selectedPkg.otaLimitLabel}` : ''}
                       </p>
+                      <button
+                        type="button"
+                        data-testid="renewal-cycle-switch"
+                        onClick={() => switchCycle(cycle === 'Yearly' ? 'Monthly' : 'Yearly')}
+                        className="mt-1 text-[11px] font-bold text-luxury-gold-700 underline underline-offset-2 hover:text-luxury-brown-950 cursor-pointer"
+                      >
+                        {cycle === 'Yearly' ? 'Pay monthly instead' : 'Pay yearly instead'}
+                      </button>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-luxury-beige-100 border border-luxury-gold-400/50 text-luxury-brown-900 font-mono text-[10px] font-bold">
                       {planKey === 'Monthly' ? '1 Month' : '1 Year'} License
@@ -493,12 +505,30 @@ export default function MembershipRenewalCheckout({
                 </span>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Billing cycle">
+                {(['Yearly', 'Monthly'] as RenewalCycle[]).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    data-testid={`renewal-cycle-${c.toLowerCase()}`}
+                    onClick={() => switchCycle(c)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                      cycle === c
+                        ? 'bg-luxury-brown-950 text-luxury-gold-400 border-luxury-brown-950'
+                        : 'bg-white text-luxury-brown-700 border-luxury-brown-200 hover:border-luxury-brown-400'
+                    }`}
+                  >
+                    {c === 'Yearly' ? 'Yearly (1 year)' : 'Monthly (30 days)'}
+                  </button>
+                ))}
+                <span className="text-[10px] font-mono text-luxury-brown-500">All prices + 18% GST</span>
+              </div>
               {/* Columns follow the space this checkout has (it is narrow on the login screen, wide in Settings). */}
               <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))]">
                 {activePackages.map((pkg) => {
                   const isSelected = pkg.id === selectedPkg?.id;
                   const isMonthly = renewalPlanKey(pkg) === 'Monthly';
-                  const isCurrent = isMonthly || pkg.id === hotel?.packageId;
+                  const isCurrent = pkg.id === hotel?.packageId;
                   const pkgBase = renewalBasePrice(pkg, hotel);
                   const pkgGst = Number(pkg.gstRate ?? 18);
                   const pkgTotal = pkgBase + Math.round(pkgBase * (pkgGst / 100));

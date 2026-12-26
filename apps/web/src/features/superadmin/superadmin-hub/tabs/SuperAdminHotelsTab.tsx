@@ -265,7 +265,11 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                       className="text-[10px] font-semibold text-teal-700 max-w-[220px]"
                                       title={`UTR ${hotel.renewalRequest.transactionReference || '-'} • sent ${hotel.renewalRequest.requestedAt || ''}`}
                                     >
-                                      Renewal: {hotel.renewalRequest.requestedPackageName} ({hotel.renewalRequest.requestedPlan}) • ₹
+                                      Renewal: {hotel.renewalRequest.requestedPackageName}
+                                      {String(hotel.renewalRequest.requestedPackageName || '').includes(`(${hotel.renewalRequest.requestedPlan})`)
+                                        ? ''
+                                        : ` (${hotel.renewalRequest.requestedPlan})`}{' '}
+                                      • ₹
                                       {Number(hotel.renewalRequest.totalAmount || hotel.renewalRequest.requestedAmount || 0).toLocaleString('en-IN')} • UTR{' '}
                                       {hotel.renewalRequest.transactionReference || '-'}
                                     </div>

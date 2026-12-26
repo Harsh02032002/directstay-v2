@@ -125,31 +125,30 @@ export const RENEWAL_PLAN_CATALOG: SaaSPackage[] = [
   },
 ];
 
-export const MONTHLY_RENEWAL_PACKAGE_ID = 'pkg-monthly-renewal';
-export const MONTHLY_RENEWAL_PRICE = 1899;
+export type RenewalCycle = 'Monthly' | 'Yearly';
 
-/** The monthly plan, offered only to a hotel that is on a monthly plan today (renew the same plan). */
-export const MONTHLY_RENEWAL_PACKAGE: SaaSPackage = {
-  id: MONTHLY_RENEWAL_PACKAGE_ID,
-  code: 'monthly',
-  name: 'Monthly Plan – PMS',
-  tagline: 'Renew your current monthly plan',
-  priceMonthly: MONTHLY_RENEWAL_PRICE,
+/** Monthly price (before GST) of each plan, by plan code. */
+export const MONTHLY_PLAN_PRICES: Record<string, number> = { standard: 899, professional: 1399, advanced: 1999 };
+
+/** The same three plans paid month by month (30 days, + 18% GST). */
+export const RENEWAL_MONTHLY_PLAN_CATALOG: SaaSPackage[] = RENEWAL_PLAN_CATALOG.map((yearly) => ({
+  ...yearly,
+  id: `${yearly.id}-monthly`,
+  name: `${yearly.name} (Monthly)`,
+  tagline: 'Pay month by month',
+  priceMonthly: MONTHLY_PLAN_PRICES[yearly.code],
   priceYearly: 0,
-  gstRate: 18,
+  regularPriceYearly: undefined,
+  discountLabel: undefined,
+  billingCycle: 'Monthly' as const,
   durationDays: 30,
-  maxRooms: 999,
-  roomTierLabel: 'Unlimited Rooms',
-  otaLimit: 0,
-  badge: 'Monthly',
-  billingCycle: 'Monthly',
-  isActive: true,
-  sortOrder: 0,
-  description: 'Your current monthly plan for one more month.',
-  features: ['Same features as your current plan', 'Runs for 1 month from the day the payment is verified'],
-  buttonText: 'Renew Monthly',
-  modules: PMS_MODULES,
-};
+  sortOrder: yearly.sortOrder + 10,
+  renewalRulesText: 'Monthly plan runs for 30 days from the day the payment is verified. All hotel data is kept when a plan ends.',
+  buttonText: yearly.buttonText.replace('Choose', 'Choose Monthly'),
+}));
+
+/** Every built-in plan: yearly first, then monthly. */
+export const ALL_RENEWAL_PLANS: SaaSPackage[] = [...RENEWAL_PLAN_CATALOG, ...RENEWAL_MONTHLY_PLAN_CATALOG];
 
 type HotelPlanInfo = { packageId?: string | null; subscriptionPlan?: string | null } | null | undefined;
 
@@ -178,8 +177,33 @@ export function renewalBasePrice(
   return Number(pkg.priceYearly) || Number(pkg.priceMonthly) || 0;
 }
 
-/** Plans to show: the hotel's monthly plan first when it is on one, then the yearly plans. */
-export function renewalPlanOptions(packages: SaaSPackage[], hotel: HotelPlanInfo): SaaSPackage[] {
-  const list = (packages || []).filter((p) => p && p.isActive !== false && p.id !== MONTHLY_RENEWAL_PACKAGE_ID);
-  return hotel?.subscriptionPlan === 'Monthly' ? [MONTHLY_RENEWAL_PACKAGE, ...list] : list;
+/** Monthly hotels open the monthly plans first, everyone else the yearly plans. */
+export function defaultRenewalCycle(hotel: HotelPlanInfo): RenewalCycle {
+  return hotel?.subscriptionPlan === 'Monthly' ? 'Monthly' : 'Yearly';
+}
+
+/** Which plan a package is (standard / professional / advanced), whatever its billing cycle. */
+export function renewalPlanFamily(pkg: Pick<SaaSPackage, 'id' | 'code'> | null | undefined): string {
+  return String(pkg?.code || pkg?.id || '').replace(/-monthly$/, '');
+}
+
+/**
+ * Plans of one billing cycle. When the saved package list has no plans of that cycle, the built-in ones are used
+ * (so the monthly plans are always on offer).
+ */
+export function renewalPlanOptions(packages: SaaSPackage[], cycle: RenewalCycle): SaaSPackage[] {
+  const active = (packages || []).filter((p) => p && p.isActive !== false && renewalPlanKey(p) === cycle);
+  if (active.length > 0) return active;
+  return (cycle === 'Monthly' ? RENEWAL_MONTHLY_PLAN_CATALOG : RENEWAL_PLAN_CATALOG).filter((p) => p.isActive !== false);
+}
+
+/** The plan of the same kind in a list (e.g. Professional monthly for Professional yearly). */
+export function samePlanIn(options: SaaSPackage[], pkgOrId: Pick<SaaSPackage, 'id' | 'code'> | string | null | undefined): SaaSPackage | undefined {
+  if (!pkgOrId) return undefined;
+  const id = typeof pkgOrId === 'string' ? pkgOrId : pkgOrId.id;
+  const exact = options.find((p) => p.id === id || p.code === id);
+  if (exact) return exact;
+  const known = typeof pkgOrId === 'string' ? ALL_RENEWAL_PLANS.find((p) => p.id === pkgOrId) : pkgOrId;
+  const family = renewalPlanFamily(known || { id, code: '' });
+  return options.find((p) => renewalPlanFamily(p) === family);
 }

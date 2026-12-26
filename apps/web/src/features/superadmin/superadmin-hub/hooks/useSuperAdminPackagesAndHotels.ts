@@ -149,7 +149,7 @@ export function useSuperAdminPackagesAndHotels(ctx: any): any {
       (def) => !existingNames.has(def.name.trim().toLowerCase())
     );
     if (toAdd.length === 0) {
-      showToast('All 3 standard DirectStay packages (Full PMS, Starter + OTA, Growth + OTA) already exist.', 'info');
+      showToast('All standard DirectStay packages (Standard, Professional, Advanced — yearly and monthly) already exist.', 'info');
       return;
     }
     const updatedList = [...packagesList, ...toAdd];
