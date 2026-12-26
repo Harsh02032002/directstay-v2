@@ -30,6 +30,13 @@ import {
   withIdempotency,
 } from './stays.repository';
 import { createCheckoutInvoiceAllocator } from './stays.checkoutFinalize.helpers';
+import {
+  applyCheckoutGuestEdits,
+  describeCheckoutGuestEdits,
+  hasCheckoutGuestEdits,
+  hhmmToClockLabel,
+  normalizeCheckoutGuestEdits,
+} from '@directstay/shared/billing/checkoutGuestEdits';
 
 export async function executeAuthoritativeCheckoutFinalize(
   deps: StayOperationDeps,
@@ -90,6 +97,22 @@ export async function executeAuthoritativeCheckoutFinalize(
             );
           }
 
+          // Guest details corrected on the check-out screen (name, company, GSTIN, address, check-in /
+          // check-out time): written onto the cloned stay records before pricing, so the bill and the saved
+          // stay carry them (a corrected check-in time can move a night under the 6 AM rule, as on the screen).
+          const guestEditsIn = normalizeCheckoutGuestEdits(payload.guestEdits);
+          if (guestEditsIn.error) {
+            return { abortPersist: true, result: { status: 400, body: { success: false, error: guestEditsIn.error } } };
+          }
+          const guestEdits = guestEditsIn.edits;
+          applyCheckoutGuestEdits(
+            guestEdits,
+            bookingsList.find((b) => b && (b.hotelId || 'hotel-1') === hotelId && b.id === bookingId),
+            checkinsList.find(
+              (c) => c && (c.hotelId || 'hotel-1') === hotelId && (c.id === checkinId || c.bookingId === bookingId)
+            )
+          );
+
           const preview = computeAuthoritativePreview({
             stateData,
             hotelId,
@@ -115,8 +138,22 @@ export async function executeAuthoritativeCheckoutFinalize(
 
           const bill = preview.bill;
           const todayIst = getTodayIst();
-          const coTimeLabel = formatIstTimeLabel(ctx.nowIso);
+          const coTimeLabel = guestEdits.checkOutTime
+            ? hhmmToClockLabel(guestEdits.checkOutTime)
+            : formatIstTimeLabel(ctx.nowIso);
           const checkOutDate = String(payload.checkOutDate || preview.folio?.checkOutDate || todayIst).slice(0, 10);
+          const stayCheckInDate = String(
+            preview.folio?.checkInDate || dbCheckin?.checkInDate || dbBooking?.checkInDate || ''
+          ).slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(stayCheckInDate) && checkOutDate < stayCheckInDate) {
+            return {
+              abortPersist: true,
+              result: {
+                status: 400,
+                body: { success: false, error: `Check-out date ${checkOutDate} is before the check-in date ${stayCheckInDate}.` },
+              },
+            };
+          }
           const existingPrimaryInv = hotelInvoices.find(
             (inv) =>
               isActiveInv(inv) &&
@@ -583,7 +620,9 @@ export async function executeAuthoritativeCheckoutFinalize(
             dateTime: ctx.nowIso,
             action: 'Checkout Finalized (Authoritative)',
             performedBy: `${caller.username || caller.role || 'Staff'} (${caller.role || 'Staff'})`,
-            details: `Checked out ${guestName} (Room ${roomNums.join(', ')}). Invoice #${mainInvoice.invoiceNumber}${foodInvoice ? ` + #${foodInvoice.invoiceNumber}` : ''}, Total: ₹${bill.grandTotal}, Paid: ₹${bill.receipts}, Balance: ₹${bill.balance}.`,
+            details: `Checked out ${guestName} (Room ${roomNums.join(', ')}). Invoice #${mainInvoice.invoiceNumber}${foodInvoice ? ` + #${foodInvoice.invoiceNumber}` : ''}, Total: ₹${bill.grandTotal}, Paid: ₹${bill.receipts}, Balance: ₹${bill.balance}.${
+              hasCheckoutGuestEdits(guestEdits) ? ` Changed at check-out: ${describeCheckoutGuestEdits(guestEdits)}.` : ''
+            }`,
           };
           stateData.auditLogs = [auditEntry, ...(Array.isArray(stateData.auditLogs) ? stateData.auditLogs : [])];
 

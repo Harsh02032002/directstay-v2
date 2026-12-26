@@ -2,7 +2,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { OtherServiceItem, PaymentMethod } from '@directstay/shared/types/hub';
 import { useHotelTaxSettings } from '../../../../shared/lib/taxSettings';
 import { BillCharge, calculateBill, normalizeBillSettings, r2 } from '@directstay/shared/billing/billCalculator';
-import { formatINRDecimal } from '../../../../shared/lib/formatters';
+import { formatINRDecimal, getLocalTodayDateStr, resolveActualCheckOutDate } from '../../../../shared/lib/formatters';
+import {
+  applyCheckoutGuestEdits,
+  cleanGstin,
+  clockToHhmm,
+  normalizeCheckoutGuestEdits,
+  type CheckoutGuestEdits,
+} from '@directstay/shared/billing/checkoutGuestEdits';
 import { buildStayBill, isActiveInvoice, isSeparateFoodOnlyInvoiceRecord } from '@directstay/shared/billing/stayBilling';
 import { billableNightsOverrideOf, stayNights } from '@directstay/shared/billing/folioCollector';
 import { solveDiscountForTotal } from '@directstay/shared/billing/negotiate';
@@ -56,6 +63,63 @@ export function useCheckoutClearance({
   const guestMobile = booking.mobile || (booking as any).phone || '';
   const checkInDate = booking.checkInDate || getTodayIst();
   const checkOutDate = booking.checkOutDate || getTodayIst();
+
+  // Guest & stay details that print on the bill and can be corrected here: name, company, GSTIN, address,
+  // check-in time, check-out date and time. Only fields that differ from the saved stay are sent.
+  const todayStr = getLocalTodayDateStr();
+  const autoCheckOutDate = resolveActualCheckOutDate({
+    checkInDate,
+    plannedCheckOutDate: checkOutDate,
+    isOpenStay: booking.isOpenStay,
+    actualDateStr: todayStr,
+  }).effectiveCheckOutDate;
+  const nowClock = () =>
+    clockToHhmm(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }));
+  const initialGuestDetails = useMemo(() => {
+    const c: any = rawCheckin || {};
+    const b: any = rawBooking || {};
+    const bk: any = booking || {};
+    return {
+      guestName: String(c.guestName || b.guestName || bk.customerName || '').replace(/\s+/g, ' ').trim(),
+      companyName: String(c.companyName || b.companyName || bk.companyName || '').replace(/\s+/g, ' ').trim(),
+      gstNumber: cleanGstin(c.gstNumber || b.gstNumber || c.companyGstin || bk.companyGst || ''),
+      address: String(c.address || b.address || bk.address || '').replace(/\s+/g, ' ').trim(),
+      checkInTime: clockToHhmm(c.arrivalTime || c.checkInTime || b.arrivalTime || b.checkInTime || bk.checkInTime || ''),
+      checkOutTime: nowClock(),
+    };
+    // Re-read only when another stay is opened (live sync must not wipe what staff are typing).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking?.id]);
+  const [guestDetails, setGuestDetails] = useState(initialGuestDetails);
+  const [coCheckOutDate, setCoCheckOutDate] = useState<string>(autoCheckOutDate);
+  useEffect(() => {
+    setGuestDetails(initialGuestDetails);
+    setCoCheckOutDate(autoCheckOutDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking?.id]);
+  const setGuestDetail = (key: keyof typeof initialGuestDetails, value: string) =>
+    setGuestDetails((prev) => ({ ...prev, [key]: value }));
+  const guestEditsCheck = useMemo(() => {
+    const t = (v: string) => String(v || '').replace(/\s+/g, ' ').trim();
+    const e: CheckoutGuestEdits = {};
+    if (t(guestDetails.guestName) !== initialGuestDetails.guestName) e.guestName = t(guestDetails.guestName);
+    if (t(guestDetails.companyName) !== initialGuestDetails.companyName) e.companyName = t(guestDetails.companyName);
+    if (cleanGstin(guestDetails.gstNumber) !== initialGuestDetails.gstNumber) e.gstNumber = cleanGstin(guestDetails.gstNumber);
+    if (t(guestDetails.address) !== initialGuestDetails.address) e.address = t(guestDetails.address);
+    if (guestDetails.checkInTime && guestDetails.checkInTime !== initialGuestDetails.checkInTime) e.checkInTime = guestDetails.checkInTime;
+    if (guestDetails.checkOutTime && guestDetails.checkOutTime !== initialGuestDetails.checkOutTime) e.checkOutTime = guestDetails.checkOutTime;
+    return normalizeCheckoutGuestEdits(e);
+  }, [guestDetails, initialGuestDetails]);
+  const guestEdits = guestEditsCheck.error ? {} : guestEditsCheck.edits;
+  const maxCheckOutDate = autoCheckOutDate > todayStr ? autoCheckOutDate : todayStr;
+  const checkOutDateError = !/^\d{4}-\d{2}-\d{2}$/.test(coCheckOutDate)
+    ? 'Pick a check-out date.'
+    : coCheckOutDate < String(checkInDate).slice(0, 10)
+    ? 'Check-out date cannot be before the check-in date.'
+    : coCheckOutDate > maxCheckOutDate
+    ? 'Check-out date cannot be after today.'
+    : '';
+  const guestDetailsError = guestEditsCheck.error || checkOutDateError;
 
   // Pre-departure inspection checklist
   const [coRoomInspected, setCoRoomInspected] = useState(true);
@@ -247,6 +311,10 @@ export function useCheckoutClearance({
     // The stay record's saved "rate includes GST" flag wins over the bill settings, so the GST mode picked on
     // this screen is put on the copy too; otherwise the totals here would not follow the Including GST button.
     const next = { ...rec, roomRateIncludesGst: isInclusiveGst };
+    // Nights follow the check-out date picked here (the same date the check-out sends to the server), and a
+    // corrected check-in time can move a night under the 6 AM rule, exactly as the server will bill it.
+    if (!checkOutDateError) next.checkOutDate = coCheckOutDate;
+    applyCheckoutGuestEdits(guestEdits, next);
     if (nightsOverride > 0) next.billableNightsOverride = nightsOverride;
     else delete next.billableNightsOverride;
     return next;
@@ -291,6 +359,9 @@ export function useCheckoutClearance({
       isInclusiveGst,
       discount,
       settledFood,
+      coCheckOutDate,
+      checkOutDateError,
+      guestEditsCheck,
     ]
   );
 
@@ -298,9 +369,10 @@ export function useCheckoutClearance({
   const nights = folio.nights || Math.max(1, Number(booking.nights) || 1);
   const autoNights = stayNights(
     String((rawCheckin as any)?.checkInDate || booking.checkInDate || '').slice(0, 10),
-    String((rawCheckin as any)?.checkOutDate || booking.checkOutDate || '').slice(0, 10),
+    checkOutDateError ? String((rawCheckin as any)?.checkOutDate || booking.checkOutDate || '').slice(0, 10) : coCheckOutDate,
     Number(booking.nights) || undefined,
-    String((rawCheckin as any)?.arrivalTime || (rawCheckin as any)?.checkInTime || (rawBooking as any)?.checkInTime || '')
+    guestEdits.checkInTime ||
+      String((rawCheckin as any)?.arrivalTime || (rawCheckin as any)?.checkInTime || (rawBooking as any)?.checkInTime || '')
   );
 
   // "Guest pays" negotiation: find the discount that makes the grand total
@@ -447,6 +519,10 @@ export function useCheckoutClearance({
   const remainingAfterCollection = Math.max(0, r2(netOutstanding - totalCollectingNow));
 
   const handleConfirmCheckout = () => {
+    if (guestDetailsError) {
+      window.alert(`Please fix the guest & stay details first:\n${guestDetailsError}`);
+      return;
+    }
     if (settledFood.hasSettledFoodInvoice && settledFood.pendingFoodDue > 0) {
       const ok = window.confirm(
         `Separate Food Bill ${settledFood.pendingFoodInvoiceNumbers.join(', ')} still has ${formatINRDecimal(settledFood.pendingFoodDue)} to collect, and it is not in this check-out total.\n\n` +
@@ -544,6 +620,8 @@ export function useCheckoutClearance({
       paymentsToRecord,
       refundAmount: r2(refundAmount),
       isFoodRoomSplitSettled: Boolean(splitFoodRoomBill && foodPreTaxAuth > 0),
+      checkOutDate: coCheckOutDate,
+      ...(Object.keys(guestEdits).length > 0 ? { guestEdits } : {}),
     });
   };
 
@@ -570,6 +648,8 @@ export function useCheckoutClearance({
     primaryPayAmount, secondaryPayAmount, extraSplitSum, primaryRef, setPrimaryRef, hotelPayModes,
     secondaryPayMethod, setSecondaryPayMethod, secondaryRef, setSecondaryRef, extraSplitRows,
     setExtraSplitRows, onPreviewInvoice, activeGstRate, handleConfirmCheckout,
+    guestDetails, setGuestDetail, initialGuestDetails, guestEdits, guestDetailsError, coCheckOutDate,
+    setCoCheckOutDate, autoCheckOutDate, maxCheckOutDate, todayStr,
   };
 }
 

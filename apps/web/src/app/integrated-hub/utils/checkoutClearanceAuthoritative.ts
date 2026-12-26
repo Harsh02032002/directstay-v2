@@ -27,6 +27,7 @@ export async function runAuthoritativeCheckoutClearance(ctx: any): Promise<boole
             additionalPayments,
             vouchers: clearanceDbVouchers,
             splitRoomAndFood: Boolean(payload.isFoodRoomSplitSettled),
+            ...(payload.guestEdits && Object.keys(payload.guestEdits).length > 0 ? { guestEdits: payload.guestEdits } : {}),
           },
           { idempotencyKey: generateIdempotencyKey(`hub-co-${targetBkg.id}`) }
         );

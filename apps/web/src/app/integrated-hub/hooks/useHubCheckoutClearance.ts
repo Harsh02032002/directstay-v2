@@ -9,6 +9,7 @@ import { getSettledFoodInvoiceSummaryForStay, isFoodSettlementPayment } from '@d
 import { hasAuthSessionToken } from '../../../data/billingApi';
 import { type Invoice, type FinanceVoucher, type HousekeepingCleaningLog } from '@directstay/shared/types/pms';
 import { runAuthoritativeCheckoutClearance } from '../utils/checkoutClearanceAuthoritative';
+import { applyCheckoutGuestEdits, type CheckoutGuestEdits } from '@directstay/shared/billing/checkoutGuestEdits';
 
 export function useHubCheckoutClearance(ctx: any): any {
   const {
@@ -68,18 +69,24 @@ export function useHubCheckoutClearance(ctx: any): any {
     }>;
     refundAmount: number;
     isFoodRoomSplitSettled?: boolean;
+    /** Check-out date picked on the check-out screen (defaults to the actual check-out day). */
+    checkOutDate?: string;
+    /** Guest details corrected on the check-out screen (printed on the bill). */
+    guestEdits?: CheckoutGuestEdits;
   }) => {
     const targetBkg = bookings.find((b) => b.id === payload.bookingId);
     if (!targetBkg) return;
 
     const todayStr = getLocalTodayDateStr();
     const nowTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-    const { effectiveCheckOutDate } = resolveActualCheckOutDate({
+    const { effectiveCheckOutDate: autoCheckOutDate } = resolveActualCheckOutDate({
       checkInDate: targetBkg.checkInDate,
       plannedCheckOutDate: targetBkg.checkOutDate,
       isOpenStay: targetBkg.isOpenStay,
       actualDateStr: todayStr,
     });
+    const effectiveCheckOutDate = String(payload.checkOutDate || autoCheckOutDate || '').slice(0, 10);
+    const guestEdits: CheckoutGuestEdits = payload.guestEdits || {};
 
     const checkoutDate = effectiveCheckOutDate || todayStr;
     const newPaymentItems: PaymentRecordItem[] = payload.paymentsToRecord.map((p, idx) => ({
@@ -174,15 +181,18 @@ export function useHubCheckoutClearance(ctx: any): any {
       linkedCheckin?.id,
     ]);
 
-    // Same as the check-out screen: the GST mode picked there goes on the stay copies, because a saved
-    // "rate includes GST" flag on the stay overrides the bill settings.
-    const withPickedGstMode = <T,>(rec: T): T =>
-      rec && payload.roomRateIncludesGst !== undefined
-        ? ({ ...(rec as any), roomRateIncludesGst: payload.roomRateIncludesGst } as T)
-        : rec;
+    // Same as the check-out screen: the GST mode, check-out date and guest details picked there go on the stay
+    // copies (a saved "rate includes GST" flag on the stay overrides the bill settings, and nights follow the dates).
+    const forCheckout = <T,>(rec: T): T => {
+      if (!rec) return rec;
+      const next: any = { ...(rec as any), checkOutDate: effectiveCheckOutDate };
+      if (payload.roomRateIncludesGst !== undefined) next.roomRateIncludesGst = payload.roomRateIncludesGst;
+      applyCheckoutGuestEdits(guestEdits, next);
+      return next as T;
+    };
     const { folio, bill } = buildStayBill({
-      booking: withPickedGstMode(rawAppBkg || targetBkg),
-      checkin: withPickedGstMode(linkedCheckin || null),
+      booking: forCheckout(rawAppBkg || targetBkg),
+      checkin: forCheckout(linkedCheckin || null),
       posOrders: appPosOrders,
       laundryOrders: appLaundryOrders,
       waterBottles: appWaterBottles,
@@ -248,6 +258,10 @@ export function useHubCheckoutClearance(ctx: any): any {
 
     const updatedBooking: BookingRecord = {
       ...targetBkg,
+      ...(guestEdits.guestName ? { customerName: guestEdits.guestName } : {}),
+      ...(guestEdits.companyName !== undefined ? { companyName: guestEdits.companyName } : {}),
+      ...(guestEdits.gstNumber !== undefined ? { companyGst: guestEdits.gstNumber } : {}),
+      ...(guestEdits.address !== undefined ? { address: guestEdits.address } : {}),
       status: 'Checked Out',
       paymentStatus: checkoutPayStatus,
       isCheckedOut: true,
@@ -272,7 +286,13 @@ export function useHubCheckoutClearance(ctx: any): any {
     };
 
     const nextBookings = bookings.map((b) => (b.id === updatedBooking.id ? updatedBooking : b));
-    syncBookingsToDb(nextBookings);
+    // The check-in copy saved with the bookings carries the corrected guest details too, so it agrees with
+    // the bill and the server's check-out record.
+    syncBookingsToDb(nextBookings, [], (c, b) => {
+      if (b.id !== updatedBooking.id) return;
+      applyCheckoutGuestEdits(guestEdits, c);
+      if (folio.nights > 0) c.nights = folio.nights;
+    });
 
     if (selectedBookingForDrawer?.id === updatedBooking.id) {
       setSelectedBookingForDrawer(updatedBooking);

@@ -1,3 +1,4 @@
+import type { CheckoutGuestEdits } from '@directstay/shared/billing/checkoutGuestEdits';
 import { BookingRecord, InvoiceRecord, OtherServiceItem, PaymentMethod } from '@directstay/shared/types/hub';
 import { BillSettings } from '@directstay/shared/billing/billCalculator';
 
@@ -28,6 +29,10 @@ export interface CheckoutClearanceModalProps {
     paymentsToRecord: Array<{ amount: number; method: PaymentMethod; referenceNo: string; notes: string }>;
     refundAmount: number;
     isFoodRoomSplitSettled?: boolean;
+    /** Check-out date picked on the screen (printed on the bill; nights follow it). */
+    checkOutDate?: string;
+    /** Guest details corrected on the screen (printed on the bill). */
+    guestEdits?: CheckoutGuestEdits;
   }) => void;
   onRegisterLostFound?: (item: {
     itemName: string;

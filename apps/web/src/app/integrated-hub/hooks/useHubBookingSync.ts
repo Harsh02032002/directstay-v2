@@ -159,7 +159,9 @@ export function useHubBookingSync(ctx: any): any {
 
   const syncBookingsToDb = (
     nextBookings: BookingRecord[],
-    removedChargesOrPos: Array<{ id?: string; orderNumber?: string; folioChargeId?: string; description?: string }> = []
+    removedChargesOrPos: Array<{ id?: string; orderNumber?: string; folioChargeId?: string; description?: string }> = [],
+    /** Extra changes for the matched check-in copies (e.g. guest details corrected at check-out). */
+    patchMatchedCheckin?: (checkin: Record<string, any>, booking: BookingRecord) => void
   ) => {
     const deadPosList = [
       ...appPosOrders.filter((po) => isPosOrderDead(po)),
@@ -271,8 +273,10 @@ export function useHubBookingSync(ctx: any): any {
               }))
             : (c as any).bookedRooms;
 
+        const patched: Record<string, any> = { ...c };
+        if (patchMatchedCheckin) patchMatchedCheckin(patched, matchedBkg);
         return {
-          ...c,
+          ...(patched as typeof c),
           roomNumber: nextPrimaryRoom,
           ...(nextBookedRooms ? { bookedRooms: nextBookedRooms } : {}),
           status: matchedBkg.isCheckedOut ? ('Checked Out' as const) : c.status,

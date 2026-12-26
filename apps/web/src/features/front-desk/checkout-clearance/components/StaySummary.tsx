@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileCheck2 } from 'lucide-react';
-import { formatINRDecimal, getDayName, getLocalTodayDateStr, resolveActualCheckOutDate } from '../../../../shared/lib/formatters';
+import { formatINRDecimal, getDayName } from '../../../../shared/lib/formatters';
+import GuestStayDetails from './GuestStayDetails';
 import type { CheckoutClearanceModel } from '../hooks/useCheckoutClearance';
 import { stayNightSchedule } from '@directstay/shared/billing/stayTariff';
 import { checkInMinutesOfDay } from '@directstay/shared/billing/folioCollector';
@@ -11,7 +12,9 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
     guestName, safeRoomNumbers, netOutstanding, allowCreditCheckout, totalCollectingNow, coRoomInspected,
     setCoRoomInspected, coMinibarVerified, setCoMinibarVerified, waterBottleEnabled, coLinenVerified,
     setCoLinenVerified, existingServices, rawCheckin, rawBooking, nightsOverride, addedServices,
+    coCheckOutDate, guestDetailsError,
   } = model;
+  const shownOutDate = guestDetailsError && !/^\d{4}-\d{2}-\d{2}$/.test(coCheckOutDate) ? String(checkOutDate).slice(0, 10) : coCheckOutDate;
 
   // Night-wise tariff (shown when the stay has more than one night or a late check-out fee).
   const schedule = stayNightSchedule(
@@ -38,58 +41,25 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
             </div>
             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-[10px] font-mono uppercase text-slate-400 block">Check-Out Date</span>
-              {(() => {
-                const { effectiveCheckOutDate, wasAutoUpdated } = resolveActualCheckOutDate({
-                  checkInDate,
-                  plannedCheckOutDate: checkOutDate,
-                  isOpenStay: booking.isOpenStay,
-                  actualDateStr: getLocalTodayDateStr(),
-                });
-                return (
-                  <>
-                    <span className="font-bold text-slate-900 text-xs block">
-                      {effectiveCheckOutDate} ({getDayName(effectiveCheckOutDate).slice(0, 3)})
-                    </span>
-                    {wasAutoUpdated && (
-                      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9.5px] font-mono font-bold">
-                        Auto-updated to today{checkOutDate && checkOutDate !== effectiveCheckOutDate ? ` (was ${checkOutDate})` : ''}
-                      </span>
-                    )}
-                  </>
-                );
-              })()}
+              <span className="font-bold text-slate-900 text-xs block">
+                {shownOutDate} ({getDayName(shownOutDate).slice(0, 3)})
+              </span>
+              {(checkOutDate !== shownOutDate || booking.isOpenStay) && (
+                <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9.5px] font-mono font-bold">
+                  Booked till {checkOutDate}
+                </span>
+              )}
             </div>
             <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-[10px] font-mono uppercase text-slate-400 block">Stay Duration</span>
-              {(() => {
-                const { effectiveCheckOutDate, wasAutoUpdated } = resolveActualCheckOutDate({
-                  checkInDate,
-                  plannedCheckOutDate: checkOutDate,
-                  isOpenStay: booking.isOpenStay,
-                  actualDateStr: getLocalTodayDateStr(),
-                });
-                const actualDays = Math.max(
-                  0,
-                  Math.round(
-                    (new Date(`${effectiveCheckOutDate}T00:00:00`).getTime() -
-                      new Date(`${checkInDate.slice(0, 10)}T00:00:00`).getTime()) /
-                      86400000
-                  )
-                );
-                const isEarlyDiff = wasAutoUpdated && actualDays < nights;
-                return (
-                  <>
-                    <span className="font-bold text-slate-900 text-xs block">
-                      {nights} Billable Night(s) • Rm {roomDisplay}
-                    </span>
-                    {isEarlyDiff && (
-                      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[9.5px] font-mono font-bold">
-                        Early Out ({actualDays === 0 ? 'Same-Day' : `${actualDays}N actual`}) • Policy billed
-                      </span>
-                    )}
-                  </>
-                );
-              })()}
+              <span className="font-bold text-slate-900 text-xs block">
+                {nights} Billable Night(s) • Rm {roomDisplay}
+              </span>
+              {nightsOverride > 0 && (
+                <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[9.5px] font-mono font-bold">
+                  Set manually
+                </span>
+              )}
             </div>
             <div className="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
               <span className="text-[10px] font-mono uppercase text-amber-800 block">Room & Stay Tariff</span>
@@ -122,6 +92,8 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
             </div>
           )}
 
+          <GuestStayDetails model={model} />
+
           {/* 8-Condition Invoice Verification Strip */}
           <div className="bg-[#FDF8ED] border border-[color:var(--ds-accent,#C49A3A)]/60 rounded-xl p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -140,7 +112,7 @@ export default function StaySummary({ model }: { model: CheckoutClearanceModel }
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
               {[
                 { num: 1, label: 'Non-Negative Tariff', ok: roomTariffTotal >= 0 },
-                { num: 2, label: 'Valid Guest Name', ok: Boolean(guestName && guestName.trim()) },
+                { num: 2, label: 'Valid Guest Name', ok: Boolean(String(model.guestDetails.guestName || guestName || '').trim()) },
                 { num: 3, label: 'Room Allocated', ok: safeRoomNumbers.length > 0 },
                 { num: 4, label: 'Stay Duration OK', ok: nights >= 1 },
                 { num: 5, label: 'No Double Tax', ok: true },

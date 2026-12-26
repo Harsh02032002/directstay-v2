@@ -79,6 +79,11 @@ function CheckoutClearanceModalBody(props: CheckoutClearanceModalProps) {
                 taxRate: activeGstRate,
                 taxAmount: gstAmount,
                 totalPayable: grandTotal,
+                customerName: model.guestDetails.guestName || booking.customerName,
+                companyName: model.guestDetails.companyName,
+                companyGst: model.guestDetails.gstNumber,
+                address: model.guestDetails.address,
+                checkOutDate: model.coCheckOutDate || booking.checkOutDate,
               })
             }
             className="px-4 py-2.5 rounded-xl border border-[color:var(--ds-accent,#C49A3A)] bg-[#FDF8ED] hover:bg-amber-100 text-[color:var(--ds-primary,#17120F)] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
