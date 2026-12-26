@@ -14,6 +14,7 @@ import { PosCatalogTab } from './tabs/PosCatalogTab';
 import { PosTablesTab } from './tabs/PosTablesTab';
 import { PosKdsTab } from './tabs/PosKdsTab';
 import { PosReportsQrAdvanceTabs } from './tabs/PosReportsQrAdvanceTabs';
+import { PosDailySalesReportTab } from './tabs/PosDailySalesReportTab';
 import { PosHistorySettingsHelpTabs } from './tabs/PosHistorySettingsHelpTabs';
 import { PosCheckoutModal } from './modals/PosCheckoutModal';
 import { PosSettlementAndPaymentModals } from './modals/PosSettlementAndPaymentModals';
@@ -56,6 +57,7 @@ export const PosModule: React.FC<PosModuleProps> = (props) => {
         <PosCatalogTab />
         <PosTablesTab />
         <PosKdsTab />
+        <PosDailySalesReportTab />
         <PosReportsQrAdvanceTabs />
         <PosHistorySettingsHelpTabs />
 

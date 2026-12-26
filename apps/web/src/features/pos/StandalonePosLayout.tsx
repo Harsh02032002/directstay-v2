@@ -229,7 +229,7 @@ export const StandalonePosLayout: React.FC<StandalonePosLayoutProps> = ({
   const isLeafActive = (node: StandalonePosSidebarNode): boolean => {
     if (node.id === 'take_order') return activeSubTab === 'take_order';
     if (node.id === 'pos') {
-      return ['terminal', 'dashboard', 'kds', 'tables', 'catalog', 'qr_menu', 'reports'].includes(
+      return ['terminal', 'dashboard', 'kds', 'tables', 'catalog', 'qr_menu', 'reports', 'daily_sales'].includes(
         activeSubTab
       );
     }

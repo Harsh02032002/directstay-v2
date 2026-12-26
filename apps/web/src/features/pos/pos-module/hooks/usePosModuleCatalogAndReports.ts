@@ -585,6 +585,7 @@ export function usePosModuleCatalogAndReports(ctx: any): any {
         },
         { id: 'catalog', label: 'Menu & Categories', show: true },
         { id: 'qr_menu', label: 'Digital Menu QR', show: true },
+        { id: 'daily_sales', label: 'Daily Sales Report', show: true },
         { id: 'reports', label: 'F&B Sales Summary', show: true },
         { id: 'settings', label: 'POS Settings', show: true },
       ].filter((t) => t.show),

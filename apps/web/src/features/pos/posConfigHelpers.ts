@@ -250,6 +250,7 @@ export function mapPosPathToSubTab(pathname: string): string {
   if (s1 === 'catalog' || s1 === 'menu') return 'catalog';
   if (s1 === 'qr_menu' || s1 === 'qr-menu') return 'qr_menu';
   if (s1 === 'reports') return 'reports';
+  if (s1 === 'daily-sales' || s1 === 'daily_sales') return 'daily_sales';
   return 'terminal';
 }
 
@@ -281,6 +282,8 @@ export function mapPosSubTabToPath(subTab: string): string {
       return '/pos/qr-menu';
     case 'reports':
       return '/pos/reports';
+    case 'daily_sales':
+      return '/pos/daily-sales';
     default:
       return '/pos';
   }
