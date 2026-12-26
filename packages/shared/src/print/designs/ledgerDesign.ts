@@ -2,8 +2,8 @@
  * "Hotel Register" design: laid out like the pre-printed hotel bill books many Indian hotels use (their
  * room and food bills). Room bill: logo + name left, GST details right, dotted guest fields, a Date / Plan /
  * Occupancy / Rate / Rooms / Days strip, Date / Description / Amount, payment-mode boxes, a CGST / SGST table and
- * check-out time + jurisdiction at the foot. Food bill: Particulars / Qty / Rate / Amount with Sub Total,
- * Discount, SGST, CGST and Net Amount.
+ * check-out time + jurisdiction at the foot. Food bill: logo + name left and GSTIN right (same header row as the
+ * room bill), Particulars / Qty / Rate / Amount with Sub Total, Discount, SGST, CGST and Net Amount.
  */
 import {
   amt,
@@ -26,21 +26,13 @@ ${BOXED_FRAME_CSS}
   .lg-logo { display: block; max-width: 130px; max-height: 78px; width: auto; height: auto; object-fit: contain; }
   .lg-wide .lg-namebox { display: none; }
   .lg-brand-row.lg-wide .lg-logo { max-width: 330px; max-height: 92px; }
-  .lg-wide-logo { display: none !important; }
-  .lg-food-row.lg-wide .lg-food-logo { display: none; }
-  .lg-food-row.lg-wide .lg-wide-logo { display: inline-block !important; max-width: 420px; max-height: 120px; }
   .lg-name { font-family: Georgia, 'Times New Roman', serif; font-size: 19px; font-weight: 700; letter-spacing: 0.6px; border-bottom: 1px solid #000; padding-bottom: 1px; display: inline-block; }
   .lg-tag { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 12.5px; margin-top: 2px; padding-left: 18px; }
   .lg-addr { font-size: 12px; line-height: 1.35; }
   .lg-head-right { text-align: left; font-size: 12px; line-height: 1.45; flex-shrink: 0; max-width: 46%; }
   .lg-food-head { padding: 8px 12px 8px; border-bottom: 1.6px solid #000; }
-  .lg-food-gst { text-align: right; font-weight: 700; font-size: 12px; }
-  .lg-food-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
-  .lg-food-logo { width: 150px; flex-shrink: 0; }
-  .lg-food-logo .lg-logo { max-width: 150px; max-height: 90px; }
-  .lg-food-center { flex: 1; text-align: center; }
-  .lg-food-center .lg-name { font-size: 26px; letter-spacing: 1px; }
-  .lg-food-center .lg-tag { font-size: 17px; padding-left: 0; }
+  .lg-food-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 4px; }
+  .lg-food-gst { text-align: right; font-weight: 700; font-size: 12px; flex-shrink: 0; }
   .lg-food-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; font-size: 12px; line-height: 1.5; font-weight: 600; }
   .lg-title { display: flex; justify-content: space-between; align-items: center; padding: 3px 12px; border-bottom: 1px solid #000; font-size: 11px; }
   .lg-title b { font-size: 12.5px; letter-spacing: 0.4px; }
@@ -183,11 +175,9 @@ function foodHead(doc: DesignDoc): string {
   if (room || extra) meta.push(metaRow('Room No', v(room), 'Order', v(extra)));
   return `
   <div class="lg-food-head">
-    ${h.gstin ? `<div class="lg-food-gst">GSTIN :- ${esc(h.gstin)}</div>` : ''}
-    <div class="lg-food-row" data-lg-brand>
-      <div class="lg-food-logo">${logoImg(doc)}</div>
-      <div class="lg-food-center">${nameBlock(doc)}${logoImg(doc, 'lg-logo lg-wide-logo')}</div>
-      <div class="lg-food-logo"></div>
+    <div class="lg-food-top">
+      <div class="lg-brand-row" data-lg-brand>${logoImg(doc)}${nameBlock(doc)}</div>
+      ${h.gstin ? `<div class="lg-food-gst">GSTIN :- ${esc(h.gstin)}</div>` : ''}
     </div>
     <div class="lg-food-bottom"><div>${left}</div><div>${right}</div></div>
   </div>
