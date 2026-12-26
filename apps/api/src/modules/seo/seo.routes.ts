@@ -9,6 +9,7 @@ import {
   buildSitemapEntries,
   injectPublicSeo,
   isCanonicalHost,
+  isMissingBlogPostPath,
   plansSummaryText,
   resolvePublicRoute,
   resolveRouteMeta,
@@ -47,7 +48,18 @@ export function createPublicSeoHtmlMiddleware(readTemplate: () => string) {
     try {
       const data = currentPublicSiteData();
       const route = resolvePublicRoute(p, data);
-      if (!route) return next();
+      if (!route) {
+        // A blog post that does not exist (deleted, renamed or mistyped): answer 404 so search engines drop it,
+        // instead of a copy of the home page. The app shell still loads for visitors.
+        if (!memStateDoc?.data || !isMissingBlogPostPath(p, (memStateDoc.data as any).systemWebsite?.blogs)) return next();
+        const shell = readTemplate();
+        if (!shell || !shell.includes('<div id="root"></div>')) return next();
+        res.status(404);
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+        res.setHeader("X-Robots-Tag", "noindex");
+        return res.send(shell.replace(/<meta name="robots" content="[^"]*" \/>/, '<meta name="robots" content="noindex, follow" />'));
+      }
       const template = readTemplate();
       if (!template || !template.includes('<div id="root"></div>')) return next();
       let html = injectPublicSeo(template, route, data);

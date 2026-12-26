@@ -1,6 +1,6 @@
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 import { LANDING_PAGES } from '@directstay/shared/seo/landingPages';
-import { buildPublicJsonLd, buildPublicPlans, buildPublicSiteData, describePlan, isCanonicalHost, isPublishedCmsItem, resolvePublicRoute } from '@directstay/shared/seo/publicSite';
+import { buildPublicJsonLd, buildPublicPlans, buildPublicSiteData, describePlan, isCanonicalHost, isPublishedCmsItem, resolvePublicRoute, usableCustomCanonical } from '@directstay/shared/seo/publicSite';
 export const DIRECTSTAY_DOMAIN = 'https://directstay.online';
 
 export const DEFAULT_HERO_BG_IMAGE_URL = '/hero-resort.webp';
@@ -769,9 +769,14 @@ export function applySeoHeadTags(
   const customSlugClean = override?.customSlug
     ? `/${String(override.customSlug).replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/+$/, '/')
     : '';
+  // Same rule as the server: a typed canonical link to a page of this site that does not exist is ignored.
+  const typedCanonical = String(itemSeo?.canonicalUrl || override?.canonicalUrl || '').trim();
+  const checkedCanonical =
+    typedCanonical && options?.systemWebsite
+      ? usableCustomCanonical(typedCanonical, buildPublicSiteData({ systemWebsite: options.systemWebsite }))
+      : typedCanonical;
   const canonicalUrl =
-    itemSeo?.canonicalUrl ||
-    override?.canonicalUrl ||
+    checkedCanonical ||
     (options?.customPage
       ? `${siteUrl}/page/${String(options.customPage.slug || '').replace(/^\/+|\/+$/g, '')}`
       : pageKey === 'blog-article' && options?.blogPost

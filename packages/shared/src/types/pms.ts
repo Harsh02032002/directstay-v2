@@ -1513,6 +1513,11 @@ export interface SystemWebsiteConfig {
   heroSecondaryCtaText?: string;
   heroTrustBadges?: string[];
   heroBottomPillars?: WebsiteHeroPillar[];
+  /** Home page product video: any YouTube link; empty uses the DirectStay demo video. */
+  homeVideoUrl?: string;
+  homeVideoTitle?: string;
+  /** true hides the home page video section. */
+  homeVideoHidden?: boolean;
   // Features Section
   featuresHeading?: string;
   featuresSubtitle?: string;

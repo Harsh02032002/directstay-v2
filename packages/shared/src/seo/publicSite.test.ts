@@ -9,6 +9,8 @@ import {
   buildRobotsTxt,
   buildLlmsTxt,
   buildSitemapEntries,
+  isMissingBlogPostPath,
+  resolveRouteMeta,
   blogContentToHtml,
   isPublishedCmsItem,
   describePlan,
@@ -272,4 +274,48 @@ test('2027 plans: first-year price, regular price, save amount, renewal and GST'
   assert.deepEqual([pro.regularPrice, pro.saveAmount], [17999, 4000]);
   const adv = pricingCardDisplay(DIRECTSTAY_PRICING_CARDS[3]);
   assert.deepEqual([adv.regularPrice, adv.saveAmount, adv.gstLine], [null, null, '+ 18% GST • Annual renewal – ₹24,000']);
+});
+
+test('a blog canonical link to a page that does not exist is ignored (page and sitemap use the real URL)', () => {
+  const blogs = [
+    {
+      id: 'b1',
+      slug: 'hotel-management-software-how-to-manage-your-hotel-smarter-in-2026',
+      title: 'Hotel Management Software: How to Manage Your Hotel Smarter in 2026',
+      content: 'Body text',
+      status: 'published',
+      seo: { canonicalUrl: 'https://directstay.online/blog/best-hotel-management-software-india-2026' },
+    },
+    { id: 'b2', slug: 'second-post', title: 'Second', content: 'x', status: 'published', seo: { canonicalUrl: 'https://directstay.online/pricing' } },
+    { id: 'b3', slug: 'third-post', title: 'Third', content: 'x', status: 'published', seo: { canonicalUrl: 'https://partner.example.com/original-article' } },
+  ];
+  const data = buildPublicSiteData({ systemWebsite: { blogs } });
+  const real = 'https://directstay.online/blog/hotel-management-software-how-to-manage-your-hotel-smarter-in-2026/';
+  const r1 = resolvePublicRoute('/blog/hotel-management-software-how-to-manage-your-hotel-smarter-in-2026/', data)!;
+  assert.equal(resolveRouteMeta(r1, data).canonical, real);
+  // A link to an existing page of this site is kept, written like the sitemap writes it.
+  assert.equal(resolveRouteMeta(resolvePublicRoute('/blog/second-post/', data)!, data).canonical, 'https://directstay.online/pricing/');
+  // Another website is kept as typed.
+  assert.equal(resolveRouteMeta(resolvePublicRoute('/blog/third-post/', data)!, data).canonical, 'https://partner.example.com/original-article');
+
+  const locs = buildSitemapEntries(data, '2026-12-26').map((e) => e.loc);
+  assert.ok(locs.includes(real));
+  assert.ok(!locs.some((l) => l.includes('best-hotel-management-software-india-2026')));
+  assert.equal(locs.filter((l) => l === 'https://directstay.online/pricing/').length, 1);
+});
+
+test('isMissingBlogPostPath: only /blog/<slug> with no published post', () => {
+  const blogs = [
+    { slug: 'live-post', status: 'published' },
+    { slug: 'hidden-post', status: 'published', seo: { robotsIndex: 'noindex' } },
+    { slug: 'draft-post', status: 'draft' },
+  ];
+  assert.equal(isMissingBlogPostPath('/blog/live-post/', blogs), false);
+  assert.equal(isMissingBlogPostPath('/blog/LIVE-POST', blogs), false);
+  assert.equal(isMissingBlogPostPath('/blog/hidden-post/', blogs), false);
+  assert.equal(isMissingBlogPostPath('/blog/draft-post/', blogs), true);
+  assert.equal(isMissingBlogPostPath('/blog/best-hotel-management-software-india-2026', blogs), true);
+  assert.equal(isMissingBlogPostPath('/blog/', blogs), false);
+  assert.equal(isMissingBlogPostPath('/admin/blog/x', blogs), false);
+  assert.equal(isMissingBlogPostPath('/pricing/', blogs), false);
 });

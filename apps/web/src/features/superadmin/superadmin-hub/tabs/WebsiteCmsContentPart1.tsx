@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { useSuperAdminHub } from '../context';
+import { DEFAULT_HOME_VIDEO_TITLE, DEFAULT_HOME_VIDEO_URL, youtubeVideoId } from '@directstay/shared/seo/homeVideo';
 
 export const WebsiteCmsContentPart1: React.FC<any> = ({ heroTrustBadges, heroBottomPillars, featureCards }: any) => {
   const {
@@ -149,6 +150,48 @@ export const WebsiteCmsContentPart1: React.FC<any> = ({ heroTrustBadges, heroBot
                     placeholder="/hero-resort.jpg"
                     className="w-full text-sm bg-white border border-luxury-brown-100 rounded-xl px-3.5 py-2 focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none text-luxury-brown-950 font-mono"
                   />
+                </div>
+              </div>
+
+              <div data-testid="cms-home-video" className="p-4 rounded-xl bg-white border border-luxury-brown-100 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-luxury-brown-900">Home Page Video (below the hero)</span>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-luxury-brown-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cmsConfig.homeVideoHidden !== true}
+                      onChange={(e) => updateCmsField('homeVideoHidden', !e.target.checked)}
+                      className="accent-luxury-gold-600"
+                    />
+                    Show video on home page
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-luxury-brown-700 block">YouTube Link</label>
+                    <input
+                      type="text"
+                      value={cmsConfig.homeVideoUrl || ''}
+                      onChange={(e) => updateCmsField('homeVideoUrl', e.target.value)}
+                      placeholder={DEFAULT_HOME_VIDEO_URL}
+                      className="w-full text-sm bg-white border border-luxury-brown-100 rounded-xl px-3.5 py-2 focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none text-luxury-brown-950 font-mono"
+                    />
+                    {cmsConfig.homeVideoUrl && !youtubeVideoId(cmsConfig.homeVideoUrl) ? (
+                      <p className="text-[11px] text-rose-700 font-semibold">This is not a YouTube video link. Paste a youtu.be or youtube.com/watch link.</p>
+                    ) : (
+                      <p className="text-[11px] text-luxury-brown-500">Any YouTube link (youtu.be/… or youtube.com/watch?v=…). Empty = DirectStay demo video.</p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-luxury-brown-700 block">Video Title</label>
+                    <input
+                      type="text"
+                      value={cmsConfig.homeVideoTitle || ''}
+                      onChange={(e) => updateCmsField('homeVideoTitle', e.target.value)}
+                      placeholder={DEFAULT_HOME_VIDEO_TITLE}
+                      className="w-full text-sm bg-white border border-luxury-brown-100 rounded-xl px-3.5 py-2 focus:ring-1 focus:ring-luxury-gold-500 focus:outline-none text-luxury-brown-950"
+                    />
+                  </div>
                 </div>
               </div>
 

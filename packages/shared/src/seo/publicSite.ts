@@ -8,6 +8,7 @@
 // Everything editable comes from SuperAdmin (systemWebsite, pricing cards, blogs). Nothing here reads hotel data.
 import { escapeHtml, sanitizeRichText } from '../website/model';
 import { LANDING_PAGES, findLandingPage, type LandingFaq, type LandingPage } from './landingPages';
+import { resolveHomeVideo, type HomeVideo } from './homeVideo';
 
 export const DEFAULT_SITE_URL = 'https://directstay.online';
 /** Date the built-in page copy last changed (sitemap lastmod for static pages). */
@@ -89,6 +90,8 @@ export interface PublicSiteData {
     videos: PublicVideo[];
     pageSeoOverrides: Record<string, any>;
   };
+  /** Product video shown on the home page (null when switched off). */
+  homeVideo: HomeVideo | null;
 }
 
 export interface PublicSiteInput {
@@ -346,7 +349,30 @@ export function buildPublicSiteData(input: PublicSiteInput, nowMs: number = Date
       videos,
       pageSeoOverrides: seo.pageSeoOverrides && typeof seo.pageSeoOverrides === 'object' ? seo.pageSeoOverrides : {},
     },
+    homeVideo: resolveHomeVideo(sw),
   };
+}
+
+/**
+ * /blog/<slug> with no published post of that slug at all (a published post set to noindex still exists and is
+ * served as before). `blogs` is the raw SuperAdmin blog list.
+ */
+export function isMissingBlogPostPath(pathname: string, blogs: unknown, nowMs: number = Date.now()): boolean {
+  const m = /^\/blog\/([^/]+)\/?$/i.exec(String(pathname || ''));
+  if (!m) return false;
+  let slug = '';
+  try {
+    slug = decodeURIComponent(m[1]).toLowerCase();
+  } catch {
+    return true;
+  }
+  const list = Array.isArray(blogs) ? blogs : [];
+  return !list.some(
+    (b: any) =>
+      b &&
+      String(b.slug || b.id || '').replace(/^\/+|\/+$/g, '').toLowerCase() === slug &&
+      isPublishedCmsItem(b, nowMs)
+  );
 }
 
 /** Another host serving the same pages (for example the staging site) must not be indexed. */
@@ -659,14 +685,36 @@ interface ResolvedMeta {
   ogType: string;
 }
 
+/**
+ * A canonical URL typed in SuperAdmin, made safe: another website is kept as typed; a page of this site is kept only
+ * if that page exists (written the way the sitemap writes it). A link to a page that does not exist is ignored,
+ * because Google would otherwise drop this page in favour of a page that is not there.
+ */
+export function usableCustomCanonical(raw: string, data: PublicSiteData): string {
+  if (!raw) return '';
+  let target: URL;
+  let site: URL;
+  try {
+    target = new URL(raw);
+    site = new URL(data.siteUrl);
+  } catch {
+    return '';
+  }
+  if (target.protocol !== 'https:') return '';
+  if (target.hostname.replace(/^www\./, '') !== site.hostname.replace(/^www\./, '')) return raw;
+  const resolved = resolvePublicRoute(target.pathname, data);
+  return resolved ? `${data.siteUrl}${resolved.path}` : '';
+}
+
 export function resolveRouteMeta(route: PublicRoute, data: PublicSiteData): ResolvedMeta {
   const ov: any = route.kind === 'blog-post' ? route.blog?.seo || {} : data.seo.pageSeoOverrides[route.key] || {};
   const title = str(ov.seoTitle, 200) || route.title;
   const description = str(ov.metaDescription, 400) || route.description;
   const customSlug = str(ov.customSlug, 200).replace(/^\/+|\/+$/g, '');
   const canonical =
-    (/^https:\/\//i.test(str(ov.canonicalUrl)) ? str(ov.canonicalUrl, 500) : '') ||
-    (customSlug && route.kind !== 'blog-post' ? `${data.siteUrl}/${customSlug}/` : `${data.siteUrl}${route.path}`);
+    usableCustomCanonical(str(ov.canonicalUrl, 500), data) ||
+    (customSlug && route.kind !== 'blog-post' ? usableCustomCanonical(`${data.siteUrl}/${customSlug}/`, data) : '') ||
+    `${data.siteUrl}${route.path}`;
   const index = ov.robotsIndex === 'noindex' ? 'noindex' : 'index';
   const follow = ov.robotsFollow === 'nofollow' ? 'nofollow' : 'follow';
   return {
@@ -971,7 +1019,7 @@ const SSR_CSS =
   '#ds-ssr .lead{font-size:17px;max-width:760px}#ds-ssr .cta{display:inline-block;background:#D2AC64;color:#140C07;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none;margin:6px 10px 6px 0}' +
   '#ds-ssr .crumb{font-size:12px;color:#C8B9A6}#ds-ssr ul{padding-left:20px}#ds-ssr .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}' +
   '#ds-ssr .card{border:1px solid #3a2a1a;border-radius:14px;padding:14px;background:#18110B}#ds-ssr .price{font:700 24px Georgia,serif;color:#FAF6F0}' +
-  '#ds-ssr img{max-width:100%;height:auto;border-radius:12px}#ds-ssr footer{border-top:1px solid #3a2a1a;padding:24px 0;font-size:13px;color:#C8B9A6}' +
+  '#ds-ssr img{max-width:100%;height:auto;border-radius:12px}#ds-ssr iframe{display:block;width:100%;max-width:960px;height:auto;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}#ds-ssr footer{border-top:1px solid #3a2a1a;padding:24px 0;font-size:13px;color:#C8B9A6}' +
   '#ds-ssr footer .grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}#ds-ssr footer ul{list-style:none;padding:0;margin:6px 0}';
 
 const NAV_LINKS: Array<[string, string]> = [
@@ -1073,6 +1121,19 @@ function testimonialsHtml(data: PublicSiteData): string {
       )
       .join('') +
     '</div></section>'
+  );
+}
+
+function homeVideoHtml(data: PublicSiteData): string {
+  const v = data.homeVideo;
+  if (!v) return '';
+  return (
+    '<section><h2>See DirectStay in action</h2>' +
+    `<p>${escapeHtml(v.title)}</p>` +
+    `<iframe src="${escapeHtml(v.embedUrl)}" title="${escapeHtml(v.title)}" width="960" height="540" loading="lazy" ` +
+    'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+    'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
+    `<p><a href="${escapeHtml(v.watchUrl)}" rel="noopener">Watch on YouTube</a></p></section>`
   );
 }
 
@@ -1199,6 +1260,7 @@ function routeMainHtml(route: PublicRoute, data: PublicSiteData): string {
   switch (route.key) {
     case 'home':
       parts.push(`<img src="/hero-resort.webp" alt="Hotel reception managed with DirectStay hotel management software" width="1280" height="720" fetchpriority="high" decoding="async" />`);
+      parts.push(homeVideoHtml(data));
       parts.push(`<section><h2>Everything a hotel needs in one PMS</h2>${modulesHtml()}</section>`);
       if (data.featureCards.length) {
         parts.push(
