@@ -15,6 +15,7 @@ import {
   pct,
   slashDate,
 } from './designDoc';
+import { inkHex, normaliseHexColour, recolourMonoCss } from '../designColors';
 import { BOXED_FRAME_CSS, renderDesignPage } from './designFrame';
 
 const CSS = `
@@ -102,7 +103,7 @@ function nameBlock(doc: DesignDoc): string {
 
 function titleBar(doc: DesignDoc): string {
   const ref = doc.isCreditNote && doc.originalInvoice ? `Against Invoice ${esc(doc.originalInvoice)}` : '';
-  return `<div class="lg-title"><span>${ref}</span><b style="color:${doc.isCreditNote ? '#991B1B' : '#000'}">${esc(doc.title)}</b><span>${esc(doc.copyLabel)}</span></div>`;
+  return `<div class="lg-title"><span>${ref}</span><b style="color:${doc.isCreditNote ? '#991B1B' : normaliseHexColour(doc.hotel.accentColor) ? inkHex(doc.hotel.accentColor) : '#000'}">${esc(doc.title)}</b><span>${esc(doc.copyLabel)}</span></div>`;
 }
 
 function roomHead(doc: DesignDoc): string {
@@ -331,7 +332,7 @@ export function renderLedgerDesign(doc: DesignDoc): string {
   const isFood = doc.kind === 'food';
   return renderDesignPage({
     documentTitle: `${doc.title} ${doc.invoiceNo}`,
-    css: CSS,
+    css: recolourMonoCss(CSS, doc.hotel.accentColor),
     head: isFood ? foodHead(doc) : roomHead(doc),
     foot: isFood ? foodFoot(doc) : roomFoot(doc),
     ledger: isFood ? foodLedger(doc) : roomLedger(doc),

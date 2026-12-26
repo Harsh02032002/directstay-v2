@@ -24,7 +24,7 @@ export interface PrintHotel {
   foodSacCode?: string;
   /** Bill design picked in Property Setup → Bill Header. Empty / 'classic' = the standard ledger bill. */
   design?: string;
-  /** Accent colour used by the 'modern' design (hex, e.g. "#1e3a8a"). */
+  /** Colour of the bill design (hex, e.g. "#1e3a8a"); empty = the design's own colours. See designColors.resolveDesignColour. */
   accentColor?: string;
   /** City printed as "Subject to <city> Jurisdiction" by designs that show it. */
   jurisdiction?: string;

@@ -1,3 +1,4 @@
+import { resolveDesignColour } from '@directstay/shared/print/designColors';
 import type { BookingRecord, PosMenuItem, PosOrderRecord } from '@directstay/shared/types/hub';
 import { cleanOrderItemBaseName, computePosDisplayTaxBreakdown } from '@directstay/shared/billing/posBilling';
 import { r2 } from '@directstay/shared/billing/billCalculator';
@@ -144,7 +145,7 @@ export function resolvePosHotelInfo(
     stateCode: String(hotelSettings?.invoiceStateCode || '').trim() || undefined,
     foodSacCode: String(hotelSettings?.foodSacCode || '').trim() || undefined,
     design: String(hotelSettings?.invoiceDesign || '').trim() || undefined,
-    accentColor: String(hotelSettings?.invoiceAccentColor || '').trim() || undefined,
+    accentColor: resolveDesignColour(hotelSettings) || undefined,
     jurisdiction: String(hotelSettings?.invoiceJurisdiction || '').trim() || undefined,
   };
 }

@@ -12,6 +12,8 @@ import {
   type InvoiceDesignId,
   resolveInvoiceDesign,
 } from '@directstay/shared/print/invoiceDesigns';
+import { normaliseHexColour, resolveDesignColour } from '@directstay/shared/print/designColors';
+import InvoiceColourPicker from './InvoiceColourPicker';
 
 interface Props {
   activeHotel: Hotel;
@@ -63,7 +65,17 @@ const sampleFoodBill = () =>
 export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalHotels, onAddAuditLog }: Props) {
   const h = activeHotel as Hotel;
   const [design, setDesign] = useState<InvoiceDesignId>(resolveInvoiceDesign(h.invoiceDesign));
-  const [accent, setAccent] = useState(h.invoiceAccentColor || DEFAULT_ACCENT);
+  // Colour of each design ('' = its original colours); designs with one main colour always have one.
+  const savedColours = (): Record<string, string> =>
+    Object.fromEntries(
+      INVOICE_DESIGN_OPTIONS.filter((o) => o.id !== 'classic').map((o) => [
+        o.id,
+        resolveDesignColour({ ...h, invoiceDesign: o.id }) || (ACCENT_DESIGNS.includes(o.id) ? DEFAULT_ACCENT : ''),
+      ])
+    );
+  const [colours, setColours] = useState<Record<string, string>>(savedColours);
+  const accent = design === 'classic' ? '' : colours[design] || '';
+  const setAccent = (c: string) => setColours((prev) => ({ ...prev, [design]: normaliseHexColour(c) }));
   const [layout, setLayout] = useState<Layout>(h.invoiceHeaderLayout === 'split' ? 'split' : 'standard');
   const [tagline, setTagline] = useState(h.invoiceTagline || '');
   const [stateCode, setStateCode] = useState(h.invoiceStateCode || '');
@@ -74,19 +86,21 @@ export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalH
 
   useEffect(() => {
     setDesign(resolveInvoiceDesign(h.invoiceDesign));
-    setAccent(h.invoiceAccentColor || DEFAULT_ACCENT);
+    setColours(savedColours());
     setLayout(h.invoiceHeaderLayout === 'split' ? 'split' : 'standard');
     setTagline(h.invoiceTagline || '');
     setStateCode(h.invoiceStateCode || '');
     setRoomSac(h.roomSacCode || '');
     setFoodSac(h.foodSacCode || '');
     setJurisdiction(h.invoiceJurisdiction || '');
-  }, [h.id, h.invoiceDesign, h.invoiceAccentColor, h.invoiceHeaderLayout, h.invoiceTagline, h.invoiceStateCode, h.roomSacCode, h.foodSacCode, h.invoiceJurisdiction]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h.id, h.invoiceDesign, h.invoiceAccentColor, JSON.stringify(h.invoiceDesignColors || {}), h.invoiceHeaderLayout, h.invoiceTagline, h.invoiceStateCode, h.roomSacCode, h.foodSacCode, h.invoiceJurisdiction]);
 
   const draft: Hotel = {
     ...h,
     invoiceDesign: design,
-    invoiceAccentColor: ACCENT_DESIGNS.includes(design) ? accent : h.invoiceAccentColor,
+    invoiceAccentColor: ACCENT_DESIGNS.includes(design) ? accent || DEFAULT_ACCENT : h.invoiceAccentColor,
+    invoiceDesignColors: Object.fromEntries(Object.entries(colours).filter(([, c]) => !!normaliseHexColour(c))),
     invoiceHeaderLayout: layout,
     invoiceTagline: tagline.trim(),
     invoiceStateCode: stateCode.trim(),
@@ -128,7 +142,7 @@ export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalH
       'Bill Design Updated',
       `Bill design set to ${designTitle}` +
         `${design === 'classic' ? ` (header: ${layout === 'split' ? 'Logo left, GST details right' : 'Standard'})` : ''}` +
-        `${ACCENT_DESIGNS.includes(design) ? ` (colour ${accent})` : ''}` +
+        `${design !== 'classic' ? ` (colour ${accent || 'original'})` : ''}` +
         `${stateCode.trim() ? `, State Code ${stateCode.trim()}` : ''}${roomSac.trim() ? `, Room SAC ${roomSac.trim()}` : ''}` +
         `${foodSac.trim() ? `, Food SAC ${foodSac.trim()}` : ''}${jurisdiction.trim() ? `, Jurisdiction ${jurisdiction.trim()}` : ''}.`
     );
@@ -168,24 +182,8 @@ export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalH
         })}
       </div>
 
-      {ACCENT_DESIGNS.includes(design) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs" role="radiogroup" aria-label="Bill colour">
-          <span className="font-bold text-slate-700 mr-1">Colour:</span>
-          {INVOICE_ACCENT_COLORS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={accent === c.id}
-              data-testid={`bill-accent-${c.label.toLowerCase()}`}
-              onClick={() => setAccent(c.id)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${accent === c.id ? 'border-slate-900 ring-2 ring-slate-300' : 'border-slate-200'}`}
-            >
-              <span className="w-4 h-4 rounded-full inline-block" style={{ background: c.id }} />
-              {c.label}
-            </button>
-          ))}
-        </div>
+      {design !== 'classic' && (
+        <InvoiceColourPicker value={accent} onChange={setAccent} allowOriginal={!ACCENT_DESIGNS.includes(design)} testIdPrefix="bill-accent" />
       )}
 
       {design === 'classic' && (

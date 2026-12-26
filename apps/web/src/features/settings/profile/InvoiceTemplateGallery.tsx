@@ -5,7 +5,9 @@ import { showToast } from '@directstay/shared/lib/toast';
 import { calculateBill, DEFAULT_BILL_SETTINGS } from '@directstay/shared/billing/billCalculator';
 import { hotelToPrintHotel } from '@directstay/shared/billing/stayBilling';
 import { renderInvoiceHtml } from '@directstay/shared/print/printTemplates';
-import { INVOICE_DESIGN_OPTIONS, type InvoiceDesignId, resolveInvoiceDesign } from '@directstay/shared/print/invoiceDesigns';
+import { ACCENT_DESIGNS, INVOICE_DESIGN_OPTIONS, type InvoiceDesignId, resolveInvoiceDesign } from '@directstay/shared/print/invoiceDesigns';
+import { normaliseHexColour, resolveDesignColour } from '@directstay/shared/print/designColors';
+import InvoiceColourPicker from './InvoiceColourPicker';
 
 interface Props {
   activeHotel: Hotel;
@@ -32,10 +34,24 @@ function sampleBill(kind: Kind) {
   });
 }
 
-function sampleHtml(hotel: Hotel, design: InvoiceDesignId, kind: Kind): string {
+const DEFAULT_ACCENT = '#1e3a8a';
+
+/** Colour a design prints in for this hotel ('' = its original colours). Designs with one main colour always have one. */
+function colourOf(hotel: Hotel, design: InvoiceDesignId): string {
+  const c = resolveDesignColour({ ...hotel, invoiceDesign: design });
+  return c || (ACCENT_DESIGNS.includes(design) ? DEFAULT_ACCENT : '');
+}
+
+/** colour: undefined = the hotel's saved colour for the design; a value = preview that colour ('' = original). */
+function sampleHtml(hotel: Hotel, design: InvoiceDesignId, kind: Kind, colour?: string): string {
   const isFood = kind === 'food';
+  const colours = { ...(hotel.invoiceDesignColors || {}) };
+  if (colour !== undefined) {
+    if (colour) colours[design] = colour;
+    else delete colours[design];
+  }
   return renderInvoiceHtml({
-    hotel: hotelToPrintHotel({ ...hotel, invoiceDesign: design } as any),
+    hotel: hotelToPrintHotel({ ...hotel, invoiceDesign: design, invoiceDesignColors: colours } as any),
     invoiceNumber: isFood ? 'SAMPLE-0001-F' : 'SAMPLE-0001',
     invoiceDate: 'Today',
     guestName: 'Sample Guest',
@@ -87,18 +103,47 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
   const [viewing, setViewing] = useState<InvoiceDesignId | null>(null);
   const [viewKind, setViewKind] = useState<Kind>('room');
   const [filter, setFilter] = useState<Filter>('all');
+  // Colour being tried in the View window (saved only with Save colour / Set as Primary)
+  const [draftColour, setDraftColour] = useState('');
   const shown = INVOICE_DESIGN_OPTIONS.filter((o) => filter === 'all' || (filter === 'premium' ? o.premium : !o.premium));
 
   const thumbs = useMemo(
     () => Object.fromEntries(INVOICE_DESIGN_OPTIONS.map((o) => [o.id, sampleHtml(h, o.id, 'room')])) as Record<InvoiceDesignId, string>,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [h.id, h.name, h.logoUrl, h.address, h.phoneNumber, h.website, h.emailAddress, h.gstNumber, h.invoiceAccentColor, h.invoiceHeaderLayout, h.invoiceTagline, h.invoiceStateCode, h.roomSacCode, h.foodSacCode, h.invoiceJurisdiction, h.checkOutTime]
+    [h.id, h.name, h.logoUrl, h.address, h.phoneNumber, h.website, h.emailAddress, h.gstNumber, h.invoiceAccentColor, JSON.stringify(h.invoiceDesignColors || {}), h.invoiceHeaderLayout, h.invoiceTagline, h.invoiceStateCode, h.roomSacCode, h.foodSacCode, h.invoiceJurisdiction, h.checkOutTime]
   );
   const viewHtml = useMemo(
-    () => (viewing ? sampleHtml(h, viewing, viewKind) : ''),
+    () => (viewing ? sampleHtml(h, viewing, viewKind, viewing === 'classic' ? undefined : draftColour) : ''),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [viewing, viewKind, thumbs]
+    [viewing, viewKind, thumbs, draftColour]
   );
+
+  const openView = (id: InvoiceDesignId) => {
+    setViewKind('room');
+    setDraftColour(colourOf(h, id));
+    setViewing(id);
+  };
+  const savedColour = viewing ? colourOf(h, viewing) : '';
+  const colourChanged = !!viewing && viewing !== 'classic' && normaliseHexColour(draftColour) !== normaliseHexColour(savedColour);
+
+  /** The hotel with the colour of one design changed ('' = back to its original colours). */
+  const withColour = (base: Hotel, id: InvoiceDesignId, colour: string): Hotel => {
+    const colours = { ...(base.invoiceDesignColors || {}) };
+    const c = normaliseHexColour(colour);
+    if (c) colours[id] = c;
+    else delete colours[id];
+    return { ...base, invoiceDesignColors: colours };
+  };
+
+  const saveColour = (id: InvoiceDesignId, colour: string) => {
+    if (!canChange) {
+      showToast('Only the hotel Admin / Owner can change the invoice template.', 'error');
+      return;
+    }
+    onUpdateGlobalHotels([withColour(h, id, colour)]);
+    onAddAuditLog?.('Invoice Template Colour Changed', `${titleOf(id)} colour set to ${normaliseHexColour(colour) || 'its original colours'}.`);
+    showToast(`${titleOf(id)} colour saved.`, 'success', 3000, 'Invoice Template');
+  };
 
   useEffect(() => {
     if (!viewing) return;
@@ -109,14 +154,18 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
 
   const titleOf = (id: InvoiceDesignId) => INVOICE_DESIGN_OPTIONS.find((o) => o.id === id)?.title || 'Classic Ledger';
 
-  const setPrimary = (id: InvoiceDesignId) => {
+  const setPrimary = (id: InvoiceDesignId, colour?: string) => {
     if (!canChange) {
       showToast('Only the hotel Admin / Owner can change the invoice template.', 'error');
       return;
     }
     if (id === primary) return;
-    onUpdateGlobalHotels([{ ...h, invoiceDesign: id }]);
-    onAddAuditLog?.('Invoice Template Changed', `Primary invoice template changed from ${titleOf(primary)} to ${titleOf(id)}.`);
+    const base = colour !== undefined && id !== 'classic' ? withColour(h, id, colour) : h;
+    onUpdateGlobalHotels([{ ...base, invoiceDesign: id }]);
+    onAddAuditLog?.(
+      'Invoice Template Changed',
+      `Primary invoice template changed from ${titleOf(primary)} to ${titleOf(id)}${colour !== undefined && id !== 'classic' ? ` (colour: ${normaliseHexColour(colour) || 'original'})` : ''}.`
+    );
     showToast(`${titleOf(id)} is now your primary invoice. New bills and re-prints use it.`, 'success', 4000, 'Invoice Template');
   };
 
@@ -181,7 +230,7 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
                   : 'border-luxury-brown-100 bg-white hover:shadow-md hover:-translate-y-0.5'
               }`}
             >
-              <button type="button" onClick={() => { setViewKind('room'); setViewing(o.id); }} className="block cursor-zoom-in" aria-label={`View ${o.title}`}>
+              <button type="button" onClick={() => openView(o.id)} className="block cursor-zoom-in" aria-label={`View ${o.title}`}>
                 <Thumbnail html={thumbs[o.id]} title={o.title} />
               </button>
               <div className="flex items-center gap-1.5 mt-3">
@@ -190,6 +239,14 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
                   <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider text-luxury-gold-700 bg-luxury-gold-500/10 border border-luxury-gold-500/30 rounded px-1.5 py-0.5">
                     <Star className="w-2.5 h-2.5" /> Premium
                   </span>
+                )}
+                {o.id !== 'classic' && colourOf(h, o.id) && (
+                  <span
+                    className="w-3.5 h-3.5 rounded-full border border-white shadow ring-1 ring-slate-300 shrink-0"
+                    style={{ background: colourOf(h, o.id) }}
+                    title={`Colour ${colourOf(h, o.id)}`}
+                    data-testid={`invoice-template-colour-dot-${o.id}`}
+                  />
                 )}
                 {o.id === 'classic' && !isPrimary && (
                   <span className="text-[9px] font-bold text-slate-500 bg-slate-100 rounded px-1.5 py-0.5">Default</span>
@@ -205,7 +262,7 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
                 <button
                   type="button"
                   data-testid={`invoice-template-view-${o.id}`}
-                  onClick={() => { setViewKind('room'); setViewing(o.id); }}
+                  onClick={() => openView(o.id)}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-luxury-brown-200 text-luxury-brown-900 text-xs font-bold hover:bg-luxury-beige-50"
                 >
                   <Eye className="w-3.5 h-3.5" /> View
@@ -254,7 +311,7 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
                 <button
                   type="button"
                   data-testid="invoice-template-modal-primary"
-                  onClick={() => { setPrimary(viewing); setViewing(null); }}
+                  onClick={() => { setPrimary(viewing, viewing === 'classic' ? undefined : draftColour); setViewing(null); }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-luxury-gold-500 hover:bg-luxury-gold-400 text-luxury-brown-950 text-xs font-extrabold"
                 >
                   <Crown className="w-3.5 h-3.5" /> Set as Primary
@@ -263,6 +320,31 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
               <button type="button" onClick={() => setViewing(null)} className="p-1.5 rounded-lg hover:bg-luxury-beige-100" aria-label="Close">
                 <X className="w-4 h-4" />
               </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 px-5 py-2.5 border-b border-luxury-brown-100 bg-white" data-testid="invoice-template-colour-bar">
+              {viewing === 'classic' ? (
+                <p className="text-[11px] text-luxury-brown-500">Classic Ledger has no colour choice. Its header style is set in Property Setup → Bill Header.</p>
+              ) : (
+                <>
+                  <InvoiceColourPicker
+                    value={draftColour}
+                    onChange={setDraftColour}
+                    allowOriginal={!ACCENT_DESIGNS.includes(viewing)}
+                    testIdPrefix="invoice-template-colour"
+                    disabled={!canChange}
+                  />
+                  {colourChanged && canChange && (
+                    <button
+                      type="button"
+                      data-testid="invoice-template-colour-save"
+                      onClick={() => saveColour(viewing, draftColour)}
+                      className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-luxury-brown-900 hover:bg-luxury-brown-800 text-white text-xs font-extrabold"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Save colour
+                    </button>
+                  )}
+                </>
+              )}
             </div>
             <iframe title={`${titleOf(viewing)} full preview`} srcDoc={viewHtml} className="w-full flex-1 min-h-[70vh] bg-white border-0" data-testid="invoice-template-modal-frame" />
           </div>

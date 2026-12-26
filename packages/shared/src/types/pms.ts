@@ -248,6 +248,8 @@ export interface Hotel {
   foodSacCode?: string;
   /** Bill design for room and food bills: 'classic' (default) or one of the gallery designs (see INVOICE_DESIGN_OPTIONS). */
   invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst' | 'royal' | 'minimal' | 'executive' | 'heritage' | 'noir' | 'emerald' | 'monogram' | 'signature';
+  /** Colour picked for each bill design, e.g. { royal: '#7f1d1d' } (hex). A design without one prints in its own colours. */
+  invoiceDesignColors?: Record<string, string>;
   /** Colour of the 'modern', 'executive' and 'signature' bill designs (hex). */
   invoiceAccentColor?: string;
   /** City printed as "Subject to <city> Jurisdiction" on bills. */
@@ -1271,6 +1273,8 @@ export interface HotelSettings {
   foodSacCode?: string;
   /** Bill design for room and food bills: 'classic' (default) or one of the gallery designs (see INVOICE_DESIGN_OPTIONS). */
   invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst' | 'royal' | 'minimal' | 'executive' | 'heritage' | 'noir' | 'emerald' | 'monogram' | 'signature';
+  /** Colour picked for each bill design, e.g. { royal: '#7f1d1d' } (hex). A design without one prints in its own colours. */
+  invoiceDesignColors?: Record<string, string>;
   /** Colour of the 'modern', 'executive' and 'signature' bill designs (hex). */
   invoiceAccentColor?: string;
   /** City printed as "Subject to <city> Jurisdiction" on bills. */

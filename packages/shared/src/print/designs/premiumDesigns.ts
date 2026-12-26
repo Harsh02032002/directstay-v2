@@ -8,6 +8,7 @@
 import { amt, DesignDoc, esc, pct } from './designDoc';
 import { renderDesignPage } from './designFrame';
 import { safeAccent } from './modernDesign';
+import { inkHex, isLightHex, normaliseHexColour, tintHex } from '../designColors';
 
 export type PremiumDesignId = 'royal' | 'minimal' | 'executive';
 
@@ -196,20 +197,26 @@ const NAVY = '#14213d';
 function renderRoyal(doc: DesignDoc): string {
   const h = doc.hotel;
   const isFood = doc.kind === 'food';
+  // Colour picked by the hotel replaces the navy; none picked = the original navy and gold.
+  const pick = normaliseHexColour(h.accentColor);
+  const band = pick || NAVY;
+  const onBand = pick && isLightHex(pick) ? '#1f2937' : '#f5e6c4';
+  const strong = pick && isLightHex(pick) ? '#111827' : '#fff';
+  const ink = pick ? inkHex(pick) : NAVY;
   const css =
-    commonCss({ ink: '#1f2937', soft: '#6b5a3a', line: '#e7dcc4', grandBg: NAVY, grandInk: '#f5e6c4', head: NAVY, headInk: '#f5e6c4', stripe: '#fbf7ee', serif: true }) +
+    commonCss({ ink: '#1f2937', soft: '#6b5a3a', line: '#e7dcc4', grandBg: band, grandInk: onBand, head: band, headInk: onBand, stripe: '#fbf7ee', serif: true }) +
     `
   .ry-top { text-align: center; padding: 2px 0 8px; border-top: 3px double ${GOLD}; border-bottom: 3px double ${GOLD}; }
   .ry-logo { max-width: 120px; max-height: 64px; object-fit: contain; display: block; margin: 6px auto 2px; }
-  .ry-name { font-size: 24px; font-weight: 700; letter-spacing: 2.5px; color: ${NAVY}; text-transform: uppercase; margin-top: 6px; }
+  .ry-name { font-size: 24px; font-weight: 700; letter-spacing: 2.5px; color: ${ink}; text-transform: uppercase; margin-top: 6px; }
   .ry-tag { font-size: 12px; font-style: italic; color: ${GOLD}; letter-spacing: 1px; }
   .ry-addr { font-size: 11.5px; color: #374151; line-height: 1.45; margin-top: 2px; }
-  .ry-ids { font-size: 11px; color: ${NAVY}; font-weight: 700; margin-top: 3px; }
+  .ry-ids { font-size: 11px; color: ${ink}; font-weight: 700; margin-top: 3px; }
   .ry-ids span + span::before { content: ' \\2022  '; color: ${GOLD}; }
-  .ry-band { display: flex; justify-content: space-between; align-items: center; background: ${NAVY}; color: #f5e6c4; padding: 6px 12px; margin-top: 8px; }
+  .ry-band { display: flex; justify-content: space-between; align-items: center; background: ${band}; color: ${onBand}; padding: 6px 12px; margin-top: 8px; }
   .ry-title { font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
   .ry-band div { font-size: 11.5px; line-height: 1.5; text-align: right; }
-  .ry-band b { color: #fff; }
+  .ry-band b { color: ${strong}; }
   .ry-copy { font-size: 10px; color: ${GOLD}; text-align: right; letter-spacing: 1px; margin-top: 2px; }
   .ry-cards { display: flex; gap: 10px; margin: 10px 0 0; }
   .ry-card { flex: 1; border: 1px solid #e7dcc4; padding: 7px 10px; }
@@ -249,26 +256,30 @@ function renderRoyal(doc: DesignDoc): string {
 function renderMinimal(doc: DesignDoc): string {
   const h = doc.hotel;
   const isFood = doc.kind === 'food';
+  // Colour picked by the hotel replaces the black lines and headings; body text stays black.
+  const pick = normaliseHexColour(h.accentColor);
+  const lineC = pick ? inkHex(pick) : '#111';
+  const thin = pick ? tintHex(pick, 0.7) : '#d4d4d4';
   const css =
-    commonCss({ ink: '#111111', soft: '#666666', line: '#d4d4d4', grandBg: '#ffffff', grandInk: '#111111', head: '#ffffff', headInk: '#111111', stripe: '#ffffff' }) +
+    commonCss({ ink: '#111111', soft: '#666666', line: thin, grandBg: '#ffffff', grandInk: pick ? lineC : '#111111', head: '#ffffff', headInk: pick ? lineC : '#111111', stripe: '#ffffff' }) +
     `
-  .mn-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; padding-bottom: 10px; border-bottom: 2px solid #111; }
+  .mn-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; padding-bottom: 10px; border-bottom: 2px solid ${lineC}; }
   .mn-brand { display: flex; gap: 12px; align-items: center; min-width: 0; flex: 1; }
   .mn-logo { max-width: 90px; max-height: 60px; object-fit: contain; display: block; filter: grayscale(100%); }
-  .mn-name { font-size: 22px; font-weight: 300; letter-spacing: 1px; }
+  .mn-name { font-size: 22px; font-weight: 300; letter-spacing: 1px;${pick ? ` color: ${lineC};` : ''} }
   .mn-tag { font-size: 11.5px; color: #666; }
   .mn-addr { font-size: 11px; color: #444; line-height: 1.45; }
   .mn-doc { text-align: right; flex-shrink: 0; font-size: 11.5px; line-height: 1.55; }
-  .mn-title { font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; }
+  .mn-title { font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;${pick ? ` color: ${lineC};` : ''} }
   .mn-copy { font-size: 10px; color: #888; letter-spacing: 1px; }
-  .mn-ids { font-size: 10.5px; color: #444; padding: 5px 0; border-bottom: 1px solid #d4d4d4; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+  .mn-ids { font-size: 10.5px; color: #444; padding: 5px 0; border-bottom: 1px solid ${thin}; display: flex; flex-wrap: wrap; gap: 2px 16px; }
   .mn-cols { display: flex; gap: 24px; margin-top: 10px; }
   .mn-col { flex: 1; }
   .mn-col-h { font-size: 9.5px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #888; margin-bottom: 3px; }
-  .mm-ledger-table th { border-top: 1px solid #111; border-bottom: 1px solid #111; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; }
+  .mm-ledger-table th { border-top: 1px solid ${lineC}; border-bottom: 1px solid ${lineC}; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; }
   .pd-tot { border: none; }
-  .pd-tot tr.grand td { border-top: 2px solid #111; border-bottom: 2px solid #111; }
-  .pd-words { border: none; border-left: 2px solid #111; border-radius: 0; }
+  .pd-tot tr.grand td { border-top: 2px solid ${lineC}; border-bottom: 2px solid ${lineC}; }
+  .pd-words { border: none; border-left: 2px solid ${lineC}; border-radius: 0; }
 `;
   const ids = taxIds(doc);
   const contact = contactLine(doc);

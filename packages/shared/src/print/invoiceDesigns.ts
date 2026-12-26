@@ -8,6 +8,7 @@ import { DesignDoc, printDataToDoc } from './designs/designDoc';
 import { renderGstDesign } from './designs/gstDesign';
 import { renderLedgerDesign } from './designs/ledgerDesign';
 import { renderModernDesign } from './designs/modernDesign';
+import { ACCENT_DESIGN_IDS, INVOICE_COLOUR_SWATCHES } from './designColors';
 import { renderLuxuryDesign } from './designs/luxuryDesigns';
 import { renderPremiumDesign } from './designs/premiumDesigns';
 
@@ -113,17 +114,13 @@ export const INVOICE_DESIGN_OPTIONS: Array<{ id: InvoiceDesignId; title: string;
   },
 ];
 
-/** Designs that use the hotel's colour (INVOICE_ACCENT_COLORS). */
-export const ACCENT_DESIGNS: readonly InvoiceDesignId[] = ['modern', 'executive', 'signature'];
+/** Designs that always print in one main colour (blue when none is picked). */
+export const ACCENT_DESIGNS = ACCENT_DESIGN_IDS as readonly InvoiceDesignId[];
 
-export const INVOICE_ACCENT_COLORS: Array<{ id: string; label: string }> = [
-  { id: '#1e3a8a', label: 'Blue' },
-  { id: '#065f46', label: 'Green' },
-  { id: '#7f1d1d', label: 'Maroon' },
-  { id: '#111827', label: 'Black' },
-  { id: '#9a3412', label: 'Orange' },
-  { id: '#5b21b6', label: 'Purple' },
-];
+/** Every design except Classic can be printed in a colour the hotel picks (see designColors.ts). */
+export const COLOUR_DESIGNS: readonly InvoiceDesignId[] = DESIGN_IDS.filter((d) => d !== 'classic');
+
+export const INVOICE_ACCENT_COLORS = INVOICE_COLOUR_SWATCHES;
 
 export function resolveInvoiceDesign(raw?: unknown): InvoiceDesignId {
   const s = String(raw || '').trim().toLowerCase() as InvoiceDesignId;

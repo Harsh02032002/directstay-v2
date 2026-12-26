@@ -4,6 +4,7 @@
  * buildInvoiceRecord()=> legacy `Invoice` shaped object (saved to DB) from a BillResult
  * toInvoicePrintData()/toGrcPrintData() => data for the PDF-replica print templates
  */
+import { resolveDesignColour } from '../print/designColors';
 import { getTodayIst } from '../dates/reportingDates';
 import {
   BillCharge,
@@ -288,7 +289,7 @@ export function hotelToPrintHotel(h: AnyRec | null | undefined): PrintHotel {
     roomSacCode: String(x.roomSacCode || '').trim(),
     foodSacCode: String(x.foodSacCode || '').trim(),
     design: String(x.invoiceDesign || '').trim() || undefined,
-    accentColor: String(x.invoiceAccentColor || '').trim() || undefined,
+    accentColor: resolveDesignColour(x) || undefined,
     jurisdiction: String(x.invoiceJurisdiction || '').trim() || undefined,
     checkOutTime: String(x.checkOutTime || '').trim() || undefined,
   };

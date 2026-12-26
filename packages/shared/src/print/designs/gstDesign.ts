@@ -5,6 +5,7 @@
  */
 import { amountToIndianWords } from '../../billing/billCalculator';
 import { amt, DesignDoc, esc, pct } from './designDoc';
+import { inkHex, normaliseHexColour, recolourMonoCss } from '../designColors';
 import { BOXED_FRAME_CSS, renderDesignPage } from './designFrame';
 
 const CSS = `
@@ -104,7 +105,7 @@ export function renderGstDesign(doc: DesignDoc): string {
       ]);
 
   const head = `
-  <div class="gs-top"><span>${doc.isCreditNote ? '' : esc(doc.isTax ? 'Invoice under Section 31 of CGST Act' : 'Bill of Supply')}</span><b style="${doc.isCreditNote ? 'color:#991B1B' : ''}">${esc(doc.title)}</b><span>(${esc(doc.copyLabel)})</span></div>
+  <div class="gs-top"><span>${doc.isCreditNote ? '' : esc(doc.isTax ? 'Invoice under Section 31 of CGST Act' : 'Bill of Supply')}</span><b style="${doc.isCreditNote ? 'color:#991B1B' : normaliseHexColour(h.accentColor) ? `color:${inkHex(h.accentColor)}` : ''}">${esc(doc.title)}</b><span>(${esc(doc.copyLabel)})</span></div>
   <table class="gs-grid"><tbody>
     <tr><td style="width:56%">${hotelBlock}</td><td>${invoiceBlock}</td></tr>
     <tr><td>${buyer}</td><td><div class="gs-lbl">${isFood ? 'Order Details' : 'Stay Details'}</div>${details}</td></tr>
@@ -160,7 +161,7 @@ export function renderGstDesign(doc: DesignDoc): string {
 
   return renderDesignPage({
     documentTitle: `${doc.title} ${doc.invoiceNo}`,
-    css: CSS,
+    css: recolourMonoCss(CSS, h.accentColor),
     head,
     foot,
     ledger,

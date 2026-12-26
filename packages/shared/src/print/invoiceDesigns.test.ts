@@ -5,7 +5,8 @@ import { hotelToPrintHotel } from '../billing/stayBilling';
 import { renderInvoiceHtml } from './printTemplates';
 import type { InvoicePrintData } from './printTypes';
 import { hotelInitials } from './designs/luxuryDesigns';
-import { INVOICE_DESIGN_OPTIONS, renderInvoiceDoc, resolveInvoiceDesign } from './invoiceDesigns';
+import { ACCENT_DESIGNS, COLOUR_DESIGNS, INVOICE_DESIGN_OPTIONS, renderInvoiceDoc, resolveInvoiceDesign } from './invoiceDesigns';
+import { inkHex, isLightHex, mixHex, recolourMonoCss, resolveDesignColour, tintHex } from './designColors';
 import { checkOutTimeLabel, mealPlanCode, occupancyLabel, printDataToDoc, slashDate } from './designs/designDoc';
 
 const S = { ...DEFAULT_BILL_SETTINGS };
@@ -195,4 +196,49 @@ test('designs never change the bill numbers: totals in the design document equal
   assert.equal(doc.receipts, roomBill.receipts);
   assert.equal(doc.balance, roomBill.balance);
   assert.equal(doc.nonTaxable, 200);
+});
+
+test('design colour: saved per design, Modern / Executive / Signature fall back to the old accent colour, Classic never', () => {
+  assert.equal(resolveDesignColour({ invoiceDesign: 'royal' }), '');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'royal', invoiceAccentColor: '#7f1d1d' }), '', 'old accent colour does not recolour Royal');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'royal', invoiceDesignColors: { royal: '#065f46' } }), '#065f46');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'noir', invoiceDesignColors: { royal: '#065f46' } }), '', 'colour belongs to one design');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'modern', invoiceAccentColor: '#7f1d1d' }), '#7f1d1d');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'modern', invoiceAccentColor: '#7f1d1d', invoiceDesignColors: { modern: '#0f766e' } }), '#0f766e');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'classic', invoiceDesignColors: { classic: '#0f766e' } }), '');
+  assert.equal(resolveDesignColour({ invoiceDesign: 'royal', invoiceDesignColors: { royal: 'red;}</style>' } }), '', 'only a hex colour');
+  assert.equal(hotelToPrintHotel({ ...hotelSettings, invoiceDesign: 'heritage', invoiceDesignColors: { heritage: '#0369a1' } }).accentColor, '#0369a1');
+  assert.equal(hotelToPrintHotel({ ...hotelSettings, invoiceDesign: 'heritage', invoiceAccentColor: '#0369a1' }).accentColor, undefined);
+});
+
+for (const design of COLOUR_DESIGNS) {
+  test(`${design}: a picked colour is printed, a bad value is ignored`, () => {
+    const doc = printDataToDoc(base(design));
+    doc.hotel.accentColor = '';
+    const original = renderInvoiceDoc(doc, design);
+    doc.hotel.accentColor = '#0369a1';
+    const coloured = renderInvoiceDoc(doc, design);
+    assert.ok(coloured.includes(inkHex('#0369a1')), 'colour used');
+    assert.notEqual(coloured, original);
+    assert.ok(coloured.includes(formatMoney(roomBill.grandTotal)), 'amounts unchanged');
+    doc.hotel.accentColor = 'red;}</style><script>x()</script>';
+    const bad = renderInvoiceDoc(doc, design);
+    assert.ok(!bad.includes('x()'));
+    if (!ACCENT_DESIGNS.includes(design)) assert.equal(bad, original, 'bad colour = original colours');
+  });
+}
+
+test('colour helpers', () => {
+  assert.equal(mixHex('#000000', '#ffffff', 0.5), '#808080');
+  assert.equal(tintHex('#1e3a8a', 0), '#1e3a8a');
+  assert.equal(isLightHex('#ffffff'), true);
+  assert.equal(isLightHex('#1e3a8a'), false);
+  assert.equal(inkHex('#1e3a8a'), '#1e3a8a');
+  assert.notEqual(inkHex('#fde68a'), '#fde68a', 'light colours are darkened for text');
+  const css = '.a { border: 1px solid #000; } .b { background: #d9d9d9; color: #0000ff; }';
+  assert.equal(recolourMonoCss(css, ''), css);
+  const out = recolourMonoCss(css, '#7f1d1d');
+  assert.ok(out.includes('solid #7f1d1d'));
+  assert.ok(out.includes('#0000ff'), 'longer hex values are left alone');
+  assert.ok(!out.includes('#d9d9d9'));
 });

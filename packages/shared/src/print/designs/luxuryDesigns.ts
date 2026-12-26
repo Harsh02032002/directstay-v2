@@ -6,9 +6,11 @@
  *  - 'monogram'  Boutique Monogram: round monogram (logo or initials), rose-gold lines, airy letter-spaced name.
  *  - 'signature' Signature: split header with a block in the hotel's colour for the bill title and number.
  * Like every alternative design they only lay out the stored amounts of the DesignDoc; nothing is recalculated.
+ * A colour picked by the hotel (doc.hotel.accentColor) replaces each design's main colour; none = original colours.
  */
 import { DesignDoc, esc } from './designDoc';
 import { renderDesignPage } from './designFrame';
+import { inkHex, mixHex, normaliseHexColour, tintHex } from '../designColors';
 import { safeAccent } from './modernDesign';
 import { commonCss, contactLine, detailRows, docMeta, footBlock, itemTable, kvRows, partyRows, tailBlock, taxIds } from './premiumDesigns';
 
@@ -40,6 +42,8 @@ const addressBlock = (doc: DesignDoc) => {
   const contact = contactLine(doc);
   return `${doc.hotel.addressLines.map(esc).join(', ')}${contact ? `<br/>${contact}` : ''}`;
 };
+/** The colour the hotel picked for this design, or '' for the design's own colours. */
+const picked = (doc: DesignDoc) => normaliseHexColour(doc.hotel.accentColor);
 const titleStyle = (doc: DesignDoc, colour = '#b91c1c') => (doc.isCreditNote ? ` style="color:${colour}"` : '');
 
 function page(doc: DesignDoc, css: string, head: string): string {
@@ -56,7 +60,8 @@ function page(doc: DesignDoc, css: string, head: string): string {
 
 // ---------- Heritage Palace ----------
 function renderHeritage(doc: DesignDoc): string {
-  const MAROON = '#6b1d1d';
+  const pick = picked(doc);
+  const MAROON = pick ? inkHex(pick) : '#6b1d1d';
   const GOLD = '#b08d57';
   const CREAM = '#fdf8ee';
   const isFood = doc.kind === 'food';
@@ -112,7 +117,8 @@ function renderHeritage(doc: DesignDoc): string {
 
 // ---------- Noir Gold ----------
 function renderNoir(doc: DesignDoc): string {
-  const BLACK = '#0b0b0b';
+  const pick = picked(doc);
+  const BLACK = pick ? inkHex(pick) : '#0b0b0b';
   const GOLD = '#c9a227';
   const isFood = doc.kind === 'food';
   const ids = idSpans(doc);
@@ -164,13 +170,20 @@ function renderNoir(doc: DesignDoc): string {
 
 // ---------- Emerald Resort ----------
 function renderEmerald(doc: DesignDoc): string {
-  const GREEN = '#064e3b';
-  const TEAL = '#0f766e';
+  const pick = picked(doc);
+  const GREEN = pick ? inkHex(pick) : '#064e3b';
+  const TEAL = pick ? mixHex(GREEN, '#ffffff', 0.22) : '#0f766e';
   const GOLD = '#c8a24a';
+  // Light shades of the main colour (the original mint greens when no colour is picked)
+  const MINT = pick ? tintHex(GREEN, 0.95) : '#f0fdf4';
+  const MINT2 = pick ? tintHex(GREEN, 0.93) : '#ecfdf5';
+  const LINE = pick ? tintHex(GREEN, 0.82) : '#d1e7dd';
+  const EDGE = pick ? tintHex(GREEN, 0.7) : '#a7f3d0';
+  const PALE = pick ? tintHex(GREEN, 0.86) : '#d1fae5';
   const isFood = doc.kind === 'food';
   const ids = idSpans(doc);
   const css =
-    commonCss({ ink: '#1f2937', soft: '#4b6358', line: '#d1e7dd', grandBg: GREEN, grandInk: '#f3d98b', head: GREEN, headInk: '#ffffff', stripe: '#f0fdf4' }) +
+    commonCss({ ink: '#1f2937', soft: '#4b6358', line: LINE, grandBg: GREEN, grandInk: '#f3d98b', head: GREEN, headInk: '#ffffff', stripe: MINT }) +
     `
   .em-band { background: linear-gradient(135deg, ${GREEN} 0%, ${TEAL} 100%); color: #fff; padding: 14px 16px 18px; border-radius: 0 0 22px 22px; display: flex; justify-content: space-between; gap: 14px; align-items: center; }
   .em-brand { display: flex; gap: 12px; align-items: center; min-width: 0; flex: 1; }
@@ -179,19 +192,19 @@ function renderEmerald(doc: DesignDoc): string {
   .em-logo span { font-size: 22px; font-weight: 800; color: ${GREEN}; }
   .em-name { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; line-height: 1.15; }
   .em-tag { font-size: 12px; font-style: italic; color: #f3d98b; }
-  .em-addr { font-size: 11px; color: #d1fae5; line-height: 1.45; margin-top: 1px; }
-  .em-doc { text-align: right; flex-shrink: 0; font-size: 11.5px; line-height: 1.6; color: #d1fae5; }
+  .em-addr { font-size: 11px; color: ${PALE}; line-height: 1.45; margin-top: 1px; }
+  .em-doc { text-align: right; flex-shrink: 0; font-size: 11.5px; line-height: 1.6; color: ${PALE}; }
   .em-title { display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #fff; border: 1px solid ${GOLD}; background: rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 3px 12px; margin-bottom: 3px; }
   .em-doc b { color: #fff; }
-  .em-copy { font-size: 10px; color: #a7f3d0; letter-spacing: 0.5px; }
+  .em-copy { font-size: 10px; color: ${EDGE}; letter-spacing: 0.5px; }
   .em-ids { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 8px; margin-top: 8px; }
-  .em-ids span { font-size: 10.5px; font-weight: 700; color: ${GREEN}; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: 2px 9px; }
+  .em-ids span { font-size: 10.5px; font-weight: 700; color: ${GREEN}; background: ${MINT2}; border: 1px solid ${EDGE}; border-radius: 999px; padding: 2px 9px; }
   .em-cards { display: flex; gap: 10px; margin-top: 10px; }
-  .em-card { flex: 1; background: #f0fdf4; border: 1px solid #d1e7dd; border-radius: 10px; padding: 7px 11px; }
+  .em-card { flex: 1; background: ${MINT}; border: 1px solid ${LINE}; border-radius: 10px; padding: 7px 11px; }
   .em-card-h { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: ${TEAL}; margin-bottom: 3px; }
   .mm-ledger-table th:first-child { border-top-left-radius: 8px; }
   .mm-ledger-table th:last-child { border-top-right-radius: 8px; }
-  .pd-tot { border-color: #a7f3d0; }
+  .pd-tot { border-color: ${EDGE}; }
   .pd-tot tr.due td { color: ${TEAL}; }
 `;
   const head = `
@@ -220,13 +233,14 @@ function renderEmerald(doc: DesignDoc): string {
 
 // ---------- Boutique Monogram ----------
 function renderMonogram(doc: DesignDoc): string {
-  const ROSE = '#b76e79';
-  const CHAMPAGNE = '#f7efe5';
+  const pick = picked(doc);
+  const ROSE = pick ? inkHex(pick) : '#b76e79';
+  const CHAMPAGNE = pick ? tintHex(ROSE, 0.9) : '#f7efe5';
   const INK = '#3b2f2f';
   const isFood = doc.kind === 'food';
   const ids = idSpans(doc);
   const css =
-    commonCss({ ink: INK, soft: '#8c7b75', line: '#eaded5', grandBg: CHAMPAGNE, grandInk: ROSE, head: '#ffffff', headInk: ROSE, stripe: '#fcf8f3' }) +
+    commonCss({ ink: INK, soft: '#8c7b75', line: pick ? tintHex(ROSE, 0.82) : '#eaded5', grandBg: CHAMPAGNE, grandInk: ROSE, head: '#ffffff', headInk: ROSE, stripe: pick ? tintHex(ROSE, 0.96) : '#fcf8f3' }) +
     `
   body { font-family: ${SERIF}; }
   .bm-top { text-align: center; padding: 2px 0 8px; }
