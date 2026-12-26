@@ -1,29 +1,29 @@
-// Beeps when a guest places a new order from the QR menu while the POS screen is open. QR orders do not create a
-// notification, so the bell alone would stay silent for them. Orders that were already there when the screen
-// opened (or arrive with the first data load) are only remembered, never beeped for.
-import { useEffect, useRef } from 'react';
-import { isGuestQrOrder, isNotificationBeepOn, playNotificationBeep } from './notificationBeep';
+// Beeps while a guest's QR-menu order waits for the staff to accept or reject it, as long as the POS screen is open.
+// QR orders do not create a notification, so the bell alone would stay silent for them. The beep repeats every few
+// seconds until every such order is accepted (moved to a kitchen stage), rejected (cancelled) or paid; an answer
+// given on another computer stops it here too once the order data refreshes. The bell's speaker switch turns it off.
+import { useEffect } from 'react';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { isNotificationBeepOn, playNotificationBeep } from './notificationBeep';
+import { isQrOrderAwaitingResponse, QR_ORDER_BEEP_EVERY_MS } from '@directstay/shared/pos/qrOrderAlerts';
 
-type OrderLike = { id?: string; hotelId?: string; orderNumber?: unknown; updatedBy?: unknown; updatedAt?: string };
+type OrderLike = Parameters<typeof isQrOrderAwaitingResponse>[0];
 
 export function usePosQrOrderBeep(orders: OrderLike[], hotelId: string, enabled: boolean): void {
-  const seenRef = useRef<Set<string>>(new Set());
-  const mountedAtRef = useRef<number>(Date.now());
-  const idsKey = (orders || []).map((o) => o?.id || '').join('|');
+  const today = getTodayIst();
+  const waitingKey = (orders || [])
+    .filter((o) => isQrOrderAwaitingResponse(o, hotelId, today))
+    .map((o) => o?.id || '')
+    .sort()
+    .join('|');
 
   useEffect(() => {
-    const seen = seenRef.current;
-    let hasNew = false;
-    for (const o of orders || []) {
-      const id = o?.id;
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      if (!isGuestQrOrder(o)) continue;
-      if (hotelId && o.hotelId && o.hotelId !== hotelId) continue;
-      const at = Date.parse(o.updatedAt || '');
-      if (Number.isFinite(at) && at >= mountedAtRef.current - 5000) hasNew = true;
-    }
-    if (hasNew && enabled && isNotificationBeepOn()) playNotificationBeep();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idsKey]);
+    if (!enabled || !waitingKey) return undefined;
+    const ring = () => {
+      if (isNotificationBeepOn()) playNotificationBeep();
+    };
+    ring();
+    const timer = window.setInterval(ring, QR_ORDER_BEEP_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, [waitingKey, enabled]);
 }
