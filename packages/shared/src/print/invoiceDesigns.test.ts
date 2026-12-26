@@ -73,9 +73,11 @@ test('classic stays the default design and unknown values fall back to it', () =
   assert.equal(resolveInvoiceDesign(''), 'classic');
   assert.equal(resolveInvoiceDesign('fancy'), 'classic');
   assert.equal(resolveInvoiceDesign('LEDGER'), 'ledger');
+  assert.equal(resolveInvoiceDesign('Royal'), 'royal');
+  assert.equal(resolveInvoiceDesign('executive'), 'executive');
   assert.deepEqual(
     INVOICE_DESIGN_OPTIONS.map((o) => o.id),
-    ['classic', 'ledger', 'modern', 'gst']
+    ['classic', 'ledger', 'modern', 'gst', 'royal', 'minimal', 'executive']
   );
   // A hotel without a design prints the classic ledger bill (Charges / Receipts columns)
   const classic = renderInvoiceHtml(base(''));
@@ -83,7 +85,7 @@ test('classic stays the default design and unknown values fall back to it', () =
   assert.doesNotMatch(classic, /PLEASE RETURN YOUR KEY/);
 });
 
-for (const design of ['ledger', 'modern', 'gst'] as const) {
+for (const design of ['ledger', 'modern', 'gst', 'royal', 'minimal', 'executive'] as const) {
   test(`${design}: room bill shows the stored totals, escapes guest text and keeps the page structure`, () => {
     const html = renderInvoiceHtml(base(design));
     assert.match(html, /<table class="mm-page">/);
@@ -136,14 +138,21 @@ test('ledger design prints the hotel-register fields', () => {
   assert.match(html, /Cash<span class="lg-box"><\/span>/);
 });
 
-test('modern design only accepts a hex colour', () => {
-  const doc = printDataToDoc(base('modern'));
-  doc.hotel.accentColor = 'red;}</style><script>x()</script>';
-  const html = renderInvoiceDoc(doc, 'modern');
-  assert.ok(!html.includes('x()'));
-  assert.ok(html.includes('#1e3a8a'));
-  doc.hotel.accentColor = '#7f1d1d';
-  assert.ok(renderInvoiceDoc(doc, 'modern').includes('#7f1d1d'));
+for (const design of ['modern', 'executive'] as const) {
+  test(`${design} design only accepts a hex colour`, () => {
+    const doc = printDataToDoc(base(design));
+    doc.hotel.accentColor = 'red;}</style><script>x()</script>';
+    const html = renderInvoiceDoc(doc, design);
+    assert.ok(!html.includes('x()'));
+    assert.ok(html.includes('#1e3a8a'));
+    doc.hotel.accentColor = '#7f1d1d';
+    assert.ok(renderInvoiceDoc(doc, design).includes('#7f1d1d'));
+  });
+}
+
+test('the seven templates each draw a different page', () => {
+  const pages = new Set(INVOICE_DESIGN_OPTIONS.map((o) => renderInvoiceHtml(base(o.id))));
+  assert.equal(pages.size, 7);
 });
 
 test('design helpers', () => {

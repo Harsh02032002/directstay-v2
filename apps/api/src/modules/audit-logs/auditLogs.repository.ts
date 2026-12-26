@@ -3,7 +3,10 @@
  *
  * Keeping ~1.3 MB of ever-growing logs in the single state document made every state write and every cold start
  * slower, and every audit write bumped the state revision (which made concurrent check-ins fall back to big
- * uploads). Writes here are idempotent (`$setOnInsert` keyed by the log id) and never modify or delete history.
+ * uploads). Writes here are idempotent (`$setOnInsert` keyed by the log id) and never modify history.
+ *
+ * Retention: logs older than AUDIT_LOG_RETENTION_DAYS (default 3, the owner's decision) are deleted by a background
+ * job (see startAuditLogRetentionJob); the nightly database backup keeps the older copies.
  */
 import type { Db } from 'mongodb';
 import { findRecentAuditLogsForDedupeSql, mysqlPoolFromDb, queryAuditLogsSql } from '../../db/mysql/mysqlReadRepositories';
@@ -12,6 +15,95 @@ type AnyRec = Record<string, any>;
 
 export const AUDIT_LOG_COLLECTION = 'audit_logs';
 const APPEND_CHUNK = 500;
+
+export const DEFAULT_AUDIT_LOG_RETENTION_DAYS = 3;
+
+/** Days of audit logs to keep. AUDIT_LOG_RETENTION_DAYS overrides the default; 0 turns the clean-up off. */
+export function auditLogRetentionDays(raw: string | undefined = process.env.AUDIT_LOG_RETENTION_DAYS): number {
+  if (raw === undefined || String(raw).trim() === '') return DEFAULT_AUDIT_LOG_RETENTION_DAYS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_AUDIT_LOG_RETENTION_DAYS;
+}
+
+/** Logs written before this moment are older than the retention period. */
+export function auditLogCutoff(now: Date, days: number): Date {
+  return new Date(now.getTime() - days * 86_400_000);
+}
+
+const DELETE_BATCH = 5000;
+
+/**
+ * Deletes audit logs older than `cutoff`. Logs without a readable date are kept. Returns how many were deleted.
+ * On MySQL it deletes in batches through the indexed log_datetime column, so no long table lock.
+ */
+export async function deleteAuditLogsOlderThan(db: Db, cutoff: Date): Promise<number> {
+  const cutoffIso = cutoff.toISOString();
+  const pool = mysqlPoolFromDb(db);
+  if (pool) {
+    // log_datetime holds the date-time text of dateTime / timestamp ("2026-12-26 09:15:00.000").
+    const cutoffSql = cutoffIso.replace('T', ' ').replace('Z', '');
+    let deleted = 0;
+    for (let i = 0; i < 1000; i += 1) {
+      const [res] = await pool.query(
+        'DELETE FROM doc_audit_logs WHERE log_datetime IS NOT NULL AND log_datetime < ? LIMIT ?',
+        [cutoffSql, DELETE_BATCH]
+      );
+      const n = Number((res as AnyRec)?.affectedRows || 0);
+      deleted += n;
+      if (n < DELETE_BATCH) break;
+    }
+    return deleted;
+  }
+  const res = await db.collection(AUDIT_LOG_COLLECTION).deleteMany({
+    $or: [{ dateTime: { $lt: cutoffIso } }, { dateTime: { $exists: false }, timestamp: { $lt: cutoffIso } }],
+  });
+  return Number(res?.deletedCount || 0);
+}
+
+/**
+ * Runs the audit-log clean-up shortly after start and then every few hours. Never throws; a failed run is
+ * logged and retried at the next tick. Returns a stop function for graceful shutdown.
+ */
+export function startAuditLogRetentionJob(params: {
+  getDb: () => Promise<Db>;
+  days?: number;
+  firstRunDelayMs?: number;
+  intervalMs?: number;
+  log?: (msg: string) => void;
+}): { stop: () => void; runOnce: () => Promise<number> } {
+  const days = params.days ?? auditLogRetentionDays();
+  const log = params.log || ((msg: string) => console.log(msg));
+  let stopped = false;
+  let running = false;
+  const runOnce = async (): Promise<number> => {
+    if (stopped || running || days <= 0) return 0;
+    running = true;
+    try {
+      const db = await params.getDb();
+      const n = await deleteAuditLogsOlderThan(db, auditLogCutoff(new Date(), days));
+      if (n > 0) log(`[audit-logs] deleted ${n} audit log(s) older than ${days} day(s)`);
+      return n;
+    } catch (e: any) {
+      log(`[audit-logs] clean-up failed: ${e?.message || e}`);
+      return 0;
+    } finally {
+      running = false;
+    }
+  };
+  if (days <= 0) return { stop: () => {}, runOnce };
+  const first = setTimeout(() => void runOnce(), params.firstRunDelayMs ?? 2 * 60_000);
+  const timer = setInterval(() => void runOnce(), params.intervalMs ?? 6 * 60 * 60_000);
+  first.unref?.();
+  timer.unref?.();
+  return {
+    stop: () => {
+      stopped = true;
+      clearTimeout(first);
+      clearInterval(timer);
+    },
+    runOnce,
+  };
+}
 
 /** Idempotently appends audit entries (by id). Throws if MongoDB rejects the write. */
 export async function appendAuditLogDocs(db: Db, entries: AnyRec[]): Promise<number> {

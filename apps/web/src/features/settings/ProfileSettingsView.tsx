@@ -44,6 +44,7 @@ import PropertiesView from './profile/PropertiesView';
 import DataBackupView from './profile/DataBackupView';
 import LaundrySettingsView from './profile/LaundrySettingsView';
 import InvoiceHeaderSettingsView from './profile/InvoiceHeaderSettingsView';
+import InvoiceTemplateGallery from './profile/InvoiceTemplateGallery';
 import HrmRulesSettingsView from './profile/HrmRulesSettingsView';
 import { showToast } from '@directstay/shared/lib/toast';
 import { ThemeSettingsCard } from '../platform/ThemeSettingsCard';
@@ -517,15 +518,25 @@ export default function ProfileSettingsView({
 
       {/* Dedicated View Routing */}
       {effectiveSec === 'tax' && (
-        <TaxSetupView
-          activeHotel={activeHotel}
-          hotels={hotels}
-          hotelSettings={hotelSettings}
-          currentRole={currentRole}
-          onUpdateGlobalHotels={onUpdateGlobalHotels}
-          onUpdateHotelSettings={onUpdateHotelSettings}
-          onAddAuditLog={onAddAuditLog}
-        />
+        <>
+          <TaxSetupView
+            activeHotel={activeHotel}
+            hotels={hotels}
+            hotelSettings={hotelSettings}
+            currentRole={currentRole}
+            onUpdateGlobalHotels={onUpdateGlobalHotels}
+            onUpdateHotelSettings={onUpdateHotelSettings}
+            onAddAuditLog={onAddAuditLog}
+          />
+          {activeHotel && (
+            <InvoiceTemplateGallery
+              activeHotel={activeHotel}
+              currentRole={currentRole}
+              onUpdateGlobalHotels={onUpdateGlobalHotels}
+              onAddAuditLog={onAddAuditLog}
+            />
+          )}
+        </>
       )}
 
       {effectiveSec === 'payment_mode' && (

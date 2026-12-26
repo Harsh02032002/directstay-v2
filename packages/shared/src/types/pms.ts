@@ -246,9 +246,9 @@ export interface Hotel {
   roomSacCode?: string;
   /** Printed on the food bill header, e.g. "996331". */
   foodSacCode?: string;
-  /** Bill design for room and food bills: 'classic' (default), 'ledger' (hotel register), 'modern', 'gst'. */
-  invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst';
-  /** Colour of the 'modern' bill design (hex). */
+  /** Bill design for room and food bills: 'classic' (default), 'ledger' (hotel register), 'modern', 'gst', 'royal', 'minimal', 'executive'. */
+  invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst' | 'royal' | 'minimal' | 'executive';
+  /** Colour of the 'modern' and 'executive' bill designs (hex). */
   invoiceAccentColor?: string;
   /** City printed as "Subject to <city> Jurisdiction" on bills. */
   invoiceJurisdiction?: string;
@@ -1269,9 +1269,9 @@ export interface HotelSettings {
   roomSacCode?: string;
   /** Printed on the food bill header, e.g. "996331". */
   foodSacCode?: string;
-  /** Bill design for room and food bills: 'classic' (default), 'ledger' (hotel register), 'modern', 'gst'. */
-  invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst';
-  /** Colour of the 'modern' bill design (hex). */
+  /** Bill design for room and food bills: 'classic' (default), 'ledger' (hotel register), 'modern', 'gst', 'royal', 'minimal', 'executive'. */
+  invoiceDesign?: 'classic' | 'ledger' | 'modern' | 'gst' | 'royal' | 'minimal' | 'executive';
+  /** Colour of the 'modern' and 'executive' bill designs (hex). */
   invoiceAccentColor?: string;
   /** City printed as "Subject to <city> Jurisdiction" on bills. */
   invoiceJurisdiction?: string;

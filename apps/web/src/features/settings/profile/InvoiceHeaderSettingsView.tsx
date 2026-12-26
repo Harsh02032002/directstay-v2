@@ -6,6 +6,7 @@ import { calculateBill, DEFAULT_BILL_SETTINGS } from '@directstay/shared/billing
 import { hotelToPrintHotel } from '@directstay/shared/billing/stayBilling';
 import { renderInvoiceHtml } from '@directstay/shared/print/printTemplates';
 import {
+  ACCENT_DESIGNS,
   INVOICE_ACCENT_COLORS,
   INVOICE_DESIGN_OPTIONS,
   type InvoiceDesignId,
@@ -85,7 +86,7 @@ export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalH
   const draft: Hotel = {
     ...h,
     invoiceDesign: design,
-    invoiceAccentColor: design === 'modern' ? accent : h.invoiceAccentColor,
+    invoiceAccentColor: ACCENT_DESIGNS.includes(design) ? accent : h.invoiceAccentColor,
     invoiceHeaderLayout: layout,
     invoiceTagline: tagline.trim(),
     invoiceStateCode: stateCode.trim(),
@@ -127,7 +128,7 @@ export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalH
       'Bill Design Updated',
       `Bill design set to ${designTitle}` +
         `${design === 'classic' ? ` (header: ${layout === 'split' ? 'Logo left, GST details right' : 'Standard'})` : ''}` +
-        `${design === 'modern' ? ` (colour ${accent})` : ''}` +
+        `${ACCENT_DESIGNS.includes(design) ? ` (colour ${accent})` : ''}` +
         `${stateCode.trim() ? `, State Code ${stateCode.trim()}` : ''}${roomSac.trim() ? `, Room SAC ${roomSac.trim()}` : ''}` +
         `${foodSac.trim() ? `, Food SAC ${foodSac.trim()}` : ''}${jurisdiction.trim() ? `, Jurisdiction ${jurisdiction.trim()}` : ''}.`
     );
@@ -167,7 +168,7 @@ export default function InvoiceHeaderSettingsView({ activeHotel, onUpdateGlobalH
         })}
       </div>
 
-      {design === 'modern' && (
+      {ACCENT_DESIGNS.includes(design) && (
         <div className="flex flex-wrap items-center gap-2 text-xs" role="radiogroup" aria-label="Bill colour">
           <span className="font-bold text-slate-700 mr-1">Colour:</span>
           {INVOICE_ACCENT_COLORS.map((c) => (

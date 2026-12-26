@@ -279,8 +279,9 @@ export default function AuditLogsView({ auditLogs: stateAuditLogs, hotelName }: 
           <h3 className="font-serif font-bold text-[#b45309]">Ledger Auditing Security Notice</h3>
           <p className="mt-0.5 text-luxury-brown-700 leading-relaxed font-sans">
             According to standard boutique security compliance guidelines,{' '}
-            <strong>all logs registered are final, non-editable, and cannot be permanently deleted.</strong>{' '}
-            This ensures full transaction accountability for taxes, police Sarai, and owner auditing controls.
+            <strong>all logs registered are final and non-editable.</strong>{' '}
+            Logs are kept for the last 3 days and older ones are removed automatically; download the Excel export
+            to keep a longer record.
           </p>
         </div>
       </div>

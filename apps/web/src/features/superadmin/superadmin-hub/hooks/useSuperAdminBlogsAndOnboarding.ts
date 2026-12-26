@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Hotel, SystemWebsiteConfig, WebsiteBlogPost } from '@directstay/shared/types/pms';
+import { Hotel, SystemWebsiteConfig, Testimonial, WebsiteBlogPost } from '@directstay/shared/types/pms';
 import { savePmsData } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { syncAllToSupabase } from '../../../../data/supabaseClient';
@@ -91,6 +91,23 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
     onUpdateSystemWebsite(nextConfig);
     savePmsData({ systemWebsite: nextConfig });
     syncAllToSupabase({ systemWebsite: nextConfig }).catch(() => {});
+  };
+
+  // Client reviews are saved to the live site as soon as one is added or deleted (like blog posts). Before,
+  // a new review stayed only on this screen until "Save", and the screen's regular refresh from the server
+  // wiped it, so it vanished and never reached the website.
+  const persistTestimonials = async (nextTestimonials: Testimonial[], successMessage: string) => {
+    const nextConfig: SystemWebsiteConfig = { ...cmsConfig, testimonials: nextTestimonials };
+    setCmsConfig(nextConfig);
+    onUpdateSystemWebsite(nextConfig);
+    savePmsData({ systemWebsite: nextConfig });
+    try {
+      const res = await syncAllToSupabase({ systemWebsite: nextConfig });
+      if (res && res.success) showToast(successMessage, 'success');
+      else showToast(res?.error || 'Could not save the review to the server. Please press Save.', 'error');
+    } catch (e: any) {
+      showToast(e?.message || 'Could not save the review to the server. Please press Save.', 'error');
+    }
   };
 
   const handleOpenAddBlog = () => {
@@ -466,6 +483,7 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
 
   return {
     persistUpdatedBlogs,
+    persistTestimonials,
     handleOpenAddBlog,
     handleOpenEditBlog,
     handleSaveBlog,

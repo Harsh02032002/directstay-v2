@@ -390,7 +390,13 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     buildMergedWebsiteConfig(systemWebsite)
   );
 
+  // The screen refreshes its data from the server every few seconds, which hands over a new (but equal)
+  // website config each time. Only take it over when it really changed, so edits not saved yet stay.
+  const lastSyncedWebsiteJson = React.useRef(JSON.stringify(systemWebsite ?? null));
   React.useEffect(() => {
+    const json = JSON.stringify(systemWebsite ?? null);
+    if (json === lastSyncedWebsiteJson.current) return;
+    lastSyncedWebsiteJson.current = json;
     setCmsConfig(buildMergedWebsiteConfig(systemWebsite));
   }, [systemWebsite]);
 

@@ -63,6 +63,7 @@ import { registerCronRoutes } from "../modules/cron/cron.routes";
 import { registerPmsModulesRoutes } from "../modules/pms-modules/pmsModules.routes";
 import { registerOtaRoutes } from "../modules/ota/ota.routes";
 import { startAiosellAutoSyncWatcher } from "../modules/ota/aiosellAutoSync";
+import { startAuditLogRetentionJob } from "../modules/audit-logs/auditLogs.repository";
 import { registerAiRoutes } from "../modules/ai/ai.routes";
 import { registerPlatformRoutes } from "../modules/platform/platform.routes";
 import { registerWebsiteRoutes } from "../modules/website/website.routes";
@@ -565,6 +566,8 @@ async function startServer() {
       });
     },
   });
+  // Audit logs are kept for AUDIT_LOG_RETENTION_DAYS (default 3 days); older ones are deleted every few hours.
+  const auditLogRetention = startAuditLogRetentionJob({ getDb: () => getMongoDatabase() });
   registerAiRoutes(app, legacyRouteCtx, "main");
   registerPlatformRoutes(app, legacyRouteCtx, "main");
   registerWebsiteRoutes(app, legacyRouteCtx, "main");
@@ -609,6 +612,7 @@ async function startServer() {
       }
       sseClients.clear();
       aiosellAutoSync.stop();
+      auditLogRetention.stop();
       v2.events.closeAll();
     },
   });

@@ -17,6 +17,7 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
     setNewContent,
     newRating,
     setNewRating,
+    persistTestimonials,
   } = useSuperAdminHub();
   return (
     <>
@@ -450,7 +451,13 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                       />
                       <button
                         type="button"
-                        onClick={() => updateCmsField('testimonials', testimonials.filter((item) => item.id !== t.id))}
+                        onClick={() => {
+                          if (!window.confirm(`Delete the review by ${t.authorName || 'this client'} from the website?`)) return;
+                          void persistTestimonials(
+                            testimonials.filter((item) => item.id !== t.id),
+                            'Review deleted from the website.'
+                          );
+                        }}
                         className="p-1.5 hover:bg-rose-50 text-rose-500 hover:text-rose-700 rounded-lg shrink-0 cursor-pointer"
                         title="Delete testimonial"
                       >
@@ -506,7 +513,7 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                   />
                   <input
                     type="text"
-                    placeholder="Hotel name, city"
+                    placeholder="Hotel name, city (optional)"
                     value={newHotelNameTestimonial}
                     onChange={(e) => setNewHotelNameTestimonial(e.target.value)}
                     className="text-xs bg-luxury-beige-50/50 border border-luxury-brown-100 rounded-xl px-3 py-2 text-luxury-brown-950"
@@ -561,7 +568,7 @@ export const WebsiteCmsContentPart2: React.FC<any> = ({ pricingCards, visionPill
                         content: newContent.trim(),
                         rating: newRating
                       };
-                      updateCmsField('testimonials', [...testimonials, newTestimonial]);
+                      void persistTestimonials([...testimonials, newTestimonial], 'Review added and live on the website.');
                       setNewAuthor('');
                       setNewHotelNameTestimonial('');
                       setNewContent('');

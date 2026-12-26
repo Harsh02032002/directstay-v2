@@ -472,16 +472,15 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                     </button>
                                   </>
                                 ) : (
-                                  status !== 'Pending' && (
-                                    <button
-                                      onClick={() => setInvoiceForHotel(hotel)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-luxury-gold-500 text-luxury-brown-900 font-mono font-bold text-[10px] border border-dashed border-luxury-brown-300 transition-all cursor-pointer whitespace-nowrap"
-                                      title="Make an invoice for a payment received (plan and validity are not changed)"
-                                    >
-                                      <FilePlus className="w-3 h-3 shrink-0" />
-                                      <span>Make Invoice</span>
-                                    </button>
-                                  )
+                                  // Also on registration requests: a new hotel often pays before it is approved.
+                                  <button
+                                    onClick={() => setInvoiceForHotel(hotel)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-luxury-gold-500 text-luxury-brown-900 font-mono font-bold text-[10px] border border-dashed border-luxury-brown-300 transition-all cursor-pointer whitespace-nowrap"
+                                    title="Make an invoice for a payment received, GST included (plan and validity are not changed)"
+                                  >
+                                    <FilePlus className="w-3 h-3 shrink-0" />
+                                    <span>Make Invoice</span>
+                                  </button>
                                 )}
 
                                 {/* Icon Action Bar */}

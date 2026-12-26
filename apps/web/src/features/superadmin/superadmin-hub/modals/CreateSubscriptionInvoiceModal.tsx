@@ -16,6 +16,26 @@ const PLAN_PACKAGE_NAME: Record<Plan, string> = {
   Yearly: 'DirectStay PMS',
 };
 
+const PLAN_DAYS: Record<Plan, number> = { Trial: 7, Monthly: 30, HalfYearly: 182, Yearly: 365 };
+
+function addDaysYmd(ymd: string, days: number): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return ymd;
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Plan the invoice starts on. A hotel still on the free trial (e.g. a new website registration) pays for a real plan,
+ * so take the plan it asked for in its payment request, else Yearly.
+ */
+function startingPlanOf(hotel: Hotel | null): Plan {
+  const current = (hotel?.subscriptionPlan as Plan) || 'Yearly';
+  if (current !== 'Trial') return current;
+  const asked = String((hotel as any)?.renewalRequest?.requestedPlan || '') as Plan;
+  return asked && asked !== 'Trial' && asked in PLAN_DAYS ? asked : 'Yearly';
+}
+
 function modulesOf(pkg?: SaaSPackage): string[] {
   const m: any = pkg?.modules;
   if (!m) {
@@ -61,11 +81,25 @@ export const CreateSubscriptionInvoiceModal: React.FC<{
     () => (packagesList || []).find((p) => p.id === (hotel as any)?.packageId),
     [packagesList, hotel]
   );
-  const startPlan = ((hotel?.subscriptionPlan as Plan) || 'Yearly') as Plan;
+  const onTrial = ((hotel?.subscriptionPlan as Plan) || 'Yearly') === 'Trial';
+  const startPlan = startingPlanOf(hotel);
   const [plan, setPlan] = useState<Plan>(startPlan);
   const [packageName, setPackageName] = useState<string>(pkg?.name || PLAN_PACKAGE_NAME[startPlan]);
-  const [validFrom, setValidFrom] = useState<string>(String(hotel?.trialStartDate || getTodayIst()).slice(0, 10));
-  const [validUntil, setValidUntil] = useState<string>(String(hotel?.subscriptionEndDate || '').slice(0, 10));
+  // Trial hotels: the paid plan starts today; others keep their current validity.
+  const [validFrom, setValidFrom] = useState<string>(
+    onTrial ? getTodayIst() : String(hotel?.trialStartDate || getTodayIst()).slice(0, 10)
+  );
+  const [validUntil, setValidUntil] = useState<string>(
+    onTrial ? addDaysYmd(getTodayIst(), PLAN_DAYS[startPlan]) : String(hotel?.subscriptionEndDate || '').slice(0, 10)
+  );
+  const [validUntilEdited, setValidUntilEdited] = useState(false);
+
+  // Changing the plan also changes the default item name; for a trial hotel also the end date (until it is typed in).
+  const changePlan = (next: Plan) => {
+    if (packageName === PLAN_PACKAGE_NAME[plan]) setPackageName(PLAN_PACKAGE_NAME[next]);
+    if (onTrial && !validUntilEdited && validFrom) setValidUntil(addDaysYmd(validFrom, PLAN_DAYS[next]));
+    setPlan(next);
+  };
   const [amount, setAmount] = useState<string>(hotel?.subscriptionPrice ? String(hotel.subscriptionPrice) : '');
   const [gstRate, setGstRate] = useState<string>(String(pkg?.gstRate ?? 18));
   const [includesGst, setIncludesGst] = useState(true);
@@ -166,7 +200,7 @@ export const CreateSubscriptionInvoiceModal: React.FC<{
           </label>
           <label>
             <span className={label}>Plan</span>
-            <select className={field} value={plan} onChange={(e) => setPlan(e.target.value as Plan)}>
+            <select className={field} value={plan} onChange={(e) => changePlan(e.target.value as Plan)}>
               <option value="Monthly">Monthly</option>
               <option value="HalfYearly">6 Months</option>
               <option value="Yearly">Yearly</option>
@@ -180,7 +214,7 @@ export const CreateSubscriptionInvoiceModal: React.FC<{
             </label>
             <label>
               <span className={label}>Valid until</span>
-              <input type="date" className={field} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              <input type="date" className={field} value={validUntil} onChange={(e) => { setValidUntil(e.target.value); setValidUntilEdited(true); }} />
             </label>
           </div>
           <label>
