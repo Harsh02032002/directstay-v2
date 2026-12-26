@@ -54,16 +54,62 @@ export interface PosDailySalesRow {
   amount: number;
 }
 
+export interface PosDailySalesBillItem {
+  name: string;
+  /** Variant and add-ons, e.g. "Half · Extra cheese". */
+  detail: string;
+  qty: number;
+  rate: number;
+  discount: number;
+  amount: number;
+  notes: string;
+}
+
+export interface PosDailySalesBillPayment {
+  method: string;
+  amount: number;
+  /** UTR / card last 4 / bank reference, when recorded. */
+  reference: string;
+  time: string;
+  staff: string;
+}
+
 export interface PosDailySalesOrderRow {
+  id: string;
   orderNumber: string;
+  day: string;
   time: string;
   orderType: string;
   place: string;
   customer: string;
+  phone: string;
+  waiter: string;
+  pax: number;
+  /** All amounts as stored on the order. */
   amount: number;
+  subtotal: number;
+  discount: number;
+  packaging: number;
+  tax: number;
+  gstRate: number | null;
+  /** 'With GST' or 'Without GST' (order billed without GST). */
+  billCategory: 'With GST' | 'Without GST';
+  itemQty: number;
+  items: PosDailySalesBillItem[];
+  cash: number;
+  online: number;
+  /** Charged to the guest's room bill. */
+  roomBill: number;
   paid: number;
   due: number;
   payment: string;
+  paymentStatus: string;
+  paymentLines: PosDailySalesBillPayment[];
+  kotStatus: string;
+  gstin: string;
+  company: string;
+  notes: string;
+  discountReason: string;
   qr: boolean;
 }
 
@@ -171,27 +217,49 @@ export function buildPosDailySalesReport(input: {
     // Payment, the same way the F&B Sales Summary counts it.
     let paid = 0;
     let orderDue = 0;
+    let cash = 0;
+    let online = 0;
+    let roomBill = 0;
+    const paymentLines: PosDailySalesBillPayment[] = [];
+    const addMode = (method: string, amt: number) => {
+      if (method === 'Cash') cash = r2(cash + amt);
+      else online = r2(online + amt);
+    };
     let payment: string;
     if (o.paymentStatus === 'Unpaid (Room Folio)' || o.paymentMethod === 'Room Charge') {
       roomFolio.count += 1;
       roomFolio.amount = r2(roomFolio.amount + total);
+      roomBill = r2(total);
       payment = o.roomNumber ? `Room ${o.roomNumber} bill` : 'Room bill';
     } else if (Array.isArray(o.payments) && o.payments.length > 0) {
       const modes: string[] = [];
       for (const p of o.payments) {
         const amt = Number(p.amount) || 0;
         if (!amt) continue;
-        addRow(payments, p.method || 'Cash', amt);
+        const method = p.method || 'Cash';
+        addRow(payments, method, amt);
+        addMode(method, amt);
         paid = r2(paid + amt);
-        if (!modes.includes(p.method || 'Cash')) modes.push(p.method || 'Cash');
+        if (!modes.includes(method)) modes.push(method);
+        paymentLines.push({
+          method,
+          amount: r2(amt),
+          reference: String(
+            p.upiUtr || p.reference || p.bankRef || (p.cardLast4 ? `${p.cardNetwork || 'Card'} ••${p.cardLast4}` : '') || ''
+          ).trim(),
+          time: posOrderIstTime(p.time) || '',
+          staff: String(p.staff || '').trim(),
+        });
       }
       if (o.paymentStatus !== 'Paid') orderDue = Math.max(0, r2(o.balanceDue ?? total - paid));
       payment = modes.join(' + ') || 'Unpaid';
     } else if (o.paymentStatus === 'Paid') {
       const mode = o.paymentMethod || 'Cash';
       addRow(payments, mode, total);
+      addMode(mode, total);
       paid = total;
       payment = mode;
+      paymentLines.push({ method: mode, amount: r2(total), reference: '', time: '', staff: '' });
     } else {
       orderDue = Math.max(0, r2(o.balanceDue ?? total));
       payment = 'Unpaid';
@@ -203,16 +271,49 @@ export function buildPosDailySalesReport(input: {
       orderDue = 0;
     }
 
+    const billItems: PosDailySalesBillItem[] = (o.items || []).map((it) => ({
+      name: String(it.name || 'Item').trim(),
+      detail: [it.variant, ...(Array.isArray(it.addons) ? it.addons : [])].filter(Boolean).join(' · '),
+      qty: Number(it.qty) || 0,
+      rate: r2(Number(it.price) || 0),
+      discount: r2(Number(it.itemDiscount) || 0),
+      amount: r2(Number(it.total) || 0),
+      notes: String(it.itemNotes || '').trim(),
+    }));
+    const rate = Number(o.gstRate);
     orders.push({
+      id: String(o.id || o.orderNumber || ''),
       orderNumber: String(o.orderNumber || ''),
+      day: posOrderIstDay(o.dateTime),
       time: posOrderIstTime(o.dateTime),
       orderType: o.orderType || '',
       place: o.tableNumber ? `Table ${o.tableNumber}` : o.roomNumber ? `Room ${o.roomNumber}` : '',
       customer: String(o.customerName || '').trim(),
+      phone: String(o.customerPhone || '').trim(),
+      waiter: String(o.waiterName || '').trim(),
+      pax: Number(o.pax) || 0,
       amount: r2(total),
+      subtotal: r2(Number(o.subtotal) || 0),
+      discount: r2(Number(o.discount) || 0),
+      packaging: r2(Number(o.packagingCharge) || 0),
+      tax: r2(Number(o.taxAmount) || 0),
+      gstRate: Number.isFinite(rate) && rate > 0 ? rate : null,
+      billCategory: o.isWithoutGst || !(Number(o.taxAmount) > 0) ? 'Without GST' : 'With GST',
+      itemQty: billItems.reduce((s, it) => s + it.qty, 0),
+      items: billItems,
+      cash,
+      online,
+      roomBill,
       paid,
       due: orderDue,
       payment,
+      paymentStatus: String(o.paymentStatus || ''),
+      paymentLines,
+      kotStatus: String(o.kotStatus || ''),
+      gstin: String(o.customerGstin || '').trim(),
+      company: String(o.companyName || '').trim(),
+      notes: String(o.instructions || '').trim(),
+      discountReason: String(o.discountMeta?.reason || o.settlement?.reason || '').trim(),
       qr,
     });
   }
@@ -300,15 +401,28 @@ export function renderPosDailySalesReportHtml(
         .join('')}</tbody></table>`
     : '<div class="muted">No items sold.</div>';
 
-  const orderTable =
-    !thermal && report.orders.length
-      ? `<table><thead><tr><th>Order</th><th>Time</th><th>Type</th><th>Table / Room</th><th>Payment</th><th class="r">Amount</th><th class="r">Due</th></tr></thead><tbody>${report.orders
+  const itemsText = (o: PosDailySalesOrderRow) =>
+    o.items.map((it) => `${esc(it.name)}${it.detail ? ` (${esc(it.detail)})` : ''} ×${it.qty} @ ${inr(it.rate)}`).join('<br/>');
+  const sumOf = (f: (o: PosDailySalesOrderRow) => number) => r2(report.orders.reduce((s, o) => s + f(o), 0));
+  const orderTable = !report.orders.length
+    ? ''
+    : thermal
+      ? report.orders
           .map(
             (o) =>
-              `<tr><td>${esc(o.orderNumber)}</td><td>${esc(o.time)}</td><td>${esc(o.orderType)}${o.qr ? ' (QR)' : ''}</td><td>${esc(o.place)}</td><td>${esc(o.payment)}</td><td class="r">${inr(o.amount)}</td><td class="r">${o.due ? inr(o.due) : '-'}</td></tr>`
+              `<div class="bill"><div class="ln b2"><span>${esc(o.orderNumber)} · ${esc(o.time)}</span><span>${inr(o.amount)}</span></div><div class="muted">${esc(
+                [posOrderTypeLabel(o.orderType) + (o.qr ? ' (QR)' : ''), o.place, o.customer].filter(Boolean).join(' · ')
+              )}</div>${o.items
+                .map((it) => `<div class="ln"><span>${esc(it.name)} ×${it.qty}</span><span>${inr(it.amount)}</span></div>`)
+                .join('')}<div class="ln muted"><span>${esc(o.payment)}${o.tax ? ` · GST ${inr(o.tax)}` : ''}</span><span>${o.due ? `Due ${inr(o.due)}` : ''}</span></div></div>`
           )
-          .join('')}</tbody></table>`
-      : '';
+          .join('')
+      : `<table class="bills"><thead><tr><th>#</th><th>Bill / Time</th><th>Type · Table / Room</th><th>Customer</th><th>Items</th><th class="r">Sub total</th><th class="r">Disc.</th><th class="r">GST</th><th class="r">Total</th><th class="r">Cash</th><th class="r">Online</th><th class="r">Room bill</th><th class="r">Due</th><th>Bill</th></tr></thead><tbody>${report.orders
+          .map(
+            (o, i) =>
+              `<tr><td>${i + 1}</td><td><b>${esc(o.orderNumber)}</b><br/>${esc(o.time)}</td><td>${esc(posOrderTypeLabel(o.orderType))}${o.qr ? ' (QR)' : ''}<br/>${esc(o.place)}</td><td>${esc(o.customer || '-')}${o.phone ? `<br/>${esc(o.phone)}` : ''}</td><td>${itemsText(o)}</td><td class="r">${inr(o.subtotal)}</td><td class="r">${o.discount ? inr(o.discount) : '-'}</td><td class="r">${o.tax ? inr(o.tax) : '-'}</td><td class="r"><b>${inr(o.amount)}</b></td><td class="r">${o.cash ? inr(o.cash) : '-'}</td><td class="r">${o.online ? inr(o.online) : '-'}</td><td class="r">${o.roomBill ? inr(o.roomBill) : '-'}</td><td class="r">${o.due ? inr(o.due) : '-'}</td><td>${esc(o.billCategory)}</td></tr>`
+          )
+          .join('')}<tr class="tot"><td colspan="5">Total (${report.orders.length} bills)</td><td class="r">${inr(sumOf((o) => o.subtotal))}</td><td class="r">${inr(sumOf((o) => o.discount))}</td><td class="r">${inr(sumOf((o) => o.tax))}</td><td class="r">${inr(sumOf((o) => o.amount))}</td><td class="r">${inr(sumOf((o) => o.cash))}</td><td class="r">${inr(sumOf((o) => o.online))}</td><td class="r">${inr(sumOf((o) => o.roomBill))}</td><td class="r">${inr(sumOf((o) => o.due))}</td><td></td></tr></tbody></table>`;
 
   const css = thermal
     ? `@page{margin:2mm}body{width:72mm;margin:0 auto;font:11px/1.35 Arial,Helvetica,sans-serif;color:#000}
@@ -316,15 +430,17 @@ export function renderPosDailySalesReportHtml(
        .sec{border-top:1px dashed #000;margin-top:6px;padding-top:4px}.h{font-weight:700;text-transform:uppercase;font-size:10.5px;margin-bottom:2px}
        .ln{display:flex;justify-content:space-between;gap:6px}.b{font-weight:800;font-size:12.5px}
        table{width:100%;border-collapse:collapse;font-size:10.5px}th{text-align:left;border-bottom:1px solid #000}.r{text-align:right}
-       .muted{color:#444}.foot{text-align:center;margin-top:8px;font-size:10px}`
-    : `@page{size:A4 portrait;margin:12mm}body{font:12px/1.45 Arial,Helvetica,sans-serif;color:#111;margin:0}
+       .muted{color:#444}.foot{text-align:center;margin-top:8px;font-size:10px}
+       .bill{border-bottom:1px dotted #000;padding:3px 0}.b2{font-weight:700}`
+    : `@page{size:A4 landscape;margin:10mm}body{font:12px/1.45 Arial,Helvetica,sans-serif;color:#111;margin:0}
        h1{font-size:20px;margin:0}.sub{color:#555;margin-bottom:10px}
        .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
        .sec{border:1px solid #ddd;border-radius:6px;padding:8px 10px;margin-top:10px;break-inside:avoid}
        .h{font-weight:700;text-transform:uppercase;font-size:11px;color:#7a5c12;margin-bottom:4px}
        .ln{display:flex;justify-content:space-between;gap:10px;padding:1px 0}.b{font-weight:800;font-size:14px}
        table{width:100%;border-collapse:collapse;font-size:11.5px}th{text-align:left;background:#f4efe4;padding:4px}td{padding:3px 4px;border-bottom:1px solid #eee}
-       .r{text-align:right}.muted{color:#666}.foot{margin-top:14px;color:#666;font-size:10.5px}`;
+       .r{text-align:right}.muted{color:#666}.foot{margin-top:14px;color:#666;font-size:10.5px}
+       table.bills{font-size:10px}table.bills td{vertical-align:top}table.bills tr{break-inside:avoid}.tot td{font-weight:800;background:#faf6ec}`;
 
   const summary = [
     line('Bills', String(report.orderCount)),
@@ -360,11 +476,11 @@ export function renderPosDailySalesReportHtml(
 <h1>${esc(opts.hotelName || 'Restaurant')}</h1>
 <div class="sub">POS Daily Sales Report${report.orderType ? ` · ${esc(posOrderTypeLabel(report.orderType))} only` : ''} · ${esc(formatReportDay(report.day))}</div>
 ${top}
+${orderTable ? section(`Bills (${report.orders.length})`, orderTable) : ''}
 ${thermal ? section('Category', rows(report.categories)) : ''}
 ${section('Item-wise sales', itemTable)}
 ${report.waiters.length ? section('Waiter / staff', rows(report.waiters)) : ''}
 ${section('Other', extra)}
-${orderTable ? section(`Bills (${report.orders.length})`, orderTable) : ''}
 <div class="foot">Printed ${esc(opts.printedAt || '')}${opts.printedBy ? ` by ${esc(opts.printedBy)}` : ''} · DirectStay POS</div>
 </body></html>`;
 }
