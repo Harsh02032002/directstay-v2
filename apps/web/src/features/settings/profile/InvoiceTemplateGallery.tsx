@@ -56,7 +56,8 @@ function sampleHtml(hotel: Hotel, design: InvoiceDesignId, kind: Kind): string {
   });
 }
 
-const PREMIUM: ReadonlySet<InvoiceDesignId> = new Set(['royal', 'minimal', 'executive']);
+type Filter = 'all' | 'premium' | 'standard';
+const PREMIUM_COUNT = INVOICE_DESIGN_OPTIONS.filter((o) => o.premium).length;
 
 /** A4 page drawn small: the bill is laid out at 794 px (A4 width) and scaled down. */
 function Thumbnail({ html, title }: { html: string; title: string }) {
@@ -85,6 +86,8 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
   const canChange = currentRole === 'Admin' || (currentRole as string) === 'Owner' || currentRole === 'SuperAdmin';
   const [viewing, setViewing] = useState<InvoiceDesignId | null>(null);
   const [viewKind, setViewKind] = useState<Kind>('room');
+  const [filter, setFilter] = useState<Filter>('all');
+  const shown = INVOICE_DESIGN_OPTIONS.filter((o) => filter === 'all' || (filter === 'premium' ? o.premium : !o.premium));
 
   const thumbs = useMemo(
     () => Object.fromEntries(INVOICE_DESIGN_OPTIONS.map((o) => [o.id, sampleHtml(h, o.id, 'room')])) as Record<InvoiceDesignId, string>,
@@ -139,8 +142,34 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Template filter">
+        {(
+          [
+            ['all', `All (${INVOICE_DESIGN_OPTIONS.length})`],
+            ['premium', `Premium (${PREMIUM_COUNT})`],
+            ['standard', `Standard (${INVOICE_DESIGN_OPTIONS.length - PREMIUM_COUNT})`],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={filter === id}
+            data-testid={`invoice-template-filter-${id}`}
+            onClick={() => setFilter(id)}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+              filter === id
+                ? 'bg-luxury-brown-900 text-white border-luxury-brown-900'
+                : 'bg-white text-luxury-brown-800 border-luxury-brown-200 hover:bg-luxury-beige-50'
+            }`}
+          >
+            {id === 'premium' && <Star className="w-3 h-3" />} {label}
+          </button>
+        ))}
+      </div>
+
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {INVOICE_DESIGN_OPTIONS.map((o) => {
+        {shown.map((o) => {
           const isPrimary = o.id === primary;
           return (
             <div
@@ -157,7 +186,7 @@ export default function InvoiceTemplateGallery({ activeHotel, currentRole = 'Adm
               </button>
               <div className="flex items-center gap-1.5 mt-3">
                 <span className="font-extrabold text-sm text-luxury-brown-950">{o.title}</span>
-                {PREMIUM.has(o.id) && (
+                {o.premium && (
                   <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wider text-luxury-gold-700 bg-luxury-gold-500/10 border border-luxury-gold-500/30 rounded px-1.5 py-0.5">
                     <Star className="w-2.5 h-2.5" /> Premium
                   </span>

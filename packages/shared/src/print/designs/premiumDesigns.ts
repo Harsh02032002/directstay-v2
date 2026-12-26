@@ -11,13 +11,13 @@ import { safeAccent } from './modernDesign';
 
 export type PremiumDesignId = 'royal' | 'minimal' | 'executive';
 
-const kvRows = (rows: Array<[string, string]>) =>
+export const kvRows = (rows: Array<[string, string]>) =>
   rows
     .filter(([, val]) => String(val || '').trim())
     .map(([k, val]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(val)}</td></tr>`)
     .join('');
 
-function partyRows(doc: DesignDoc): Array<[string, string]> {
+export function partyRows(doc: DesignDoc): Array<[string, string]> {
   const g = doc.guest;
   return [
     ['Name', g.name],
@@ -30,7 +30,7 @@ function partyRows(doc: DesignDoc): Array<[string, string]> {
   ];
 }
 
-function detailRows(doc: DesignDoc): Array<[string, string]> {
+export function detailRows(doc: DesignDoc): Array<[string, string]> {
   const s = doc.stay;
   if (doc.kind === 'food') {
     return [
@@ -53,7 +53,7 @@ function detailRows(doc: DesignDoc): Array<[string, string]> {
   ];
 }
 
-function taxIds(doc: DesignDoc): string[] {
+export function taxIds(doc: DesignDoc): string[] {
   const h = doc.hotel;
   return [
     h.gstin ? `GSTIN: ${esc(h.gstin)}` : '',
@@ -64,14 +64,14 @@ function taxIds(doc: DesignDoc): string[] {
   ].filter(Boolean);
 }
 
-function contactLine(doc: DesignDoc): string {
+export function contactLine(doc: DesignDoc): string {
   const h = doc.hotel;
   return [h.phone ? `Ph: ${esc(h.phone)}` : '', h.email ? esc(h.email) : '', h.website ? esc(h.website) : '']
     .filter(Boolean)
     .join(' &nbsp;·&nbsp; ');
 }
 
-function itemTable(doc: DesignDoc): string {
+export function itemTable(doc: DesignDoc): string {
   const s = doc.stay;
   if (doc.kind === 'food') {
     return `<table class="mm-ledger-table"><thead><tr><th style="width:6%">#</th><th style="width:48%">Item</th><th style="width:12%;text-align:center">Qty</th><th style="width:16%;text-align:right">Rate</th><th style="width:18%;text-align:right">Amount</th></tr></thead><tbody>${doc.lines
@@ -89,7 +89,7 @@ function itemTable(doc: DesignDoc): string {
     .join('')}</tbody></table>`;
 }
 
-function totalRows(doc: DesignDoc): string {
+export function totalRows(doc: DesignDoc): string {
   const rows: string[] = [`<tr><td>Subtotal</td><td class="v">${amt(doc.subtotal)}</td></tr>`];
   if (doc.discount > 0) rows.push(`<tr><td>Discount</td><td class="v">-${amt(doc.discount)}</td></tr>`);
   if (doc.packaging > 0) rows.push(`<tr><td>Packaging</td><td class="v">${amt(doc.packaging)}</td></tr>`);
@@ -108,14 +108,14 @@ function totalRows(doc: DesignDoc): string {
   return rows.join('');
 }
 
-function gstSummary(doc: DesignDoc): string {
+export function gstSummary(doc: DesignDoc): string {
   if (!doc.isTax) return '';
   return `<table class="pd-mini"><tr><th>GST</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>Total Tax</th></tr>${doc.taxRows
     .map((t) => `<tr><td>${pct(t.rate)}%</td><td>${amt(t.taxable)}</td><td>${amt(t.cgst)}</td><td>${amt(t.sgst)}</td><td>${amt(t.tax)}</td></tr>`)
     .join('')}${Math.abs(doc.nonTaxable) > 0.005 ? `<tr><td>Exempt</td><td>${amt(doc.nonTaxable)}</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>` : ''}</table>`;
 }
 
-function paymentList(doc: DesignDoc): string {
+export function paymentList(doc: DesignDoc): string {
   if (!doc.payments.length) return '';
   return `<table class="pd-mini"><tr><th>Payment</th><th>Date</th><th>Amount</th></tr>${doc.payments
     .map(
@@ -125,7 +125,7 @@ function paymentList(doc: DesignDoc): string {
     .join('')}</table>`;
 }
 
-function tailBlock(doc: DesignDoc): string {
+export function tailBlock(doc: DesignDoc): string {
   return `
   <table class="pd-sum ds-keep"><tbody><tr>
     <td class="pd-left">
@@ -138,7 +138,7 @@ function tailBlock(doc: DesignDoc): string {
   </tr></tbody></table>`;
 }
 
-function footBlock(doc: DesignDoc): string {
+export function footBlock(doc: DesignDoc): string {
   const h = doc.hotel;
   return `
   <table class="pd-foot"><tr>
@@ -149,8 +149,8 @@ function footBlock(doc: DesignDoc): string {
   <div class="pd-thanks">${esc(doc.thankYou || `Thank you for choosing ${h.name}.`)}${h.jurisdiction ? ` &nbsp;·&nbsp; Subject to ${esc(h.jurisdiction)} jurisdiction` : ''}</div>`;
 }
 
-/** Shared CSS of the summary area; each design passes its own colours. */
-function commonCss(c: { ink: string; soft: string; line: string; grandBg: string; grandInk: string; head: string; headInk: string; stripe: string; serif?: boolean }): string {
+/** Shared CSS of the summary area; each design passes its own colours. Also used by luxuryDesigns. */
+export function commonCss(c: { ink: string; soft: string; line: string; grandBg: string; grandInk: string; head: string; headInk: string; stripe: string; serif?: boolean }): string {
   return `
   body { font-size: 12px; color: ${c.ink}; ${c.serif ? "font-family: Georgia, 'Times New Roman', serif;" : ''} }
   .pd-kv { width: 100%; border-collapse: collapse; font-size: 11.5px; }
@@ -182,7 +182,7 @@ function commonCss(c: { ink: string; soft: string; line: string; grandBg: string
 `;
 }
 
-function docMeta(doc: DesignDoc): string {
+export function docMeta(doc: DesignDoc): string {
   return `
       <div>No. <b>${esc(doc.invoiceNo)}</b></div>
       <div>Date <b>${esc(doc.invoiceDate)}</b></div>

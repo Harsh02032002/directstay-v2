@@ -4,6 +4,7 @@ import { calculateBill, DEFAULT_BILL_SETTINGS, formatMoney } from '../billing/bi
 import { hotelToPrintHotel } from '../billing/stayBilling';
 import { renderInvoiceHtml } from './printTemplates';
 import type { InvoicePrintData } from './printTypes';
+import { hotelInitials } from './designs/luxuryDesigns';
 import { INVOICE_DESIGN_OPTIONS, renderInvoiceDoc, resolveInvoiceDesign } from './invoiceDesigns';
 import { checkOutTimeLabel, mealPlanCode, occupancyLabel, printDataToDoc, slashDate } from './designs/designDoc';
 
@@ -77,15 +78,16 @@ test('classic stays the default design and unknown values fall back to it', () =
   assert.equal(resolveInvoiceDesign('executive'), 'executive');
   assert.deepEqual(
     INVOICE_DESIGN_OPTIONS.map((o) => o.id),
-    ['classic', 'ledger', 'modern', 'gst', 'royal', 'minimal', 'executive']
+    ['classic', 'ledger', 'modern', 'gst', 'royal', 'minimal', 'executive', 'heritage', 'noir', 'emerald', 'monogram', 'signature']
   );
+  assert.equal(resolveInvoiceDesign('Noir'), 'noir');
   // A hotel without a design prints the classic ledger bill (Charges / Receipts columns)
   const classic = renderInvoiceHtml(base(''));
   assert.match(classic, /Receipts/);
   assert.doesNotMatch(classic, /PLEASE RETURN YOUR KEY/);
 });
 
-for (const design of ['ledger', 'modern', 'gst', 'royal', 'minimal', 'executive'] as const) {
+for (const design of ['ledger', 'modern', 'gst', 'royal', 'minimal', 'executive', 'heritage', 'noir', 'emerald', 'monogram', 'signature'] as const) {
   test(`${design}: room bill shows the stored totals, escapes guest text and keeps the page structure`, () => {
     const html = renderInvoiceHtml(base(design));
     assert.match(html, /<table class="mm-page">/);
@@ -138,7 +140,7 @@ test('ledger design prints the hotel-register fields', () => {
   assert.match(html, /Cash<span class="lg-box"><\/span>/);
 });
 
-for (const design of ['modern', 'executive'] as const) {
+for (const design of ['modern', 'executive', 'signature'] as const) {
   test(`${design} design only accepts a hex colour`, () => {
     const doc = printDataToDoc(base(design));
     doc.hotel.accentColor = 'red;}</style><script>x()</script>';
@@ -150,9 +152,27 @@ for (const design of ['modern', 'executive'] as const) {
   });
 }
 
-test('the seven templates each draw a different page', () => {
+test('every template draws a different page', () => {
   const pages = new Set(INVOICE_DESIGN_OPTIONS.map((o) => renderInvoiceHtml(base(o.id))));
-  assert.equal(pages.size, 7);
+  assert.equal(pages.size, INVOICE_DESIGN_OPTIONS.length);
+  assert.equal(INVOICE_DESIGN_OPTIONS.length, 12);
+  assert.equal(INVOICE_DESIGN_OPTIONS.filter((o) => o.premium).length, 8);
+});
+
+test('monogram and crest designs show the hotel initials when there is no logo, the logo when there is one', () => {
+  assert.equal(hotelInitials('Hotel Raj Residency'), 'RR');
+  assert.equal(hotelInitials('Talko Bell'), 'TB');
+  assert.equal(hotelInitials('The Grand'), 'G');
+  assert.equal(hotelInitials(''), 'H');
+  const doc = printDataToDoc(base('monogram'));
+  doc.hotel.logoUrl = '';
+  doc.hotel.name = 'Hotel Raj Residency';
+  assert.match(renderInvoiceDoc(doc, 'monogram'), /<span>RR<\/span>/);
+  assert.match(renderInvoiceDoc(doc, 'heritage'), /<span>RR<\/span>/);
+  doc.hotel.logoUrl = 'data:image/png;base64,AAAA';
+  const withLogo = renderInvoiceDoc(doc, 'noir');
+  assert.ok(withLogo.includes('src="data:image/png;base64,AAAA"'));
+  assert.doesNotMatch(withLogo, /<span>RR<\/span>/);
 });
 
 test('design helpers', () => {
