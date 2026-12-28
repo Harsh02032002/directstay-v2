@@ -15,7 +15,7 @@ export interface SidebarNavTarget {
   openNewReservationModal?: boolean;
   reservationSegment?: 'All' | 'Group' | 'Event / Banquet' | 'Corporate' | 'Individual' | 'Walk-in' | 'OTA' | 'Travel Agent';
   bookingCategory?: 'room' | 'event';
-  profileSection?: 'general' | 'tax' | 'payment_mode' | 'whatsapp' | 'properties' | 'master' | 'shift' | 'laundry' | 'coupons';
+  profileSection?: 'general' | 'tax' | 'payment_mode' | 'whatsapp' | 'properties' | 'master' | 'shift' | 'laundry' | 'banquet' | 'coupons';
 }
 
 export interface SidebarMenuNode {
@@ -564,6 +564,14 @@ export const DIRECTSTAY_PMS_SIDEBAR_TREE: SidebarMenuNode[] = [
         rbacTab: 'profile',
         sectionGroup: 'Rooms & Services',
         target: { activeTab: 'profile', profileSection: 'laundry' },
+      },
+      {
+        id: 'ps-banquet-halls',
+        label: 'Banquet Halls',
+        iconKey: 'dot',
+        rbacTab: 'profile',
+        sectionGroup: 'Rooms & Services',
+        target: { activeTab: 'profile', profileSection: 'banquet' },
       },
     ],
   },

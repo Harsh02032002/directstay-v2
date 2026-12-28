@@ -107,6 +107,8 @@ export const ADMIN_ROUTE_ALIASES: Record<string, { tab: string; subTab?: string 
   'shift-setup': { tab: 'profile', subTab: 'shift' },
   shift: { tab: 'profile', subTab: 'shift' },
   'laundry-settings': { tab: 'profile', subTab: 'laundry' },
+  'banquet-halls': { tab: 'profile', subTab: 'banquet' },
+  banquet: { tab: 'profile', subTab: 'banquet' },
   'bill-header': { tab: 'profile', subTab: 'invoice_header' },
   'attendance-salary-rules': { tab: 'profile', subTab: 'hrm_rules' },
   coupons: { tab: 'profile', subTab: 'coupons' },

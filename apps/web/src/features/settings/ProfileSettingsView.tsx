@@ -46,6 +46,7 @@ import LaundrySettingsView from './profile/LaundrySettingsView';
 import InvoiceHeaderSettingsView from './profile/InvoiceHeaderSettingsView';
 import InvoiceTemplateGallery from './profile/InvoiceTemplateGallery';
 import HrmRulesSettingsView from './profile/HrmRulesSettingsView';
+const BanquetHallsModule = React.lazy(() => import('../banquet/BanquetHallsModule'));
 import { showToast } from '@directstay/shared/lib/toast';
 import { ThemeSettingsCard } from '../platform/ThemeSettingsCard';
 
@@ -58,6 +59,7 @@ export type ConfigurationSectionType =
   | 'master'
   | 'shift'
   | 'laundry'
+  | 'banquet'
   | 'invoice_header'
   | 'hrm_rules'
   | 'coupons'
@@ -453,6 +455,7 @@ export default function ProfileSettingsView({
     { id: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
     { id: 'shift', label: 'Shift Setup', icon: Clock },
     { id: 'laundry', label: 'Laundry Settings', icon: Shirt },
+    { id: 'banquet', label: 'Banquet Halls', icon: Building2 },
     { id: 'invoice_header', label: 'Bill Header', icon: FileText },
     { id: 'hrm_rules', label: 'Attendance & Salary Rules', icon: UserCheck },
     { id: 'coupons', label: 'Coupons', icon: Tag },
@@ -571,6 +574,12 @@ export default function ProfileSettingsView({
           onUpdateGlobalHotels={onUpdateGlobalHotels}
           onAddAuditLog={onAddAuditLog}
         />
+      )}
+
+      {effectiveSec === 'banquet' && (
+        <React.Suspense fallback={<div className="p-6 text-xs text-slate-400">Loading…</div>}>
+          <BanquetHallsModule />
+        </React.Suspense>
       )}
 
       {effectiveSec === 'invoice_header' && (
