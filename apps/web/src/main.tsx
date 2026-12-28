@@ -4,8 +4,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import App from './app/App.tsx';
 import { queryClient } from './data/queryClient';
 import './index.css';
+import './styles/aurelia.css';
+import { installAureliaTheme } from './shared/ui/aureliaTheme';
 import { startUiTranslator } from './shared/i18n/uiTranslator';
 import { showTestSiteBannerIfNeeded } from './shared/lib/testSiteBanner';
+
+installAureliaTheme();
 
 // Auto-recover if the browser tab is running a stale cached JS bundle after a server rebuild
 if (typeof window !== 'undefined') {
