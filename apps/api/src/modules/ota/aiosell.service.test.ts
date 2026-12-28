@@ -199,6 +199,59 @@ test("buildAiosellAriPayloads reflects real bookings, stop-sell, weekday/weekend
   assert.equal(built.restrictionUpdates[1].rooms[0].restrictions.stopSell, true);
 });
 
+test("buildAiosellAriPayloads sends the rate calendar rate of the matching meal plan first", () => {
+  const cfg: AiosellHotelConfig = {
+    enabled: true,
+    autoSyncInventory: true,
+    baseUrl: "https://live.aiosell.com/api/v2/cm",
+    pmsSlug: "directstay-prod",
+    hotelCode: "jaipur-palace-01",
+    username: "ds_prod",
+    password: "secret",
+    roomMappings: [
+      {
+        pmsCategory: "Deluxe",
+        roomCode: "deluxe",
+        ratePlans: [
+          { rateplanCode: "deluxe-s-ep", baseRate: 3000 },
+          { rateplanCode: "deluxe-s-cp", baseRate: 3000 },
+        ],
+      },
+    ],
+  };
+  const prevData = {
+    rooms: [{ id: "r1", hotelId: "h1", number: "101", category: "Deluxe", rate: 3000, status: "Available" }],
+    bookings: [],
+    roomBlocks: [],
+    otaInventoryAllocations: [
+      // Thu 10th: EP set on the calendar, CP not set (falls back to the weekday rule rate)
+      { hotelId: "h1", pmsCategoryName: "Deluxe", channelId: "ALL", date: "2026-12-10", stopSell: false, allocatedRooms: 0, rates: { EP: { base: 4200 } } },
+      // another hotel's calendar row must not leak in
+      { hotelId: "h2", pmsCategoryName: "Deluxe", channelId: "ALL", date: "2026-12-10", stopSell: false, allocatedRooms: 0, rates: { CP: { base: 9999 } } },
+    ],
+    otaRoomMappings: [],
+    otaRateRules: [{ hotelId: "h1", pmsCategoryName: "Deluxe", otaBasePrice: 3100, weekdayRate: 3100, weekendRate: 3800 }],
+  };
+  const built = buildAiosellAriPayloads({
+    hotelId: "h1",
+    prevData,
+    cfg,
+    computeHotelInventoryMatrix,
+    startDate: "2026-12-10",
+    endDate: "2026-12-10",
+  });
+  assert.deepEqual(built.rateUpdates, [
+    {
+      startDate: "2026-12-10",
+      endDate: "2026-12-10",
+      rates: [
+        { roomCode: "deluxe", rateplanCode: "deluxe-s-ep", rate: 4200 },
+        { roomCode: "deluxe", rateplanCode: "deluxe-s-cp", rate: 3100 },
+      ],
+    },
+  ]);
+});
+
 test("verifyAiosellWebhookAuth rejects missing auth header and rejects sandbox defaults in production", () => {
   const hotel = {
     id: "h1",

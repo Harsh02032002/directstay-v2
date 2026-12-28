@@ -515,6 +515,8 @@ export function createOtaInventoryController(legacyCtx: LegacyRouteContext) {
           date,
           allocatedRooms: Math.max(0, Number(allocatedRooms) || 0),
           stopSell: Boolean(stopSell),
+          // Rates set on the rate calendar live on the same row; a Stop Sell change keeps them.
+          ...(existingIdx >= 0 && rawAllocs[existingIdx]?.rates ? { rates: rawAllocs[existingIdx].rates } : {}),
           updatedAt: new Date().toISOString(),
         };
 
