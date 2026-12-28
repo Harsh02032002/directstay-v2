@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import crypto from "crypto";
 import { decryptOtaCredential, encryptOtaCredential, getMongoDatabase, maskOtaCredential, sanitizeOtaChannelForResponse, syncAllDomainCollections, withStateWriteLock } from "../../legacy/core";
 import type { LegacyRouteContext } from "../../legacy/routeContext";
+import { ratePlansOf } from "@directstay/shared/ota/rateCalendar";
 
 export function createOtaChannelsController(legacyCtx: LegacyRouteContext) {
   const { OTA_ROOM_TYPE_CATALOG, PORT, computeHotelInventoryMatrix, ensureHotelOtaChannels, isCallerAuthorizedForHotel, redactOtaLogPayload, resolveCallerIdentity } = legacyCtx;
@@ -82,6 +83,9 @@ export function createOtaChannelsController(legacyCtx: LegacyRouteContext) {
       });
     }
     const startDate = String(req.query.startDate || "").trim();
+    // Calendar view asks for up to 31 days; everything else keeps the 7-day matrix.
+    const requestedDays = Math.floor(Number(req.query.days) || 7);
+    const matrixDays = Math.min(31, Math.max(1, requestedDays));
 
     try {
       const db = await getMongoDatabase();
@@ -125,7 +129,7 @@ export function createOtaChannelsController(legacyCtx: LegacyRouteContext) {
         hotelBlocks,
         inventoryAllocations,
         startDate,
-        7
+        matrixDays
       );
 
       return res.json({
@@ -138,6 +142,7 @@ export function createOtaChannelsController(legacyCtx: LegacyRouteContext) {
         settlements,
         syncLogs,
         inventoryMatrix,
+        ratePlans: ratePlansOf(inventoryAllocations, effectiveHotelId),
         roomTypeCatalog: OTA_ROOM_TYPE_CATALOG,
       });
     } catch (err: any) {

@@ -6,6 +6,7 @@ import { createOtaInventoryController } from "./ota.inventory.controller";
 import { createOtaSyncController } from "./ota.sync.controller";
 import { createOtaWebhookController } from "./ota.webhook.controller";
 import { createOtaAiosellController } from "./ota.aiosell.controller";
+import { createOtaRateCalendarController } from "./ota.rateCalendar.controller";
 
 export function registerOtaRoutes(app: Express, legacyCtx: LegacyRouteContext, slot: "early" | "main" = "main"): void {
   if (slot !== "main") return;
@@ -14,6 +15,7 @@ export function registerOtaRoutes(app: Express, legacyCtx: LegacyRouteContext, s
   const sync = createOtaSyncController(legacyCtx);
   const webhook = createOtaWebhookController(legacyCtx);
   const aiosell = createOtaAiosellController(legacyCtx);
+  const rateCalendar = createOtaRateCalendarController(legacyCtx);
 
   app.post("/api/ota/sandbox-partner/:channel/:action", channels.sandboxPartner);
   app.get("/api/ota/state", channels.getOtaState);
@@ -26,6 +28,8 @@ export function registerOtaRoutes(app: Express, legacyCtx: LegacyRouteContext, s
   app.post("/api/ota/rates", inventory.saveRates);
   app.post("/api/ota/rates/bulk", inventory.saveBulkRates);
   app.post("/api/ota/inventory/allocation", inventory.saveInventoryAllocation);
+  app.post("/api/ota/rate-calendar", rateCalendar.saveRateCalendar);
+  app.post("/api/ota/rate-plans", rateCalendar.saveRatePlans);
   app.post("/api/ota/push", sync.pushOtaInventory);
   app.post("/api/ota/logs/:logId/retry", sync.retryOtaLog);
   app.post("/api/webhooks/ota/:channel", webhook.handleOtaWebhook);

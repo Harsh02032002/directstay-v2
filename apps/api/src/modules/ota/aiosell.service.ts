@@ -7,6 +7,7 @@
  */
 
 import crypto from "node:crypto";
+import { calendarRateOn, planForRatePlanCode, ratePlansOf } from "@directstay/shared/ota/rateCalendar";
 
 export interface AiosellRatePlanMapping {
   rateplanCode: string;
@@ -485,6 +486,8 @@ export function buildAiosellAriPayloads(params: {
     byCat.set(String(cat.categoryName || "").toLowerCase(), cat);
   }
 
+  const calendarPlans = ratePlansOf(hotelAllocs, hotelId);
+
   const findRuleForCategory = (catName: string) =>
     hotelRateRules.find((r: any) => String(r.pmsCategoryName || "").toLowerCase() === catName.toLowerCase());
 
@@ -550,8 +553,13 @@ export function buildAiosellAriPayloads(params: {
         const catBase = Number(cat?.basePrice || 0);
 
         for (const rp of m.ratePlans) {
+          // A rate set on the Channel Manager rate calendar for this plan and date comes first.
+          const calPlan = planForRatePlanCode(rp.rateplanCode, calendarPlans);
+          const calRate = calPlan ? calendarRateOn(hotelAllocs, hotelId, m.pmsCategory, dt, calPlan) : undefined;
           const resolvedRate =
-            ruleRate > 0
+            calRate !== undefined
+              ? calRate
+              : ruleRate > 0
               ? ruleRate
               : rp.baseRate !== undefined && rp.baseRate > 0
               ? Number(rp.baseRate)
