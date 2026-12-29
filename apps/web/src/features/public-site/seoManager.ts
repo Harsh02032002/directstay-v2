@@ -413,6 +413,11 @@ export function resolvePublicSeoPageFromPath(pathname: string): {
     return { pageKey: 'free-trial' };
   }
 
+  // /page/<slug>: a SuperAdmin custom page. It opens over the home page (the site shows it from the URL).
+  if (segs[0] === 'page' && segs.length === 2) {
+    return { pageKey: 'home' };
+  }
+
   // Handle /blog and /blog/:slug
   if (segs[0] === 'blog' || segs[0] === 'blogs') {
     if (segs.length === 1) {

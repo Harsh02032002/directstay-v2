@@ -9,6 +9,8 @@ export const Part8Section: React.FC = () => {
     onNavigateToLogin,
     systemWebsite,
     navigateToSeoRoute,
+    publishedCustomPages,
+    setActiveCustomPage,
     formattedSupportPhone,
     telHref,
   } = useFrontWebsitePrototype();
@@ -249,6 +251,21 @@ export const Part8Section: React.FC = () => {
                     Data Security &amp; Isolation
                   </a>
                 </li>
+                {(publishedCustomPages || []).map((p) => (
+                  <li key={p.id}>
+                    <a
+                      href={`/page/${p.slug}`}
+                      data-testid="footer-custom-page"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setActiveCustomPage(p);
+                      }}
+                      className="hover:text-[color:var(--ds-accent-light,#E5C687)] transition-colors text-left cursor-pointer"
+                    >
+                      {p.title}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
 

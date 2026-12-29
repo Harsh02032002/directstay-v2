@@ -3,6 +3,7 @@ import { CustomPage } from '@directstay/shared/types/pms';
 import { INITIAL_SYSTEM_WEBSITE, INITIAL_CUSTOM_PAGES } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { PublicSeoPageKey, PUBLIC_SEO_PAGES, HotelierGuideArticle, applySeoHeadTags, trackSeoConversionEvent, isDirectFreeRegistrationPath } from '../../seoManager';
+import { isPublishedCmsItem } from '@directstay/shared/seo/publicSite';
 import type { FrontWebsiteProps, Step } from '../shared';
 import { ADMIN_GALLERY_SLIDES_COUNT, LIFECYCLE_REPORTS_DATA } from '../shared';
 
@@ -132,7 +133,36 @@ export function useFrontWebsiteState({
   const contactFormSubmitted = contactSubmitted;
 
   const effectiveCustomPages = customPages && customPages.length > 0 ? customPages : INITIAL_CUSTOM_PAGES;
-  const publishedCustomPages = effectiveCustomPages.filter((p) => p.published);
+  const publishedCustomPages = effectiveCustomPages.filter((p) => isPublishedCmsItem(p));
+
+  // A custom page has its own address: /page/<slug>. Opening that link (from SuperAdmin, the footer,
+  // a menu or Google) shows the page; closing it goes back to the home address.
+  const customPageSlugFromPath = () => {
+    if (typeof window === 'undefined') return '';
+    const m = /^\/page\/([^/?#]+)\/?$/i.exec(window.location.pathname || '');
+    return m ? decodeURIComponent(m[1]).toLowerCase() : '';
+  };
+  React.useEffect(() => {
+    const syncFromPath = () => {
+      const slug = customPageSlugFromPath();
+      if (!slug) return;
+      const matched = publishedCustomPages.find((cp) => String(cp.slug || '').toLowerCase() === slug);
+      if (matched) setActiveCustomPage((cur) => (cur?.id === matched.id ? cur : matched));
+    };
+    syncFromPath();
+    window.addEventListener('popstate', syncFromPath);
+    return () => window.removeEventListener('popstate', syncFromPath);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publishedCustomPages.map((p) => `${p.id}:${p.slug}`).join('|')]);
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (activeCustomPage) {
+      const want = `/page/${activeCustomPage.slug}`;
+      if (activeCustomPage.slug && window.location.pathname.replace(/\/+$/, '') !== want) window.history.pushState({}, '', want);
+    } else if (customPageSlugFromPath()) {
+      window.history.replaceState({}, '', '/');
+    }
+  }, [activeCustomPage]);
 
   const navigateSeo = (pageKey: PublicSeoPageKey, sectionId?: string, blogSlug?: string) => {
     setMobileMenuOpen(false);

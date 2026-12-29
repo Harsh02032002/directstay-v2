@@ -175,6 +175,19 @@ export const SuperAdminPagesTab: React.FC<any> = () => {
                             <Link className="w-3 h-3 text-luxury-gold-600" />
                             <span className="truncate max-w-[200px]">/page/{page.slug}</span>
                           </div>
+                          {page.published ? (
+                            <a
+                              href={`/page/${page.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="open-live-page"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline"
+                            >
+                              Open live page ↗
+                            </a>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Draft: publish it to open on the website</span>
+                          )}
                         </div>
 
                         <p className="text-xs text-luxury-brown-600 line-clamp-3 leading-relaxed">
