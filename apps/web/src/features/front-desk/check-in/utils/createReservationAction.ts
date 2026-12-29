@@ -24,6 +24,7 @@ export function createReservationAction(model: ReturnType<typeof useCheckInFormA
     onUpdateBookings, setActiveSessionBookingId, isFutureAdvanceArrival, onAddAuditLog,
     customGuestsHotelId, city, state, country, idTypeLabel, idProofFileName, idProofFileData,
     idProofBackFileName, idProofBackFileData, setInlineBookingSuccess, setSelectedBooking, setIsNcStay,
+    validateBanquetHall, banquetLines, finalizeBanquetHall,
   } = model;
 
   const handleCreateReservationAction = async (
@@ -36,6 +37,11 @@ export function createReservationAction(model: ReturnType<typeof useCheckInFormA
       return;
     }
     if (!validateGuestIdsAndCorporateGstin()) {
+      return;
+    }
+    const hallErr = validateBanquetHall();
+    if (hallErr) {
+      showToast(hallErr, 'error');
       return;
     }
     if (checkInMode === 'single' && !(Number(adults) >= 1)) {
@@ -218,7 +224,14 @@ export function createReservationAction(model: ReturnType<typeof useCheckInFormA
             serviceName: String(s.serviceName || 'Hotel Service'),
             amount: serviceLineTotalOf(s),
             isChargeable: serviceLineTotalOf(s) > 0,
-          }));
+          })).concat(
+            banquetLines.map((l: { serviceId: string; serviceName: string; amount: number }) => ({
+              serviceId: l.serviceId,
+              serviceName: l.serviceName,
+              amount: l.amount,
+              isChargeable: l.amount > 0,
+            }))
+          );
 
       const notesPieces = [
         isNcStay ? 'NC (No Charge / Complimentary Stay)' : '',
@@ -338,6 +351,8 @@ export function createReservationAction(model: ReturnType<typeof useCheckInFormA
       // converts the SAME booking in-place instead of creating duplicate room bookings!
       setActiveSessionBookingId(newResId);
       activeSessionCategoryRef.current = bookingCategory;
+      const hallNo = finalizeBanquetHall(newResId, guestName.trim(), mobile.trim());
+      if (hallNo) showToast(`Banquet hall booked (${hallNo}). Hall rent and food are on this guest's room bill.`, 'success');
 
       const resolvedLabel =
         actionLabelOverride ||

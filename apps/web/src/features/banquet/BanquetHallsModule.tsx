@@ -217,7 +217,11 @@ export default function BanquetHallsModule() {
                     {ddmmyyyy(b.eventDate)} · {b.eventTime || SLOT_LABEL[(b.slot as BanquetSlot) || 'full']}
                   </span>
                   <span className={`px-2 py-0.5 rounded-full font-bold ${st === 'Cancelled' ? 'bg-rose-50 text-rose-700' : st === 'Completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{st || 'Confirmed'}</span>
-                  <span className="ml-auto font-bold">Total {inr(b.totalAmount)} · Paid {inr(b.advanceAmount)} · Balance {inr(bal)}</span>
+                  <span className="ml-auto font-bold">
+                    {b.billedOnStay
+                      ? `On room bill${b.billedStayId ? ` (${b.billedStayId})` : ''} · collect at check-out`
+                      : `Total ${inr(b.totalAmount)} · Paid ${inr(b.advanceAmount)} · Balance ${inr(bal)}`}
+                  </span>
                 </div>
                 <div className="text-slate-600">
                   {b.eventName || b.eventType} · {b.guestOrGroupName} ({b.mobile}) · {b.pax} guests{b.focPax ? ` (${b.focPax} FOC)` : ''}
@@ -226,7 +230,7 @@ export default function BanquetHallsModule() {
                 <div className="text-slate-500">
                   Hall {inr(b.hallRent)} + Food {inr(b.foodAmount)} · GST {inr(b.gstAmount)}
                 </div>
-                {st !== 'Cancelled' && st !== 'Completed' && (
+                {!b.billedOnStay && st !== 'Cancelled' && st !== 'Completed' && (
                   <div className="flex gap-2 pt-1">
                     <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => { setSettling(b); setSettleMethod('Cash'); }} data-settle>
                       Settle {inr(bal)}

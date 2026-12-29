@@ -48,6 +48,7 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
     onUpdateInventoryProducts, inventoryProducts, onUpdateInventoryMovements, inventoryStockMovements,
     onUpdateWaterBottles, customGuestsHotelId, setActivePrintDocument, setInlineBookingSuccess,
     setSelectedBooking, setActiveSessionBookingId, activeSessionCategoryRef, setEditingCheckIn,
+    validateBanquetHall, banquetLines, finalizeBanquetHall,
     setIsViewOnly, setIsNcStay, setLoadedExtraChargeIds, setLoadedPaymentIds, setLoadedSinglePaymentMeta,
     setCustomExtraRows, setApplyEarlyCheckInCharge, setEarlyCheckInCustomRate, setSinglePaymentRef,
     onClearInitialEditCheckIn, setChargeableWaterBottles, setComplimentaryWaterBottles,
@@ -88,6 +89,11 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
       return;
     }
     if (!validateGuestIdsAndCorporateGstin()) {
+      return;
+    }
+    const hallErr = validateBanquetHall();
+    if (hallErr) {
+      showToast(hallErr, 'error');
       return;
     }
 
@@ -559,6 +565,20 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
           dateTime: r.sourceDateTime || nowIsoSrv,
         });
       });
+    // Banquet hall rent / food booked in this form (or kept from the reservation): billed on the stay.
+    if (!editingCheckIn) {
+      (banquetLines as { serviceId: string; serviceName: string; amount: number }[])
+        .filter(l => Number(l.amount) > 0)
+        .forEach(l => {
+          stayServiceExtraCharges.push({
+            id: `BANQ-${l.serviceId}-${resolvedCheckInId}`,
+            category: 'Other' as const,
+            description: l.serviceName,
+            amount: Math.round(Number(l.amount) * 100) / 100,
+            dateTime: nowIsoSrv,
+          });
+        });
+    }
     if (otherCharges > 0) {
       stayServiceExtraCharges.push({
         id: `AUX-CHK-${resolvedCheckInId}`,
@@ -1500,6 +1520,11 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
       showToast(`Walk-In Guest ${guestName} directly checked in to Room ${primaryRoom}!`, 'success');
     }
 
+    if (!editingCheckIn) {
+      const hallNo = finalizeBanquetHall(effectiveBooking?.id || authoritativeCheckInResult.id, guestName.trim(), mobile.trim());
+      if (hallNo) showToast(`Banquet hall booked (${hallNo}). Hall rent and food are on this guest's room bill.`, 'success');
+    }
+
     // Set printable card active & inline confirmation after backend check
     setActivePrintDocument(authoritativeCheckInResult);
     setInlineBookingSuccess({
@@ -1587,6 +1612,7 @@ export function createSaveCheckIn(model: ReturnType<typeof createReservationActi
     setAdults(effectiveMode === 'walkin' ? 2 : '');
     setChildren(effectiveMode === 'walkin' ? 0 : '');
     setSelectedServiceIds([]);
+    model.resetBanquetHall?.();
     setOtherCharges(0);
     setAdvanceAmount(0);
     setPaidAmount(0);
