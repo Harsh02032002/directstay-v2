@@ -4,7 +4,7 @@ import { formatCurrency } from '../../../../shared/lib/formatters';
 import { renderDeltaBadge } from '../shared';
 import { useDashboardModule } from '../context';
 
-export const Part1Section: React.FC = () => {
+export const Part1Section: React.FC<{ hideKpis?: boolean }> = ({ hideKpis = false }) => {
   const {
     onSelectBooking,
     onNavigate,
@@ -189,6 +189,7 @@ export const Part1Section: React.FC = () => {
           {dashboardFinanceNote}
         </div>
       )}
+{!hideKpis && (
 <div className="ds-mobile-kpi-row grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
         {/* 1. Today's Revenue */}
         <div
@@ -313,6 +314,7 @@ export const Part1Section: React.FC = () => {
           </div>
         </div>
       </div>
+)}
 {/* ==================================================================== */}
 {/* ROW 2: ROOM STATUS • HOUSEKEEPING • ALERTS & TASKS • SNAPSHOT        */}
 {/* ==================================================================== */}

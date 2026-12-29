@@ -2,13 +2,14 @@ import React from 'react';
 import { BedDouble, CheckCircle2, Clock, Sparkles, ShieldCheck, Bell, CalendarDays, GripVertical, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useDashboardModule } from '../context';
 
-export const Part2Section: React.FC = () => {
+export const Part2Section: React.FC<{ hideCards?: boolean }> = ({ hideCards = false }) => {
   const {
     onNavigate,
     metrics,
   } = useDashboardModule();
   return (
     <>
+{!hideCards && (
 <div className="ds-mobile-card-row grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {/* Card 1: ROOM STATUS */}
         <div className="bg-white rounded-2xl border border-[#E8DEC8] p-4 shadow-2xs flex flex-col justify-between">
@@ -306,6 +307,8 @@ export const Part2Section: React.FC = () => {
           </div>
         </div>
       </div>
+)}
+
 {/* ==================================================================== */}
 {/* LIVE ROOM STATUS RACK (CLICK ROOM FOR ACTIONS / PROCEDURE)          */}
 {/* ==================================================================== */}
