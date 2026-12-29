@@ -1,4 +1,5 @@
 import React from 'react';
+import { SUPERADMIN_PLAN_CHOICES, currentSuperAdminPlanKey } from '@directstay/shared/billing/renewalPlans';
 import { Building, X, Edit, Sliders, Check } from 'lucide-react';
 import { useSuperAdminHub } from '../context';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
@@ -412,7 +413,7 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
       {/* Change Package Modal */}
       {packageChangingHotel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-luxury-brown-100 shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+          <div className="bg-white rounded-3xl border border-luxury-brown-100 shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto animate-fade-in">
             {/* Header */}
             <div className="bg-gradient-to-r from-luxury-brown-900 to-luxury-brown-950 text-white p-6 flex justify-between items-center border-b border-luxury-gold-500/10">
               <div className="flex items-center gap-2">
@@ -432,27 +433,41 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
                 Update the active package plan for <strong className="text-luxury-brown-950">{packageChangingHotel.name}</strong>. Changing the package resets the pricing and extends the validity.
               </p>
 
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  { plan: 'Trial', name: 'Free Trial', price: '₹0 (7 Days)' },
-                  { plan: 'Monthly', name: 'Monthly Pro', price: '₹1,899 (30 Days)' },
-                  { plan: 'HalfYearly', name: '6-Month Plan', price: '₹7,999 (180 Days)' },
-                  { plan: 'Yearly', name: 'Yearly Enterprise', price: '₹14,000 (365 Days)' }
-                ].map(p => (
-                  <button
-                    key={p.plan}
-                    onClick={() => handleChangePackage(packageChangingHotel.id, p.plan as any)}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                      packageChangingHotel.subscriptionPlan === p.plan 
-                        ? 'border-luxury-gold-500 bg-luxury-gold-500/10 shadow-xs' 
-                        : 'border-luxury-brown-100 hover:bg-luxury-beige-50'
-                    }`}
-                  >
-                    <span className="block text-xs font-bold text-luxury-brown-950">{p.name}</span>
-                    <span className="text-[10px] text-luxury-brown-500 font-mono">{p.price}</span>
-                  </button>
-                ))}
-              </div>
+              {(['Trial', 'Yearly', 'Monthly'] as const).map((group) => {
+                const currentKey = currentSuperAdminPlanKey(packageChangingHotel);
+                const items = SUPERADMIN_PLAN_CHOICES.filter((c) => c.subscriptionPlan === group);
+                return (
+                  <div key={group} className="space-y-1.5">
+                    {group !== 'Trial' && (
+                      <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-luxury-brown-500">
+                        {group === 'Yearly' ? 'Yearly plans (365 days)' : 'Monthly plans (30 days)'}
+                      </p>
+                    )}
+                    <div className={`grid gap-2 ${group === 'Trial' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'}`}>
+                      {items.map((c) => (
+                        <button
+                          key={c.key}
+                          data-testid={`change-plan-${c.key}`}
+                          onClick={() => handleChangePackage(packageChangingHotel.id, c.key)}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            currentKey === c.key
+                              ? 'border-luxury-gold-500 bg-luxury-gold-500/10 shadow-xs'
+                              : 'border-luxury-brown-100 hover:bg-luxury-beige-50'
+                          }`}
+                        >
+                          <span className="block text-xs font-bold text-luxury-brown-950">{c.name.replace(' (Monthly)', '')}</span>
+                          <span className="text-[10px] text-luxury-brown-500 font-mono">{c.priceLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {!currentSuperAdminPlanKey(packageChangingHotel) && packageChangingHotel.subscriptionPlan && (
+                <p className="text-[11px] text-amber-700">
+                  Current plan: {packageChangingHotel.subscriptionPlan} (old plan). Choose one of the plans above to move it to the new prices.
+                </p>
+              )}
 
               <CustomValidityEditor
                 key={packageChangingHotel.id}

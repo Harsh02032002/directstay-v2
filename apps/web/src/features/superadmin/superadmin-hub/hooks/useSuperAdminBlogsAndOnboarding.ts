@@ -4,7 +4,8 @@ import { savePmsData } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { syncAllToSupabase } from '../../../../data/supabaseClient';
 import { readFileAsCompressedDataUrl } from '../../../../shared/lib/imageCompression';
-import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { getTodayIst, addDaysIst } from '@directstay/shared/dates/reportingDates';
+import { superAdminPlanChoice, monthlyValueOfHotelPlan } from '@directstay/shared/billing/renewalPlans';
 
 export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
   const {
@@ -309,10 +310,8 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
 
   const monthlyRevenueSum = hotels.reduce((sum, h) => {
     if (h.subscriptionStatus !== 'Active' || h.status !== 'Approved') return sum;
-    if (h.subscriptionPlan === 'Monthly') return sum + 1899;
-    if (h.subscriptionPlan === 'HalfYearly') return sum + Math.round(7999 / 6);
-    if (h.subscriptionPlan === 'Yearly') return sum + Math.round(14000 / 12);
-    return sum;
+    // What each paying hotel's plan is worth per month, from the price it actually pays.
+    return sum + monthlyValueOfHotelPlan(h);
   }, 0);
 
   const totalRevenueSum = hotels.reduce((sum, h) => {
@@ -379,20 +378,9 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
     const newId = `hotel-${Date.now()}`;
     const defaultLogo = newHotelLogo.trim() || 'https://images.unsplash.com/photo-1542038784456-1ea8e935640e?w=150&auto=format&fit=crop&q=60';
     
-    // Calculate Plan prices
-    let planPrice = 0;
-    if (selectedPlan === 'Monthly') planPrice = 1899;
-    if (selectedPlan === 'HalfYearly') planPrice = 7999;
-    if (selectedPlan === 'Yearly') planPrice = 14000;
-
-    const calculateEndDate = (plan: typeof selectedPlan) => {
-      const d = new Date();
-      if (plan === 'Trial') d.setDate(d.getDate() + 7);
-      else if (plan === 'Monthly') d.setDate(d.getDate() + 30);
-      else if (plan === 'HalfYearly') d.setDate(d.getDate() + 180);
-      else if (plan === 'Yearly') d.setDate(d.getDate() + 365);
-      return d.toISOString().split('T')[0];
-    };
+    // Free trial or a website plan (same prices as the website).
+    const planChoice = superAdminPlanChoice(selectedPlan) || superAdminPlanChoice('Trial')!;
+    const planPrice = planChoice.price;
 
     const adminUser = newHotelUsername.trim() || 'admin';
     const adminPass = newHotelPassword.trim() || 'password';
@@ -407,11 +395,12 @@ export function useSuperAdminBlogsAndOnboarding(ctx: any): any {
       website: newHotelWebsite.trim() || `www.${newHotelName.toLowerCase().replace(/\s+/g, '')}.com`,
       logoUrl: defaultLogo,
       status: 'Approved',
-      subscriptionPlan: selectedPlan,
+      subscriptionPlan: planChoice.subscriptionPlan,
+      ...(planChoice.packageId ? { packageId: planChoice.packageId } : {}),
       subscriptionStatus: 'Active',
       subscriptionPrice: planPrice,
       trialStartDate: getTodayIst(),
-      subscriptionEndDate: calculateEndDate(selectedPlan),
+      subscriptionEndDate: addDaysIst(getTodayIst(), planChoice.days),
       roomTierLimit: roomTier,
       username: adminUser,
       password: adminPass,

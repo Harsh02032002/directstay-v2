@@ -53,3 +53,19 @@ test('coupon form input is checked', () => {
   assert.equal(ok.ok, true);
   if (ok.ok) assert.deepEqual(ok.coupon.plans, ['Yearly']);
 });
+
+import { SUPERADMIN_PLAN_CHOICES, currentSuperAdminPlanKey, monthlyValueOfHotelPlan } from './renewalPlans';
+
+test('SuperAdmin plan choices are the website plans', () => {
+  const byKey = Object.fromEntries(SUPERADMIN_PLAN_CHOICES.map((c) => [c.key, c]));
+  assert.equal(byKey.Trial.price, 0);
+  assert.equal(byKey.Trial.days, 7);
+  assert.deepEqual([byKey['pkg-standard'].price, byKey['pkg-professional'].price, byKey['pkg-advanced'].price], [5999, 13999, 24000]);
+  assert.deepEqual([byKey['pkg-standard-monthly'].price, byKey['pkg-professional-monthly'].price, byKey['pkg-advanced-monthly'].price], [899, 1399, 1999]);
+  assert.equal(byKey['pkg-standard'].days, 365);
+  assert.equal(byKey['pkg-standard-monthly'].days, 30);
+  assert.equal(currentSuperAdminPlanKey({ subscriptionPlan: 'Yearly', packageId: 'pkg-professional' }), 'pkg-professional');
+  assert.equal(currentSuperAdminPlanKey({ subscriptionPlan: 'HalfYearly', packageId: '' }), undefined);
+  assert.equal(monthlyValueOfHotelPlan({ subscriptionPlan: 'Yearly', subscriptionPrice: 24000 }), 2000);
+  assert.equal(monthlyValueOfHotelPlan({ subscriptionPlan: 'Monthly', subscriptionPrice: 899 }), 899);
+});

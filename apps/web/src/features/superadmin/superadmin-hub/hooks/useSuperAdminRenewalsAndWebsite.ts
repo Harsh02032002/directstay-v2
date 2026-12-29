@@ -3,7 +3,9 @@ import { Hotel, SystemWebsiteConfig, WebsiteBlogPost, SubscriptionInvoice, SeoMe
 import { INITIAL_SYSTEM_WEBSITE } from '../../../../data/dummyData';
 import { showToast } from '@directstay/shared/lib/toast';
 import { sendRenewalReceiptEmail } from '../../../notifications/pmsEmailDispatcher';
-import { getTodayIst } from '@directstay/shared/dates/reportingDates';
+import { getTodayIst, addDaysIst } from '@directstay/shared/dates/reportingDates';
+import { superAdminPlanChoice } from '@directstay/shared/billing/renewalPlans';
+
 import { recordApprovedSubscriptionPayment, recordRejectedSubscriptionPayment } from '@directstay/shared/billing/subscriptionLedger';
 
 export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
@@ -50,11 +52,11 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
           ? matchedPkg.priceYearly
           : matchedPkg.priceMonthly
         : plan === 'Yearly'
-        ? 14000
+        ? superAdminPlanChoice('pkg-standard')?.price || 0
         : plan === 'HalfYearly'
         ? 7999
         : plan === 'Monthly'
-        ? 1899
+        ? superAdminPlanChoice('pkg-standard-monthly')?.price || 0
         : 0;
     const defaultPkgName =
       req?.requestedPackageName ||
@@ -263,30 +265,27 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
     }
   };
 
-  const handleChangePackage = (hotelId: string, newPlan: 'Trial' | 'Monthly' | 'HalfYearly' | 'Yearly') => {
+  // Put a hotel on the free trial or one of the website plans (Standard / Professional / Advanced, yearly or monthly).
+  // The validity starts today (India time) and runs for the plan's days.
+  const handleChangePackage = (hotelId: string, choiceKey: string) => {
+    const choice = superAdminPlanChoice(choiceKey);
+    if (!choice) return;
+    const today = getTodayIst();
     const updated = hotels.map(h => {
       if (h.id === hotelId) {
-        let planPrice = 0;
-        if (newPlan === 'Monthly') planPrice = 1899;
-        if (newPlan === 'HalfYearly') planPrice = 7999;
-        if (newPlan === 'Yearly') planPrice = 14000;
-
-        const d = new Date();
-        if (newPlan === 'Trial') d.setDate(d.getDate() + 7);
-        else if (newPlan === 'Monthly') d.setDate(d.getDate() + 30);
-        else if (newPlan === 'HalfYearly') d.setDate(d.getDate() + 180);
-        else if (newPlan === 'Yearly') d.setDate(d.getDate() + 365);
-
         return {
           ...h,
-          subscriptionPlan: newPlan,
-          subscriptionPrice: planPrice,
-          subscriptionEndDate: d.toISOString().split('T')[0],
+          subscriptionPlan: choice.subscriptionPlan,
+          subscriptionPrice: choice.price,
+          ...(choice.packageId ? { packageId: choice.packageId } : {}),
+          subscriptionActivatedAt: today,
+          subscriptionEndDate: addDaysIst(today, choice.days),
           subscriptionStatus: 'Active' as const
         };
       }
       return h;
     });
+    showToast(`${choice.name}: valid till ${addDaysIst(today, choice.days)}`, 'success');
     if (onUpdateHotels) {
       onUpdateHotels(updated);
     }
@@ -346,7 +345,8 @@ export function useSuperAdminRenewalsAndWebsite(ctx: any): any {
   const [onboardingStep, setOnboardingStep] = useState<number>(1);
   const [stepErrors, setStepErrors] = useState<string | null>(null);
   const [roomTier, setRoomTier] = useState<'1-10' | '10-20' | '20-30' | '30-50'>('1-10');
-  const [selectedPlan, setSelectedPlan] = useState<'Trial' | 'Monthly' | 'HalfYearly' | 'Yearly'>('Trial');
+  // 'Trial' or a website plan's package id (see SUPERADMIN_PLAN_CHOICES).
+  const [selectedPlan, setSelectedPlan] = useState<string>('Trial');
   const [selectedTemplate, setSelectedTemplate] = useState<'Boutique' | 'Luxury' | 'Budget'>('Boutique');
   const [dragActive, setDragActive] = useState(false);
 

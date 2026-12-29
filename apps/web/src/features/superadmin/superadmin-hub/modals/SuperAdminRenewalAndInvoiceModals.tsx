@@ -1,4 +1,5 @@
 import React from 'react';
+import { SUPERADMIN_PLAN_CHOICES } from '@directstay/shared/billing/renewalPlans';
 import SubscriptionInvoiceModal from '../../../subscription/SubscriptionInvoiceModal';
 import { X, CheckCircle, RefreshCw } from 'lucide-react';
 import { useSuperAdminHub } from '../context';
@@ -99,18 +100,20 @@ export const SuperAdminRenewalAndInvoiceModals: React.FC<any> = () => {
                   1. Select Package Taken by Hotel *
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {[
-                    { plan: 'Monthly' as const, name: 'Monthly Pro Package', price: 1899, days: '30 Days Validity' },
-                    { plan: 'HalfYearly' as const, name: '6-Month Growth Package', price: 7999, days: '180 Days Validity' },
-                    { plan: 'Yearly' as const, name: '1-Year Enterprise Package', price: 14000, days: '365 Days Validity' },
-                  ].map((opt) => {
-                    const isSelected = renewalSelectedPlan === opt.plan && !renewalSelectedPkgId;
+                  {SUPERADMIN_PLAN_CHOICES.filter((c) => c.packageId).map((c) => ({
+                    plan: c.subscriptionPlan as 'Monthly' | 'Yearly',
+                    pkgId: c.packageId as string,
+                    name: c.name,
+                    price: c.price,
+                    days: `${c.days} Days Validity`,
+                  })).map((opt) => {
+                    const isSelected = renewalSelectedPkgId === opt.pkgId;
                     return (
                       <button
-                        key={opt.plan}
+                        key={opt.pkgId}
                         type="button"
                         onClick={() => {
-                          setRenewalSelectedPkgId('');
+                          setRenewalSelectedPkgId(opt.pkgId);
                           setRenewalSelectedPlan(opt.plan);
                           setRenewalSelectedPkgName(opt.name);
                           setRenewalBaseAmount(opt.price);

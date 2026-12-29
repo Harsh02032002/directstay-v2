@@ -207,3 +207,60 @@ export function samePlanIn(options: SaaSPackage[], pkgOrId: Pick<SaaSPackage, 'i
   const family = renewalPlanFamily(known || { id, code: '' });
   return options.find((p) => renewalPlanFamily(p) === family);
 }
+
+/** A plan SuperAdmin can put a hotel on (onboarding, "Change Subscription Package"): the free trial or a website plan. */
+export interface SuperAdminPlanChoice {
+  /** 'Trial' or the package id (e.g. 'pkg-standard', 'pkg-standard-monthly'). */
+  key: string;
+  subscriptionPlan: 'Trial' | 'Monthly' | 'Yearly';
+  packageId?: string;
+  name: string;
+  /** Price before GST. */
+  price: number;
+  days: number;
+  /** Short line for the button, e.g. "₹5,999 + GST · 365 days". */
+  priceLabel: string;
+}
+
+const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+
+/** Free trial, then the three website plans yearly, then the same plans monthly (same prices as the website). */
+export const SUPERADMIN_PLAN_CHOICES: SuperAdminPlanChoice[] = [
+  { key: 'Trial', subscriptionPlan: 'Trial', name: 'Free Trial', price: 0, days: 7, priceLabel: '₹0 · 7 days' },
+  ...ALL_RENEWAL_PLANS.map((p): SuperAdminPlanChoice => {
+    const monthly = renewalPlanKey(p) === 'Monthly';
+    const price = monthly ? Number(p.priceMonthly) || 0 : Number(p.priceYearly) || 0;
+    const days = Number(p.durationDays) || (monthly ? 30 : 365);
+    return {
+      key: p.id,
+      subscriptionPlan: monthly ? 'Monthly' : 'Yearly',
+      packageId: p.id,
+      name: p.name,
+      price,
+      days,
+      priceLabel: `${inr(price)} + GST · ${days} days`,
+    };
+  }),
+];
+
+export function superAdminPlanChoice(key: string | null | undefined): SuperAdminPlanChoice | undefined {
+  return SUPERADMIN_PLAN_CHOICES.find((c) => c.key === key);
+}
+
+/** Which choice a hotel is on now (by its package, else Trial), or undefined for an old plan such as 6-Month. */
+export function currentSuperAdminPlanKey(hotel: HotelPlanInfo): string | undefined {
+  if (hotel?.subscriptionPlan === 'Trial') return 'Trial';
+  const byPkg = hotel?.packageId ? superAdminPlanChoice(hotel.packageId) : undefined;
+  if (byPkg && byPkg.subscriptionPlan === hotel?.subscriptionPlan) return byPkg.key;
+  return undefined;
+}
+
+/** What a hotel's plan is worth per month (before GST), from the price it pays. */
+export function monthlyValueOfHotelPlan(hotel: { subscriptionPlan?: string | null; subscriptionPrice?: number | null } | null | undefined): number {
+  const price = Number(hotel?.subscriptionPrice) || 0;
+  if (price <= 0) return 0;
+  if (hotel?.subscriptionPlan === 'Monthly') return price;
+  if (hotel?.subscriptionPlan === 'HalfYearly') return Math.round(price / 6);
+  if (hotel?.subscriptionPlan === 'Yearly') return Math.round(price / 12);
+  return 0;
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { SUPERADMIN_PLAN_CHOICES } from '@directstay/shared/billing/renewalPlans';
 import { ArrowRight, ArrowLeft, ExternalLink, Building, X, AlertCircle, Edit } from 'lucide-react';
 import { useSuperAdminHub } from '../context';
 
@@ -275,20 +276,20 @@ export const SuperAdminHotelModals: React.FC<any> = () => {
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-luxury-brown-700 block">Subscription Package Pack *</label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
-                      {[
-                        { val: 'Trial', lab: 'Free Trial', desc: '7 Days' },
-                        { val: 'Monthly', lab: 'Monthly', desc: '₹1899 + GST' },
-                        { val: 'HalfYearly', lab: '6-Month', desc: '₹7999 + GST' },
-                        { val: 'Yearly', lab: 'Yearly', desc: '₹14000 + GST' }
-                      ].map(planOption => (
+                      {SUPERADMIN_PLAN_CHOICES.map(planOption => (
                         <button
-                          key={planOption.val}
+                          key={planOption.key}
                           type="button"
-                          onClick={() => setSelectedPlan(planOption.val as any)}
-                          className={`p-2 rounded-xl border text-center transition-all ${selectedPlan === planOption.val ? 'border-luxury-gold-500 bg-luxury-gold-500/10 font-bold text-luxury-brown-950 shadow-xs' : 'border-luxury-brown-100 hover:bg-luxury-beige-50 text-luxury-brown-600'}`}
+                          data-testid={`onboard-plan-${planOption.key}`}
+                          onClick={() => setSelectedPlan(planOption.key)}
+                          className={`p-2 rounded-xl border text-center transition-all ${selectedPlan === planOption.key ? 'border-luxury-gold-500 bg-luxury-gold-500/10 font-bold text-luxury-brown-950 shadow-xs' : 'border-luxury-brown-100 hover:bg-luxury-beige-50 text-luxury-brown-600'}`}
                         >
-                          <span className="block text-xs font-serif">{planOption.lab}</span>
-                          <span className="text-[9px] text-luxury-brown-500 font-mono block">{planOption.desc}</span>
+                          <span className="block text-xs font-serif">
+                            {planOption.key === 'Trial'
+                              ? 'Free Trial'
+                              : `${planOption.name.split(' ')[0]} · ${planOption.subscriptionPlan}`}
+                          </span>
+                          <span className="text-[9px] text-luxury-brown-500 font-mono block">{planOption.priceLabel}</span>
                         </button>
                       ))}
                     </div>
