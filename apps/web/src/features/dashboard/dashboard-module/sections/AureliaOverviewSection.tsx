@@ -23,7 +23,7 @@ import type { KpiDeltaSummary } from '../../dashboardMetrics';
 import { useDashboardModule } from '../context';
 
 /**
- * Aurelia "Executive Overview" layout of the dashboard top area (staging review only).
+ * Aurelia "Executive Overview" layout of the dashboard top area (light design).
  * Shows the same numbers and opens the same screens as the KPI row and the four status
  * cards it replaces; it reads only what useDashboardState already computes.
  */

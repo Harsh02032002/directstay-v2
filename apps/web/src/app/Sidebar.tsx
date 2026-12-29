@@ -45,6 +45,7 @@ import {
   LayoutTemplate,
   Tag,
 } from 'lucide-react';
+import { AdminDesignSwitch } from '../shared/ui/AdminDesignSwitch';
 import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types/pms';
 import { deriveAllowedSidebarTabsFromRolePerm } from '../features/staff/hrm/RolePermissionsView';
@@ -1286,6 +1287,7 @@ export default function Sidebar({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <AdminDesignSwitch compact />
           {unreadNotificationsCount > 0 && (
             <button
               type="button"

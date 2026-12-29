@@ -12,6 +12,7 @@ import { usePosQrOrderBeep } from '../../../features/notifications/usePosQrOrder
 import { RenewalReminderBanner } from '../../../features/subscription/RenewalReminderBanner';
 import { StandalonePosLayout } from '../lazyScreens';
 import { useAppShell } from '../context';
+import { AdminDesignSwitch } from '../../../shared/ui/AdminDesignSwitch';
 import { AppToastOverlay } from './AppToastOverlay';
 import { AppEmbeddedPublicBookingPage } from './AppEmbeddedPublicBookingPage';
 import { AppTabContentPrimary } from './AppTabContentPrimary';
@@ -358,6 +359,7 @@ export const AppAuthenticatedShell: React.FC = () => {
                 ← Return to Super Admin
               </button>
             )}
+            <AdminDesignSwitch />
             <button
               type="button"
               onClick={() => { leavePublicBookingView(); setActiveTab('profile'); }}

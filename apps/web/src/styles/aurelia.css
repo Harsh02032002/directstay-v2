@@ -1,10 +1,13 @@
 /* ============================================================================
-   AURELIA LOOK for /admin (staging: admin.directstay.online)
+   AURELIA LOOK: the light design of /admin (switch in the top bar)
    Only active when <html> has the class "ds-aurelia" (see shared/ui/aureliaTheme.ts).
    Visual layer only: no element, button or feature is added, removed or moved.
    Light sidebar with a soft gold active pill, warm off-white page, white cards
    with larger radius and soft shadows, gold primary buttons, Inter headings.
+   Screen only: printed bills and reports look the same in both designs.
    ============================================================================ */
+
+@media screen {
 
 html.ds-aurelia {
   --au-bg: #F7F6F2;
@@ -388,3 +391,4 @@ html.ds-aurelia main :is(div)[class*="bg-slate-100"][class*="p-0.5"] {
   border-color: var(--au-line) !important;
 }
 
+}

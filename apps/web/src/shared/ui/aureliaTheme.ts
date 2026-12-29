@@ -1,30 +1,65 @@
+import { useSyncExternalStore } from 'react';
+
 /**
- * Aurelia look for /admin (styles/aurelia.css), shown only where it is being reviewed:
- * the staging site (admin.directstay.online) and local development, on /admin pages.
- * directstay.online keeps today's look until it is approved.
- * Override in the browser console: localStorage.setItem('ds_aurelia', '1' | '0').
+ * The two designs of /admin: "dark" (the original look) and "light" (Aurelia, styles/aurelia.css).
+ * Each person picks one with the switch in the top bar; the choice is kept in their browser.
+ * Until they pick, directstay.online shows dark and the staging site (admin.*) shows light.
  */
+export type AdminDesign = 'dark' | 'light';
+
 const CLASS_NAME = 'ds-aurelia';
+const STORAGE_KEY = 'ds_aurelia'; // '1' = light, '0' = dark
 
-function isReviewHost(host: string): boolean {
-  return host.startsWith('admin.') || host === 'localhost' || host === '127.0.0.1';
-}
+type PageLocation = { hostname: string; pathname: string };
 
-export function aureliaEnabled(loc: { hostname: string; pathname: string } = window.location): boolean {
-  let forced: string | null = null;
+let chosen: AdminDesign | null = null; // keeps the choice for this visit when storage is blocked
+
+function savedDesign(): AdminDesign | null {
   try {
-    forced = window.localStorage.getItem('ds_aurelia');
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    if (value === '1') return 'light';
+    if (value === '0') return 'dark';
   } catch {
-    forced = null;
+    /* private mode */
   }
-  if (forced === '0') return false;
-  const adminPage = /^\/admin(\/|$)/i.test(loc.pathname);
-  if (forced === '1') return adminPage;
-  return adminPage && isReviewHost(loc.hostname.toLowerCase());
+  return chosen;
 }
+
+export function isAdminPage(loc: PageLocation = window.location): boolean {
+  return /^\/admin(\/|$)/i.test(loc.pathname);
+}
+
+export function aureliaEnabled(loc: PageLocation = window.location): boolean {
+  if (!isAdminPage(loc)) return false;
+  const design = savedDesign() ?? (loc.hostname.toLowerCase().startsWith('admin.') ? 'light' : 'dark');
+  return design === 'light';
+}
+
+const listeners = new Set<() => void>();
 
 function sync(): void {
   document.documentElement.classList.toggle(CLASS_NAME, aureliaEnabled());
+  listeners.forEach((notify) => notify());
+}
+
+export function setAdminDesign(design: AdminDesign): void {
+  chosen = design;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, design === 'light' ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+  sync();
+}
+
+function subscribe(notify: () => void): () => void {
+  listeners.add(notify);
+  return () => listeners.delete(notify);
+}
+
+/** True while the light design is showing; re-renders the caller when it changes. */
+export function useAureliaEnabled(): boolean {
+  return useSyncExternalStore(subscribe, () => aureliaEnabled());
 }
 
 let installed = false;
@@ -37,9 +72,14 @@ export function installAureliaTheme(): void {
     const original = window.history[key];
     window.history[key] = function (this: History, ...args: Parameters<History['pushState']>) {
       const result = original.apply(this, args);
-      sync();
+      // After the current render: a page change can happen while React is rendering.
+      queueMicrotask(sync);
       return result;
     } as History['pushState'];
   }
   window.addEventListener('popstate', sync);
+  // Another tab of the same browser changed the design.
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) sync();
+  });
 }
