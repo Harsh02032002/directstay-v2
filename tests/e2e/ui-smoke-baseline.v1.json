@@ -1187,6 +1187,25 @@
  },
  {
   "path": [
+   "Property Setup",
+   "Banquet Halls"
+  ],
+  "id": "ps-banquet-halls",
+  "clicked": true,
+  "popup": false,
+  "errors": [],
+  "headings": [
+   "System Configuration & Property Setup",
+   "Banquet Halls"
+  ],
+  "buttons": 18,
+  "inputs": 1,
+  "tables": 0,
+  "textLength": 1034,
+  "errorScreen": false
+ },
+ {
+  "path": [
    "Configuration",
    "Tax Setup"
   ],
