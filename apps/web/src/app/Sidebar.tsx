@@ -43,6 +43,7 @@ import {
   MessageCircle,
   BellRing,
   LayoutTemplate,
+  Tag,
 } from 'lucide-react';
 import { openStandalonePosInNewTab } from '../features/pos/posConfigHelpers';
 import { UserRole, Hotel, Staff, RolePermission } from '@directstay/shared/types/pms';
@@ -69,8 +70,8 @@ import {
 interface SidebarProps {
   activeTab: string;
   setActiveTab: (tab: any) => void;
-  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites';
-  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites') => void;
+  superAdminSubTab?: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites' | 'coupons';
+  onSelectSuperAdminSubTab?: (tab: 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites' | 'coupons') => void;
   ownerSubTab?: HotelOwnerSubTab;
   onSelectOwnerSubTab?: (tab: HotelOwnerSubTab) => void;
   financeSubTab?: string;
@@ -626,6 +627,7 @@ export default function Sidebar({
       { id: 'support', label: 'Support Live Chat', icon: MessageCircle },
       { id: 'push', label: 'Push Notifications', icon: BellRing },
       { id: 'hotelWebsites', label: 'Hotel Websites', icon: LayoutTemplate },
+      { id: 'coupons', label: 'Coupons', icon: Tag },
     ] as const;
 
     const ownerItems: { id: HotelOwnerSubTab; label: string; icon: any }[] = [
@@ -667,6 +669,8 @@ export default function Sidebar({
                 ? 'Chat'
                 : it.id === 'push'
                 ? 'Push'
+                : it.id === 'coupons'
+                ? 'Coupons'
                 : 'Pages',
             icon: it.icon,
             active: activeTab === 'superAdminHub' && superAdminSubTab === it.id,

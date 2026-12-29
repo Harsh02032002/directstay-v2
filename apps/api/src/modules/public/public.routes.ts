@@ -1,5 +1,6 @@
 // HTTP routes of the "public" area, moved verbatim from apps/api/src/legacy/server.ts by
 // scripts/split-legacy-server/split.cjs. Business logic is unchanged.
+import { normalizeCouponCode, quotePlanWithCoupon } from "@directstay/shared/billing/platformCoupons";
 import type { Express } from "express";
 import zlib from "zlib";
 import { getSuperAdminOnboardingAlertEmail, getHotelOnboardingEmail } from "../email/email.service";
@@ -414,6 +415,37 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
         todayYmd: getTodayIst(),
       });
 
+      // Coupon typed on the form: checked again here, and the payment amounts are worked out by the server.
+      const couponCode = normalizeCouponCode(hotel?.renewalRequest?.couponCode);
+      let couponsAfter: any[] | null = null;
+      if (couponCode && newHotel.renewalRequest) {
+        const coupons: any[] = Array.isArray(currentState.platformCoupons) ? currentState.platformCoupons : [];
+        const rr = newHotel.renewalRequest;
+        const quote = quotePlanWithCoupon({
+          coupons,
+          code: couponCode,
+          plan: normalizedPlan,
+          baseAmount: Number(rr.baseAmount) || 0,
+          todayYmd: getTodayIst(),
+        });
+        if (!quote.ok) {
+          return res.status(400).json({ success: false, error: quote.error || "Coupon is not valid." });
+        }
+        Object.assign(rr, {
+          couponCode,
+          couponDiscount: quote.discount,
+          baseAmount: quote.baseAmount,
+          gstRate: quote.gstRate,
+          gstAmount: quote.gstAmount,
+          cgstAmount: quote.cgstAmount,
+          sgstAmount: quote.sgstAmount,
+          totalAmount: quote.totalAmount,
+          requestedAmount: quote.totalAmount,
+        });
+        newHotel.subscriptionCouponCode = couponCode;
+        couponsAfter = coupons.map((c) => (c && c.code === couponCode ? { ...c, usedCount: (Number(c.usedCount) || 0) + 1 } : c));
+      }
+
       const taggedRooms: any[] = [];
       const taggedStaff: any[] = [];
       const taggedPolicies: any[] = [];
@@ -474,6 +506,7 @@ export function registerPublicRoutes(app: Express, legacyCtx: LegacyRouteContext
           ? [{ ...auditLog, hotelId }, ...(Array.isArray(currentState.auditLogs) ? currentState.auditLogs : [])]
           : currentState.auditLogs || [],
         notifications: [saRegNotification, hotelWelcomeNotification, ...existingNotifs],
+        ...(couponsAfter ? { platformCoupons: couponsAfter } : {}),
       };
 
       await db.collection("pms_app_state").replaceOne(

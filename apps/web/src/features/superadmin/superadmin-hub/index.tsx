@@ -22,6 +22,7 @@ import { SuperAdminEditAndAssignModals } from './modals/SuperAdminEditAndAssignM
 import { SuperAdminPackageModal } from './modals/SuperAdminPackageModal';
 import { SuperAdminRenewalAndInvoiceModals } from './modals/SuperAdminRenewalAndInvoiceModals';
 import { SuperAdminPushTab } from '../../platform/SuperAdminPushTab';
+import { SuperAdminCouponsTab } from '../../platform/SuperAdminCouponsTab';
 
 export type { HotelAdminUser, SuperAdminHubProps } from './types';
 
@@ -54,6 +55,7 @@ export default function SuperAdminHub(props: SuperAdminHubProps) {
         {ctx.activeSubTab === 'support' && <SuperAdminSupportTab />}
         {ctx.activeSubTab === 'push' && <SuperAdminPushTab />}
         {ctx.activeSubTab === 'hotelWebsites' && <SuperAdminHotelWebsitesTab />}
+        {ctx.activeSubTab === 'coupons' && <SuperAdminCouponsTab />}
       </div>
     </SuperAdminHubProvider>
   );

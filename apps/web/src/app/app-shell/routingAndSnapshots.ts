@@ -1,9 +1,9 @@
 import { UserRole } from '@directstay/shared/types/pms';
 import { type HotelOwnerSubTab } from '../../features/owner/HotelOwnerView';
 
-export type SuperAdminSubTabType = 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites';
+export type SuperAdminSubTabType = 'dashboard' | 'hotels' | 'packages' | 'users' | 'leads' | 'website' | 'blogs' | 'pages' | 'banners' | 'support' | 'push' | 'hotelWebsites' | 'coupons';
 
-export const VALID_SUPERADMIN_SUBTABS = new Set<SuperAdminSubTabType>(['dashboard', 'hotels', 'packages', 'users', 'leads', 'website', 'blogs', 'pages', 'banners', 'support', 'push', 'hotelWebsites']);
+export const VALID_SUPERADMIN_SUBTABS = new Set<SuperAdminSubTabType>(['dashboard', 'hotels', 'packages', 'users', 'leads', 'website', 'blogs', 'pages', 'banners', 'support', 'push', 'hotelWebsites', 'coupons']);
 export const VALID_OWNER_SUBTABS = new Set<HotelOwnerSubTab>(['dashboard', 'property', 'bookings', 'financials', 'occupancy', 'staff', 'subscription', 'auditLogs']);
 export const VALID_ADMIN_TABS = new Set<string>([
   'dashboard', 'frontDesk', 'todayBookings', 'rooms', 'housekeeping',
@@ -32,6 +32,7 @@ export const SUPERADMIN_ROUTE_ALIASES: Record<string, SuperAdminSubTabType | 'pr
   'hotel-websites': 'hotelWebsites',
   support: 'support',
   push: 'push',
+  coupons: 'coupons',
   notifications: 'notifications',
   profile: 'profile'
 };

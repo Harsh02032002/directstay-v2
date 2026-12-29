@@ -1465,7 +1465,8 @@ export const TENANT_SCOPED_STATE_KEYS: string[] = [
  * Per-hotel state lists that are not part of the tenant sync merge above (no client syncs them through
  * /api/db/sync) but still belong to one hotel: a hotel login must never read or overwrite another hotel's.
  */
-export const TENANT_PRIVATE_EXTRA_STATE_KEYS: string[] = ["taxSettings", "lostAndFound"];
+// platformCoupons: SuperAdmin subscription coupons. They carry no hotelId, so a hotel login gets none of them.
+export const TENANT_PRIVATE_EXTRA_STATE_KEYS: string[] = ["taxSettings", "lostAndFound", "platformCoupons"];
 
 // AES-256-GCM Encryption at rest for OTA API Keys & Secrets
 export const OTA_ENCRYPTION_KEY = crypto.scryptSync(

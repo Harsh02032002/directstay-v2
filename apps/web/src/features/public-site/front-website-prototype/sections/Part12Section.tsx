@@ -17,6 +17,14 @@ export const Part12Section: React.FC = () => {
     cgstAmount,
     sgstAmount,
     totalAmount,
+    couponInput,
+    setCouponInput,
+    couponError,
+    couponBusy,
+    couponLive,
+    couponDiscount,
+    applyCoupon,
+    removeCoupon,
     onboardUtrRef,
     setOnboardUtrRef,
     onboardPayerUpi,
@@ -65,6 +73,12 @@ export const Part12Section: React.FC = () => {
                       <span className="text-luxury-brown-300">Base Pack Rate:</span>
                       <span className="text-white">₹{planDetails.price.toLocaleString()}</span>
                     </div>
+                    {couponLive ? (
+                      <div className="flex justify-between text-emerald-300 font-bold" data-testid="coupon-discount-line">
+                        <span>Coupon {couponLive.code}{couponLive.label ? ` (${couponLive.label})` : ''}:</span>
+                        <span>− ₹{couponDiscount.toLocaleString('en-IN')}</span>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between text-luxury-gold-300/90">
                       <span>CGST (9%):</span>
                       <span>₹{cgstAmount.toLocaleString('en-IN')}</span>
@@ -84,6 +98,51 @@ export const Part12Section: React.FC = () => {
                     <span>₹{totalAmount.toLocaleString()}</span>
                   </div>
                 </div>
+
+                {selectedPlan !== 'Trial' && (
+                  <div className="p-4 bg-black/40 border border-luxury-gold-500/20 rounded-2xl space-y-2" data-testid="coupon-box">
+                    <label className="block text-[10px] font-mono uppercase tracking-widest text-luxury-gold-300 font-bold">
+                      Have a coupon code?
+                    </label>
+                    {couponLive ? (
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-emerald-300 font-bold">
+                          {couponLive.code} applied · you save ₹{couponDiscount.toLocaleString('en-IN')} (+ GST on it)
+                        </span>
+                        <button type="button" onClick={removeCoupon} className="text-luxury-brown-200 underline hover:text-white">
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              applyCoupon();
+                            }
+                          }}
+                          placeholder="e.g. NEWYEAR25"
+                          maxLength={24}
+                          className="flex-1 min-w-0 bg-black/60 border border-[#8C7355]/30 rounded-xl px-3 py-2 text-sm text-white font-mono uppercase placeholder:normal-case placeholder:text-luxury-brown-400 focus:outline-none focus:border-luxury-gold-400"
+                          aria-label="Coupon code"
+                        />
+                        <button
+                          type="button"
+                          onClick={applyCoupon}
+                          disabled={couponBusy}
+                          className="px-4 py-2 rounded-xl bg-luxury-gold-400 text-luxury-brown-950 text-xs font-bold hover:bg-luxury-gold-300 disabled:opacity-60"
+                        >
+                          {couponBusy ? 'Checking…' : 'Apply'}
+                        </button>
+                      </div>
+                    )}
+                    {couponError ? <p className="text-[11px] text-rose-300">{couponError}</p> : null}
+                  </div>
+                )}
 
                 {/* Direct UPI Payment Only (7684023584-4@ybl — No Card/Gateway) */}
                 {selectedPlan === 'Trial' ? (

@@ -120,6 +120,11 @@ export function createStateSyncController(legacyCtx: LegacyRouteContext) {
         const roomConflicts = stripSyncRoomConflicts({ incoming: data, prev: prevData, todayIso: getTodayIst() });
         // Linen counts, linen laundry batches and their movements belong to the server (Laundry module).
         const linenGuard = protectServerLinenOnSync(data, prevData, changedKeys);
+        // Subscription coupons are written only by /api/superadmin/coupons; a browser save never changes them.
+        if (Object.prototype.hasOwnProperty.call(data, "platformCoupons")) {
+          delete data.platformCoupons;
+          changedKeys.delete("platformCoupons");
+        }
 
         const mergedStateData: Record<string, any> = {
           ...prevData,

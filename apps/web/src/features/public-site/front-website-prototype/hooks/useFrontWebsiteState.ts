@@ -313,10 +313,73 @@ export function useFrontWebsiteState({
   };
 
   const planDetails = getPlanDetails(selectedPlan);
-  const gstAmount = Math.round(planDetails.price * 0.18);
-  const cgstAmount = Number((planDetails.price * 0.09).toFixed(2));
-  const sgstAmount = Number((planDetails.price * 0.09).toFixed(2));
-  const totalAmount = planDetails.price + gstAmount;
+  // Coupon from SuperAdmin: the server checks the code and gives the price; GST is on the price after the discount.
+  const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<null | {
+    code: string;
+    label?: string;
+    plan: string;
+    basePrice: number;
+    discount: number;
+    netAmount: number;
+    gstAmount: number;
+    cgstAmount: number;
+    sgstAmount: number;
+    totalAmount: number;
+  }>(null);
+  const couponLive =
+    appliedCoupon && appliedCoupon.plan === selectedPlan && appliedCoupon.basePrice === planDetails.price ? appliedCoupon : null;
+  const couponDiscount = couponLive ? couponLive.discount : 0;
+  const gstAmount = couponLive ? couponLive.gstAmount : Math.round(planDetails.price * 0.18);
+  const cgstAmount = couponLive ? couponLive.cgstAmount : Number((planDetails.price * 0.09).toFixed(2));
+  const sgstAmount = couponLive ? couponLive.sgstAmount : Number((planDetails.price * 0.09).toFixed(2));
+  const totalAmount = couponLive ? couponLive.totalAmount : planDetails.price + gstAmount;
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponError('Enter a coupon code.');
+      return;
+    }
+    setCouponBusy(true);
+    setCouponError('');
+    try {
+      const resp = await fetch('/api/public/coupons/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, plan: selectedPlan, baseAmount: planDetails.price }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.success || !json.quote) {
+        setAppliedCoupon(null);
+        setCouponError(json?.error || 'Coupon is not valid.');
+        return;
+      }
+      const q = json.quote;
+      setAppliedCoupon({
+        code: q.code || code,
+        label: q.label,
+        plan: selectedPlan,
+        basePrice: planDetails.price,
+        discount: q.discount,
+        netAmount: q.netAmount,
+        gstAmount: q.gstAmount,
+        cgstAmount: q.cgstAmount,
+        sgstAmount: q.sgstAmount,
+        totalAmount: q.totalAmount,
+      });
+    } catch {
+      setCouponError('Could not check the coupon. Please try again.');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+  };
 
   // Direct UPI Onboarding Checkout state (UPI Only — 7684023584-4@ybl)
   const [onboardUtrRef, setOnboardUtrRef] = useState('');
@@ -534,6 +597,14 @@ export function useFrontWebsiteState({
     cgstAmount,
     sgstAmount,
     totalAmount,
+    couponInput,
+    setCouponInput,
+    couponError,
+    couponBusy,
+    couponLive,
+    couponDiscount,
+    applyCoupon,
+    removeCoupon,
     onboardUtrRef,
     setOnboardUtrRef,
     onboardPayerUpi,

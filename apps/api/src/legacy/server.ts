@@ -57,6 +57,7 @@ import { registerBookingsRoutes } from "../modules/bookings/bookings.routes";
 import { registerEmailRoutes } from "../modules/email/email.routes";
 import { registerGuestServicesRoutes } from "../modules/guest-services/guestServices.routes";
 import { registerLinenLaundryRoutes } from "../modules/laundry/linenLaundry.routes";
+import { registerCouponRoutes } from "../modules/superadmin/coupons.routes";
 import { registerFinanceRoutes } from "../modules/finance/finance.routes";
 import { registerReportsRoutes } from "../modules/reports/reports.routes";
 import { registerCronRoutes } from "../modules/cron/cron.routes";
@@ -538,6 +539,7 @@ async function startServer() {
   registerEmailRoutes(app, legacyRouteCtx, "main");
   registerGuestServicesRoutes(app, legacyRouteCtx, "main");
   registerLinenLaundryRoutes(app, legacyRouteCtx);
+  registerCouponRoutes(app, legacyRouteCtx);
   registerFinanceRoutes(app, legacyRouteCtx, "main");
   registerReportsRoutes(app, legacyRouteCtx, "main");
   registerCronRoutes(app, legacyRouteCtx, "main");
