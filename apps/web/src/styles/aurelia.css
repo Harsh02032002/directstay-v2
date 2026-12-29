@@ -1,0 +1,390 @@
+/* ============================================================================
+   AURELIA LOOK for /admin (staging: admin.directstay.online)
+   Only active when <html> has the class "ds-aurelia" (see shared/ui/aureliaTheme.ts).
+   Visual layer only: no element, button or feature is added, removed or moved.
+   Light sidebar with a soft gold active pill, warm off-white page, white cards
+   with larger radius and soft shadows, gold primary buttons, Inter headings.
+   ============================================================================ */
+
+html.ds-aurelia {
+  --au-bg: #F7F6F2;
+  --au-card: #FFFFFF;
+  --au-line: #EEEAE2;
+  --au-line-2: #E7E1D4;
+  --au-ink: #141824;
+  --au-text: #2B3140;
+  --au-muted: #7B8190;
+  /* follow the hotel's chosen theme accent (Theme settings); default gold */
+  --au-gold: var(--ds-accent, #C99A2E);
+  --au-gold-2: color-mix(in srgb, var(--au-gold) 72%, white);
+  --au-gold-ink: color-mix(in srgb, var(--au-gold) 62%, black);
+  --au-gold-soft: color-mix(in srgb, var(--au-gold) 12%, white);
+  --au-gold-line: color-mix(in srgb, var(--au-gold) 32%, white);
+  --au-shadow: 0 1px 2px rgba(20, 24, 36, 0.04), 0 10px 28px -14px rgba(20, 24, 36, 0.12);
+  --au-shadow-hover: 0 2px 4px rgba(20, 24, 36, 0.05), 0 16px 36px -16px rgba(20, 24, 36, 0.18);
+}
+
+html.ds-aurelia body {
+  background-color: var(--au-bg) !important;
+  color: var(--au-text);
+}
+
+html.ds-aurelia main {
+  background-color: var(--au-bg);
+}
+
+/* ---------------------------------------------------------------- sidebar */
+
+html.ds-aurelia aside:not([class*="bg-white"]):not([class*="bg-transparent"]),
+html.ds-aurelia aside[data-testid="directstay-pms-sidebar"],
+html.ds-aurelia :is(div, nav)[class*="bg-[color:var(--ds-primary"]:not(main *):not(.fixed.inset-0) {
+  background: var(--au-card) !important;
+  background-color: var(--au-card) !important;
+  color: var(--au-text) !important;
+  border-color: var(--au-line) !important;
+}
+
+html.ds-aurelia aside[data-testid="directstay-pms-sidebar"] {
+  border-right: 1px solid var(--au-line) !important;
+  box-shadow: 1px 0 0 rgba(20, 24, 36, 0.02);
+}
+
+/* dark-theme text colours used by the sidebar, mobile header, drawer and bottom bar */
+html.ds-aurelia :is(aside, [class*="bg-[color:var(--ds-primary"]:not(main *))
+  :is([class*="text-[#FBF4E0]"], [class*="text-[#E6DCD2]"], [class*="text-[#F5D88A]"]) {
+  color: var(--au-ink) !important;
+}
+html.ds-aurelia :is(aside, [class*="bg-[color:var(--ds-primary"]:not(main *))
+  :is([class*="text-[#D8CBB8]"]) {
+  color: var(--au-text) !important;
+}
+html.ds-aurelia :is(aside, [class*="bg-[color:var(--ds-primary"]:not(main *))
+  :is([class*="text-[#A89376]"], [class*="text-[#9E886B]"], [class*="text-[#8C7355]"]) {
+  color: var(--au-muted) !important;
+}
+html.ds-aurelia :is(aside, [class*="bg-[color:var(--ds-primary"]:not(main *))
+  :is([class*="border-[#2B211A]"], [class*="border-[#2C221B]"], [class*="border-[#2F241B]"], [class*="border-[#34281E]"], [class*="border-[#2E231B]"], [class*="border-[#35291F]"], [class*="border-[#382B20]"], [class*="border-[#3C2E22]"]) {
+  border-color: var(--au-line) !important;
+}
+
+/* property card + hotel picker */
+html.ds-aurelia aside :is([class*="bg-[#211913]"], [class*="bg-[#1E1610]"]),
+html.ds-aurelia [class*="bg-[color:var(--ds-primary,#231B15)]"]:not(main *) {
+  background: #FBFAF6 !important;
+  border-color: var(--au-line-2) !important;
+}
+html.ds-aurelia aside [class*="hover:bg-[#2A2018]"]:hover {
+  background: var(--au-gold-soft) !important;
+}
+
+/* nav rows */
+html.ds-aurelia aside :is(button, a)[class*="hover:bg-[color:var(--ds-primary"]:hover,
+html.ds-aurelia aside [class*="hover:bg-[#241C16]"]:hover {
+  background: #F6F3EC !important;
+  color: var(--au-ink) !important;
+}
+
+/* open group */
+html.ds-aurelia aside [class*="bg-[#261D16]"] {
+  background: #FAF7EF !important;
+  color: var(--au-gold-ink) !important;
+}
+
+/* active item: soft gold pill like the reference */
+html.ds-aurelia aside :is(button, a)[class*="from-[color:var(--ds-accent-2"],
+html.ds-aurelia [class*="bg-[color:var(--ds-primary"]:not(main *) :is(button, a)[class*="from-[color:var(--ds-accent-2"] {
+  background: var(--au-gold-soft) !important;
+  color: var(--au-gold-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--au-gold-line) !important;
+}
+html.ds-aurelia aside :is(button, a)[class*="from-[color:var(--ds-accent-2"] svg {
+  color: var(--au-gold) !important;
+}
+
+/* brand word mark */
+html.ds-aurelia aside .font-serif,
+html.ds-aurelia [class*="bg-[color:var(--ds-primary"]:not(main *) .font-serif {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.01em;
+}
+
+/* logout buttons that were dark rose */
+html.ds-aurelia :is(aside, [class*="bg-[color:var(--ds-primary"]:not(main *)) [class*="bg-rose-950"] {
+  background: #FFF1F2 !important;
+  color: #BE123C !important;
+  border-color: #FECDD3 !important;
+}
+
+/* mobile bottom bar */
+html.ds-aurelia [class*="bg-[color:var(--ds-primary,#17120F)]/98"] {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-top-color: var(--au-line) !important;
+  box-shadow: 0 -6px 20px rgba(20, 24, 36, 0.06) !important;
+}
+
+/* ---------------------------------------------------------------- headings */
+
+html.ds-aurelia main :is(h1, h2).font-serif {
+  font-family: var(--font-sans) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--au-ink) !important;
+}
+
+/* ---------------------------------------------------------------- cards */
+
+html.ds-aurelia main .bg-white:is(.rounded-2xl, .rounded-xl, .rounded-3xl) {
+  border-color: var(--au-line) !important;
+  box-shadow: var(--au-shadow) !important;
+}
+html.ds-aurelia main .bg-white.rounded-2xl,
+html.ds-aurelia main .bg-white.rounded-3xl {
+  border-radius: 20px !important;
+}
+html.ds-aurelia main .bg-white.rounded-xl {
+  border-radius: 14px !important;
+}
+html.ds-aurelia main .bg-white:is(.rounded-2xl, .rounded-xl):hover {
+  box-shadow: var(--au-shadow-hover) !important;
+}
+
+/* cards inside cards stay flat */
+html.ds-aurelia main .bg-white .bg-white:is(.rounded-2xl, .rounded-xl) {
+  box-shadow: none !important;
+}
+
+/* small grey stat tiles */
+html.ds-aurelia main :is(.bg-slate-50, .bg-gray-50, .bg-luxury-beige-50).rounded-xl {
+  background: #FAF9F5 !important;
+  border-color: var(--au-line) !important;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+/* the dark primary action buttons become the gold buttons of the reference */
+html.ds-aurelia main :is(button, a):is(
+  [class*="bg-luxury-brown-9"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
+  [class*="bg-slate-900"],
+  [class*="bg-slate-800"]
+):not(:disabled) {
+  background: linear-gradient(135deg, var(--au-gold-2) 0%, var(--au-gold) 100%) !important;
+  color: #1E1606 !important;
+  border: 1px solid #C08F23 !important;
+  box-shadow: 0 6px 16px -8px rgba(201, 154, 46, 0.65) !important;
+}
+html.ds-aurelia main :is(button, a):is(
+  [class*="bg-luxury-brown-9"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
+  [class*="bg-slate-900"],
+  [class*="bg-slate-800"]
+):not(:disabled) * {
+  color: #1E1606 !important;
+}
+html.ds-aurelia main :is(button, a):is(
+  [class*="bg-luxury-brown-9"],
+  [class*="bg-[color:var(--ds-primary,#17120F)]"],
+  [class*="bg-slate-900"],
+  [class*="bg-slate-800"]
+):not(:disabled):hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 20px -8px rgba(201, 154, 46, 0.8) !important;
+}
+
+/* pill / tab buttons get the softer reference radius */
+html.ds-aurelia main button.rounded-lg {
+  border-radius: 10px !important;
+}
+
+/* ---------------------------------------------------------------- forms */
+
+html.ds-aurelia main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  border-color: var(--au-line-2) !important;
+  border-radius: 12px !important;
+  background-color: #FCFBF8 !important;
+}
+html.ds-aurelia main :is(input, select, textarea):focus {
+  border-color: var(--au-gold) !important;
+  box-shadow: 0 0 0 3px rgba(201, 154, 46, 0.18) !important;
+  outline: none !important;
+  background-color: #FFFFFF !important;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+html.ds-aurelia main table thead,
+html.ds-aurelia main table thead tr,
+html.ds-aurelia main table thead th {
+  background: #FAF8F2 !important;
+  background-color: #FAF8F2 !important;
+  color: var(--au-muted) !important;
+  border-bottom: 1px solid var(--au-line-2) !important;
+}
+html.ds-aurelia main table tbody tr:nth-child(even) {
+  background: #FDFCFA !important;
+}
+html.ds-aurelia main table tbody tr:hover {
+  background: #FBF6EA !important;
+}
+html.ds-aurelia main table tbody td {
+  border-bottom-color: #F2EFE8 !important;
+}
+
+/* ---------------------------------------------------------------- modals */
+
+html.ds-aurelia .fixed.inset-0 > .bg-white:is(.rounded-2xl, .rounded-xl, .rounded-3xl),
+html.ds-aurelia .fixed.inset-0 .bg-white.rounded-2xl {
+  border-radius: 22px !important;
+  box-shadow: 0 24px 60px -20px rgba(20, 24, 36, 0.35) !important;
+}
+
+/* espresso-gradient buttons (e.g. Dashboard "New Reservation") -> gold */
+html.ds-aurelia main button:is([class*="from-[#1E1610]"], [class*="from-[#17120F]"], [class*="from-black"]):not(:disabled) {
+  background: linear-gradient(135deg, var(--au-gold-2) 0%, var(--au-gold) 100%) !important;
+  color: #1E1606 !important;
+  border: 1px solid #C08F23 !important;
+  box-shadow: 0 6px 16px -8px rgba(201, 154, 46, 0.65) !important;
+}
+html.ds-aurelia main button:is([class*="from-[#1E1610]"], [class*="from-[#17120F]"], [class*="from-black"]):not(:disabled) :is(span, svg) {
+  color: #1E1606 !important;
+}
+
+/* page header strip in main */
+html.ds-aurelia header:not(main header),
+html.ds-aurelia [data-testid="app-topbar"] {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: var(--au-line) !important;
+  backdrop-filter: blur(8px);
+}
+
+/* coloured count pills a touch softer */
+html.ds-aurelia main span.rounded-full:is([class*="bg-rose-50"], [class*="bg-amber-50"], [class*="bg-emerald-50"], [class*="bg-blue-50"]) {
+  font-weight: 700 !important;
+}
+
+/* mobile bottom bar: active tab as soft gold pill, inactive grey */
+html.ds-aurelia [class*="bg-[color:var(--ds-primary,#17120F)]/98"] button[class*="bg-[color:var(--ds-primary,#281E16)]"] {
+  background: var(--au-gold-soft) !important;
+  color: var(--au-gold-ink) !important;
+  border-color: var(--au-gold-line) !important;
+}
+html.ds-aurelia [class*="bg-[color:var(--ds-primary,#17120F)]/98"] :is([class*="text-[#B5A48B]"], [class*="text-[#A89376]"]) {
+  color: var(--au-muted) !important;
+}
+
+
+/* ============================================================================
+   DARK PANELS -> LIGHT (hero banners, dark list headers, dark cards, badges)
+   Espresso/near-black backgrounds written as hex; real status colours are kept.
+   ============================================================================ */
+html.ds-aurelia main :is(div, section, header, article, aside, nav, tr, thead, td, th, li):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) {
+  background: linear-gradient(135deg, #FFFFFF 0%, var(--au-gold-soft) 100%) !important;
+  color: var(--au-ink) !important;
+  border-color: var(--au-gold-line) !important;
+}
+html.ds-aurelia main :is(div, section, article):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0):is(.rounded-2xl, .rounded-3xl, .rounded-xl) {
+  box-shadow: var(--au-shadow) !important;
+}
+/* list header strips (grid "tables") look like the table header */
+html.ds-aurelia main div[class*="grid-cols-12"]:is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) {
+  background: #F9F8F4 !important;
+  color: #6B7280 !important;
+  border: 1px solid var(--au-line-2) !important;
+  box-shadow: none !important;
+}
+/* text that was light-on-dark inside those panels */
+html.ds-aurelia main :is(div, section, header, article, aside, nav, tr, thead, td, th, li):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0)
+  :is(h1, h2, h3, h4, h5, p, span, div, strong, b, label, small, td, th, .text-white, [class*="text-white/"]):not(button):not(button *):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-amber"]):not([class*="bg-blue"]):not([class*="bg-sky"]):not([class*="bg-indigo"]):not([class*="bg-violet"]),
+html.ds-aurelia main :is(div, section, header, article, aside, nav, tr, thead, td, th, li):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) > :is(svg) {
+  color: var(--au-ink) !important;
+}
+html.ds-aurelia main :is(div, section, header, article, aside, nav, tr, thead, td, th, li):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0)
+  :is([class*="text-[#F5D88A]"], [class*="text-[#DFB962]"], [class*="text-[#E0BD6B]"], [class*="text-[color:var(--ds-accent"], [class*="text-luxury-gold"], [class*="text-amber-2"], [class*="text-amber-3"], [class*="text-amber-4"], [class*="text-yellow-3"]):not(button):not(button *) {
+  color: var(--au-gold-ink) !important;
+}
+html.ds-aurelia main :is(div, section, header, article, aside, nav, tr, thead, td, th, li):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0)
+  :is([class*="text-[#9"], [class*="text-[#A"], [class*="text-[#B"], [class*="text-[#8"], [class*="text-slate-3"], [class*="text-slate-4"], [class*="text-gray-3"], [class*="text-gray-4"], [class*="text-white/6"], [class*="text-white/7"], [class*="text-white/5"]):not(button):not(button *) {
+  color: var(--au-muted) !important;
+}
+html.ds-aurelia main :is(div, section, header, article, aside, nav, tr, thead, td, th, li):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) [class*="border-white/"] {
+  border-color: var(--au-gold-line) !important;
+}
+/* small dark badges -> soft accent badge */
+html.ds-aurelia main span:is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) {
+  background: var(--au-gold-soft) !important;
+  color: var(--au-gold-ink) !important;
+  border: 1px solid var(--au-gold-line) !important;
+}
+html.ds-aurelia main span:is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) * { color: var(--au-gold-ink) !important; }
+/* dark buttons -> accent primary buttons (same as the other primary actions) */
+html.ds-aurelia main :is(button, a, label):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0):not(:disabled) {
+  background: linear-gradient(135deg, var(--au-gold-2) 0%, var(--au-gold) 100%) !important;
+  color: #1E1606 !important;
+  border: 1px solid var(--au-gold) !important;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--au-gold) 65%, transparent) !important;
+}
+html.ds-aurelia main :is(button, a, label):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0):not(:disabled) * { color: #1E1606 !important; }
+/* translucent chips/buttons that sat on dark banners */
+html.ds-aurelia main :is(div, section, header, article):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) :is([class*="bg-white/"], [class*="bg-black/"]) {
+  background: rgba(255, 255, 255, 0.8) !important;
+  border-color: var(--au-gold-line) !important;
+  color: var(--au-ink) !important;
+}
+html.ds-aurelia main :is(div, section, header, article):is([class*="bg-[#1"], [class*="bg-[#2"], [class*="from-[#1"], [class*="from-[#2"], [class*="from-[color:var(--ds-primary"], [class*="bg-black"], [class*="bg-gray-900"], [class*="bg-zinc-900"], [class*="bg-neutral-900"], [class*="bg-stone-900"]):not([class*="#15805D"]):not([class*="#1E3A8A"]):not([class*="#172554"]):not([class*="#11694B"]):not([class*="#25D366"]):not([class*="#263449"]):not([class*="#1a2433"]):not([class*="#1A2433"]):not([class*="#10B981"]):not([class*="#1D4ED8"]):not([class*="#16A34A"]):not([class*="#2563EB"]):not([class*="#22C55E"]):not([class*="#1E40AF"]):not([class*="#2E7D32"]):not([class*="#1B5E20"]):not(.fixed):not(.inset-0) button:is([class*="bg-white/"], [class*="bg-black/"]) * { color: var(--au-ink) !important; }
+
+/* ============================================================================
+   MODERN TABLES
+   ============================================================================ */
+html.ds-aurelia main table {
+  font-size: 13px;
+}
+html.ds-aurelia main table thead th {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  padding: 12px 16px !important;
+  color: #6B7280 !important;
+  background: #F9F8F4 !important;
+  border-bottom: 1px solid var(--au-line-2) !important;
+}
+html.ds-aurelia main table thead tr:first-child th:first-child { border-top-left-radius: 12px; }
+html.ds-aurelia main table thead tr:first-child th:last-child { border-top-right-radius: 12px; }
+html.ds-aurelia main table tbody td {
+  padding-top: 13px !important;
+  padding-bottom: 13px !important;
+  border-bottom: 1px solid #F1EEE7 !important;
+  color: var(--au-text);
+}
+html.ds-aurelia main table tbody tr { transition: background-color 0.12s ease; }
+html.ds-aurelia main table tbody tr:nth-child(even) { background: transparent !important; }
+html.ds-aurelia main table tbody tr:hover { background: var(--au-gold-soft) !important; }
+html.ds-aurelia main table tbody tr:last-child td { border-bottom: 0 !important; }
+html.ds-aurelia main table tfoot td,
+html.ds-aurelia main table tfoot th {
+  background: #FAF8F2 !important;
+  font-weight: 700 !important;
+  border-top: 1px solid var(--au-line-2) !important;
+}
+/* scroll wrappers around tables get a soft frame */
+html.ds-aurelia main :is(.overflow-x-auto, .overflow-auto):has(> table) {
+  border-radius: 14px;
+}
+
+/* ============================================================================
+   KPI / STAT CARDS: same feel everywhere
+   ============================================================================ */
+html.ds-aurelia main .bg-white:is(.rounded-2xl, .rounded-xl) :is(.uppercase.tracking-wider, .uppercase.tracking-widest):is(.text-\[10px\], .text-\[11px\], .text-xs):not(button *):not(span[class*="bg-"]) {
+  letter-spacing: 0.07em !important;
+}
+html.ds-aurelia main :is(.text-2xl, .text-3xl).font-extrabold,
+html.ds-aurelia main :is(.text-2xl, .text-3xl).font-black {
+  letter-spacing: -0.02em;
+}
+
+/* segmented tab groups: white pill on light track */
+html.ds-aurelia main :is(div)[class*="bg-slate-100"][class*="p-1"],
+html.ds-aurelia main :is(div)[class*="bg-slate-100"][class*="p-0.5"] {
+  background: #F3F1EC !important;
+  border-color: var(--au-line) !important;
+}
+

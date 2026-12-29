@@ -6,6 +6,8 @@ import { Part1Section } from './sections/Part1Section';
 import { Part2Section } from './sections/Part2Section';
 import { Part3Section } from './sections/Part3Section';
 import { Part4Section } from './sections/Part4Section';
+import { AureliaOverviewSection } from './sections/AureliaOverviewSection';
+import { aureliaEnabled } from '../../../shared/ui/aureliaTheme';
 
 export * from './shared';
 
@@ -15,13 +17,15 @@ export const DashboardModule: React.FC<DashboardModuleProps> = (props) => {
   const s1 = useDashboardState(props);
   const m1 = { ...s1 };
   const ctx = m1;
+  const aurelia = aureliaEnabled();
   Object.assign(liveRef.current, ctx);
 
   return (
     <DashboardModuleProvider value={ctx}>
       <div className="space-y-4 sm:space-y-5">
-        <Part1Section />
-        <Part2Section />
+        <Part1Section hideKpis={aurelia} />
+        {aurelia && <AureliaOverviewSection />}
+        <Part2Section hideCards={aurelia} />
         <Part3Section />
         <Part4Section />
       </div>
