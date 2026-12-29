@@ -1,6 +1,7 @@
 import React from 'react';
 import { UserCheck, UserX, Printer, Phone, Eye, X, Pencil, Clock, Check, Receipt, Trash2, ArrowUpRight } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { ListPager, usePagedRows } from '../../../../shared/ui/ListPager';
 
 export default function BookingsList({ model }: { model: ScreenModel }) {
   const {
@@ -8,6 +9,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
     handleOpenEditModal, handleGenerateOrViewInvoiceForBooking, invoices, handlePrintCard, onCheckIn,
     handleOpenUpgradeModal, handleOpenCheckoutModal, handleDeleteBooking,
   } = model;
+  const bookingsPager = usePagedRows(filteredBookings || [], 10);
 
   return (
     <>
@@ -42,7 +44,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-luxury-brown-50">
-                {filteredBookings.map((b) => {
+                {bookingsPager.pageRows.map((b) => {
                   const statusText = getBookingStatusText(b);
                   const bAmount = getBookingAmountVal(b);
                   
@@ -244,7 +246,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
 
           {/* Card list for mobile screens */}
           <div className="block md:hidden divide-y divide-luxury-brown-100">
-            {filteredBookings.map((b) => {
+            {bookingsPager.pageRows.map((b) => {
               const statusText = getBookingStatusText(b);
               const bAmount = getBookingAmountVal(b);
               return (
@@ -404,6 +406,7 @@ export default function BookingsList({ model }: { model: ScreenModel }) {
               );
             })}
           </div>
+          <ListPager {...bookingsPager} label="bookings" />
         </>
       )}
       </div>

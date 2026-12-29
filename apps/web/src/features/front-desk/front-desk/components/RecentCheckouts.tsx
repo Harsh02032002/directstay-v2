@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { Search, Trash2, Edit, Undo2 } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { ListPager } from '../../../../shared/ui/ListPager';
 
 export default function RecentCheckouts({ model }: { model: ScreenModel }) {
   const {
@@ -9,6 +10,9 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
     setCheckedOutHistoryFilter, getUndoTimeLeftMs, isSameGuestPerson, invoices, setEditingCheckedOutGuest,
     handleUndoCheckOut, formatUndoTimeLeft, onCascadeDeleteGuest, setDeleteGuestTarget,
   } = model;
+  const CHECKOUTS_PER_PAGE = 10;
+  const [checkoutPage, setCheckoutPage] = useState(1);
+  useEffect(() => setCheckoutPage(1), [checkedOutHistoryFilter, checkedOutSearch]);
 
   return (
     <>
@@ -51,6 +55,8 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
               }
               return true;
             });
+            const checkoutPages = Math.max(1, Math.ceil(filteredCheckouts.length / CHECKOUTS_PER_PAGE));
+            const checkoutPageNow = Math.min(checkoutPage, checkoutPages);
 
             return (
               <div className="bg-white border border-amber-200 rounded-2xl p-6 shadow-sm space-y-4">
@@ -117,7 +123,7 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
-                        {filteredCheckouts.map((g) => {
+                        {filteredCheckouts.slice((checkoutPageNow - 1) * CHECKOUTS_PER_PAGE, checkoutPageNow * CHECKOUTS_PER_PAGE).map((g) => {
                           const canUndo =
                             getUndoTimeLeftMs(g) > 0 &&
                             !rawCheckinsProp.some(
@@ -235,6 +241,14 @@ export default function RecentCheckouts({ model }: { model: ScreenModel }) {
                         })}
                       </tbody>
                     </table>
+                    <ListPager
+                      page={checkoutPageNow}
+                      pages={checkoutPages}
+                      total={filteredCheckouts.length}
+                      pageSize={CHECKOUTS_PER_PAGE}
+                      setPage={setCheckoutPage}
+                      label="check-outs"
+                    />
                   </div>
                 )}
               </div>

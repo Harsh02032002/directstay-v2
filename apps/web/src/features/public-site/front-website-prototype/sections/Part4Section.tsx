@@ -4,6 +4,7 @@ import { MobileSwipeGallery } from '../shared';
 import { resolveHeroBgImageUrl, readCachedHeroBgImageUrl, writeCachedHeroBgImageUrl } from '../../seoManager';
 import { useFrontWebsitePrototype } from '../context';
 import { HomeVideoSection } from './HomeVideoSection';
+import { OtaNetworkSection } from './OtaNetworkSection';
 
 export const Part4Section: React.FC = () => {
   const {
@@ -187,6 +188,7 @@ export const Part4Section: React.FC = () => {
         </div>
       )}
 <HomeVideoSection />
+<OtaNetworkSection />
 {/* SECTION 2 OF 6 ON MAIN PAGE: CORE FEATURES — H2: Everything You Need to Manage Your Hotel */}
 {isMainSixSectionPage && (
       <section

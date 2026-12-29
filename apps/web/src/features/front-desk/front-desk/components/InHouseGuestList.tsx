@@ -3,6 +3,7 @@ import { Booking, GuestCheckIn } from '@directstay/shared/types/pms';
 import { Building2, LogOut, FileCheck, Search, Printer, Phone, Calendar, Eye, RefreshCw, Trash2, Droplets, Bed, Receipt, ArrowRightLeft, CreditCard, CalendarPlus, Clock } from 'lucide-react';
 import type { ScreenModel } from '../types';
 import StayTariffModal, { type StayTariffMode } from '../modals/StayTariffModal';
+import { ListPager, usePagedRows } from '../../../../shared/ui/ListPager';
 
 export default function InHouseGuestList({ model }: { model: ScreenModel }) {
   const {
@@ -15,6 +16,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
     onCascadeDeleteGuest, setDeleteGuestTarget, onSettleNow,
     setWaterRoomNo, handleOpenAllocateServiceModal, hotelSettings, currentRole, selectedHotelId,
   } = model;
+  const inHousePager = usePagedRows(activeInHouseGuests || [], 10);
   const [stayAction, setStayAction] = useState<{ mode: StayTariffMode; guest: GuestCheckIn } | null>(null);
   const bookingOf = (g: GuestCheckIn) =>
     (bookings || []).find((b: Booking) => b && (b.id === g.bookingId || b.id === g.id)) || null;
@@ -140,7 +142,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {activeInHouseGuests.length > 0 ? (
-                    activeInHouseGuests.map(guest => {
+                    inHousePager.pageRows.map(guest => {
                       const liveGuestCalc = computeConfirmGuestFinancials(guest);
                       const effectiveAdvancePaid = liveGuestCalc.alreadyPaid;
                       const uniquePayModes = Array.from(
@@ -422,6 +424,7 @@ export default function InHouseGuestList({ model }: { model: ScreenModel }) {
                 </tbody>
               </table>
             </div>
+            <ListPager {...inHousePager} label="guests" />
           </div>
           {stayAction && (
             <StayTariffModal

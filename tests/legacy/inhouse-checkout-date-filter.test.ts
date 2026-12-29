@@ -37,7 +37,11 @@ assert(fdView.includes('matchesCheckoutDate'), 'FrontDeskView defines matchesChe
 assert(fdView.includes('applyCheckoutDatePreset'), 'FrontDeskView defines applyCheckoutDatePreset handler');
 assert(fdView.includes("applyCheckoutDatePreset('today')"), 'FrontDeskView has Reset to Today for Check-Out / Departures');
 assert(fdView.includes('filteredCheckoutGuests = activeCheckins.filter'), 'filteredCheckoutGuests filters departures by search and date');
-assert(fdView.includes('filteredCheckoutGuests.map'), 'Express Check-Out table renders filteredCheckoutGuests');
+assert(
+  fdView.includes('filteredCheckoutGuests.map') ||
+    (fdView.includes('usePagedRows(filteredCheckoutGuests') && fdView.includes('departuresPager.pageRows.map')),
+  'Express Check-Out table renders filteredCheckoutGuests (10 per page)',
+);
 
 // 2. FrontDeskModule.tsx
 console.log('\n--- 2. FrontDeskModule Date Filter Defaults & Weekly Preset ---');

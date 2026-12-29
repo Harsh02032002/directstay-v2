@@ -2,6 +2,7 @@ import React from 'react';
 import { Booking } from '@directstay/shared/types/pms';
 import { LogOut, Search, Printer, Calendar, Edit } from 'lucide-react';
 import type { ScreenModel } from '../types';
+import { ListPager, usePagedRows } from '../../../../shared/ui/ListPager';
 
 export default function Departures({ model }: { model: ScreenModel }) {
   const {
@@ -10,6 +11,7 @@ export default function Departures({ model }: { model: ScreenModel }) {
     setCheckoutToDate, computeConfirmGuestFinancials, bookings, handlePrintGuestGrc,
     handleOpenEditInHouseGuest, handleOpenCheckoutConfirmModal,
   } = model;
+  const departuresPager = usePagedRows(filteredCheckoutGuests || [], 10);
 
   return (
     <>
@@ -118,7 +120,7 @@ export default function Departures({ model }: { model: ScreenModel }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {filteredCheckoutGuests.map(guest => {
+                  {departuresPager.pageRows.map(guest => {
                     const liveCalc = computeConfirmGuestFinancials(guest);
                     const totalPaid = liveCalc.alreadyPaid;
                     const totalEst = liveCalc.grandTotal;
@@ -204,6 +206,7 @@ export default function Departures({ model }: { model: ScreenModel }) {
                 </tbody>
               </table>
             </div>
+            <ListPager {...departuresPager} label="departures" />
           </div>
         </div>
       )}
