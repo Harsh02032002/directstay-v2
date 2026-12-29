@@ -77,6 +77,7 @@ export function useCheckInFormActions(model: ReturnType<typeof createExistingChe
     setAdults(effectiveMode === 'walkin' ? 2 : '');
     setChildren(effectiveMode === 'walkin' ? 0 : '');
     setSelectedServiceIds([]);
+    model.resetBanquetHall?.();
     setOtherCharges(0);
     setAdvanceAmount(0);
     setPaidAmount(0);

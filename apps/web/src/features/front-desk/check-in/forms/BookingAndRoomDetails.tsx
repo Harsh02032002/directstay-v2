@@ -1,4 +1,5 @@
 import React from 'react';
+import EventBanquetHallPanel from './EventBanquetHallPanel';
 import { BookingSource } from '@directstay/shared/types/pms';
 import { UserCheck, Search, Clock } from 'lucide-react';
 import TimePicker12h from '../../../../shared/ui/TimePicker12h';
@@ -553,6 +554,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                             className="w-full px-3 py-2 border border-[#DCE3EC] rounded-lg text-xs bg-white"
                           />
                         </div>
+                        <EventBanquetHallPanel model={model} />
                       </div>
                     )}
 
