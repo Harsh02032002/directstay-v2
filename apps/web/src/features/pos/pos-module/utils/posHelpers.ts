@@ -173,5 +173,6 @@ export const SUB_TABS = [
   { id: 'catalog', label: 'Menu & Recipe Master' },
   { id: 'qr_menu', label: 'Digital Menu QR Code' },
   { id: 'daily_sales', label: 'Daily Sales Report' },
+  { id: 'monthly_sales', label: 'Monthly Sales & GST' },
   { id: 'reports', label: 'F&B Sales Summary' },
 ];
