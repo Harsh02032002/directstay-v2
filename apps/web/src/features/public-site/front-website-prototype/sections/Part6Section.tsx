@@ -4,6 +4,7 @@ import { MobileSwipeGallery } from '../shared';
 import { buildPublicSiteData, homeFaqs, pricingCardDisplay } from '@directstay/shared/seo/publicSite';
 import { useFrontWebsitePrototype } from '../context';
 import { ClientReviews } from './ClientReviews';
+import { PricingPageLight } from './PricingPageLight';
 
 export const Part6Section: React.FC = () => {
   const {
@@ -21,7 +22,12 @@ export const Part6Section: React.FC = () => {
   const publicData = buildPublicSiteData({ systemWebsite });
   return (
     <>
-{(isMainSixSectionPage || activeSeoPage === 'free-trial') && (
+{activeSeoPage === 'pricing' && (
+      <section id="pricing">
+        <PricingPageLight />
+      </section>
+      )}
+{(isMainSixSectionPage || activeSeoPage === 'free-trial') && activeSeoPage !== 'pricing' && (
       <section
         id="pricing"
         className="relative py-10 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-10 bg-gradient-to-b from-[#0E0906] via-[color:var(--ds-primary-2,#120C08)] to-[#0E0906] border-t border-[color:var(--ds-accent-2,#C9A65B)]/15"
