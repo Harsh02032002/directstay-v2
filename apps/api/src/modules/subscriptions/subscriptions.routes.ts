@@ -251,6 +251,9 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
       let updatedHotelRecord: any = null;
       let generatedInvoice: any = null;
 
+      // A Channel Manager add-on payment turns Channel Manager on; the plan and its end date stay as they are.
+      const isChannelManagerAddon = targetPayment.kind === "ChannelManagerAddon";
+
       if (decision === "Approved") {
         const planKey = targetPayment.plan || "Yearly";
         const fallbackDays = planKey === "Monthly" ? 30 : planKey === "HalfYearly" ? 180 : 365;
@@ -297,7 +300,10 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
             if (v) includedModules.push(k.toUpperCase());
           });
         }
-        if (includedModules.length === 0) {
+        if (isChannelManagerAddon) {
+          includedModules.length = 0;
+          includedModules.push("CHANNEL MANAGER");
+        } else if (includedModules.length === 0) {
           includedModules.push("FRONT DESK", "GST BILLING", "POS", "REPORTS");
         }
 
@@ -350,6 +356,20 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
                   }
                 : sp
             );
+
+            if (isChannelManagerAddon) {
+              updatedHotelRecord = {
+                ...h,
+                channelManagerEnabled: true,
+                channelManagerActivatedAt: todayStr,
+                subscriptionInvoices: [
+                  { ...generatedInvoice, validUntil: h.subscriptionEndDate || generatedInvoice.validUntil },
+                  ...prevInvoices,
+                ],
+                subscriptionPayments: updatedSubPayments,
+              };
+              return updatedHotelRecord;
+            }
 
             updatedHotelRecord = {
               ...h,
@@ -446,7 +466,9 @@ export function registerSubscriptionsRoutes(app: Express, legacyCtx: LegacyRoute
           recipientRole: "All",
           title: `Subscription Payment ${decision}`,
           message:
-            decision === "Approved"
+            decision === "Approved" && isChannelManagerAddon
+              ? `Your Channel Manager payment (UTR: ${targetPayment.utrNumber || targetPayment.referenceNo}) was verified. Channel Manager is now active. Tax Invoice ${generatedInvoice?.invoiceNumber || ""} generated.`
+              : decision === "Approved"
               ? `Your ${generatedInvoice?.packageName || targetPayment.plan || "SaaS"} subscription payment (UTR: ${targetPayment.utrNumber || targetPayment.referenceNo}) was verified. License active until ${updatedHotelRecord?.subscriptionEndDate || "updated term"}. Tax Invoice ${generatedInvoice?.invoiceNumber || ""} generated.`
               : `Your subscription payment (UTR: ${targetPayment.utrNumber || targetPayment.referenceNo}) was marked as ${decision}${rejectionReason ? `: ${rejectionReason}` : ""}.`,
           type: "subscription",

@@ -3,6 +3,7 @@ import { Package } from 'lucide-react';
 import { OtaChannelRecord } from '@directstay/shared/types/hub';
 import { type PosItem, type InventoryProduct, type InventorySupplier, type InventoryPurchase } from '@directstay/shared/types/pms';
 import { InventoryModule, OtaManagerModule, InventoryView } from '../lazyModules';
+import { ChannelManagerGate } from '../../../features/ota/ChannelManagerGate';
 import { useIntegratedHub } from '../context';
 
 export const HubInventoryOtaTabs: React.FC = () => {
@@ -262,6 +263,7 @@ export const HubInventoryOtaTabs: React.FC = () => {
       )}
 
       {activeTab === 'otaManager' && (
+        <ChannelManagerGate currentRole={currentRole} hotelId={selectedHotelId} rooms={rooms as any}>
         <OtaManagerModule
           activeSubTab={otaSubTab}
           onSubTabChange={setOtaSubTab}
@@ -314,6 +316,7 @@ export const HubInventoryOtaTabs: React.FC = () => {
             setQuickAddOpen(true);
           }}
         />
+        </ChannelManagerGate>
       )}
     </>
   );

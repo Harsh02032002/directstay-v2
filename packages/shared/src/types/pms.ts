@@ -158,6 +158,10 @@ export interface DailySalesReportSchedule {
 }
 
 export interface Hotel {
+  /** Channel Manager add-on turned on by SuperAdmin (verified ₹12,000 payment or by hand). */
+  channelManagerEnabled?: boolean;
+  channelManagerActivatedAt?: string;
+  channelManagerDetails?: any;
   id: string;
   name: string;
   address: string;

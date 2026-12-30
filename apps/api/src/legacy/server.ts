@@ -49,6 +49,7 @@ import { registerPaymentsRoutes } from "../modules/payments/payments.routes";
 import { registerPosRoutes } from "../modules/pos/pos.routes";
 import { registerAuthRoutes } from "../modules/auth/auth.routes";
 import { registerSubscriptionsRoutes } from "../modules/subscriptions/subscriptions.routes";
+import { registerChannelManagerRoutes } from "../modules/channelManager/channelManager.routes";
 import { registerSuperadminRoutes } from "../modules/superadmin/superadmin.routes";
 import { registerSystemRoutes } from "../modules/system/system.routes";
 import { registerTenantRoutes } from "../modules/tenant/tenant.routes";
@@ -531,6 +532,7 @@ async function startServer() {
   registerPosRoutes(app, legacyRouteCtx, "main");
   registerAuthRoutes(app, legacyRouteCtx, "main");
   registerSubscriptionsRoutes(app, legacyRouteCtx, "main");
+  registerChannelManagerRoutes(app, legacyRouteCtx);
   registerSuperadminRoutes(app, legacyRouteCtx, "main");
   registerSystemRoutes(app, legacyRouteCtx, "main");
   registerTenantRoutes(app, legacyRouteCtx, "main");

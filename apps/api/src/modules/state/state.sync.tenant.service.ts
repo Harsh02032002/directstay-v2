@@ -167,6 +167,10 @@ export function enforceSyncTenantAndValidation(params: {
             ...ph,
             ...nh,
             dailySalesReportSchedule: ph.dailySalesReportSchedule,
+            // Channel Manager access and the details form are written only by their own endpoints / SuperAdmin.
+            ...(lockStatusForTenant
+              ? { channelManagerEnabled: ph.channelManagerEnabled, channelManagerDetails: ph.channelManagerDetails }
+              : {}),
             status: lockStatusForTenant
               ? ph.status === "Approved"
                 ? "Approved"
