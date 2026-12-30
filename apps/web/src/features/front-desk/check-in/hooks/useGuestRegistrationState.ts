@@ -18,6 +18,7 @@ import {
   banquetBill,
   buildHallBookingRecord,
   findHallClash,
+  addDaysIso,
   hallRentFor,
   hotelHalls,
   slotHours,
@@ -1434,6 +1435,12 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   const hallOn = eventMode !== 'rooms';
   const [hallDiscount, setHallDiscount] = useState('');
   const [hallAdvance, setHallAdvance] = useState('');
+  /** Hybrid / split payment for a hall-only booking (e.g. ₹5,000 cash + ₹10,000 UPI). */
+  const [hallSplitOn, setHallSplitOn] = useState(false);
+  const [hallSplits, setHallSplits] = useState<{ id: string; method: string; amount: string; ref: string }[]>([
+    { id: 'hs-1', method: 'Cash', amount: '', ref: '' },
+    { id: 'hs-2', method: 'UPI', amount: '', ref: '' },
+  ]);
   const [hallPayMethod, setHallPayMethod] = useState('Cash');
   const [hallOnlyWithGst, setHallOnlyWithGst] = useState(true);
   /** Hall-only booking: GST mode, guest-pays amount, no-charge and payment reference. */
@@ -1464,18 +1471,21 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   const hallOnlyAllowed = !editingCheckIn && !selectedBooking && keptBanquetServices.length === 0;
   const hallOnly = hallActive && eventMode === 'hall' && hallOnlyAllowed;
   const hallObj = eventHalls.find(h => h.id === hallId);
+  /** A hall-only booking can run over several days (arrival → departure, counted like nights). */
+  const hallDays = hallOnly && !isSameDayStay ? Math.max(1, Math.round(Number(stayNights) || 1)) : 1;
+  const hallEndDate = hallDays > 1 ? addDaysIso(checkInDate, hallDays - 1) : checkInDate;
   const hallHours = hallSlot === 'hourly' ? slotHours(hallStart, hallEnd) : 0;
   const hallGuestCount = Math.max(0, Math.round(Number(hallGuests) || 0));
   const hallFocCount = Math.max(0, Math.round(Number(hallFoc) || 0));
   const hallFoodPax = Math.max(0, hallGuestCount - hallFocCount);
   const hallPlateRate = Math.max(0, Number(hallPlate) || 0);
-  const hallRentVal = hallActive && hallObj ? hallRentFor(hallObj, hallSlot, hallHours) : 0;
-  const hallFoodVal = hallActive && hallObj ? Math.round(hallFoodPax * hallPlateRate * 100) / 100 : 0;
+  const hallRentVal = hallActive && hallObj ? hallRentFor(hallObj, hallSlot, hallHours) * hallDays : 0;
+  const hallFoodVal = hallActive && hallObj ? Math.round(hallFoodPax * hallPlateRate * hallDays * 100) / 100 : 0;
   const hallStatusOf = (h: (typeof eventHalls)[number]) => {
     const price = hallRentFor(h, hallSlot, hallHours);
     if (price <= 0 && !(h.perPlateRate > 0)) return { ok: false, why: `No ${SLOT_LABEL[hallSlot].toLowerCase()} rent set`, price };
     if (hallGuestCount > h.capacity) return { ok: false, why: `Holds only ${h.capacity} guests`, price };
-    const clash = findHallClash(hallBookingsAll, { hallId: h.id, date: checkInDate, slot: hallSlot, start: hallStart, end: hallEnd });
+    const clash = findHallClash(hallBookingsAll, { hallId: h.id, date: checkInDate, endDate: hallEndDate, slot: hallSlot, start: hallStart, end: hallEnd });
     if (clash) return { ok: false, why: `Booked: ${clash.bookingNumber} (${clash.eventTime})`, price };
     return { ok: true, why: '', price };
   };
@@ -1555,6 +1565,14 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     return '';
   };
   const eventTitle = /^event \/ banquet block$/i.test(groupName.trim()) ? '' : groupName.trim();
+  const hallSplitRows = hallSplits
+    .map(r => ({ method: r.method || 'Cash', amount: Math.round((Number(r.amount) || 0) * 100) / 100, ref: String(r.ref || '').trim() }))
+    .filter(r => r.amount > 0);
+  const hallAdvanceValue = hallNc
+    ? 0
+    : hallSplitOn
+      ? Math.round(hallSplitRows.reduce((x, r) => x + r.amount, 0) * 100) / 100
+      : Math.max(0, Number(hallAdvance) || 0);
   /** Hall-only booking: saved on the Banquet list with its own bill. No room or stay is made. */
   const saveHallOnlyBooking = () => {
     if (!hallOnly || !shellCtx?.handleUpdatePosAdvanceBookings) return;
@@ -1568,7 +1586,8 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     if (hallTargetOn && String(hallTarget).trim() !== '' && Number(hallTarget) > hallQuote.grossEntered * (hallEffectiveGstMode === 'gst_extra' ? 1 + hallQuote.rate / 100 : 1) + 0.01)
       return fail('Guest pays amount cannot be more than the bill. Use custom charges to add more.');
     if (gstInvoiceCategory === 'B2B' && !gstNumber.trim()) return fail('Enter the company GSTIN for a B2B invoice.');
-    if ((Number(hallAdvance) || 0) > hallOnlyBill.total) return fail('The advance cannot be more than the total.');
+    if (hallSplitOn && hallSplitRows.length === 0) return fail('Enter an amount in at least one split payment row.');
+    if (hallAdvanceValue > hallOnlyBill.total + 0.001) return fail('The advance cannot be more than the total.');
     const hotelId = shellCtx.effectiveTenantHotelId || shellCtx.selectedHotelId || (hotelSettings as any)?.id || '';
     const record: any = {
       ...buildHallBookingRecord({
@@ -1595,9 +1614,12 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
         companyName: companyName.trim(),
         gstNumber: gstNumber.trim().toUpperCase(),
         notes: eventVenueName.trim(),
-        advanceAmount: Number(hallAdvance) || 0,
-        paymentMethod: hallPayMethod,
+        advanceAmount: hallAdvanceValue,
+        paymentMethod: hallSplitOn ? `Split (${hallSplitRows.map(r => r.method).join(' + ')})` : hallPayMethod,
       }),
+      ...(hallDays > 1
+        ? { eventEndDate: hallEndDate, days: hallDays, eventTime: `${hallSlot === 'full' ? 'Full Day' : `${hallStart} - ${hallEnd}`} × ${hallDays} days` }
+        : {}),
       guestAddress: composeFullAddress([address.trim(), String(addressLine2 || '').trim()].filter(Boolean).join(', '), city, state, country) + (String(pincode || '').trim() ? ` - ${String(pincode).trim()}` : '') || undefined,
       guestEmail: emailAddress.trim() || undefined,
       addressLine1: address.trim() || undefined,
@@ -1634,7 +1656,17 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
       commEmail,
       commSms,
     };
-    if (hallUtr.trim() && Array.isArray(record.payments)) {
+    if (hallSplitOn && hallSplitRows.length > 0 && Array.isArray(record.payments) && record.payments.length > 0) {
+      const p0 = record.payments[0];
+      record.payments = hallSplitRows.map((r, i) => ({
+        ...p0,
+        id: `${p0.id}-${i + 1}`,
+        method: r.method,
+        amount: r.amount,
+        ...(r.ref ? { reference: r.ref, utr: r.ref } : {}),
+      }));
+      record.splitPayments = hallSplitRows;
+    } else if (hallUtr.trim() && Array.isArray(record.payments)) {
       record.payments = record.payments.map((p: any) => ({ ...p, reference: hallUtr.trim(), utr: hallUtr.trim() }));
     }
     shellCtx.handleUpdatePosAdvanceBookings([record, ...hallBookingsAll]);
@@ -1659,6 +1691,11 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     setHallDiscountOn(false);
     setHallNc(false);
     setHallUtr('');
+    setHallSplitOn(false);
+    setHallSplits([
+      { id: 'hs-1', method: 'Cash', amount: '', ref: '' },
+      { id: 'hs-2', method: 'UPI', amount: '', ref: '' },
+    ]);
     setSelectedServiceIds([]);
     setCustomExtraRows([]);
     setOtherCharges(0);
@@ -2786,7 +2823,7 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     setHallOnlyWithGst, hallDiscount, setHallDiscount, hallAdvance, setHallAdvance, hallPayMethod, setHallPayMethod,
     saveHallOnlyBooking, savedHallBooking, setSavedHallBooking, hallGstMode, setHallGstMode, hallEffectiveGstMode,
     hallTarget, setHallTarget, hallTargetOn, setHallTargetOn, hallDiscountOn, setHallDiscountOn, hallNc, setHallNc,
-    hallUtr, setHallUtr, hallQuote, hallExtras, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
+    hallUtr, setHallUtr, hallQuote, hallExtras, hallDays, hallEndDate, hallSplitOn, setHallSplitOn, hallSplits, setHallSplits, hallAdvanceValue, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
     setHallStart, hallEnd, setHallEnd, hallGuests, setHallGuests, hallFoc, setHallFoc, hallPlate, setHallPlate,
     hallMenu, setHallMenu, keptBanquetServices, eventHalls, hallObj, hallHours, hallFoodPax, hallPlateRate,
     hallRentVal, hallFoodVal, hallStatusOf, banquetLines, validateBanquetHall, finalizeBanquetHall, resetBanquetHall,

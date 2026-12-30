@@ -105,3 +105,17 @@ test('hall-only quote: extras, GST modes, guest pays and NC match the invoice to
   assert.equal(Number(inv.grandTotal ?? inv.totalAmount), 27140);
   assert.ok(JSON.stringify(inv).includes('Decoration'));
 });
+
+test('multi-day hall booking blocks every day and prints the date range', async () => {
+  const { findHallClash } = await import('./banquet');
+  const held = [{ id: 'b1', hallId: 'H', eventDate: '2027-01-19', eventEndDate: '2027-01-21', days: 3, slot: 'full', status: 'Confirmed', bookingNumber: 'FAB-1' }];
+  for (const date of ['2027-01-19', '2027-01-20', '2027-01-21']) {
+    assert.ok(findHallClash(held, { hallId: 'H', date, slot: 'hourly', start: '10:00', end: '12:00' }), date);
+  }
+  assert.equal(findHallClash(held, { hallId: 'H', date: '2027-01-22', slot: 'full', start: '', end: '' }), undefined);
+  assert.ok(findHallClash(held, { hallId: 'H', date: '2027-01-17', endDate: '2027-01-19', slot: 'full', start: '', end: '' }));
+  assert.equal(findHallClash(held, { hallId: 'H', date: '2027-01-15', endDate: '2027-01-18', slot: 'full', start: '', end: '' }), undefined);
+  const inv = buildHallInvoiceRecord({ booking: { ...held[0], hallName: 'Big', hallRent: 60000, foodAmount: 0, gstRate: 18, payments: [] }, hotelId: 'h', id: 'i', invoiceNumber: 'GST-1' } as any);
+  assert.equal(inv.checkOutDate, '2027-01-21');
+  assert.equal(inv.nights, 3);
+});

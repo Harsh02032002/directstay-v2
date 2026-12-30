@@ -5,7 +5,7 @@
 import { calculateBill, normalizeBillSettings, type BillCharge, type BillResult } from '../billing/billCalculator';
 import { buildInvoiceRecord } from '../billing/stayBilling';
 import type { EventBillInfo } from '../print/eventBill';
-import { SLOT_LABEL, isHallBooking, slotHours, type BanquetSlot } from './banquet';
+import { SLOT_LABEL, hallBookingEndDate, isHallBooking, slotHours, type BanquetSlot } from './banquet';
 
 type AnyRec = Record<string, any>;
 
@@ -24,11 +24,13 @@ function hallCharges(b: AnyRec): BillCharge[] {
   const plate = Number(b.ratePerPax) || 0;
   const explicitGstRate = Math.max(0, Number(b.gstRate) || 0);
   const date = String(b.eventDate || '').slice(0, 10);
+  const days = Math.max(1, Math.round(Number(b.days) || 1));
+  const daysText = days > 1 ? ` × ${days} days` : '';
   const charges: BillCharge[] = [
     {
       id: 'hall-rent',
       kind: 'service',
-      description: `Banquet Hall: ${b.hallName} (${SLOT_LABEL[slot] || 'Full Day'}${hours ? `, ${hours} hr` : ''})`,
+      description: `Banquet Hall: ${b.hallName} (${SLOT_LABEL[slot] || 'Full Day'}${hours ? `, ${hours} hr` : ''}${daysText})`,
       amount: Number(b.hallRent) || 0,
       roomNumber: String(b.hallName || ''),
       date,
@@ -37,7 +39,7 @@ function hallCharges(b: AnyRec): BillCharge[] {
     {
       id: 'hall-food',
       kind: 'service',
-      description: `Banquet Food: ${chargeable} × ₹${plate.toLocaleString('en-IN')}`,
+      description: `Banquet Food: ${chargeable} × ₹${plate.toLocaleString('en-IN')}${daysText}`,
       amount: Number(b.foodAmount) || 0,
       roomNumber: String(b.hallName || ''),
       date,
@@ -185,10 +187,13 @@ export function buildHallInvoiceRecord(params: {
   const bill = hallBookingBill(b, params.hotel);
   const eventDate = String(b.eventDate || '').slice(0, 10);
   const timing = b.slot === 'full' || !b.slot ? 'Full Day' : `${b.startTime} - ${b.endTime}`;
+  const eventEndDate = hallBookingEndDate(b);
+  const days = Math.max(1, Math.round(Number(b.days) || 1));
   const eventBill: EventBillInfo = {
     hallName: String(b.hallName || 'Banquet Hall'),
     eventLabel: [b.eventType, b.eventName].map((x) => String(x || '').trim()).filter(Boolean).join(' - '),
     eventDate,
+    ...(eventEndDate > eventDate ? { eventEndDate, days } : {}),
     timing,
     guests: Number(b.pax) || 0,
   };
@@ -205,8 +210,8 @@ export function buildHallInvoiceRecord(params: {
     guestGstNumber: String(b.gstNumber || ''),
     roomNumbers: [eventBill.hallName],
     checkInDate: eventDate,
-    checkOutDate: eventDate,
-    nights: 1,
+    checkOutDate: eventEndDate > eventDate ? eventEndDate : eventDate,
+    nights: days,
     bill,
     paymentMethod: String(b.paymentMethod || 'Cash'),
     dateCreated: params.dateCreated,

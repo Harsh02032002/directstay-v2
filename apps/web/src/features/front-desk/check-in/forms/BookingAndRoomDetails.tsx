@@ -24,7 +24,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
     handleSelectTravelAgent, travelAgents, commissionType, setCommissionType, commissionValue,
     setCommissionValue, computedAgentCommission, bookingCategory, companyName, setCompanyName,
     checkInGstMode, gstPercent, gstNumber, setGstNumber, setCheckInMode, checkInMode, groupRooms,
-    handleAddGroupRoom, groupName, setGroupName, eventVenueName, setEventVenueName,
+    handleAddGroupRoom, groupName, setGroupName, eventVenueName, setEventVenueName, hallOnly, hallDays,
   } = model;
 
   return (
@@ -33,10 +33,12 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm sm:text-base font-serif font-bold text-[#263449]">
-                          Stay &amp; rate
+                          {hallOnly ? 'Event dates & hall' : <>Stay &amp; rate</>}
                         </h3>
                         <p className="text-xs text-slate-500">
-                          Stay dates (Asia/Kolkata • DD-MM-YYYY), room allocation, meal plan &amp; rate plan
+                          {hallOnly
+                            ? 'Event from date to date (Asia/Kolkata • DD-MM-YYYY). No room is needed for a hall-only booking.'
+                            : 'Stay dates (Asia/Kolkata • DD-MM-YYYY), room allocation, meal plan & rate plan'}
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -79,7 +81,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                     </div>
 
                     {/* Optional Existing Advance Reservation Selector */}
-                    {(showAdvanceLookup || selectedBooking) && !editingCheckIn && (
+                    {(showAdvanceLookup || selectedBooking) && !editingCheckIn && !hallOnly && (
                       <div className="space-y-2.5 bg-[#FDF8ED] p-3.5 rounded-xl border border-[#D4AD50]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[11px] font-mono font-bold uppercase text-[color:var(--ds-accent-dark,#8B691E)] flex items-center gap-1.5">
@@ -236,14 +238,16 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                     <div className="grid grid-cols-1 sm:grid-cols-[140px_minmax(0,1fr)] gap-3 items-end">
                       <div className="space-y-1">
                         <label className="text-xs font-bold text-[#263449] block">
-                          {isSameDayStay ? 'Stay Duration (Hours)' : 'Stay Nights'}
+                          {hallOnly ? 'Hall Days' : isSameDayStay ? 'Stay Duration (Hours)' : 'Stay Nights'}
                         </label>
                         <div className={`py-2 px-2.5 rounded-xl border text-center text-xs font-mono font-extrabold whitespace-nowrap ${
                           isSameDayStay
                             ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-2xs'
                             : 'border-[#DCE3EC] bg-[#F4F6F9] text-[#263449]'
                         }`}>
-                          {isSameDayStay
+                          {hallOnly
+                            ? `${hallDays} Day${hallDays > 1 ? 's' : ''}`
+                            : isSameDayStay
                             ? `${stayHours || computedStayHours || 3} hrs`
                             : `${stayNights} Night${stayNights > 1 ? 's' : ''}`}
                         </div>
@@ -275,7 +279,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                     </div>
 
                     {/* Same-Day / Hourly Stay Duration Options (Shown when Check-In Date === Departure Date) */}
-                    {isSameDayStay && (
+                    {isSameDayStay && !hallOnly && (
                       <div className="p-3 rounded-xl bg-gradient-to-r from-amber-50/80 via-indigo-50/60 to-purple-50/50 border border-indigo-200 space-y-2 animate-fadeIn">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5">
@@ -346,7 +350,7 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                     )}
 
                     {/* Early Check-In Surcharge Detection & Editable Charge Toggle */}
-                    {(earlyCheckInInfo.isEarly || hasSavedEarlyCheckIn || applyEarlyCheckInCharge) && (
+                    {!hallOnly && (earlyCheckInInfo.isEarly || hasSavedEarlyCheckIn || applyEarlyCheckInCharge) && (
                       <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#FFFDF7] via-[#FDF6E3] to-[#FAF0D7] border border-[#DFC07A] space-y-2.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-[#263449]">
@@ -558,8 +562,8 @@ export default function BookingAndRoomDetails({ model }: { model: ScreenModel })
                       </div>
                     )}
 
-                    {/* ROOM CONFIGURATION BOX — STRICT INDIVIDUAL vs GROUP LOGIC */}
-                    {checkInMode === 'single' ? (
+                    {/* ROOM CONFIGURATION BOX — STRICT INDIVIDUAL vs GROUP LOGIC (no rooms for hall-only) */}
+                    {hallOnly ? null : checkInMode === 'single' ? (
                       /* INDIVIDUAL / SINGLE-ROOM BOX: NO Add Room / Add Group Rooms buttons! */
         <SingleRoomDetails model={model} />
                     ) : (
