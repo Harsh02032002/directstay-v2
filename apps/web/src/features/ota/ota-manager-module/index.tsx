@@ -9,6 +9,7 @@ import { CancellationsSection } from './sections/CancellationsSection';
 import { ChannelSection } from './sections/ChannelSection';
 import { Part5Section } from './sections/Part5Section';
 import { BookingSection } from './sections/BookingSection';
+import { CalendarSection } from './sections/CalendarSection';
 
 export * from './shared';
 
@@ -26,6 +27,7 @@ export const OtaManagerModule: React.FC<OtaManagerModuleProps> = (props) => {
     <OtaManagerModuleProvider value={ctx}>
       <div className="space-y-6">
         <ChannelsSection />
+        <CalendarSection />
         <InventorySection />
         <CancellationsSection />
         <ChannelSection />

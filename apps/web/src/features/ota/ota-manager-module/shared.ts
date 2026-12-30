@@ -27,6 +27,7 @@ export interface OtaManagerModuleProps {
   onSimulateOtaBooking?: (channelName: string) => void;
 }
 export const SUB_TABS = [
+  { id: 'calendar', label: 'Rate Calendar' },
   { id: 'channels', label: '1. Channels & API Vault' },
   { id: 'mappings', label: '2. Room Mapping' },
   { id: 'rates', label: '3. Rate & Restrictions' },
