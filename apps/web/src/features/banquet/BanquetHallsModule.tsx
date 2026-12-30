@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Building2, CalendarPlus, CheckCircle2, Pencil, Plus, X } from 'lucide-react';
+import { Building2, CalendarPlus, Pencil, Plus } from 'lucide-react';
 import { useAppShell } from '../../app/app-shell/context';
 import { showToast } from '@directstay/shared/lib/toast';
 import { addDaysIst, getTodayIst } from '@directstay/shared/dates/reportingDates';
@@ -14,8 +14,6 @@ import {
   freeRoomsFor,
   hallRentFor,
   hotelHalls,
-  isHallBooking,
-  normalizeHall,
   slotHours,
   timeToMin,
 } from '@directstay/shared/banquet/banquet';
