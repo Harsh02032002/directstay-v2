@@ -25,6 +25,7 @@ import {
   SLOT_LABEL,
   type BanquetSlot,
 } from '@directstay/shared/banquet/banquet';
+import { hallOnlyQuote, type HallGstMode } from '@directstay/shared/banquet/hallInvoice';
 
 export function useGuestRegistrationState(model: ReturnType<typeof useCheckInForm>) {
   const {
@@ -1435,6 +1436,13 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   const [hallAdvance, setHallAdvance] = useState('');
   const [hallPayMethod, setHallPayMethod] = useState('Cash');
   const [hallOnlyWithGst, setHallOnlyWithGst] = useState(true);
+  /** Hall-only booking: GST mode, guest-pays amount, no-charge and payment reference. */
+  const [hallGstMode, setHallGstMode] = useState<HallGstMode>('gst_extra');
+  const [hallTarget, setHallTarget] = useState('');
+  const [hallTargetOn, setHallTargetOn] = useState(false);
+  const [hallDiscountOn, setHallDiscountOn] = useState(false);
+  const [hallNc, setHallNc] = useState(false);
+  const [hallUtr, setHallUtr] = useState('');
   const [savedHallBooking, setSavedHallBooking] = useState<any | null>(null);
   const [hallId, setHallId] = useState('');
   const [hallEventType, setHallEventType] = useState('Wedding');
@@ -1472,14 +1480,44 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     return { ok: true, why: '', price };
   };
   const hallGstAllowed = (hotelSettings as any)?.isGstEnabled !== false && Number(hallObj?.gstRate ?? 18) > 0;
-  const hallOnlyBill = banquetBill({
+  /** Add-ons, custom charges and other charges picked in the form, billed on the hall invoice. */
+  const hallExtras: { description: string; amount: number }[] = [
+    ...tickedServices.map(sv => {
+      const qty = Math.max(1, Number(serviceQtyMap[String(sv.id)] ?? 1) || 1);
+      return { description: `${String(sv.serviceName || 'Service')}${qty > 1 ? ` × ${qty}` : ''}`, amount: serviceLineTotalOf(sv) };
+    }),
+    ...(customAddonSingleTotal > 0
+      ? [{ description: `${customAddonLabel.trim()} × ${Math.max(1, Number(customAddonQty) || 1)}`, amount: customAddonSingleTotal }]
+      : []),
+    ...customExtraRowCharges.map(c => ({ description: String(c.description), amount: Number(c.amount) || 0 })),
+    ...((Number(otherCharges) || 0) > 0 ? [{ description: 'Other charges', amount: Number(otherCharges) || 0 }] : []),
+  ].filter(x => x.amount > 0);
+  const hallEffectiveGstMode: HallGstMode = hallGstAllowed ? hallGstMode : 'non_gst';
+  const hallQuote = hallOnlyQuote({
+    hallName: hallObj?.name,
     hallRent: hallRentVal,
-    guests: hallObj ? hallGuestCount : 0,
-    focPax: hallFocCount,
-    plateRate: hallPlateRate,
-    discount: Number(hallDiscount) || 0,
-    gstRate: hallGstAllowed && hallOnlyWithGst ? Number(hallObj?.gstRate) || 0 : 0,
+    foodAmount: hallFoodVal,
+    extras: hallObj ? hallExtras : [],
+    gstMode: hallEffectiveGstMode,
+    gstRate: Number(hallObj?.gstRate ?? 18) || 0,
+    discount: hallDiscountOn ? Number(hallDiscount) || 0 : 0,
+    targetTotal: hallTargetOn && String(hallTarget).trim() !== '' ? Number(hallTarget) : null,
+    nc: hallNc,
+    hotel: (shellCtx?.activeHotelObj as any) || (hotelSettings as any) || null,
   });
+  const hallOnlyBill = {
+    ...banquetBill({ hallRent: 0, guests: 0, focPax: 0, plateRate: 0, discount: 0, gstRate: 0 }),
+    hallRent: hallQuote.hallRent,
+    chargeablePax: hallFoodPax,
+    foodAmount: hallQuote.foodAmount,
+    discount: hallQuote.discount,
+    subtotal: hallQuote.subtotal,
+    gstRate: hallQuote.rate,
+    gstAmount: hallQuote.gstAmount,
+    cgst: hallQuote.cgst,
+    sgst: hallQuote.sgst,
+    total: hallQuote.total,
+  };
   const banquetLines: { serviceId: string; serviceName: string; amount: number }[] = editingCheckIn
     ? []
     : hallActive
@@ -1526,7 +1564,10 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     const err = validateBanquetHall();
     if (err) return fail(err);
     if (!hallObj) return;
-    if (hallOnlyBill.total <= 0) return fail('The total must be more than ₹0.');
+    if (hallOnlyBill.total <= 0 && !hallNc) return fail('The total must be more than ₹0.');
+    if (hallTargetOn && String(hallTarget).trim() !== '' && Number(hallTarget) > hallQuote.grossEntered * (hallEffectiveGstMode === 'gst_extra' ? 1 + hallQuote.rate / 100 : 1) + 0.01)
+      return fail('Guest pays amount cannot be more than the bill. Use custom charges to add more.');
+    if (gstInvoiceCategory === 'B2B' && !gstNumber.trim()) return fail('Enter the company GSTIN for a B2B invoice.');
     if ((Number(hallAdvance) || 0) > hallOnlyBill.total) return fail('The advance cannot be more than the total.');
     const hotelId = shellCtx.effectiveTenantHotelId || shellCtx.selectedHotelId || (hotelSettings as any)?.id || '';
     const record: any = {
@@ -1557,9 +1598,45 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
         advanceAmount: Number(hallAdvance) || 0,
         paymentMethod: hallPayMethod,
       }),
-      guestAddress: address.trim() || undefined,
+      guestAddress: composeFullAddress([address.trim(), String(addressLine2 || '').trim()].filter(Boolean).join(', '), city, state, country) + (String(pincode || '').trim() ? ` - ${String(pincode).trim()}` : '') || undefined,
       guestEmail: emailAddress.trim() || undefined,
+      addressLine1: address.trim() || undefined,
+      addressLine2: String(addressLine2 || '').trim() || undefined,
+      city: city || undefined,
+      state: state || undefined,
+      country: country || undefined,
+      pincode: String(pincode || '').trim() || undefined,
+      nationality: nationality || undefined,
+      dob: dob || undefined,
+      idType: idNumber ? idType : undefined,
+      idNumber: idNumber || undefined,
+      idProofFileName: idProofFileName || undefined,
+      idProofFileData: idProofFileData || undefined,
+      idProofBackFileName: idProofBackFileName || undefined,
+      idProofBackFileData: idProofBackFileData || undefined,
+      comingFrom: comingFrom || undefined,
+      goingTo: goingTo || undefined,
+      tourNo: tourNo || undefined,
+      purposeOfVisit: purposeOfVisit || undefined,
+      secondaryGuests: (secondaryGuests || []).filter((g: any) => String(g?.name || '').trim()),
+      specialRequestTags: specialRequestTags?.length ? specialRequestTags : undefined,
+      specialRequestNotes: String(specialRequestNotes || '').trim() || undefined,
+      // Bill details (amounts saved pre-tax; the hall invoice adds GST on top).
+      hallRent: hallQuote.hallRent,
+      foodAmount: hallQuote.foodAmount,
+      extraCharges: hallQuote.extraCharges,
+      gstMode: hallEffectiveGstMode,
+      gstInvoiceCategory,
+      isNc: hallNc || undefined,
+      negotiatedTotal: hallTargetOn && String(hallTarget).trim() !== '' ? Number(hallTarget) : undefined,
+      discountReason: discountReason || undefined,
+      paymentReference: hallUtr.trim() || undefined,
+      commEmail,
+      commSms,
     };
+    if (hallUtr.trim() && Array.isArray(record.payments)) {
+      record.payments = record.payments.map((p: any) => ({ ...p, reference: hallUtr.trim(), utr: hallUtr.trim() }));
+    }
     shellCtx.handleUpdatePosAdvanceBookings([record, ...hallBookingsAll]);
     try {
       onAddAuditLog?.('Banquet Hall Booked', `${record.bookingNumber}: ${hallObj.name} on ${checkInDate} (${record.eventTime}), ${hallGuestCount} guests, total ₹${record.totalAmount}, advance ₹${record.advanceAmount}`);
@@ -1577,6 +1654,22 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     setGstNumber('');
     setGroupName('');
     setEventVenueName('');
+    setHallTarget('');
+    setHallTargetOn(false);
+    setHallDiscountOn(false);
+    setHallNc(false);
+    setHallUtr('');
+    setSelectedServiceIds([]);
+    setCustomExtraRows([]);
+    setOtherCharges(0);
+    setCustomAddonLabel('');
+    setCustomAddonRate(0 as any);
+    setSecondaryGuests([]);
+    setIdNumber('');
+    setIdProofFileName('');
+    setIdProofFileData('');
+    setIdProofBackFileName('');
+    setIdProofBackFileData('');
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
   /** After the stay is saved: put the hall on the Banquet list (for the clash check), linked to the stay. */
@@ -2691,7 +2784,9 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     address, addressLine2, pincode, paymentDate, paymentMethod, singlePaymentRef, roomType, standardRate,
     hallOn, eventMode, setEventMode, hallOnlyAllowed, hallOnly, hallOnlyBill, hallGstAllowed, hallOnlyWithGst,
     setHallOnlyWithGst, hallDiscount, setHallDiscount, hallAdvance, setHallAdvance, hallPayMethod, setHallPayMethod,
-    saveHallOnlyBooking, savedHallBooking, setSavedHallBooking, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
+    saveHallOnlyBooking, savedHallBooking, setSavedHallBooking, hallGstMode, setHallGstMode, hallEffectiveGstMode,
+    hallTarget, setHallTarget, hallTargetOn, setHallTargetOn, hallDiscountOn, setHallDiscountOn, hallNc, setHallNc,
+    hallUtr, setHallUtr, hallQuote, hallExtras, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
     setHallStart, hallEnd, setHallEnd, hallGuests, setHallGuests, hallFoc, setHallFoc, hallPlate, setHallPlate,
     hallMenu, setHallMenu, keptBanquetServices, eventHalls, hallObj, hallHours, hallFoodPax, hallPlateRate,
     hallRentVal, hallFoodVal, hallStatusOf, banquetLines, validateBanquetHall, finalizeBanquetHall, resetBanquetHall,

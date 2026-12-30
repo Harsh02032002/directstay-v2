@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { banquetBill, buildHallBookingRecord, normalizeHall } from './banquet';
-import { buildHallInvoiceRecord, findHallInvoice, hasOwnHallBill } from './hallInvoice';
+import { buildHallInvoiceRecord, findHallInvoice, hasOwnHallBill, hallOnlyQuote } from './hallInvoice';
 import { buildStayBill } from '../billing/stayBilling';
 import { invoiceRecordToPrintHtml } from '../print/pdfDownload';
 import { INVOICE_DESIGN_OPTIONS } from '../print/invoiceDesigns';
@@ -75,4 +75,33 @@ test('hall booked with a room reservation is on the room bill before check-in, o
     assert.equal(bill.subtotal, 72000);
     assert.equal(bill.chargeLines.filter((l) => l.description.startsWith('Banquet')).length, 2);
   }
+});
+
+test('hall-only quote: extras, GST modes, guest pays and NC match the invoice total', () => {
+  const base = { hallName: 'Big hall', hallRent: 15000, foodAmount: 6000, extras: [{ description: 'Decoration', amount: 2000 }], gstRate: 18 };
+  const extra = hallOnlyQuote({ ...base, gstMode: 'gst_extra' });
+  assert.equal(extra.subtotal, 23000);
+  assert.equal(extra.gstAmount, 4140);
+  assert.equal(extra.total, 27140);
+  const none = hallOnlyQuote({ ...base, gstMode: 'non_gst' });
+  assert.equal(none.total, 23000);
+  assert.equal(none.gstAmount, 0);
+  const incl = hallOnlyQuote({ ...base, gstMode: 'including_gst' });
+  assert.ok(Math.abs(incl.total - 23000) <= 0.011, String(incl.total));
+  const incl2 = hallOnlyQuote({ hallRent: 20000, foodAmount: 6000, extras: [{ description: 'Decoration', amount: 2000 }], gstRate: 18, gstMode: 'including_gst' });
+  assert.equal(incl2.total, 28000);
+  const incl3 = hallOnlyQuote({ hallRent: 20000, foodAmount: 6000, extras: [], gstRate: 18, gstMode: 'including_gst', discount: 1000 });
+  assert.ok(Math.abs(incl3.total - 25000) <= 0.011, String(incl3.total));
+  const target = hallOnlyQuote({ ...base, gstMode: 'gst_extra', targetTotal: 25000 });
+  assert.equal(target.total, 25000);
+  for (const t of [19999, 20001.5, 24567.89]) assert.ok(Math.abs(hallOnlyQuote({ ...base, gstMode: 'gst_extra', targetTotal: t }).total - t) <= 0.011);
+  const nc = hallOnlyQuote({ ...base, gstMode: 'gst_extra', nc: true });
+  assert.equal(nc.total, 0);
+  // The saved booking prints the same total on the hall invoice.
+  const inv = buildHallInvoiceRecord({
+    booking: { id: 'B1', hallId: 'h1', hallName: 'Big hall', eventDate: '2026-12-30', slot: 'full', hallRent: extra.hallRent, foodAmount: extra.foodAmount, extraCharges: extra.extraCharges, gstRate: extra.rate, discount: extra.discount, totalAmount: extra.total, payments: [] },
+    hotelId: 'h', id: 'I1', invoiceNumber: 'GST-1',
+  });
+  assert.equal(Number(inv.grandTotal ?? inv.totalAmount), 27140);
+  assert.ok(JSON.stringify(inv).includes('Decoration'));
 });

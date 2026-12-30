@@ -5,6 +5,16 @@ import HallInvoiceModal from '../../../banquet/HallInvoiceModal';
 import { PAY_METHODS } from '../../../banquet/BanquetModal';
 import { formatDdmmyyyy, getTodayDateStr } from '../utils/checkInDates';
 import type { ScreenModel } from '../types';
+import CheckInStayDates from './CheckInStayDates';
+import CheckInGuestDetails from './CheckInGuestDetails';
+import CheckInAdditionalGuests from './CheckInAdditionalGuests';
+import CheckInTravelAgent from './CheckInTravelAgent';
+
+const GST_MODES: { id: 'non_gst' | 'gst_extra' | 'including_gst'; title: string; sub: string; badge: string }[] = [
+  { id: 'non_gst', title: '1. Non-GST (0%)', sub: 'Bill of Supply • No Tax', badge: '0%' },
+  { id: 'gst_extra', title: '2. GST Extra (+{r}%)', sub: 'Rate + GST added on top', badge: '+{r}%' },
+  { id: 'including_gst', title: '3. Including GST ({r}%)', sub: 'Amounts already include GST', badge: 'Incl.' },
+];
 
 const inr = (n: number) => `₹${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN')}`;
 const input = 'w-full px-3 py-2 border border-[#DCE3EC] rounded-xl text-xs bg-white';
@@ -28,10 +38,14 @@ const Line: React.FC<{ k: string; v: string; bold?: boolean }> = ({ k, v, bold }
 /** Event booking of a banquet hall alone: no room is asked for, and the hall gets its own invoice. */
 export default function HallOnlyBookingForm({ model }: { model: ScreenModel }) {
   const {
-    checkInDate, handleArrivalDateChange, groupName, setGroupName, eventVenueName, setEventVenueName, guestName,
-    setGuestName, mobile, setMobile, emailAddress, setEmailAddress, address, setAddress, companyName, setCompanyName,
-    gstNumber, setGstNumber, hallObj, hallOnlyBill, hallOnlyWithGst, setHallOnlyWithGst, hallGstAllowed,
+    checkInDate, handleArrivalDateChange, groupName, setGroupName, eventVenueName, setEventVenueName,
+    companyName, setCompanyName,
+    gstNumber, setGstNumber, hallObj, hallOnlyBill, hallGstAllowed,
     hallDiscount, setHallDiscount, hallAdvance, setHallAdvance, hallPayMethod, setHallPayMethod,
+    hallQuote, hallGstMode, setHallGstMode, hallEffectiveGstMode: gstMode, hallTarget, setHallTarget, hallTargetOn,
+    setHallTargetOn, hallDiscountOn, setHallDiscountOn, hallNc, setHallNc, hallUtr, setHallUtr, gstInvoiceCategory,
+    setGstInvoiceCategory, commEmail, setCommEmail, commSms, setCommSms, discountReason, setDiscountReason,
+    customAddonSingleTotal, customExtraRowsTotal,
   } = model;
 
   return (
@@ -55,72 +69,169 @@ export default function HallOnlyBookingForm({ model }: { model: ScreenModel }) {
         <EventBanquetHallPanel model={model} />
       </section>
 
-      <section className={card}>
-        <h3 className={heading}>Host details</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Field label="Name *">
-            <input className={input} required value={guestName} onChange={e => setGuestName(e.target.value)} placeholder="e.g. Rajesh Sharma" data-field="host" />
-          </Field>
-          <Field label="Mobile *">
-            <input className={input} type="tel" required value={mobile} onChange={e => setMobile(e.target.value)} placeholder="98XXXXXXXX" data-field="mobile" />
-          </Field>
-          <Field label="Email">
-            <input className={input} type="email" value={emailAddress} onChange={e => setEmailAddress(e.target.value)} placeholder="guest@email.com" />
-          </Field>
-          <Field label="Address">
-            <input className={input} value={address} onChange={e => setAddress(e.target.value)} placeholder="Printed on the invoice" />
-          </Field>
-          <Field label="Company">
-            <input className={input} value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Optional" />
-          </Field>
-          <Field label="Company GSTIN">
-            <input className={`${input} font-mono`} value={gstNumber} onChange={e => setGstNumber(e.target.value.toUpperCase())} placeholder="Optional" />
-          </Field>
-        </div>
-      </section>
+      {/* Same sections as a room booking */}
+      <CheckInStayDates model={model} />
+      <CheckInGuestDetails model={model} />
+      <CheckInAdditionalGuests
+        model={{ ...model, customAddonTotal: (Number(customAddonSingleTotal) || 0) + (Number(customExtraRowsTotal) || 0), earlyCheckInCharge: 0 }}
+      />
+      <CheckInTravelAgent model={model} />
 
-      <section className={card}>
-        <h3 className={heading}>Hall bill &amp; payment</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className={card} data-testid="hall-pricing">
+        <div>
+          <h3 className={heading}>Pricing review, payment &amp; confirmation</h3>
+          <p className="text-xs text-slate-500">Hall bill, discount, GST, guest-pays amount and payment</p>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="space-y-3">
+            <div className="border border-[#DCE3EC] rounded-xl p-3 flex items-center justify-between gap-3">
+              <div className="text-xs">
+                <div className="font-bold text-[#263449]">NC (No Charge / Complimentary)</div>
+                <div className="text-slate-500">Makes the hall bill ₹0. No invoice is made.</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHallNc(!hallNc)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border cursor-pointer ${hallNc ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-[#263449] border-[#DCE3EC]'}`}
+                data-field="hallNc"
+              >
+                {hallNc ? 'NC ON' : 'NC (₹0)'}
+              </button>
+            </div>
+            <div className="bg-[#F4F6F9] rounded-xl p-3 space-y-1.5" data-testid="hall-only-bill">
+              <div className="text-[11px] font-extrabold tracking-wide text-slate-500 uppercase">Price breakdown{gstMode === 'including_gst' && hallQuote.rate > 0 ? ' (pre-tax)' : ''}</div>
+              <Line k="Hall rent" v={inr(hallOnlyBill.hallRent)} />
+              {hallOnlyBill.foodAmount > 0 && <Line k="Food" v={inr(hallOnlyBill.foodAmount)} />}
+              {(hallQuote.extraCharges || []).map((x: any, i: number) => (
+                <Line key={i} k={x.description} v={inr(x.amount)} />
+              ))}
+              {hallOnlyBill.discount > 0 && <Line k={hallNc ? 'NC discount' : 'Discount'} v={`− ${inr(hallOnlyBill.discount)}`} />}
+              {hallOnlyBill.gstRate > 0 && <Line k={`GST ${hallOnlyBill.gstRate}% (CGST ${inr(hallOnlyBill.cgst)} + SGST ${inr(hallOnlyBill.sgst)})`} v={inr(hallOnlyBill.gstAmount)} />}
+              <Line k="Total" v={inr(hallOnlyBill.total)} bold />
+              <Line k="Balance after advance" v={inr(Math.max(0, hallOnlyBill.total - (Number(hallAdvance) || 0)))} />
+            </div>
+            {!hallNc && (
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-[#263449] cursor-pointer">
+                  <input type="checkbox" checked={hallDiscountOn} onChange={e => { setHallDiscountOn(e.target.checked); if (e.target.checked) setHallTargetOn(false); }} data-field="hallDiscountOn" />
+                  Apply Discount
+                </label>
+                {hallDiscountOn && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Discount ₹">
+                      <input className={input} type="number" min={0} value={hallDiscount} onChange={e => setHallDiscount(e.target.value)} placeholder="0" data-field="hallDiscount" />
+                    </Field>
+                    <Field label="Reason">
+                      <input className={input} value={discountReason || ''} onChange={e => setDiscountReason(e.target.value)} placeholder="Optional" />
+                    </Field>
+                  </div>
+                )}
+                <label className="flex items-center gap-2 text-xs font-bold text-[#263449] cursor-pointer">
+                  <input type="checkbox" checked={hallTargetOn} onChange={e => { setHallTargetOn(e.target.checked); if (e.target.checked) setHallDiscountOn(false); }} data-field="hallTargetOn" />
+                  Negotiated Final Settlement
+                </label>
+                {hallTargetOn && (
+                  <Field label="Guest pays (final ₹, GST included)">
+                    <input className={input} type="number" min={0} value={hallTarget} onChange={e => setHallTarget(e.target.value)} placeholder="e.g. 20000" data-field="hallTarget" />
+                  </Field>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="space-y-3">
             {hallGstAllowed && (
-              <label className="flex items-center gap-2 text-xs font-bold text-[#263449] cursor-pointer">
-                <input type="checkbox" checked={hallOnlyWithGst} onChange={e => setHallOnlyWithGst(e.target.checked)} data-field="hallGst" />
-                Bill with GST{hallObj ? ` (${hallObj.gstRate}%)` : ''}
-              </label>
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-extrabold tracking-wide text-slate-500 uppercase">GST billing mode *</div>
+                {GST_MODES.map(m => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setHallGstMode(m.id)}
+                    className={`w-full text-left px-3 py-2 rounded-xl border text-xs cursor-pointer flex items-center justify-between gap-2 ${
+                      hallGstMode === m.id ? 'border-emerald-500 bg-emerald-50' : 'border-[#DCE3EC] bg-white'
+                    }`}
+                    data-gst-mode={m.id}
+                  >
+                    <span>
+                      <span className="font-bold text-[#263449] block">{m.title.replace('{r}', String(hallObj?.gstRate ?? 18))}</span>
+                      <span className="text-slate-500">{m.sub}</span>
+                    </span>
+                    <span className="font-mono font-bold">{m.badge.replace('{r}', String(hallObj?.gstRate ?? 18))}</span>
+                  </button>
+                ))}
+              </div>
             )}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Discount ₹">
-                <input className={input} type="number" min={0} value={hallDiscount} onChange={e => setHallDiscount(e.target.value)} placeholder="0" data-field="hallDiscount" />
-              </Field>
-              <Field label="Advance received ₹">
-                <input className={input} type="number" min={0} value={hallAdvance} onChange={e => setHallAdvance(e.target.value)} placeholder="0" data-field="hallAdvance" />
-              </Field>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-extrabold tracking-wide text-slate-500 uppercase">GST invoice type</span>
+              <div className="flex rounded-lg border border-[#DCE3EC] overflow-hidden">
+                {(['B2C', 'B2B'] as const).map(c => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setGstInvoiceCategory(c)}
+                    className={`px-3 py-1 text-xs font-bold cursor-pointer ${gstInvoiceCategory === c ? 'bg-[#F6E9C8] text-[#8B691E]' : 'bg-white text-[#263449]'}`}
+                    data-invoice-type={c}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {PAY_METHODS.map(m => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setHallPayMethod(m)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer ${
-                    hallPayMethod === m
-                      ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white border-[color:var(--ds-accent,#C49A3A)]'
-                      : 'bg-white text-[#263449] border-[#DCE3EC]'
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
+            {gstInvoiceCategory === 'B2B' && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Company name">
+                  <input className={input} value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Printed on the invoice" />
+                </Field>
+                <Field label="Company GSTIN *">
+                  <input className={`${input} font-mono`} value={gstNumber} onChange={e => setGstNumber(e.target.value.toUpperCase())} placeholder="22AAAAA0000A1Z5" data-field="hallGstin" />
+                </Field>
+              </div>
+            )}
+            {!hallNc && (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAY_METHODS.map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setHallPayMethod(m)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                        hallPayMethod === m
+                          ? 'bg-[color:var(--ds-accent,#C49A3A)] text-white border-[color:var(--ds-accent,#C49A3A)]'
+                          : 'bg-white text-[#263449] border-[#DCE3EC]'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-3 items-end">
+                  <Field label="Advance received ₹">
+                    <input className={input} type="number" min={0} value={hallAdvance} onChange={e => setHallAdvance(e.target.value)} placeholder="0" data-field="hallAdvance" />
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => setHallAdvance(String(hallOnlyBill.total))}
+                    className="px-3 py-2 rounded-xl border border-[color:var(--ds-accent,#C49A3A)] bg-[#FDF8ED] text-[11px] font-bold text-[#8B691E] cursor-pointer"
+                  >
+                    Fill Full ({inr(hallOnlyBill.total)})
+                  </button>
+                </div>
+                <Field label="Payment remark / UTR (optional)">
+                  <input className={input} value={hallUtr} onChange={e => setHallUtr(e.target.value)} placeholder="Transaction ID / UTR / Notes" data-field="hallUtr" />
+                </Field>
+              </>
+            )}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-extrabold tracking-wide text-slate-500 uppercase">Communication preferences</div>
+              <label className="flex items-center gap-2 text-xs text-[#263449] cursor-pointer">
+                <input type="checkbox" checked={!!commEmail} onChange={e => setCommEmail(e.target.checked)} /> Email confirmation to guest
+              </label>
+              <label className="flex items-center gap-2 text-xs text-[#263449] cursor-pointer">
+                <input type="checkbox" checked={!!commSms} onChange={e => setCommSms(e.target.checked)} /> SMS / WhatsApp confirmation
+              </label>
             </div>
-          </div>
-          <div className="bg-[#F4F6F9] rounded-xl p-3 space-y-1.5" data-testid="hall-only-bill">
-            <Line k="Hall rent" v={inr(hallOnlyBill.hallRent)} />
-            <Line k="Food" v={inr(hallOnlyBill.foodAmount)} />
-            {hallOnlyBill.discount > 0 && <Line k="Discount" v={`− ${inr(hallOnlyBill.discount)}`} />}
-            {hallOnlyBill.gstRate > 0 && <Line k={`GST ${hallOnlyBill.gstRate}% (CGST + SGST)`} v={inr(hallOnlyBill.gstAmount)} />}
-            <Line k="Total" v={inr(hallOnlyBill.total)} bold />
-            <Line k="Balance after advance" v={inr(Math.max(0, hallOnlyBill.total - (Number(hallAdvance) || 0)))} />
           </div>
         </div>
         <button
@@ -128,7 +239,7 @@ export default function HallOnlyBookingForm({ model }: { model: ScreenModel }) {
           className="w-full py-3 rounded-xl bg-[color:var(--ds-accent,#C49A3A)] hover:bg-[color:var(--ds-accent-dark,#A8812B)] text-white border border-[color:var(--ds-accent-dark,#A8812B)] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           data-testid="hall-only-save"
         >
-          <FileCheck className="w-4 h-4 text-white" /> Confirm Hall Booking
+          <FileCheck className="w-4 h-4 text-white" /> Confirm Hall Booking · {inr(hallOnlyBill.total)}
         </button>
       </section>
     </div>

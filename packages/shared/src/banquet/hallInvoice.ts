@@ -44,7 +44,106 @@ function hallCharges(b: AnyRec): BillCharge[] {
       explicitGstRate,
     },
   ];
+  // Add-ons and custom charges saved with a hall-only booking (pre-tax amounts).
+  (Array.isArray(b.extraCharges) ? b.extraCharges : []).forEach((x: AnyRec, i: number) => {
+    charges.push({
+      id: `hall-extra-${i}`,
+      kind: 'service',
+      description: String(x?.description || 'Extra charge'),
+      amount: Number(x?.amount) || 0,
+      roomNumber: String(b.hallName || ''),
+      date,
+      explicitGstRate,
+    });
+  });
   return charges.filter((c) => Number(c.amount) > 0);
+}
+
+export type HallGstMode = 'non_gst' | 'gst_extra' | 'including_gst';
+
+const r2h = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+
+/**
+ * Bill of a hall-only booking from the check-in form. Amounts are entered as the staff types them;
+ * with "Including GST" they are split back to pre-tax. The total comes from the same engine the hall
+ * invoice uses, so the booking total and the printed invoice always match.
+ */
+export function hallOnlyQuote(input: {
+  hallName?: string;
+  hallRent: number;
+  foodAmount: number;
+  extras: Array<{ description: string; amount: number }>;
+  gstMode: HallGstMode;
+  gstRate: number;
+  /** Discount in the same terms as the entered amounts. */
+  discount?: number;
+  /** Guest pays this final amount (taxes included); the difference becomes a discount. */
+  targetTotal?: number | null;
+  nc?: boolean;
+  hotel?: AnyRec | null;
+}) {
+  const rate = input.gstMode === 'non_gst' ? 0 : Math.max(0, Math.min(28, Number(input.gstRate) || 0));
+  const f = input.gstMode === 'including_gst' && rate > 0 ? 1 / (1 + rate / 100) : 1;
+  const hallRent = r2h(Math.max(0, Number(input.hallRent) || 0) * f);
+  const foodAmount = r2h(Math.max(0, Number(input.foodAmount) || 0) * f);
+  const extraCharges = (input.extras || [])
+    .filter((x) => String(x?.description || '').trim() && Number(x?.amount) > 0)
+    .map((x) => ({ description: String(x.description).trim(), amount: r2h(Number(x.amount) * f) }));
+  const grossEntered = r2h(
+    (Number(input.hallRent) || 0) + (Number(input.foodAmount) || 0) + (input.extras || []).reduce((s, x) => s + (Number(x?.amount) > 0 ? Number(x.amount) : 0), 0)
+  );
+  const grossNet = r2h(hallRent + foodAmount + extraCharges.reduce((s, x) => s + x.amount, 0));
+  let discount: number;
+  if (input.nc) discount = grossNet;
+  else if (input.targetTotal !== null && input.targetTotal !== undefined && Number.isFinite(Number(input.targetTotal)) && Number(input.targetTotal) >= 0) {
+    const sub = r2h(Number(input.targetTotal) / (1 + rate / 100));
+    discount = Math.min(grossNet, Math.max(0, r2h(grossNet - sub)));
+  } else discount = Math.min(grossNet, Math.max(0, r2h((Number(input.discount) || 0) * f)));
+  // The total the guest should see: the "guest pays" amount, or with Including GST the amounts as typed.
+  const hasTarget = input.targetTotal !== null && input.targetTotal !== undefined && Number.isFinite(Number(input.targetTotal)) && Number(input.targetTotal) >= 0;
+  const wanted = input.nc
+    ? 0
+    : hasTarget
+      ? Math.min(Number(input.targetTotal), Number.POSITIVE_INFINITY)
+      : f !== 1
+        ? r2h(Math.max(0, grossEntered - Math.max(0, Number(input.discount) || 0)))
+        : null;
+  const lines = [hallRent, foodAmount, ...extraCharges.map((x) => x.amount)];
+  const lastIdx = lines.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0).pop() ?? 0;
+  const make = (adj: number, disc: number) => {
+    const l = lines.slice();
+    l[lastIdx] = r2h(l[lastIdx] + adj);
+    const ex = extraCharges.map((x, i) => ({ ...x, amount: l[2 + i] }));
+    const d = { hallName: input.hallName || 'Banquet Hall', hallRent: l[0], foodAmount: l[1], extraCharges: ex, gstRate: rate, discount: disc, payments: [] };
+    return { d, bill: hallBookingBill(d, input.hotel) };
+  };
+  let best = make(0, discount);
+  if (wanted !== null && !input.nc && Math.abs(best.bill.grandTotal - wanted) > 0.001) {
+    // Rounding to paise can leave a 1-2 paise gap; nudge the discount (or the last line) so the
+    // printed invoice shows exactly the amount agreed with the guest.
+    // Some totals cannot be hit exactly because GST is rounded to paise; then the closest one is kept.
+    for (const step of [0.01, -0.01, 0.02, -0.02, 0.03, -0.03]) {
+      const cand = discount > 0 ? make(0, Math.max(0, r2h(discount + step))) : make(-step, 0);
+      const gap = Math.abs(cand.bill.grandTotal - wanted);
+      if (gap + 0.0001 < Math.abs(best.bill.grandTotal - wanted)) best = cand;
+      if (gap <= 0.001) break;
+    }
+  }
+  const draft = best.d;
+  const bill = best.bill;
+  return {
+    rate,
+    hallRent: draft.hallRent,
+    foodAmount: draft.foodAmount,
+    extraCharges: draft.extraCharges,
+    discount: draft.discount,
+    grossEntered,
+    subtotal: r2h(bill.subtotal - bill.discount),
+    gstAmount: bill.totalTax,
+    cgst: bill.cgst,
+    sgst: bill.sgst,
+    total: bill.grandTotal,
+  };
 }
 
 export function hallBookingBill(booking: AnyRec, hotel?: AnyRec | null): BillResult {

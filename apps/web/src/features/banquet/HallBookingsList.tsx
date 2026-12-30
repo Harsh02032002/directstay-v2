@@ -131,7 +131,12 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
                   {Array.isArray(b.linkedRoomBookingIds) && b.linkedRoomBookingIds.length ? ` · Rooms booking: ${b.linkedRoomBookingIds.join(', ')}` : ''}
                 </div>
                 <div className="text-slate-500">
-                  Hall {inr(b.hallRent)} + Food {inr(b.foodAmount)} · GST {inr(b.gstAmount)}
+                  Hall {inr(b.hallRent)} + Food {inr(b.foodAmount)}
+                  {Array.isArray(b.extraCharges) && b.extraCharges.length
+                    ? ` + Extras ${inr(b.extraCharges.reduce((x: number, c: any) => x + (Number(c?.amount) || 0), 0))}`
+                    : ''}
+                  {Number(b.discount) > 0 ? ` − Discount ${inr(b.discount)}` : ''} · GST {inr(b.gstAmount)} · Total {inr(b.totalAmount)}
+                  {b.isNc ? ' · NC' : ''}
                 </div>
                 {!b.billedOnStay && st !== 'Cancelled' && st !== 'Completed' && (
                   <div className="flex gap-2 pt-1">
