@@ -13,11 +13,107 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
     effectiveChargeableWaterRate, otherCharges, servicesTotal, customAddonTotal, earlyCheckInCharge,
     existingStayFolioSubtotal, totalEffectiveDiscount, gstPercent, gstTax, finalAmount, advanceAmount,
     effectiveDeskReceivedNow, balanceAmount, handleSelectBookingCategory, hallOnly,
+    hallObj, hallDays, hallEndDate, hallGuests, hallQuote, hallAdvanceValue, hallNc, groupName,
   } = model;
+  const inr = (n: number) => `₹${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN')}`;
+  const hallTotal = Number(hallQuote?.total) || 0;
+  const hallPaid = Number(hallAdvanceValue) || 0;
+  const hallPending = Math.max(0, Math.round((hallTotal - hallPaid) * 100) / 100);
 
   return (
     <>
                 <div className="space-y-4 lg:sticky lg:top-4 no-print bg-transparent">
+                  {/* CARD 1 (hall only): LIVE GUEST PREVIEW for the hall bill */}
+                  {hallOnly && (
+                  <div className="bg-white border border-[#DCE3EC] rounded-2xl shadow-xs overflow-hidden" data-testid="hall-guest-preview">
+                    <div className="px-4 py-3 bg-[#F4F6F9] border-b border-[#DCE3EC]/80 flex items-center justify-between">
+                      <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#263449] flex items-center gap-1.5">
+                        <Contact className="w-3.5 h-3.5 text-[color:var(--ds-accent,#C49A3A)]" /> GUEST PREVIEW
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#F6E9C8] text-[color:var(--ds-accent-dark,#8B691E)] border border-[color:var(--ds-accent,#C49A3A)]/50 text-[9px] font-mono font-extrabold uppercase">
+                        HALL ONLY
+                      </span>
+                    </div>
+                    <div className="p-4 space-y-3 text-xs">
+                      <div>
+                        <span className="text-[9px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
+                          PRIMARY GUEST / NAME
+                        </span>
+                        <p className={`text-sm font-serif font-bold mt-0.5 ${guestName.trim() ? 'text-[#263449]' : 'text-slate-400 italic'}`}>
+                          {guestName.trim() || 'Not entered yet'}
+                        </p>
+                        {mobile.trim() && <span className="text-[11px] font-mono text-slate-600 block">{mobile}</span>}
+                      </div>
+                      <div className="space-y-1.5 pt-2 border-t border-[#DCE3EC] font-mono text-[11px]">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Event:</span>
+                          <strong className="text-[#263449] text-right truncate max-w-[160px]">{String(groupName || '').trim() || '—'}</strong>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Dates:</span>
+                          <strong className="text-[#263449] text-right">
+                            {hallDays > 1
+                              ? `${formatDdmmyyyy(checkInDate)} → ${formatDdmmyyyy(hallEndDate)}`
+                              : formatDdmmyyyy(checkInDate)}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Duration:</span>
+                          <strong className="text-[#263449]">{hallDays} day{hallDays === 1 ? '' : 's'}</strong>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Guests (Pax):</span>
+                          <strong className="text-[#263449]">{Number(hallGuests) || 0}</strong>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Hall:</span>
+                          <strong className="text-[#263449] text-right truncate max-w-[160px]">{hallObj?.name || 'Not selected'}</strong>
+                        </div>
+                      </div>
+                      <div className="pt-2.5 border-t border-[#DCE3EC] space-y-1.5 font-mono text-[11px]">
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Hall Rent:</span>
+                          <strong className="text-[#263449]">{inr(hallQuote?.hallRent)}</strong>
+                        </div>
+                        {(Number(hallQuote?.foodAmount) || 0) > 0 && (
+                          <div className="flex items-center justify-between text-slate-600">
+                            <span>Food:</span>
+                            <strong className="text-[#263449]">{inr(hallQuote?.foodAmount)}</strong>
+                          </div>
+                        )}
+                        {(hallQuote?.extraCharges || []).reduce((x: number, c: any) => x + (Number(c.amount) || 0), 0) > 0 && (
+                          <div className="flex items-center justify-between text-slate-600">
+                            <span>Add-ons / Custom:</span>
+                            <strong className="text-[#263449]">
+                              {inr((hallQuote?.extraCharges || []).reduce((x: number, c: any) => x + (Number(c.amount) || 0), 0))}
+                            </strong>
+                          </div>
+                        )}
+                        {(Number(hallQuote?.discount) || 0) > 0 && (
+                          <div className="flex items-center justify-between text-rose-700">
+                            <span>{hallNc ? 'NC (Complimentary):' : 'Discount / Adj.:'}</span>
+                            <strong>− {inr(hallQuote?.discount)}</strong>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>GST ({Number(hallQuote?.rate) || 0}%):</span>
+                          <strong className="text-[#263449]">{inr(hallQuote?.gstAmount)}</strong>
+                        </div>
+                        <div className="flex items-center justify-between pt-1.5 border-t border-[#DCE3EC]">
+                          <span className="text-xs font-bold text-[#263449]">Final Settlement:</span>
+                          <strong className="text-base font-extrabold text-[color:var(--ds-accent-dark,#8B691E)]">{inr(hallTotal)}</strong>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-emerald-700 font-semibold">Paid: {inr(hallPaid)}</span>
+                          <span className={hallPending > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'}>
+                            {hallPending > 0 ? `Pending: ${inr(hallPending)}` : 'SETTLED'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  )}
+
                   {/* CARD 1: LIVE GUEST PREVIEW */}
                   {!hallOnly && (
                   <div className="bg-white border border-[#DCE3EC] rounded-2xl shadow-xs overflow-hidden">
