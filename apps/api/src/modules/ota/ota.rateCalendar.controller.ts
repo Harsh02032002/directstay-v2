@@ -48,6 +48,38 @@ export function createOtaRateCalendarController(legacyCtx: LegacyRouteContext) {
     details,
   });
 
+  // Read-only: base rate per category and meal plan set on the rate calendar for one date.
+  // Used by the check-in form to pre-fill the room tariff (staff can still change it).
+  const getCalendarRatesForDate = async (req: Request, res: Response) => {
+    const caller = resolveCallerIdentity(req);
+    if (!caller.authenticated) return res.status(401).json({ success: false, error: "Unauthorized session" });
+    const hotelId = String(req.query.hotelId || req.headers["x-target-hotel-id"] || caller.hotelId || "").trim();
+    const date = String(req.query.date || "").trim();
+    if (!hotelId || hotelId === "SUPERADMIN" || !isCallerAuthorizedForHotel(caller, hotelId)) {
+      return res.status(403).json({ success: false, error: "You cannot read rates for this hotel." });
+    }
+    if (!isYmd(date)) return res.status(400).json({ success: false, error: "Enter a valid date." });
+    try {
+      const db = await getMongoDatabase();
+      const doc = await db.collection("pms_app_state").findOne({ _id: "FULL_PMS_BACKUP" as any });
+      const allocs: any[] = Array.isArray(doc?.data?.otaInventoryAllocations) ? doc!.data.otaInventoryAllocations : [];
+      const rates: Record<string, Record<string, number>> = {};
+      for (const a of allocs) {
+        if (!a || isRatePlansRow(a) || a.hotelId !== hotelId || a.date !== date) continue;
+        if ((a.channelId || "ALL") !== "ALL") continue;
+        const cat = String(a.pmsCategoryName || "").trim();
+        if (!cat) continue;
+        for (const [plan, cell] of Object.entries(a.rates || {})) {
+          const v = Number((cell as any)?.base);
+          if (Number.isFinite(v) && v > 0) (rates[cat] ||= {})[plan] = v;
+        }
+      }
+      return res.json({ success: true, date, rates });
+    } catch {
+      return res.status(500).json({ success: false, error: "Could not read the rate calendar." });
+    }
+  };
+
   const saveRateCalendar = async (req: Request, res: Response) => {
     const who = resolveHotel(req, res);
     if (!who) return;
@@ -234,5 +266,5 @@ export function createOtaRateCalendarController(legacyCtx: LegacyRouteContext) {
     }
   };
 
-  return { saveRateCalendar, saveRatePlans };
+  return { saveRateCalendar, saveRatePlans, getCalendarRatesForDate };
 }

@@ -1430,6 +1430,53 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   // ---- Banquet hall booked inside this form (Event / Banquet). Hall rent and food are billed on the
   // stay as service lines, so they print on the same room invoice at check-out. ----
   const shellCtx = useOptionalAppShell();
+
+  // New check-in / reservation: if the Channel Manager rate calendar has a rate for this room category,
+  // meal plan and check-in date, use it as the room tariff. Staff can still type a different tariff;
+  // a value they typed is never overwritten.
+  const calendarAutoRateRef = React.useRef<number | null>(null);
+  useEffect(() => {
+    if (!selectedRoomNumber || editingCheckIn || selectedBooking || !checkInDate) return;
+    const room = rooms.find(r => r.number === selectedRoomNumber);
+    if (!room) return;
+    const hotelId = String(shellCtx?.effectiveTenantHotelId || room.hotelId || '').trim();
+    if (!hotelId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/ota/calendar-rates?hotelId=${encodeURIComponent(hotelId)}&date=${encodeURIComponent(checkInDate)}`,
+          {
+            headers: {
+              'x-session-token': sessionStorage.getItem('pms_session_token') || '',
+              'x-user-role': sessionStorage.getItem('pms_role') || '',
+              'x-hotel-id': hotelId,
+              'x-target-hotel-id': hotelId,
+            },
+          }
+        );
+        if (!res.ok || cancelled) return;
+        const json = await res.json();
+        const byPlan = Object.entries(json?.rates || {}).find(
+          ([cat]) => cat.trim().toLowerCase() === String(room.category || '').trim().toLowerCase()
+        )?.[1] as Record<string, number> | undefined;
+        const calRate = Number(byPlan?.[String(mealPlan || 'EP').toUpperCase()] || 0);
+        const catalog = Number(room.rate || 0);
+        const lastAuto = calendarAutoRateRef.current;
+        const next = calRate > 0 ? calRate : catalog;
+        setRoomRate(prev => {
+          const untouched = !prev || prev === catalog || (lastAuto !== null && prev === lastAuto);
+          return untouched ? next : prev;
+        });
+        calendarAutoRateRef.current = calRate > 0 ? calRate : null;
+      } catch {
+        // Rate calendar is optional: keep the room's own rate.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedRoomNumber, checkInDate, mealPlan, editingCheckIn, selectedBooking, rooms, shellCtx?.effectiveTenantHotelId]);
   /** What an Event / Banquet booking is for. "hall" needs no room and gets its own hall invoice. */
   const [eventMode, setEventMode] = useState<'hall' | 'both' | 'rooms'>('hall');
   const hallOn = eventMode !== 'rooms';

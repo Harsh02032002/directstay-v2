@@ -28,6 +28,7 @@ export function registerOtaRoutes(app: Express, legacyCtx: LegacyRouteContext, s
   app.post("/api/ota/rates", inventory.saveRates);
   app.post("/api/ota/rates/bulk", inventory.saveBulkRates);
   app.post("/api/ota/inventory/allocation", inventory.saveInventoryAllocation);
+  app.get("/api/ota/calendar-rates", rateCalendar.getCalendarRatesForDate);
   app.post("/api/ota/rate-calendar", rateCalendar.saveRateCalendar);
   app.post("/api/ota/rate-plans", rateCalendar.saveRatePlans);
   app.post("/api/ota/push", sync.pushOtaInventory);
