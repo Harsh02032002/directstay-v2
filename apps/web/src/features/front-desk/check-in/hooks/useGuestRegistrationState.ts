@@ -1428,7 +1428,14 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   // ---- Banquet hall booked inside this form (Event / Banquet). Hall rent and food are billed on the
   // stay as service lines, so they print on the same room invoice at check-out. ----
   const shellCtx = useOptionalAppShell();
-  const [hallOn, setHallOn] = useState(false);
+  /** What an Event / Banquet booking is for. "hall" needs no room and gets its own hall invoice. */
+  const [eventMode, setEventMode] = useState<'hall' | 'both' | 'rooms'>('hall');
+  const hallOn = eventMode !== 'rooms';
+  const [hallDiscount, setHallDiscount] = useState('');
+  const [hallAdvance, setHallAdvance] = useState('');
+  const [hallPayMethod, setHallPayMethod] = useState('Cash');
+  const [hallOnlyWithGst, setHallOnlyWithGst] = useState(true);
+  const [savedHallBooking, setSavedHallBooking] = useState<any | null>(null);
   const [hallId, setHallId] = useState('');
   const [hallEventType, setHallEventType] = useState('Wedding');
   const [hallSlot, setHallSlot] = useState<BanquetSlot>('full');
@@ -1445,6 +1452,9 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   }, [shellCtx?.activeHotelObj, hotelSettings]);
   const hallBookingsAll: any[] = Array.isArray(shellCtx?.posAdvanceBookings) ? shellCtx.posAdvanceBookings : [];
   const hallActive = bookingCategory === 'event' && hallOn && !editingCheckIn && keptBanquetServices.length === 0;
+  /** A reservation or stay that is already saved keeps its rooms, so hall-only is for new bookings. */
+  const hallOnlyAllowed = !editingCheckIn && !selectedBooking && keptBanquetServices.length === 0;
+  const hallOnly = hallActive && eventMode === 'hall' && hallOnlyAllowed;
   const hallObj = eventHalls.find(h => h.id === hallId);
   const hallHours = hallSlot === 'hourly' ? slotHours(hallStart, hallEnd) : 0;
   const hallGuestCount = Math.max(0, Math.round(Number(hallGuests) || 0));
@@ -1461,6 +1471,15 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     if (clash) return { ok: false, why: `Booked: ${clash.bookingNumber} (${clash.eventTime})`, price };
     return { ok: true, why: '', price };
   };
+  const hallGstAllowed = (hotelSettings as any)?.isGstEnabled !== false && Number(hallObj?.gstRate ?? 18) > 0;
+  const hallOnlyBill = banquetBill({
+    hallRent: hallRentVal,
+    guests: hallObj ? hallGuestCount : 0,
+    focPax: hallFocCount,
+    plateRate: hallPlateRate,
+    discount: Number(hallDiscount) || 0,
+    gstRate: hallGstAllowed && hallOnlyWithGst ? Number(hallObj?.gstRate) || 0 : 0,
+  });
   const banquetLines: { serviceId: string; serviceName: string; amount: number }[] = editingCheckIn
     ? []
     : hallActive
@@ -1482,7 +1501,7 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
   const banquetTotal = banquetLines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
   const validateBanquetHall = (): string => {
     if (!hallActive) return '';
-    if (!hallObj) return 'Choose a banquet hall, or untick "Book banquet hall for this event".';
+    if (!hallObj) return 'Choose a banquet hall, or select "Rooms only".';
     if (checkInDate < getTodayDateStr()) return 'The event date (check-in date) cannot be in the past.';
     if (hallSlot !== 'full') {
       const a = timeToMin(hallStart);
@@ -1496,6 +1515,69 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     if (!hs.ok) return `${hallObj.name}: ${hs.why}.`;
     if (hallRentVal + hallFoodVal <= 0) return 'Hall rent and food are both ₹0. Enter a plate rate or set the hall rent.';
     return '';
+  };
+  const eventTitle = /^event \/ banquet block$/i.test(groupName.trim()) ? '' : groupName.trim();
+  /** Hall-only booking: saved on the Banquet list with its own bill. No room or stay is made. */
+  const saveHallOnlyBooking = () => {
+    if (!hallOnly || !shellCtx?.handleUpdatePosAdvanceBookings) return;
+    const fail = (msg: string) => showToast(msg, 'error');
+    if (!guestName.trim()) return fail('Enter the host name.');
+    if (mobile.replace(/\D/g, '').length < 10) return fail('Enter a valid 10-digit mobile number.');
+    const err = validateBanquetHall();
+    if (err) return fail(err);
+    if (!hallObj) return;
+    if (hallOnlyBill.total <= 0) return fail('The total must be more than ₹0.');
+    if ((Number(hallAdvance) || 0) > hallOnlyBill.total) return fail('The advance cannot be more than the total.');
+    const hotelId = shellCtx.effectiveTenantHotelId || shellCtx.selectedHotelId || (hotelSettings as any)?.id || '';
+    const record: any = {
+      ...buildHallBookingRecord({
+        hotelId,
+        existing: hallBookingsAll.filter((b: any) => !b.hotelId || b.hotelId === hotelId),
+        todayStr: getTodayDateStr(),
+        nowIso: new Date().toISOString(),
+        timeLabel: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        recordedBy: loggedInUser || 'Admin',
+        hall: hallObj,
+        eventName: eventTitle,
+        eventType: hallEventType,
+        eventDate: checkInDate,
+        slot: hallSlot,
+        startTime: hallStart,
+        endTime: hallEnd,
+        guests: hallGuestCount,
+        focPax: hallFocCount,
+        plateRate: hallPlateRate,
+        menu: hallMenu.trim(),
+        bill: hallOnlyBill,
+        hostName: guestName.trim(),
+        mobile: mobile.trim(),
+        companyName: companyName.trim(),
+        gstNumber: gstNumber.trim().toUpperCase(),
+        notes: eventVenueName.trim(),
+        advanceAmount: Number(hallAdvance) || 0,
+        paymentMethod: hallPayMethod,
+      }),
+      guestAddress: address.trim() || undefined,
+      guestEmail: emailAddress.trim() || undefined,
+    };
+    shellCtx.handleUpdatePosAdvanceBookings([record, ...hallBookingsAll]);
+    try {
+      onAddAuditLog?.('Banquet Hall Booked', `${record.bookingNumber}: ${hallObj.name} on ${checkInDate} (${record.eventTime}), ${hallGuestCount} guests, total ₹${record.totalAmount}, advance ₹${record.advanceAmount}`);
+    } catch {
+      /* audit is best effort */
+    }
+    showToast(`${hallObj.name} booked (${record.bookingNumber}).`, 'success');
+    setSavedHallBooking(record);
+    resetBanquetHall();
+    setGuestName('');
+    setMobile('');
+    setEmailAddress('');
+    setAddress('');
+    setCompanyName('');
+    setGstNumber('');
+    setGroupName('');
+    setEventVenueName('');
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
   /** After the stay is saved: put the hall on the Banquet list (for the clash check), linked to the stay. */
   const finalizeBanquetHall = (stayId: string, hostName: string, hostMobile: string) => {
@@ -1549,7 +1631,9 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     return String(record.bookingNumber);
   };
   const resetBanquetHall = () => {
-    setHallOn(false);
+    setEventMode('hall');
+    setHallDiscount('');
+    setHallAdvance('');
     setHallId('');
     setHallSlot('full');
     setHallGuests('');
@@ -2318,7 +2402,7 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     setCommissionType(b.commissionType || 'percentage');
     setCommissionValue(b.commissionValue || 0);
     setSelectedServiceIds((b.bookedServices || []).map(s => String(s.serviceId)));
-    setHallOn(false);
+    setEventMode('rooms');
     setKeptBanquetServices(
       (b.bookedServices || [])
         .filter(s => String(s?.serviceId || '').startsWith('banquet-'))
@@ -2605,7 +2689,9 @@ export function useGuestRegistrationState(model: ReturnType<typeof useCheckInFor
     effectiveDeskReceivedNow, activeCheckInSplits, advanceAmount, finalAmount, settlementEnabled,
     settlementReason, setIsSubmittingAction, bookingCategory, groupBookingId, walkInPreviewBookingId,
     address, addressLine2, pincode, paymentDate, paymentMethod, singlePaymentRef, roomType, standardRate,
-    hallOn, setHallOn, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
+    hallOn, eventMode, setEventMode, hallOnlyAllowed, hallOnly, hallOnlyBill, hallGstAllowed, hallOnlyWithGst,
+    setHallOnlyWithGst, hallDiscount, setHallDiscount, hallAdvance, setHallAdvance, hallPayMethod, setHallPayMethod,
+    saveHallOnlyBooking, savedHallBooking, setSavedHallBooking, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
     setHallStart, hallEnd, setHallEnd, hallGuests, setHallGuests, hallFoc, setHallFoc, hallPlate, setHallPlate,
     hallMenu, setHallMenu, keptBanquetServices, eventHalls, hallObj, hallHours, hallFoodPax, hallPlateRate,
     hallRentVal, hallFoodVal, hallStatusOf, banquetLines, validateBanquetHall, finalizeBanquetHall, resetBanquetHall,

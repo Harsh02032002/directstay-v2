@@ -1,0 +1,44 @@
+/* Dark design of /admin: page, native controls and inline colours. The colour of every
+   utility class comes from build/nightTheme.ts. Screen only, so bills print as before. */
+@media screen {
+  html.ds-night {
+    color-scheme: dark;
+  }
+  html.ds-night,
+  html.ds-night body,
+  html.ds-night main {
+    background-color: #000 !important;
+    color: #e6e9ef;
+  }
+  /* full-page wrappers use the page colour: keep them black, not card-dark */
+  html.ds-night body > #root > :is(.min-h-screen, .h-screen),
+  html.ds-night .min-h-screen:not(.fixed) {
+    background-color: #000 !important;
+  }
+  html.ds-night aside[data-testid="directstay-pms-sidebar"] {
+    background-color: #0b0b0d !important;
+    border-right: 1px solid #23262e !important;
+  }
+  /* the white top edge and soft grey shadow of light cards */
+  html.ds-night main .bg-white,
+  html.ds-night main .bg-white:hover {
+    box-shadow: 0 8px 24px -12px #000 !important;
+  }
+  html.ds-night ::placeholder {
+    color: #7d8596;
+    opacity: 1;
+  }
+  html.ds-night :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"]) {
+    background-color: #1c1f26;
+    color: #e6e9ef;
+  }
+  html.ds-night option {
+    background-color: #1c1f26;
+    color: #e6e9ef;
+  }
+  /* logos and printed-paper previews keep their white paper */
+  html.ds-night iframe {
+    background-color: #fff !important;
+    color-scheme: light;
+  }
+}

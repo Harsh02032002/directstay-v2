@@ -323,6 +323,7 @@ export function hydrateBookingsRoomsInvoices(ctx: any) {
         supersededAt: anyInv.supersededAt,
         invoiceScope: resolveInvoiceScope(anyInv),
         rawInvoiceScope: typeof anyInv.invoiceScope === 'string' ? anyInv.invoiceScope : undefined,
+        banquetBookingId: anyInv.banquetBookingId,
         customerName: inv.guestName,
         mobile: inv.mobile || inv.guestMobile || '',
         companyName: anyInv.companyName,

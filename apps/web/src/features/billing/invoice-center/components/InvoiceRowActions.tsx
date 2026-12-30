@@ -37,7 +37,7 @@ export default function InvoiceRowActions({ data, model }: { data: InvoiceRowDat
           <Eye className="w-3.5 h-3.5 text-slate-600" />
           View
         </button>
-        {onEditInvoice && !isFolioRow && !isRowCreditNote && !isRowSuperseded && (
+        {onEditInvoice && !inv.banquetBookingId && !isFolioRow && !isRowCreditNote && !isRowSuperseded && (
           <button
             type="button"
             onClick={() => onEditInvoice(inv)}

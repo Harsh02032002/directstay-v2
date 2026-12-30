@@ -5,6 +5,7 @@ import App from './app/App.tsx';
 import { queryClient } from './data/queryClient';
 import './index.css';
 import './styles/aurelia.css';
+import './styles/night.css';
 import { installAureliaTheme } from './shared/ui/aureliaTheme';
 import { startUiTranslator } from './shared/i18n/uiTranslator';
 import { showTestSiteBannerIfNeeded } from './shared/lib/testSiteBanner';

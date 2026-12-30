@@ -7,7 +7,7 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
   const {
     editingCheckIn, isViewOnly, selectedBooking, isFutureAdvanceArrival, setShowAdvanceLookup,
     showAdvanceLookup, eligibleReservations, onBackToInHouse, handleCancelEditCheckIn, setActiveSubTab,
-    setIsViewOnly, isSubmittingAction, handleCreateReservationAction,
+    setIsViewOnly, isSubmittingAction, handleCreateReservationAction, hallOnly,
   } = model;
 
   return (
@@ -21,6 +21,8 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                         : `Edit Stay — #${editingCheckIn.id}`
                       : selectedBooking
                       ? `Check-In Reservation — #${selectedBooking.id}`
+                      : hallOnly
+                      ? 'New Hall Booking'
                       : isFutureAdvanceArrival
                       ? 'New Advance Reservation'
                       : 'New Check-In & Reservation'}
@@ -88,7 +90,7 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                     </button>
                   ) : (
                     <>
-                      {!editingCheckIn && (
+                      {!editingCheckIn && !hallOnly && (
                         <button
                           type="button"
                           disabled={isSubmittingAction}
@@ -117,6 +119,8 @@ export default function CheckInFormHeader({ model }: { model: ScreenModel }) {
                           ? 'Saving Check-In...'
                           : editingCheckIn
                           ? 'Update Stay'
+                          : hallOnly
+                          ? 'Confirm Hall Booking'
                           : isFutureAdvanceArrival
                           ? 'Confirm Advance Booking'
                           : selectedBooking

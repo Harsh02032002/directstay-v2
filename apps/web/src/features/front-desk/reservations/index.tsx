@@ -29,6 +29,7 @@ import RecordReservationPayment from './modals/RecordReservationPayment';
 import MarkNoShow from './modals/MarkNoShow';
 import ReservationCheckout from './modals/ReservationCheckout';
 import DirtyRoomOverride from './modals/DirtyRoomOverride';
+import HallBookingsList from '../../banquet/HallBookingsList';
 
 export default function ReservationView(props: ReservationViewProps) {
   const state = useReservations(props);
@@ -42,7 +43,7 @@ export default function ReservationView(props: ReservationViewProps) {
   const paymentActions = createReservationPaymentActions(printActions);
   const model = useReservationPresentation(paymentActions);
   const {
-    deleteGuestTarget, setDeleteGuestTarget, onCascadeDeleteGuest, hotelSettings,
+    deleteGuestTarget, setDeleteGuestTarget, onCascadeDeleteGuest, hotelSettings, segmentFilter,
   } = model;
 
   return (
@@ -55,6 +56,9 @@ export default function ReservationView(props: ReservationViewProps) {
 
       {/* VIEW SWITCHER + SEARCH + DATE RANGE + STATUS + SEGMENT + SORT TOOLBAR */}
       <ReservationFilters model={model} />
+
+      {/* Hall bookings have no room, so they are listed here and not in the reservation rows below */}
+      {segmentFilter === 'Event / Banquet' && <HallBookingsList hideWhenEmpty />}
 
       {/* ==================== 1. LIST VIEW (SCREENSHOT REFERENCE DESIGN IN DIRECTSTAY THEME) ==================== */}
       <ReservationsList model={model} />

@@ -732,6 +732,24 @@ export function collectStayCharges(input: CollectStayInput): CollectStayResult {
     });
   });
 
+  // 2e-1. Services ticked on the reservation (hall rent, banquet food, add-ons). After check-in the same
+  // services are in the check-in's extraCharges, so they are read here only before check-in. Screens that
+  // also pass them as additionalCharges use the same key, so they are billed once.
+  if (b && !c && !isNcStayRec) {
+    (Array.isArray(b.bookedServices) ? b.bookedServices : [])
+      .filter((sv: AnyRec) => sv && n(sv.amount) > 0)
+      .forEach((sv: AnyRec, idx: number) => {
+        push({
+          id: `bsvc-${sv.serviceId || idx}`,
+          kind: 'service',
+          description: String(sv.serviceName || 'Booked Service'),
+          amount: n(sv.amount),
+          roomNumber: primaryRoom,
+          sourceKey: `bsvc:${sv.serviceId || idx}`,
+        });
+      });
+  }
+
   // 2f. Brand-new checkout charges
   (input.additionalCharges || []).forEach((ch) => push(ch));
 

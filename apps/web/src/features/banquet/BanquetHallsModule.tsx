@@ -19,6 +19,9 @@ import {
   slotHours,
   timeToMin,
 } from '@directstay/shared/banquet/banquet';
+import HallForm, { canEditHalls } from './HallForm';
+import HallBookingsList from './HallBookingsList';
+import { Modal, PAY_METHODS } from './BanquetModal';
 
 /**
  * Property Setup → Banquet Halls (same as the mobile app: Rooms → Banquet Halls).
@@ -28,28 +31,12 @@ import {
 
 const inr = (n: number) => `₹${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN')}`;
 const EVENT_TYPES = ['Wedding', 'Reception', 'Birthday', 'Engagement', 'Meeting / Conference', 'Party', 'Other'];
-const PAY_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer'];
 const STEPS = ['Event', 'Hall', 'Food', 'Rooms', 'Guest', 'Bill'] as const;
 const input = 'w-full px-3 py-2 rounded-xl border border-slate-200 text-sm';
 const btn = 'px-3 py-2 rounded-xl font-bold text-xs disabled:opacity-50';
 const ddmmyyyy = (ymd: string) => (/^\d{4}-\d{2}-\d{2}$/.test(ymd) ? `${ymd.slice(8, 10)}-${ymd.slice(5, 7)}-${ymd.slice(0, 4)}` : ymd);
 const nowTimeLabel = () =>
   new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
-const statusOf = (b: any) => String(b?.status || '');
-
-const emptyHall = (): BanquetHall => ({
-  id: '',
-  name: '',
-  capacity: 0,
-  floor: '',
-  fullDayRent: 0,
-  halfDayRent: 0,
-  hourlyRent: 0,
-  perPlateRate: 0,
-  gstRate: 18,
-  active: true,
-  notes: '',
-});
 
 export default function BanquetHallsModule() {
   const shell = useAppShell();
@@ -60,18 +47,10 @@ export default function BanquetHallsModule() {
     () => (Array.isArray(shell.posAdvanceBookings) ? shell.posAdvanceBookings : []).filter((b: any) => !b.hotelId || b.hotelId === hotelId),
     [shell.posAdvanceBookings, hotelId]
   );
-  const hallBookings = useMemo(
-    () => allAdvance.filter(isHallBooking).sort((a, b) => String(b.eventDate || '').localeCompare(String(a.eventDate || ''))),
-    [allAdvance]
-  );
-  const canEdit = ['Owner', 'Admin', 'Manager', 'SuperAdmin'].includes(String(shell.currentRole || ''));
+  const canEdit = canEditHalls(shell.currentRole);
 
-  const [editing, setEditing] = useState<BanquetHall | null>(null);
+  const [editing, setEditing] = useState<BanquetHall | 'new' | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [settling, setSettling] = useState<any | null>(null);
-  const [settleMethod, setSettleMethod] = useState('Cash');
-  const [show, setShow] = useState<'upcoming' | 'all'>('upcoming');
-  const today = getTodayIst();
 
   const audit = (action: string, details: string) => {
     try {
@@ -85,58 +64,10 @@ export default function BanquetHallsModule() {
     shell.handleUpdateSingleHotel({ ...hotel, banquetHalls: next });
   };
 
-  const saveHall = () => {
-    if (!editing) return;
-    const h = normalizeHall({ ...editing, id: editing.id || `HALL-${Date.now()}` });
-    if (!h.name) return showToast('Enter the hall name.', 'error');
-    if (h.capacity <= 0) return showToast('Enter how many guests the hall holds.', 'error');
-    if (!h.fullDayRent && !h.halfDayRent && !h.hourlyRent && !h.perPlateRate) return showToast('Enter at least one price.', 'error');
-    if (halls.some((x) => x.id !== h.id && x.name.toLowerCase() === h.name.toLowerCase())) return showToast('A hall with this name already exists.', 'error');
-    const exists = halls.some((x) => x.id === h.id);
-    saveHalls(exists ? halls.map((x) => (x.id === h.id ? h : x)) : [...halls, h]);
-    audit(exists ? 'Banquet Hall Updated' : 'Banquet Hall Added', `${h.name}: ${h.capacity} guests, full day ${inr(h.fullDayRent)}, half day ${inr(h.halfDayRent)}, per hour ${inr(h.hourlyRent)}, per plate ${inr(h.perPlateRate)}, GST ${h.gstRate}%`);
-    showToast(`${h.name} saved.`, 'success');
-    setEditing(null);
-  };
-
   const toggleHall = (h: BanquetHall) => {
     saveHalls(halls.map((x) => (x.id === h.id ? { ...x, active: !x.active } : x)));
     audit('Banquet Hall ' + (h.active ? 'Closed' : 'Opened'), h.name);
   };
-
-  const updateBooking = (id: string, fn: (b: any) => any) => {
-    shell.handleUpdatePosAdvanceBookings(allAdvance.map((b) => (b.id === id ? fn(b) : b)));
-  };
-
-  const settle = () => {
-    const b = settling;
-    if (!b) return;
-    const bal = Number(b.balanceAmount) || 0;
-    updateBooking(b.id, (x) => ({
-      ...x,
-      advanceAmount: Number(x.totalAmount) || 0,
-      balanceAmount: 0,
-      paymentStatus: 'Paid',
-      status: 'Completed',
-      payments: [
-        ...(Array.isArray(x.payments) ? x.payments : []),
-        ...(bal > 0
-          ? [{ id: `FAP-${Date.now()}`, method: settleMethod, amount: bal, date: today, time: nowTimeLabel(), recordedBy: shell.loggedInUser || 'Admin', paymentType: 'Balance' }]
-          : []),
-      ],
-    }));
-    audit('Banquet Hall Booking Settled', `${b.bookingNumber}: ${inr(bal)} by ${settleMethod}`);
-    showToast(`${inr(bal)} received for ${b.bookingNumber}.`, 'success');
-    setSettling(null);
-  };
-
-  const cancelBooking = (b: any) => {
-    if (!window.confirm(`Cancel ${b.bookingNumber} (${b.hallName} on ${ddmmyyyy(b.eventDate)})? The hall becomes free again.`)) return;
-    updateBooking(b.id, (x) => ({ ...x, status: 'Cancelled' }));
-    audit('Banquet Hall Booking Cancelled', `${b.bookingNumber} ${b.hallName} ${b.eventDate}`);
-  };
-
-  const list = show === 'upcoming' ? hallBookings.filter((b) => String(b.eventDate || '') >= today && statusOf(b) !== 'Cancelled') : hallBookings;
 
   return (
     <div className="space-y-5 text-sm" id="banquet-halls">
@@ -149,7 +80,7 @@ export default function BanquetHallsModule() {
         </div>
         <div className="flex gap-2">
           {canEdit && (
-            <button type="button" className={`${btn} bg-white border border-slate-200 text-slate-800`} onClick={() => setEditing(emptyHall())} id="banquet-add-hall">
+            <button type="button" className={`${btn} bg-white border border-slate-200 text-slate-800`} onClick={() => setEditing('new')} id="banquet-add-hall">
               <Plus className="w-3.5 h-3.5 inline mr-1" /> Add Hall
             </button>
           )}
@@ -194,117 +125,11 @@ export default function BanquetHallsModule() {
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" id="banquet-bookings">
-        <div className="flex items-center gap-2 p-3 border-b border-slate-100 text-xs">
-          <span className="font-bold text-slate-900 mr-2">Hall bookings</span>
-          {(['upcoming', 'all'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setShow(k)} className={`px-3 py-1.5 rounded-lg font-bold ${show === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
-              {k === 'upcoming' ? 'Upcoming' : 'All'}
-            </button>
-          ))}
-        </div>
-        {list.length === 0 && <div className="p-8 text-center text-slate-400 text-xs">No hall bookings here.</div>}
-        <div className="divide-y divide-slate-100">
-          {list.map((b) => {
-            const st = statusOf(b);
-            const bal = Number(b.balanceAmount) || 0;
-            return (
-              <div key={b.id} className="p-4 text-xs space-y-1" data-booking={b.bookingNumber}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-extrabold text-slate-900">{b.bookingNumber}</span>
-                  <span className="font-bold">{b.hallName}</span>
-                  <span className="text-slate-500">
-                    {ddmmyyyy(b.eventDate)} · {b.eventTime || SLOT_LABEL[(b.slot as BanquetSlot) || 'full']}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded-full font-bold ${st === 'Cancelled' ? 'bg-rose-50 text-rose-700' : st === 'Completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{st || 'Confirmed'}</span>
-                  <span className="ml-auto font-bold">
-                    {b.billedOnStay
-                      ? `On room bill${b.billedStayId ? ` (${b.billedStayId})` : ''} · collect at check-out`
-                      : `Total ${inr(b.totalAmount)} · Paid ${inr(b.advanceAmount)} · Balance ${inr(bal)}`}
-                  </span>
-                </div>
-                <div className="text-slate-600">
-                  {b.eventName || b.eventType} · {b.guestOrGroupName} ({b.mobile}) · {b.pax} guests{b.focPax ? ` (${b.focPax} FOC)` : ''}
-                  {Array.isArray(b.linkedRoomBookingIds) && b.linkedRoomBookingIds.length ? ` · Rooms booking: ${b.linkedRoomBookingIds.join(', ')}` : ''}
-                </div>
-                <div className="text-slate-500">
-                  Hall {inr(b.hallRent)} + Food {inr(b.foodAmount)} · GST {inr(b.gstAmount)}
-                </div>
-                {!b.billedOnStay && st !== 'Cancelled' && st !== 'Completed' && (
-                  <div className="flex gap-2 pt-1">
-                    <button type="button" className={`${btn} bg-emerald-600 text-white`} onClick={() => { setSettling(b); setSettleMethod('Cash'); }} data-settle>
-                      Settle {inr(bal)}
-                    </button>
-                    <button type="button" className={`${btn} bg-white border border-rose-200 text-rose-700`} onClick={() => cancelBooking(b)}>
-                      Cancel
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <HallBookingsList />
 
       {editing && (
-        <Modal title={editing.id ? `Edit ${editing.name}` : 'Add Banquet Hall'} onClose={() => setEditing(null)}>
-          <div className="grid grid-cols-2 gap-3 text-xs" id="banquet-hall-form">
-            <Field label="Hall name *" span>
-              <input className={input} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Grand Hall / Lawn" data-field="name" />
-            </Field>
-            <Field label="Guests it holds *">
-              <input className={input} type="number" min={0} value={editing.capacity || ''} onChange={(e) => setEditing({ ...editing, capacity: Number(e.target.value) })} placeholder="200" data-field="capacity" />
-            </Field>
-            <Field label="Floor / place">
-              <input className={input} value={editing.floor || ''} onChange={(e) => setEditing({ ...editing, floor: e.target.value })} placeholder="Ground Floor" />
-            </Field>
-            <Field label="Full day rent ₹">
-              <input className={input} type="number" min={0} value={editing.fullDayRent || ''} onChange={(e) => setEditing({ ...editing, fullDayRent: Number(e.target.value) })} placeholder="25000" data-field="full" />
-            </Field>
-            <Field label="Half day rent ₹">
-              <input className={input} type="number" min={0} value={editing.halfDayRent || ''} onChange={(e) => setEditing({ ...editing, halfDayRent: Number(e.target.value) })} placeholder="15000" data-field="half" />
-            </Field>
-            <Field label="Per hour ₹">
-              <input className={input} type="number" min={0} value={editing.hourlyRent || ''} onChange={(e) => setEditing({ ...editing, hourlyRent: Number(e.target.value) })} placeholder="3000" data-field="hour" />
-            </Field>
-            <Field label="Food per plate ₹">
-              <input className={input} type="number" min={0} value={editing.perPlateRate || ''} onChange={(e) => setEditing({ ...editing, perPlateRate: Number(e.target.value) })} placeholder="500" data-field="plate" />
-            </Field>
-            <Field label="GST %">
-              <input className={input} type="number" min={0} max={28} value={editing.gstRate} onChange={(e) => setEditing({ ...editing, gstRate: Number(e.target.value) })} data-field="gst" />
-            </Field>
-            <Field label="Notes" span>
-              <input className={input} value={editing.notes || ''} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} placeholder="e.g. AC, stage, parking for 50 cars" />
-            </Field>
-          </div>
-          <div className="flex justify-end gap-2 pt-4">
-            <button type="button" className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setEditing(null)}>
-              Cancel
-            </button>
-            <button type="button" className={`${btn} bg-slate-900 text-amber-400`} onClick={saveHall} id="banquet-save-hall">
-              Save Hall
-            </button>
-          </div>
-        </Modal>
-      )}
-
-      {settling && (
-        <Modal title={`Settle ${settling.bookingNumber}`} onClose={() => setSettling(null)}>
-          <div className="text-xs space-y-3">
-            <div>
-              Balance to receive: <b>{inr(settling.balanceAmount)}</b>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              {PAY_METHODS.map((m) => (
-                <button key={m} type="button" onClick={() => setSettleMethod(m)} className={`${btn} ${settleMethod === m ? 'bg-slate-900 text-amber-400' : 'bg-slate-100 text-slate-700'}`}>
-                  {m}
-                </button>
-              ))}
-            </div>
-            <button type="button" className={`${btn} bg-emerald-600 text-white w-full py-2.5`} onClick={settle} id="banquet-settle-save">
-              <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" /> Receive & Complete
-            </button>
-          </div>
+        <Modal title={editing === 'new' ? 'Add Banquet Hall' : `Edit ${editing.name}`} onClose={() => setEditing(null)}>
+          <HallForm hall={editing === 'new' ? null : editing} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />
         </Modal>
       )}
 
@@ -318,20 +143,6 @@ const Field: React.FC<{ label: string; span?: boolean; children: React.ReactNode
     <span className="font-bold text-slate-600">{label}</span>
     {children}
   </label>
-);
-
-const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }> = ({ title, onClose, children, wide }) => (
-  <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" role="dialog" aria-label={title}>
-    <div className={`bg-white rounded-2xl shadow-xl w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto p-5`}>
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-extrabold text-slate-900">{title}</h3>
-        <button type="button" onClick={onClose} aria-label="Close">
-          <X className="w-4 h-4 text-slate-500" />
-        </button>
-      </div>
-      {children}
-    </div>
-  </div>
 );
 
 // ------------------------------------------------------------------ booking wizard

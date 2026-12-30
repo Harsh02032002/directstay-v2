@@ -1314,7 +1314,7 @@ export function invoiceRecordToPrintHtml(
       stayInvoicePrintDate(
         schedule,
         invoice.dateCreated || (invoice as any).date,
-        effectiveFilterKind === 'food_only' || isAlreadyStandaloneFoodInv,
+        effectiveFilterKind === 'food_only' || isAlreadyStandaloneFoodInv || Boolean((invoice as any).eventBill),
       ) || getTodayIst()
     ),
     reservationNo: String(
@@ -1429,6 +1429,7 @@ export function invoiceRecordToPrintHtml(
       undefined,
     occupancy: stayOccupancy((checkinRecord || {}) as any, (bookingRecord || {}) as any),
     roomCount: Array.isArray(invoice.roomNumbers) && invoice.roomNumbers.length > 0 ? invoice.roomNumbers.length : undefined,
+    eventBill: (invoice as any).eventBill || undefined,
     bill,
     footerNote: invoice.notes || undefined,
     documentTitle: isCreditNoteDoc ? 'CREDIT NOTE / CHECKOUT REVERSAL' : docTitle,

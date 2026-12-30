@@ -6,6 +6,7 @@
 import { formatDateLabel, formatMoney } from '../../billing/billCalculator';
 import { analysePrintInvoice } from '../invoiceAnalysis';
 import type { InvoicePrintData } from '../printTypes';
+import { eventBillRows } from '../eventBill';
 
 export interface DesignLine {
   date: string;
@@ -97,6 +98,8 @@ export interface DesignDoc {
     comingFrom: string;
     goingTo: string;
   };
+  /** Banquet hall invoice: detail rows printed in place of the room stay. */
+  eventRows?: Array<[string, string]>;
   order?: { mode?: string; table?: string; servedBy?: string; status?: string };
   lines: DesignLine[];
   /** Gross pre-tax charges (signed). */
@@ -391,6 +394,7 @@ export function printDataToDoc(d: InvoicePrintData): DesignDoc {
       comingFrom: String(d.comingFrom || ''),
       goingTo: String(d.goingTo || ''),
     },
+    eventRows: d.eventBill ? eventBillRows(d.eventBill) : undefined,
     lines,
     subtotal: sign(absGross),
     discount: isCreditNote ? 0 : absDiscount,

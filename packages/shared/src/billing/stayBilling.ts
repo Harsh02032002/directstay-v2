@@ -680,7 +680,10 @@ export function toInvoicePrintData(params: {
   return {
     hotel: effectivePrintHotel,
     invoiceNumber: params.invoiceNumber,
-    invoiceDate: formatDateLabel(stayInvoicePrintDate(schedule, params.invoiceDate, isFoodOnly) || getTodayIst()),
+    invoiceDate: formatDateLabel(
+      (inv.eventBill ? params.invoiceDate : stayInvoicePrintDate(schedule, params.invoiceDate, isFoodOnly)) || getTodayIst()
+    ),
+    eventBill: inv.eventBill || undefined,
     reservationNo: String(b.bookingNo || b.id || c.bookingId || c.id || ''),
     grcNumber: String(c.grcNumber || b.grcNumber || inv.grcNumber || '').trim() || undefined,
     guestName: String(c.guestName || b.guestName || b.customerName || inv.guestName || inv.customerName || 'Guest'),

@@ -694,7 +694,7 @@ export default function InvoicePreviewModal({
               </span>
             )}
 
-            {onCreateSeparateInvoice && !isViewingSuperseded && (
+            {onCreateSeparateInvoice && !invoiceRecord?.banquetBookingId && !isViewingSuperseded && (
               <button
                 type="button"
                 onClick={() => {

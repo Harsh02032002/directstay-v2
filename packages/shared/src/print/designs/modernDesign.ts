@@ -95,6 +95,8 @@ export function renderModernDesign(doc: DesignDoc): string {
         ['Served By', doc.order?.servedBy || ''],
         ['Status', doc.order?.status || ''],
       ])
+    : doc.eventRows
+    ? kv(doc.eventRows)
     : kv([
         ['Room', [s.roomNo, s.roomType && !s.roomNo.includes(s.roomType) ? `(${s.roomType})` : ''].filter(Boolean).join(' ')],
         ['Check-in', s.checkIn],

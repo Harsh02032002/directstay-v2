@@ -9,7 +9,7 @@ export function createReservationInvoiceActions(model: ReturnType<typeof useRese
     onAddAuditLog, viewingInvoice, configuredDefaultGst, bookings, calNightsForDates, calNights, rooms,
     selectedRoomNumber, roomType, adults, children, hasExtraBed, extraBedCount, extraBedRate,
     multiRoomSelections, isMultiRoomMode, roomPrice, bookingPrice, travelAgents, selectedAgentId,
-    bookingStatus, commissionType, commissionValue, tickedServices, serviceAmountOf, advanceAmount,
+    bookingStatus, commissionType, commissionValue, tickedServices, keptHallServices, serviceAmountOf, advanceAmount,
     paymentMethod, bookingGstMode, bookingGstRate,
   } = model;
 
@@ -302,6 +302,13 @@ export function createReservationInvoiceActions(model: ReturnType<typeof useRese
       kind: 'service' as const,
       description: String(s.serviceName || 'Service'),
       amount: serviceAmountOf(s),
+      roomNumber: selectedRoomNumber || '101',
+    })),
+    ...keptHallServices.map((s) => ({
+      id: `live-bkg-${s.serviceId}`,
+      kind: 'service' as const,
+      description: String(s.serviceName || 'Banquet'),
+      amount: Number(s.amount) || 0,
       roomNumber: selectedRoomNumber || '101',
     })),
     ...(earlyCheckInFee > 0

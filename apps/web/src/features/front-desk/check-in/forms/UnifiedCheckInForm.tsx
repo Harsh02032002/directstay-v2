@@ -11,16 +11,23 @@ import CheckInGuestDetails from '../forms/CheckInGuestDetails';
 import CheckInAdditionalGuests from '../forms/CheckInAdditionalGuests';
 import CheckInTravelAgent from '../forms/CheckInTravelAgent';
 import CheckInBilling from '../forms/CheckInBilling';
+import HallOnlyBookingForm, { HallBookingSaved } from '../forms/HallOnlyBookingForm';
 
 export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
   const {
     handleSaveCheckIn, editingCheckIn, isViewOnly, finalAmount, balanceAmount, setIsViewOnly,
-    isSubmittingAction, isFutureAdvanceArrival,
+    isSubmittingAction, isFutureAdvanceArrival, hallOnly, saveHallOnlyBooking,
   } = model;
 
   return (
     <>
-            <form onSubmit={handleSaveCheckIn} className="space-y-4">
+            <form
+              onSubmit={e => {
+                if (!hallOnly) return handleSaveCheckIn(e);
+                e.preventDefault();
+                saveHallOnlyBooking();
+              }}
+              className="space-y-4">
               {/* TOP ACTION BAR */}
         <CheckInFormHeader model={model} />
 
@@ -38,6 +45,7 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
 
               {/* INLINE BACKEND-CONFIRMED SUCCESS BANNER */}
         <CheckInBookingNotice model={model} />
+        <HallBookingSaved model={model} />
 
               {/* MAIN 2-COLUMN WORKSPACE: LEFT STICKY SIDEBAR + RIGHT SINGLE-PAGE SECTIONS */}
               <fieldset
@@ -53,6 +61,9 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
         <CheckInSidebar model={model} />
 
                 {/* ================= MAIN RIGHT SINGLE-PAGE FORM ================= */}
+                {hallOnly ? (
+                  <HallOnlyBookingForm model={model} />
+                ) : (
                 <div className="space-y-4">
                   {/* SECTION 1: STAY & RATE */}
         <BookingAndRoomDetails model={model} />
@@ -75,9 +86,11 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
                   {/* SECTION 5: PRICING REVIEW, PAYMENT & CONFIRMATION */}
         <CheckInBilling model={model} />
                 </div>
+                )}
               </div>
               </fieldset>
-              {/* MOBILE STICKY TOTAL & ACTION BAR */}
+              {/* MOBILE STICKY TOTAL & ACTION BAR (a hall-only booking has its own total and button) */}
+              {!hallOnly && (
               <div className="lg:hidden sticky bottom-0 z-20 -mx-1 px-3 py-2.5 bg-white/95 backdrop-blur border-t-2 border-[color:var(--ds-accent,#C49A3A)] rounded-t-2xl shadow-lg flex items-center justify-between gap-3 no-print">
                 <div className="font-mono leading-tight">
                   <span className="text-[10px] uppercase text-slate-500 block">Total / Due</span>
@@ -104,6 +117,7 @@ export default function UnifiedCheckInForm({ model }: { model: ScreenModel }) {
                   </button>
                 )}
               </div>
+              )}
             </form>
     </>
   );

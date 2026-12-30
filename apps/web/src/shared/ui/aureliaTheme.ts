@@ -1,13 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * The two designs of /admin: "dark" (the original look) and "light" (Aurelia, styles/aurelia.css).
- * Each person picks one with the switch in the top bar; the choice is kept in their browser.
- * Until they pick, directstay.online shows dark and the staging site (admin.*) shows light.
+ * The two designs of /admin: "dark" (black page, build/nightTheme.ts and styles/night.css) and
+ * "light" (Aurelia, styles/aurelia.css). Each person picks one with the switch in the top bar; the
+ * choice is kept in their browser. Until they pick, directstay.online keeps its original look and the
+ * staging site (admin.*) shows light.
  */
 export type AdminDesign = 'dark' | 'light';
 
 const CLASS_NAME = 'ds-aurelia';
+const NIGHT_CLASS_NAME = 'ds-night';
 const STORAGE_KEY = 'ds_aurelia'; // '1' = light, '0' = dark
 
 type PageLocation = { hostname: string; pathname: string };
@@ -29,16 +31,22 @@ export function isAdminPage(loc: PageLocation = window.location): boolean {
   return /^\/admin(\/|$)/i.test(loc.pathname);
 }
 
+/** The design showing now; null = the original look (nothing picked yet) or not an admin page. */
+export function activeDesign(loc: PageLocation = window.location): AdminDesign | null {
+  if (!isAdminPage(loc)) return null;
+  return savedDesign() ?? (loc.hostname.toLowerCase().startsWith('admin.') ? 'light' : null);
+}
+
 export function aureliaEnabled(loc: PageLocation = window.location): boolean {
-  if (!isAdminPage(loc)) return false;
-  const design = savedDesign() ?? (loc.hostname.toLowerCase().startsWith('admin.') ? 'light' : 'dark');
-  return design === 'light';
+  return activeDesign(loc) === 'light';
 }
 
 const listeners = new Set<() => void>();
 
 function sync(): void {
-  document.documentElement.classList.toggle(CLASS_NAME, aureliaEnabled());
+  const design = activeDesign();
+  document.documentElement.classList.toggle(CLASS_NAME, design === 'light');
+  document.documentElement.classList.toggle(NIGHT_CLASS_NAME, design === 'dark');
   listeners.forEach((notify) => notify());
 }
 
@@ -60,6 +68,10 @@ function subscribe(notify: () => void): () => void {
 /** True while the light design is showing; re-renders the caller when it changes. */
 export function useAureliaEnabled(): boolean {
   return useSyncExternalStore(subscribe, () => aureliaEnabled());
+}
+
+export function useAdminDesign(): AdminDesign | null {
+  return useSyncExternalStore(subscribe, () => activeDesign());
 }
 
 let installed = false;

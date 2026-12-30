@@ -174,7 +174,13 @@ export function useReservations({
   };
 
   const tickedServices = serviceCatalog.filter(s => selectedServiceIds.includes(String(s.id)));
-  const servicesTotal = tickedServices.reduce((sum, s) => sum + serviceAmountOf(s), 0);
+  // Hall rent and banquet food booked with this reservation are not catalog services: keep them on edit.
+  const keptHallServices: BookedServiceSelection[] = (editingBooking?.bookedServices || []).filter(s =>
+    String(s?.serviceId || '').startsWith('banquet-')
+  );
+  const servicesTotal =
+    tickedServices.reduce((sum, s) => sum + serviceAmountOf(s), 0) +
+    keptHallServices.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 
   const bookedServicesPayload: BookedServiceSelection[] = tickedServices.map(s => {
     const sid = String(s.id);
@@ -196,7 +202,7 @@ export function useReservations({
       serviceName: label,
       amount: serviceAmountOf(s)
     };
-  });
+  }).concat(keptHallServices);
 
   const handleCreateCustomService = () => {
     const trimmed = newServiceName.trim();
@@ -500,7 +506,7 @@ export function useReservations({
     onAddAuditLog, viewingInvoice, configuredDefaultGst, bookings, calNightsForDates, calNights, rooms,
     selectedRoomNumber, roomType, adults, children, hasExtraBed, extraBedCount, extraBedRate,
     multiRoomSelections, isMultiRoomMode, roomPrice, bookingPrice, travelAgents, selectedAgentId,
-    bookingStatus, commissionType, commissionValue, tickedServices, serviceAmountOf, advanceAmount,
+    bookingStatus, commissionType, commissionValue, tickedServices, keptHallServices, serviceAmountOf, advanceAmount,
     paymentMethod, bookingGstMode, bookingGstRate, setDoubleRate, setSingleRate, occupancyType,
     setRoomPrice, setBookingPrice, checkInDate, setMultiRoomSelections, setAdults, quickAgentName,
     quickAgencyName, quickAgentMobile, quickAgentCommType, quickAgentCommVal, onUpdateTravelAgents,

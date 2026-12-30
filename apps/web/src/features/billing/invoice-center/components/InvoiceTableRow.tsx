@@ -78,7 +78,7 @@ export default function InvoiceTableRow({ inv, model }: { inv: InvoiceRecord; mo
           #{String(inv.bookingNo || inv.bookingId).replace(/^#/, '')}
         </div>
         <div className="text-[11px] font-semibold text-amber-700">
-          Room {(inv.roomNumbers || []).join(', ')}
+          {inv.banquetBookingId ? 'Hall:' : 'Room'} {(inv.roomNumbers || []).join(', ')}
         </div>
         {linkedBooking && (
           <span
@@ -121,7 +121,9 @@ export default function InvoiceTableRow({ inv, model }: { inv: InvoiceRecord; mo
               : 'bg-slate-100 text-slate-700'
           }`}
         >
-          {isRowFoodBill
+          {inv.banquetBookingId
+            ? 'Hall Bill'
+            : isRowFoodBill
             ? 'Food Bill'
             : isRowRoomBill
             ? 'Room Bill'
@@ -137,6 +139,8 @@ export default function InvoiceTableRow({ inv, model }: { inv: InvoiceRecord; mo
           <div className="font-bold text-amber-900">
             Food Bill: {formatCurrency(effectiveServicesCharges || Number(inv.foodCharges || 0))}
           </div>
+        ) : inv.banquetBookingId ? (
+          <div className="font-semibold text-slate-800">Hall: {formatCurrency(effectiveServicesCharges)}</div>
         ) : (
           <>
             <div className="font-semibold text-slate-800">

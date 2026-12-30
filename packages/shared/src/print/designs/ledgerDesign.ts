@@ -119,6 +119,7 @@ function roomHead(doc: DesignDoc): string {
   const s = doc.stay;
   const g = doc.guest;
   const billTo = g.company || g.name;
+  const event = doc.eventRows ? Object.fromEntries(doc.eventRows) : null;
   const meta = [
     metaRow('Invoice No.', v(doc.invoiceNo), 'Bill Date', v(slashDate(doc.invoiceDate))),
     metaRow('Name of Receiver / Bill To', v(billTo)),
@@ -127,8 +128,12 @@ function roomHead(doc: DesignDoc): string {
     doc.isTax ? metaRow('Recipient GSTIN', v(g.gstin), 'Company Name', v(g.company)) : metaRow('Company Name', v(g.company)),
     metaRow('Nationality', v(g.nationality), 'GRC No.', v(g.grc)),
     metaRow('Voucher/Tour No.', v(g.tourNo), 'Place of Supply', v(s.placeOfSupply)),
-    metaRow('Arrival Date', v(slashDate(s.checkIn)), 'Departure Date', v(slashDate(s.checkOut))),
-    metaRow('Room No', v(s.roomNo), 'Pax', v(s.pax)),
+    ...(event
+      ? [metaRow('Hall', v(event.Hall), 'Event', v(event.Event)), metaRow('Event Date', v(slashDate(event['Event Date'])), 'Timing', v(event.Timing)), metaRow('Guests', v(event.Guests))]
+      : [
+          metaRow('Arrival Date', v(slashDate(s.checkIn)), 'Departure Date', v(slashDate(s.checkOut))),
+          metaRow('Room No', v(s.roomNo), 'Pax', v(s.pax)),
+        ]),
   ];
   if (s.plannedOut) meta.push(metaRow('Planned Departure', v(slashDate(s.plannedOut))));
 
@@ -144,10 +149,10 @@ function roomHead(doc: DesignDoc): string {
   </div>
   ${titleBar(doc)}
   <table class="lg-meta">${meta.join('')}</table>
-  <table class="lg-strip">
+  ${event ? '' : `<table class="lg-strip">
     <tr><th style="width:18%">Date</th><th style="width:12%">Plan</th><th style="width:18%">Occupancy</th><th style="width:18%" class="ds-right">Rate</th><th style="width:16%" class="ds-center">No of Rooms</th><th style="width:18%" class="ds-center">No of Days</th></tr>
     <tr><td>${v(slashDate(s.arrivalDate || doc.invoiceDate))}</td><td>${v(s.mealPlan)}</td><td>${v(s.occupancy)}</td><td class="ds-right">${esc(rateCell)}</td><td class="ds-center">${s.roomCount}</td><td class="ds-center">${v(s.nights)}</td></tr>
-  </table>`;
+  </table>`}`;
 }
 
 function foodHead(doc: DesignDoc): string {

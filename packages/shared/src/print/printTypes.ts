@@ -2,6 +2,7 @@
  * Data shapes for printed hotel documents (invoices, GRC). Shared by Web + Mobile print code.
  */
 import type { BillResult } from '../billing/billCalculator';
+import type { EventBillInfo } from './eventBill';
 
 export interface PrintHotel {
   name: string;
@@ -74,6 +75,8 @@ export interface InvoicePrintData {
   occupancy?: string;
   /** Number of rooms on this bill. */
   roomCount?: number;
+  /** Banquet hall invoice: the hall and event are printed in place of room, check-in and nights. */
+  eventBill?: EventBillInfo;
   bill: BillResult;
   copyLabel?: string; // ORIGINAL FOR RECIPIENT
   footerNote?: string;

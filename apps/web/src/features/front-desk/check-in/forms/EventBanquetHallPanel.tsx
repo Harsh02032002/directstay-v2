@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { SLOT_LABEL, type BanquetSlot } from '@directstay/shared/banquet/banquet';
+import { useOptionalAppShell } from '../../../../app/app-shell/context';
+import HallForm, { canEditHalls } from '../../../banquet/HallForm';
 
 const EVENT_TYPES = ['Wedding', 'Reception', 'Birthday', 'Engagement', 'Meeting / Conference', 'Party', 'Other'];
 const inr = (n: number) => `₹${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN')}`;
@@ -15,11 +18,14 @@ const chip = (on: boolean) =>
  */
 export default function EventBanquetHallPanel({ model }: { model: any }) {
   const {
-    hallOn, setHallOn, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
+    hallOn, eventMode, setEventMode, hallOnlyAllowed, hallOnly, hallId, setHallId, hallEventType, setHallEventType, hallSlot, setHallSlot, hallStart,
     setHallStart, hallEnd, setHallEnd, hallGuests, setHallGuests, hallFoc, setHallFoc, hallPlate, setHallPlate,
     hallMenu, setHallMenu, keptBanquetServices, eventHalls, hallObj, hallHours, hallFoodPax, hallPlateRate,
     hallRentVal, hallFoodVal, hallStatusOf, editingCheckIn, checkInDate,
   } = model;
+  const shell = useOptionalAppShell();
+  const [addingHall, setAddingHall] = useState(false);
+  const canAdd = Boolean(shell?.handleUpdateSingleHotel) && canEditHalls(shell?.currentRole);
 
   if (editingCheckIn) return null;
   if (Array.isArray(keptBanquetServices) && keptBanquetServices.length > 0) {
@@ -33,18 +39,57 @@ export default function EventBanquetHallPanel({ model }: { model: any }) {
 
   return (
     <div className="md:col-span-2 space-y-2.5" data-testid="banquet-hall-panel">
-      <label className="flex items-center gap-2 text-xs font-bold text-[#263449] cursor-pointer select-none">
-        <input type="checkbox" checked={!!hallOn} onChange={e => setHallOn(e.target.checked)} data-testid="banquet-hall-toggle" />
-        Book banquet hall for this event
-      </label>
+      <div className="flex flex-wrap items-center gap-1.5" data-testid="event-mode">
+        {(
+          [
+            ['hall', 'Hall only'],
+            ['both', 'Hall + Rooms'],
+            ['rooms', 'Rooms only'],
+          ] as const
+        )
+          .filter(([m]) => m !== 'hall' || hallOnlyAllowed)
+          .map(([m, label]) => (
+            <button key={m} type="button" className={chip(eventMode === m)} onClick={() => setEventMode(m)} data-event-mode={m}>
+              {label}
+            </button>
+          ))}
+        {hallOn && canAdd && !addingHall && (
+          <button
+            type="button"
+            onClick={() => setAddingHall(true)}
+            className="ml-auto px-3 py-1.5 rounded-lg text-[11px] font-bold border border-dashed border-[color:var(--ds-accent,#C49A3A)] bg-white text-[color:var(--ds-accent-dark,#8B691E)] cursor-pointer"
+            data-testid="event-add-hall"
+          >
+            <Plus className="w-3.5 h-3.5 inline mr-1" /> Add new hall
+          </button>
+        )}
+      </div>
+      {hallOn && addingHall && (
+        <div className="bg-white rounded-xl border-2 border-[color:var(--ds-accent,#C49A3A)] p-3">
+          <div className="text-xs font-bold text-[#263449] mb-2">Add new hall</div>
+          <HallForm
+            onCancel={() => setAddingHall(false)}
+            onSaved={hall => {
+              setAddingHall(false);
+              setHallId(hall.id);
+              if (!hallPlate && hall.perPlateRate > 0) setHallPlate(String(hall.perPlateRate));
+            }}
+          />
+        </div>
+      )}
       {hallOn &&
         (eventHalls.length === 0 ? (
-          <div className="text-[11px] text-rose-700">No banquet halls added yet. Add them in Property Setup → Banquet Halls.</div>
+          !addingHall && (
+            <div className="text-[11px] text-rose-700">
+              {canAdd ? 'No banquet hall yet. Press "Add new hall" to add one here.' : 'No banquet hall yet. Ask the owner or manager to add one.'}
+            </div>
+          )
         ) : (
           <div className="space-y-2.5 bg-white rounded-xl border border-[#DCE3EC] p-3">
             <div className="text-[11px] text-slate-500">
-              Event date = check-in date ({String(checkInDate || '').split('-').reverse().join('-')}). Hall rent and food are added to this
-              guest's room bill; GST and advance are taken in this same form.
+              {hallOnly
+                ? 'The hall gets its own bill and invoice.'
+                : `Event date = check-in date (${String(checkInDate || '').split('-').reverse().join('-')}). Hall rent and food are added to this guest's room bill; GST and advance are taken in this same form.`}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {EVENT_TYPES.map(t => (
@@ -129,7 +174,7 @@ export default function EventBanquetHallPanel({ model }: { model: any }) {
                 <div>
                   Food: {hallFoodPax} × {inr(hallPlateRate)} = <b>{inr(hallFoodVal)}</b>
                 </div>
-                <div className="text-[10.5px] text-slate-500">Both lines are added to the room bill below.</div>
+                <div className="text-[10.5px] text-slate-500">{hallOnly ? 'GST is added in the bill below.' : 'Both lines are added to the room bill below.'}</div>
               </div>
             )}
           </div>

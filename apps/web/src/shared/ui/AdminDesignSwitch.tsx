@@ -1,19 +1,19 @@
 import React from 'react';
 import { Moon, Sun } from 'lucide-react';
-import { isAdminPage, setAdminDesign, useAureliaEnabled, type AdminDesign } from './aureliaTheme';
+import { isAdminPage, setAdminDesign, useAdminDesign, type AdminDesign } from './aureliaTheme';
 
 const OPTIONS: { id: AdminDesign; label: string; icon: typeof Sun }[] = [
   { id: 'dark', label: 'Dark', icon: Moon },
   { id: 'light', label: 'Light', icon: Sun },
 ];
 
-/** Switches /admin between the original dark design and the new light one. */
+/** Switches /admin between the dark (black) and the light design. */
 export const AdminDesignSwitch: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
-  const current: AdminDesign = useAureliaEnabled() ? 'light' : 'dark';
+  const current = useAdminDesign();
   if (!isAdminPage()) return null;
 
   if (compact) {
-    const next = current === 'light' ? OPTIONS[0] : OPTIONS[1];
+    const next = current === 'dark' ? OPTIONS[1] : OPTIONS[0];
     const Icon = next.icon;
     return (
       <button

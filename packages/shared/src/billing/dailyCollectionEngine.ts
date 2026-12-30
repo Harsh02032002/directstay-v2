@@ -185,6 +185,7 @@ export function computeDailyCollectionSheet(input: DailyCollectionReportInput) {
   // 2. Invoices generated or settled on selected date (skip superseded/cancelled/credit notes; never overwrite primary stay invoice with INV-SEP)
   invoices.forEach((inv) => {
     if (
+      (inv as any).banquetBookingId || // hall money is counted from the hall booking itself (section 5B)
       inv.isSuperseded ||
       (inv as any).isCreditNote ||
       inv.invoiceType === 'Credit Note' ||
@@ -1247,7 +1248,7 @@ export function computeAuthoritativeOpeningCash(params: {
   });
 
   (invoices || []).forEach((inv) => {
-    if (!isActiveFinancialInvoice(inv)) return;
+    if (!isActiveFinancialInvoice(inv) || (inv as any).banquetBookingId) return;
     const key = normStayKey(inv.bookingId || inv.checkInId, inv.roomNumber, inv.guestName);
     const bundle = getOrCreateBundle(key);
     const isSep = Boolean(

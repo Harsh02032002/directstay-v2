@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {createRequire} from 'module';
 import {defineConfig, type Plugin} from 'vite';
+import {nightTheme} from './build/nightTheme';
 
 // The Downloads path is a junction to D:. Vite otherwise compares C: and D: and
 // emits index.html with an absolute file name, which Rollup rejects.
@@ -35,7 +36,7 @@ function firebaseSwScripts(): Plugin {
 export default defineConfig(() => {
   return {
     root,
-    plugins: [react(), tailwindcss(), firebaseSwScripts()],
+    plugins: [react(), tailwindcss(), nightTheme(), firebaseSwScripts()],
     resolve: {
       alias: {
         '@': root,

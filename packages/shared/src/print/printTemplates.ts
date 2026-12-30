@@ -7,6 +7,7 @@ import { formatDateLabel, formatMoney } from '../billing/billCalculator';
 import type { GrcPrintData, InvoicePrintData, PrintHotel } from './printTypes';
 import { INVOICE_PAGINATE_SCRIPT } from './invoicePaginate';
 import { analysePrintInvoice } from './invoiceAnalysis';
+import { eventBillRows } from './eventBill';
 import { renderDesignedInvoiceHtml, resolveInvoiceDesign } from './invoiceDesigns';
 
 export type { GrcPrintData, InvoicePrintData, PrintHotel } from './printTypes';
@@ -110,15 +111,19 @@ export function renderInvoiceHtml(d: InvoicePrintData): string {
 
   const rightMetaRows: Array<{ k: string; v: string }> = [
     { k: 'Date:', v: d.invoiceDate || '—' },
-    { k: 'Room No:', v: d.roomNumber || d.roomLabel || '—' },
-    { k: 'Pax:', v: paxDisplay },
-    { k: 'Check In:', v: d.checkIn || '—' },
-    { k: 'Check Out:', v: d.checkOut || '—' },
+    ...(d.eventBill
+      ? eventBillRows(d.eventBill).filter(([, v]) => v).map(([k, v]) => ({ k: `${k}:`, v }))
+      : [
+          { k: 'Room No:', v: d.roomNumber || d.roomLabel || '—' },
+          { k: 'Pax:', v: paxDisplay },
+          { k: 'Check In:', v: d.checkIn || '—' },
+          { k: 'Check Out:', v: d.checkOut || '—' },
+        ]),
   ];
   if (d.plannedCheckOutDate) {
     rightMetaRows.push({ k: 'Planned Out:', v: d.plannedCheckOutDate });
   }
-  rightMetaRows.push({ k: 'No. of Night(s):', v: nightsDisplay });
+  if (!d.eventBill) rightMetaRows.push({ k: 'No. of Night(s):', v: nightsDisplay });
   if (placeOfSupply) rightMetaRows.push({ k: 'Place of Supply:', v: placeOfSupply });
   if (d.comingFrom) rightMetaRows.push({ k: 'Coming From:', v: d.comingFrom });
   if (d.goingTo) rightMetaRows.push({ k: 'Going To:', v: d.goingTo });
@@ -892,7 +897,7 @@ ${BASE_CSS}
       </tr>` : `
       <tr>
         <th style="width:15%;"></th>
-        <th style="width:8%;">Room</th>
+        <th style="width:8%;">${d.eventBill ? 'Hall' : 'Room'}</th>
         <th style="width:36%;">Description</th>
         <th style="width:11%;">HSN/SAC</th>
         <th class="right" style="width:11%;">Charges</th>

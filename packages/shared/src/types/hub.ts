@@ -227,6 +227,8 @@ export interface InvoiceRecord {
   bookingNo: string;
   invoiceScope: InvoiceScope;
   rawInvoiceScope?: string;
+  /** Set on the invoice of a banquet hall booking (roomNumbers then holds the hall name). */
+  banquetBookingId?: string;
   customerName: string;
   mobile: string;
   companyName?: string;

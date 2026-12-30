@@ -42,6 +42,7 @@ export function detailRows(doc: DesignDoc): Array<[string, string]> {
       ['Status', doc.order?.status || ''],
     ];
   }
+  if (doc.eventRows) return doc.eventRows;
   return [
     ['Room', [s.roomNo, s.roomType && !s.roomNo.includes(s.roomType) ? `(${s.roomType})` : ''].filter(Boolean).join(' ')],
     ['Check-in', s.checkIn],
@@ -239,7 +240,7 @@ function renderRoyal(doc: DesignDoc): string {
   <div class="ry-copy">${esc(doc.copyLabel)}</div>
   <div class="ry-cards">
     <div class="ry-card"><div class="ry-card-h">Billed To</div><table class="pd-kv">${kvRows(partyRows(doc))}</table></div>
-    <div class="ry-card"><div class="ry-card-h">${isFood ? 'Order Details' : 'Stay Details'}</div><table class="pd-kv">${kvRows(detailRows(doc))}</table></div>
+    <div class="ry-card"><div class="ry-card-h">${isFood ? 'Order Details' : doc.eventRows ? 'Event Details' : 'Stay Details'}</div><table class="pd-kv">${kvRows(detailRows(doc))}</table></div>
   </div>`;
   return renderDesignPage({
     documentTitle: `${doc.title} ${doc.invoiceNo}`,
@@ -302,7 +303,7 @@ function renderMinimal(doc: DesignDoc): string {
   ${ids.length ? `<div class="mn-ids">${ids.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}
   <div class="mn-cols">
     <div class="mn-col"><div class="mn-col-h">Billed To</div><table class="pd-kv">${kvRows(partyRows(doc))}</table></div>
-    <div class="mn-col"><div class="mn-col-h">${isFood ? 'Order Details' : 'Stay Details'}</div><table class="pd-kv">${kvRows(detailRows(doc))}</table></div>
+    <div class="mn-col"><div class="mn-col-h">${isFood ? 'Order Details' : doc.eventRows ? 'Event Details' : 'Stay Details'}</div><table class="pd-kv">${kvRows(detailRows(doc))}</table></div>
   </div>`;
   return renderDesignPage({
     documentTitle: `${doc.title} ${doc.invoiceNo}`,
@@ -364,7 +365,7 @@ function renderExecutive(doc: DesignDoc): string {
   ${ids.length ? `<div class="ex-ids">${ids.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}
   <div class="ex-cards">
     <div class="ex-card"><div class="ex-card-h">Billed To</div><table class="pd-kv">${kvRows(partyRows(doc))}</table></div>
-    <div class="ex-card"><div class="ex-card-h">${isFood ? 'Order Details' : 'Stay Details'}</div><table class="pd-kv">${kvRows(detailRows(doc))}</table></div>
+    <div class="ex-card"><div class="ex-card-h">${isFood ? 'Order Details' : doc.eventRows ? 'Event Details' : 'Stay Details'}</div><table class="pd-kv">${kvRows(detailRows(doc))}</table></div>
   </div>`;
   return renderDesignPage({
     documentTitle: `${doc.title} ${doc.invoiceNo}`,

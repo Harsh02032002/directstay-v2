@@ -12,13 +12,14 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
     effectiveExtraBedTotal, editingCheckIn, chargeableWaterBottles, chargeableWaterTotal,
     effectiveChargeableWaterRate, otherCharges, servicesTotal, customAddonTotal, earlyCheckInCharge,
     existingStayFolioSubtotal, totalEffectiveDiscount, gstPercent, gstTax, finalAmount, advanceAmount,
-    effectiveDeskReceivedNow, balanceAmount, handleSelectBookingCategory,
+    effectiveDeskReceivedNow, balanceAmount, handleSelectBookingCategory, hallOnly,
   } = model;
 
   return (
     <>
                 <div className="space-y-4 lg:sticky lg:top-4 no-print bg-transparent">
                   {/* CARD 1: LIVE GUEST PREVIEW */}
+                  {!hallOnly && (
                   <div className="bg-white border border-[#DCE3EC] rounded-2xl shadow-xs overflow-hidden">
                     <div className="px-4 py-3 bg-[#F4F6F9] border-b border-[#DCE3EC]/80 flex items-center justify-between">
                       <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#263449] flex items-center gap-1.5">
@@ -157,6 +158,7 @@ export default function CheckInSidebar({ model }: { model: ScreenModel }) {
                       </div>
                     </div>
                   </div>
+                  )}
 
                   {/* CARD 2: BOOKING TYPE SELECTOR */}
                   <div className="bg-white border border-[#DCE3EC] rounded-2xl shadow-xs p-3.5 space-y-2.5">

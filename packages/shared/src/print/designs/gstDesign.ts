@@ -95,6 +95,8 @@ export function renderGstDesign(doc: DesignDoc): string {
         ['Order Mode', doc.order?.mode || ''],
         ['Served By', doc.order?.servedBy || ''],
       ])
+    : doc.eventRows
+    ? kv(doc.eventRows)
     : kv([
         ['Room No.', s.roomNo],
         ['Arrival', s.checkIn],
@@ -108,7 +110,7 @@ export function renderGstDesign(doc: DesignDoc): string {
   <div class="gs-top"><span>${doc.isCreditNote ? '' : esc(doc.isTax ? 'Invoice under Section 31 of CGST Act' : 'Bill of Supply')}</span><b style="${doc.isCreditNote ? 'color:#991B1B' : normaliseHexColour(h.accentColor) ? `color:${inkHex(h.accentColor)}` : ''}">${esc(doc.title)}</b><span>(${esc(doc.copyLabel)})</span></div>
   <table class="gs-grid"><tbody>
     <tr><td style="width:56%">${hotelBlock}</td><td>${invoiceBlock}</td></tr>
-    <tr><td>${buyer}</td><td><div class="gs-lbl">${isFood ? 'Order Details' : 'Stay Details'}</div>${details}</td></tr>
+    <tr><td>${buyer}</td><td><div class="gs-lbl">${isFood ? 'Order Details' : doc.eventRows ? 'Event Details' : 'Stay Details'}</div>${details}</td></tr>
   </tbody></table>`;
 
   const lineRows = doc.lines.map((l, i) => {
