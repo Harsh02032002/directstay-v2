@@ -146,10 +146,12 @@ export async function executeAiosellAriPush(params: {
   }
 
   // 2. Rates Push (POST /update-rates/{pms})
-  if (mode === "RATES" || mode === "FULL_ARI") {
+  // AUTO_ARI sends only the rates set on the rate calendar, so a calendar change reaches OTAs without a manual push.
+  const autoRateUpdates = mode === "AUTO_ARI" ? built.calendarRateUpdates || [] : [];
+  if (mode === "RATES" || mode === "FULL_ARI" || (mode === "AUTO_ARI" && autoRateUpdates.length > 0)) {
     const rateBody = {
       hotelCode: cfg.hotelCode,
-      updates: built.rateUpdates,
+      updates: mode === "AUTO_ARI" ? autoRateUpdates : built.rateUpdates,
     };
     const rateUrl = `${cfg.baseUrl}/update-rates/${encodeURIComponent(cfg.pmsSlug)}`;
     const r = await postJsonWithTimeout(fetchImpl, rateUrl, authHeader, rateBody, timeoutMs);
@@ -271,7 +273,7 @@ export function startAiosellAutoSyncWatcher(params: {
     pollIntervalMs = 2_000,
     debounceMs = 2_500,
     retryDelayMs = 3_000,
-    horizonDays = 14,
+    horizonDays = 90,
   } = params;
 
   let lastSnapshot = getSnapshot();
@@ -281,7 +283,8 @@ export function startAiosellAutoSyncWatcher(params: {
   let stopped = false;
 
   const getWindow = () => {
-    const now = Date.now();
+    // Hotel day in India time (UTC+5:30), so "today" doesn't slip back a day between 00:00 and 05:30.
+    const now = Date.now() + 5.5 * 60 * 60 * 1000;
     const startDate = new Date(now).toISOString().slice(0, 10);
     const endDate = new Date(now + Math.max(1, horizonDays - 1) * 86_400_000).toISOString().slice(0, 10);
     return { startDate, endDate };

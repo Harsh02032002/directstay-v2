@@ -395,6 +395,8 @@ export interface AiosellBuiltPayloads {
   mappings: AiosellRoomMapping[];
   inventoryUpdates: Array<{ startDate: string; endDate: string; rooms: Array<{ roomCode: string; available: number }> }>;
   rateUpdates: Array<{ startDate: string; endDate: string; rates: Array<{ roomCode: string; rateplanCode: string; rate: number }> }>;
+  /** Only the rates set on the Channel Manager rate calendar (the auto-sync sends these without a manual push). */
+  calendarRateUpdates: Array<{ startDate: string; endDate: string; rates: Array<{ roomCode: string; rateplanCode: string; rate: number }> }>;
   restrictionUpdates: Array<{
     startDate: string;
     endDate: string;
@@ -478,7 +480,7 @@ export function buildAiosellAriPayloads(params: {
     hotelRooms,
   });
 
-  const dayCount = computeInclusiveDays(startDate, endDate, 31);
+  const dayCount = computeInclusiveDays(startDate, endDate, 90);
   const matrix = computeHotelInventoryMatrix(hotelRooms, hotelBookings, hotelBlocks, hotelAllocs, startDate, dayCount);
   const dates: string[] = Array.isArray(matrix?.dates) && matrix.dates.length > 0 ? matrix.dates : [startDate];
   const byCat = new Map<string, any>();
@@ -523,6 +525,7 @@ export function buildAiosellAriPayloads(params: {
 
   // 2. Rate updates
   let rateUpdates: AiosellBuiltPayloads["rateUpdates"];
+  const calendarDaily: Array<{ date: string; payload: Array<{ roomCode: string; rateplanCode: string; rate: number }> }> = [];
   if (Array.isArray(manualRates) && manualRates.length > 0) {
     rateUpdates = [
       {
@@ -539,6 +542,7 @@ export function buildAiosellAriPayloads(params: {
     const dailyRates = dates.map((dt) => {
       const weekend = isWeekendIsoDate(dt);
       const ratesForDay: Array<{ roomCode: string; rateplanCode: string; rate: number }> = [];
+      const calendarForDay: Array<{ roomCode: string; rateplanCode: string; rate: number }> = [];
       for (const m of mappings) {
         const cat = byCat.get(m.pmsCategory.toLowerCase());
         const rule = findRuleForCategory(m.pmsCategory);
@@ -565,14 +569,19 @@ export function buildAiosellAriPayloads(params: {
               ? Number(rp.baseRate)
               : catBase > 0
               ? catBase
-              : 2000;
-          ratesForDay.push({
+              : 0;
+          // No rate anywhere for this plan: send nothing rather than a made-up price.
+          if (!(resolvedRate > 0)) continue;
+          const entry = {
             roomCode: m.roomCode,
             rateplanCode: rp.rateplanCode,
-            rate: Math.max(0, Math.round(resolvedRate * 100) / 100),
-          });
+            rate: Math.round(resolvedRate * 100) / 100,
+          };
+          ratesForDay.push(entry);
+          if (calRate !== undefined) calendarForDay.push(entry);
         }
       }
+      if (calendarForDay.length) calendarDaily.push({ date: dt, payload: calendarForDay });
       return { date: dt, payload: ratesForDay };
     });
     rateUpdates = mergeContiguousDateUpdates(dailyRates).map((u) => ({
@@ -629,7 +638,12 @@ export function buildAiosellAriPayloads(params: {
     rooms: u.payload,
   }));
 
-  const fingerprint = JSON.stringify({ inv: inventoryUpdates, restr: restrictionUpdates });
+  const calendarRateUpdates = mergeContiguousDateUpdates(calendarDaily).map((u) => ({
+    startDate: u.startDate,
+    endDate: u.endDate,
+    rates: u.payload,
+  }));
+  const fingerprint = JSON.stringify({ inv: inventoryUpdates, restr: restrictionUpdates, cal: calendarRateUpdates });
 
   return {
     startDate: dates[0] || startDate,
@@ -637,6 +651,7 @@ export function buildAiosellAriPayloads(params: {
     mappings,
     inventoryUpdates,
     rateUpdates,
+    calendarRateUpdates,
     restrictionUpdates,
     fingerprint,
   };

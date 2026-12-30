@@ -308,6 +308,13 @@ export function createServerDomainHelpers(deps: {
       markupPercent: 16,
       authType: "OAuth2 Bearer",
     },
+    // More channels Aiosell connects to (same Aiosell link; the hotel switches them on in its Aiosell account).
+    { idSuffix: "ota-exp", name: "Expedia", logoBadge: "EXP", commissionPercent: 18, markupPercent: 18, authType: "Via Aiosell" },
+    { idSuffix: "ota-abb", name: "Airbnb", logoBadge: "ABB", commissionPercent: 15, markupPercent: 15, authType: "Via Aiosell" },
+    { idSuffix: "ota-trp", name: "Trip.com", logoBadge: "TRP", commissionPercent: 15, markupPercent: 15, authType: "Via Aiosell" },
+    { idSuffix: "ota-hwd", name: "Hostelworld", logoBadge: "HWD", commissionPercent: 15, markupPercent: 15, authType: "Via Aiosell" },
+    { idSuffix: "ota-ggl", name: "Google Hotels", logoBadge: "GGL", commissionPercent: 0, markupPercent: 0, authType: "Via Aiosell" },
+    { idSuffix: "ota-tra", name: "Tripadvisor", logoBadge: "TRA", commissionPercent: 15, markupPercent: 15, authType: "Via Aiosell" },
   ];
 
   const OTA_ROOM_TYPE_CATALOG: Record<
@@ -335,6 +342,23 @@ export function createServerDomainHelpers(deps: {
       { code: "AGD-STD-DBL", name: "Agoda Standard Double", defaultOccupancy: 2, maxOccupancy: 3 },
       { code: "AGD-ROY-STE", name: "Agoda Royal Suite", defaultOccupancy: 2, maxOccupancy: 4 },
     ],
+    ...Object.fromEntries(
+      ([
+        ["EXP", "Expedia"],
+        ["ABB", "Airbnb"],
+        ["TRP", "Trip.com"],
+        ["HWD", "Hostelworld"],
+        ["GGL", "Google Hotels"],
+        ["TRA", "Tripadvisor"],
+      ] as const).map(([badge, label]) => [
+        badge,
+        [
+          { code: `${badge}-STD`, name: `${label} Standard Room`, defaultOccupancy: 2, maxOccupancy: 3 },
+          { code: `${badge}-DLX`, name: `${label} Deluxe Room`, defaultOccupancy: 2, maxOccupancy: 3 },
+          { code: `${badge}-STE`, name: `${label} Suite`, defaultOccupancy: 2, maxOccupancy: 4 },
+        ],
+      ])
+    ),
   };
 
   function redactOtaLogPayload(input: any): string {

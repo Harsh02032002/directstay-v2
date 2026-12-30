@@ -53,6 +53,18 @@ export function createOtaWebhookController(legacyCtx: LegacyRouteContext) {
           "BOOKING.COM": "Booking.com",
           AGD: "Agoda",
           AGODA: "Agoda",
+          EXP: "Expedia",
+          EXPEDIA: "Expedia",
+          ABB: "Airbnb",
+          AIRBNB: "Airbnb",
+          TRP: "Trip.com",
+          "TRIP.COM": "Trip.com",
+          HWD: "Hostelworld",
+          HOSTELWORLD: "Hostelworld",
+          GGL: "Google Hotels",
+          GOOGLE: "Google Hotels",
+          TRA: "Tripadvisor",
+          TRIPADVISOR: "Tripadvisor",
         };
         const resolvedChannelName = channelMap[channelParam] || channelParam;
 

@@ -88,6 +88,12 @@ export const CancellationsSection: React.FC = () => {
                 <option value="GOI">Goibibo</option>
                 <option value="BDC">Booking.com</option>
                 <option value="AGD">Agoda</option>
+                <option value="EXP">Expedia</option>
+                <option value="ABB">Airbnb</option>
+                <option value="TRP">Trip.com</option>
+                <option value="HWD">Hostelworld</option>
+                <option value="GGL">Google Hotels</option>
+                <option value="TRA">Tripadvisor</option>
               </select>
             </div>
 
