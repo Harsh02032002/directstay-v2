@@ -274,6 +274,18 @@ export const SuperAdminHotelsTab: React.FC<any> = () => {
                                       {hotel.renewalRequest.transactionReference || '-'}
                                     </div>
                                   )}
+                                  {hasPendingRenewal(hotel) && (hotel.renewalRequest as any)?.couponCode && (
+                                    <div data-testid="renewal-coupon-line" className="mt-0.5 inline-flex flex-wrap items-center gap-1 text-[10px] font-bold">
+                                      <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+                                        Coupon {(hotel.renewalRequest as any).couponCode}
+                                      </span>
+                                      {Number((hotel.renewalRequest as any).couponDiscount) > 0 && (
+                                        <span className="text-emerald-700">
+                                          Discount −₹{Number((hotel.renewalRequest as any).couponDiscount).toLocaleString('en-IN')} (before GST)
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                   <div className="flex items-center gap-1.5 mt-0.5">
                                     <span className="text-[10px] text-luxury-brown-400 font-mono truncate max-w-[130px]" title={hotel.id}>
                                       ID: {hotel.id}
