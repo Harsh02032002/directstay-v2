@@ -1039,6 +1039,7 @@ export function renderGrcHtml(d: GrcPrintData): string {
     ${office('Room Charge', (d.roomCharge !== '' && d.roomCharge !== undefined && d.roomCharge !== null) ? (typeof d.roomCharge === 'number' || !isNaN(Number(d.roomCharge)) ? `₹${Number(d.roomCharge).toLocaleString('en-IN')}` : String(d.roomCharge)) : '—', 'Plan Name', d.planName || 'EP')}
     ${office('Tax', d.taxMode || '—', 'Booking No.', d.bookingNo || '—')}
     ${office('Company', d.company || 'Walk-in', d.tourNo ? 'Tour No.' : 'Voucher No.', d.tourNo || d.voucherNo || '—')}
+    ${d.companyGstin ? `<tr><td style="width:150px;padding:3px 4px">Company GSTIN</td><td style="padding:3px 4px" colspan="3">: ${esc(d.companyGstin)}</td></tr>` : ''}
     ${office('Guest ID', String(d.guestIdType || 'Government ID').toUpperCase(), 'ID Number', d.guestIdNumber || '—')}
   </table>
 

@@ -5,6 +5,7 @@ import { formatCurrency } from '../../../../shared/lib/formatters';
 import { r2 } from '@directstay/shared/billing/billCalculator';
 import { cleanOrderItemBaseName } from '@directstay/shared/billing/posBilling';
 import { usePosModule } from '../context';
+import { PosDeleteOrderButton } from '../components/PosDeleteOrderButton';
 
 export const PosKdsTab: React.FC = () => {
   const {
@@ -443,6 +444,7 @@ export const PosKdsTab: React.FC = () => {
                             Void
                           </button>
                         )}
+                        <PosDeleteOrderButton order={order} compact />
                       </div>
                     </div>
                   </div>

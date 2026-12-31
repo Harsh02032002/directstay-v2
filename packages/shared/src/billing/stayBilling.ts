@@ -1010,6 +1010,7 @@ export function toGrcPrintData(params: {
     taxMode: resolveGrcTaxLabel({ booking: b, checkin: c, settings: params.settings }),
     bookingNo: String(b.bookingNo || b.id || c.bookingId || c.id || c.bookingNo || '').replace(/^#/, ''),
     company: String(c.companyName || b.companyName || 'Walk-in'),
+    companyGstin: String(c.gstNumber || b.gstNumber || c.gstin || b.gstin || c.companyGstin || b.companyGstin || '').trim().toUpperCase() || undefined,
     comingFrom: String(c.comingFrom || b.comingFrom || '').trim() || undefined,
     goingTo: String(c.goingTo || b.goingTo || '').trim() || undefined,
     tourNo: String(c.tourNo || b.tourNo || '').trim() || undefined,

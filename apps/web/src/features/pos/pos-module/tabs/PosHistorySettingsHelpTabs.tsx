@@ -1,8 +1,8 @@
 import React from 'react';
-import { Utensils, Trash2, Printer, ChefHat, Search, FileText, HelpCircle } from 'lucide-react';
+import { Utensils, Printer, ChefHat, Search, FileText, HelpCircle } from 'lucide-react';
 import { formatCurrency } from '../../../../shared/lib/formatters';
-import { showToast } from '@directstay/shared/lib/toast';
 import { usePosModule } from '../context';
+import { PosDeleteOrderButton } from '../components/PosDeleteOrderButton';
 import { PosBillBrandingCard } from '../components/PosBillBrandingCard';
 
 export const PosHistorySettingsHelpTabs: React.FC = () => {
@@ -12,7 +12,6 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
     menuItems,
     orders,
     hotelName,
-    onDeletePosOrder,
     posCapabilities,
     outletNameInput,
     setOutletNameInput,
@@ -203,20 +202,7 @@ export const PosHistorySettingsHelpTabs: React.FC = () => {
                               Void
                             </button>
                           )}
-                          {ord.kotStatus === 'Cancelled' && onDeletePosOrder && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!window.confirm(`Permanently delete Food Bill ${ord.orderNumber} and remove any linked room folio charge?`)) return;
-                                onDeletePosOrder(ord);
-                                showToast(`Food Bill ${ord.orderNumber} permanently deleted.`, 'info');
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-700 border border-slate-200 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                              title="Permanently delete cancelled Food Bill"
-                            >
-                              <Trash2 className="w-3 h-3" /> Delete
-                            </button>
-                          )}
+                          <PosDeleteOrderButton order={ord} />
                           {ord.kotStatus !== 'Cancelled' &&
                             ord.paymentStatus !== 'Unpaid (Room Folio)' &&
                             (ord.balanceDue ?? 0) > 0 && (

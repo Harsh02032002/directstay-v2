@@ -16,6 +16,7 @@ import {
   slashDate,
 } from './designDoc';
 import { inkHex, normaliseHexColour, recolourMonoCss } from '../designColors';
+import { amountToIndianWords } from '../../billing/billCalculator';
 import { BOXED_FRAME_CSS, renderDesignPage } from './designFrame';
 
 const CSS = `
@@ -127,7 +128,7 @@ function roomHead(doc: DesignDoc): string {
     metaRow('Address', v(g.address)),
     doc.isTax ? metaRow('Recipient GSTIN', v(g.gstin), 'Company Name', v(g.company)) : metaRow('Company Name', v(g.company)),
     metaRow('Nationality', v(g.nationality), 'GRC No.', v(g.grc)),
-    metaRow('Voucher/Tour No.', v(g.tourNo), 'Place of Supply', v(s.placeOfSupply)),
+    metaRow('Voucher/Tour No.', v(g.tourNo)),
     ...(event
       ? [metaRow('Hall', v(event.Hall), 'Event', v(event.Event)), metaRow('Event Date', v(slashDate(event['Event Date'])), 'Timing', v(event.Timing)), metaRow('Guests', v(event.Guests))]
       : [
@@ -262,12 +263,23 @@ function foodTail(doc: DesignDoc): string {
     }
     if (Math.abs(doc.nonTaxable) > 0.005) rows.push(`<tr><td class="k">Non-Taxable Amt</td><td class="v">${amt(doc.nonTaxable)}</td></tr>`);
   }
-  rows.push(`<tr class="big"><td class="k">Net Amount</td><td class="v">${amt(doc.grandTotal)}</td></tr>`);
-  if (!doc.isCreditNote && doc.advance > 0.005) rows.push(`<tr><td class="k">Less Advance</td><td class="v">${amt(doc.advance)}</td></tr>`);
-  if (!doc.isCreditNote && doc.balance > 0.005) {
-    rows.push(`<tr><td class="k">Paid</td><td class="v">${amt(doc.receipts)}</td></tr>`);
-    rows.push(`<tr class="big"><td class="k">${esc(doc.balanceLabel === 'Refund Due' ? 'Refund Due' : 'Balance Due')}</td><td class="v">${amt(doc.balance)}</td></tr>`);
+  // Food bills print the Net Amount in whole rupees (nearest rupee: 50 paise and above goes up), with the
+  // difference on a Round Off line, and the amount in words matches it. Credit notes keep exact paise.
+  const exactNet = Math.round(doc.grandTotal * 100) / 100;
+  const roundNet = !doc.isCreditNote;
+  const netShown = roundNet ? Math.round(exactNet) : exactNet;
+  const roundOff = Math.round((netShown - exactNet) * 100) / 100;
+  if (roundNet && Math.abs(roundOff) >= 0.005) {
+    rows.push(`<tr><td class="k">Round Off</td><td class="v">${roundOff > 0 ? '+' : '-'}${amt(Math.abs(roundOff))}</td></tr>`);
   }
+  rows.push(`<tr class="big"><td class="k">Net Amount</td><td class="v">${amt(netShown)}</td></tr>`);
+  if (!doc.isCreditNote && doc.advance > 0.005) rows.push(`<tr><td class="k">Less Advance</td><td class="v">${amt(doc.advance)}</td></tr>`);
+  const balanceShown = roundNet ? Math.round(doc.balance) : doc.balance;
+  if (!doc.isCreditNote && balanceShown > 0.005) {
+    rows.push(`<tr><td class="k">Paid</td><td class="v">${amt(doc.receipts)}</td></tr>`);
+    rows.push(`<tr class="big"><td class="k">${esc(doc.balanceLabel === 'Refund Due' ? 'Refund Due' : 'Balance Due')}</td><td class="v">${amt(balanceShown)}</td></tr>`);
+  }
+  const words = roundNet ? amountToIndianWords(netShown) : doc.amountInWords;
   const paid = doc.payments.filter((p) => Math.abs(p.amount) > 0.005);
   const payLine = paid.length
     ? `<div class="ds-small" style="margin-top:8px;">${paid.map((p) => `${esc(p.method)}${p.reference ? ` (${esc(p.reference)})` : ''}: ${amt(p.amount)}`).join(' &nbsp;|&nbsp; ')}</div>`
@@ -275,7 +287,7 @@ function foodTail(doc: DesignDoc): string {
   return `
   <table class="lg-total ds-keep"><tr><td style="width:80%" class="ds-right">Total</td><td style="width:20%" class="ds-right">${amt(doc.subtotal)}</td></tr></table>
   <table class="lg-sum ds-keep"><tbody><tr>
-    <td class="lg-sum-left"><div style="font-weight:700;">${esc(doc.amountInWords)}</div>${payLine}${doc.notes.length ? `<div class="ds-small">${esc(doc.notes.join(' '))}</div>` : ''}</td>
+    <td class="lg-sum-left"><div style="font-weight:700;">${esc(words)}</div>${payLine}${doc.notes.length ? `<div class="ds-small">${esc(doc.notes.join(' '))}</div>` : ''}</td>
     <td class="lg-sum-right"><table class="lg-tot">${rows.join('')}</table></td>
   </tr></tbody></table>`;
 }

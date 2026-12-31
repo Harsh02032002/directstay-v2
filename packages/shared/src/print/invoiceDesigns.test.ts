@@ -112,7 +112,8 @@ for (const design of ['ledger', 'modern', 'gst', 'royal', 'minimal', 'executive'
     assert.ok(html.includes('428.57'));
     assert.ok(html.includes('6,857.12'));
     assert.ok(html.includes('190.00'));
-    assert.ok(html.includes(formatMoney(foodBill.grandTotal)));
+    // The hotel-register (ledger) food bill prints the Net Amount in whole rupees with a Round Off line.
+    assert.ok(html.includes(formatMoney(design === 'ledger' ? Math.round(foodBill.grandTotal) : foodBill.grandTotal)));
     assert.ok(html.includes('12345678901234'), 'FSSAI printed on the food bill');
   });
 
@@ -241,4 +242,32 @@ test('colour helpers', () => {
   assert.ok(out.includes('solid #7f1d1d'));
   assert.ok(out.includes('#0000ff'), 'longer hex values are left alone');
   assert.ok(!out.includes('#d9d9d9'));
+});
+
+test('ledger food bill: Net Amount rounded to the nearest rupee, Round Off line, words without paise', () => {
+  const html = renderInvoiceHtml(base('ledger', { bill: foodBill, invoiceNumber: '26-27/0073-F', invoiceScope: 'food_only' }));
+  assert.equal(foodBill.grandTotal, 7000.48);
+  assert.match(html, /<td class="k">Round Off<\/td><td class="v">-0\.48<\/td>/);
+  assert.match(html, /<td class="k">Net Amount<\/td><td class="v">7,000\.00<\/td>/);
+  assert.ok(html.includes('Rupees Seven Thousand Only.'));
+  assert.doesNotMatch(html, /Paise/);
+  assert.doesNotMatch(html, /Balance Due/, 'paid 7,000 against a rounded 7,000: nothing due');
+  // 50 paise and above goes up
+  const up = calculateBill({
+    charges: [{ id: 'u', kind: 'food', description: 'Thali', amount: 953, date: '29-Nov-2026', roomNumber: '', quantity: 1, rate: 953, itemName: 'Thali' }],
+    payments: [],
+    gstEnabled: true,
+    settings: S,
+  });
+  const upHtml = renderInvoiceHtml(base('ledger', { bill: up, invoiceNumber: '26-27/0074-F', invoiceScope: 'food_only' }));
+  const rounded = Math.round(up.grandTotal);
+  assert.ok(up.grandTotal - Math.floor(up.grandTotal) >= 0.5, `fixture ${up.grandTotal} has 50+ paise`);
+  assert.match(upHtml, /<td class="k">Round Off<\/td><td class="v">\+0\.\d\d<\/td>/);
+  assert.ok(upHtml.includes(`<td class="k">Net Amount</td><td class="v">${formatMoney(rounded)}</td>`));
+});
+
+test('ledger room bill prints Place of Supply only once (State Code in the header)', () => {
+  const html = renderInvoiceHtml(base('ledger'));
+  assert.doesNotMatch(html, /Place of Supply/);
+  assert.ok(html.includes('State Code :- 10'));
 });

@@ -110,6 +110,8 @@ export interface GrcPrintData {
   taxMode?: 'Include' | 'Exclude' | string;
   bookingNo?: string;
   company?: string;
+  /** Company GSTIN of a corporate booking; printed under Company when present. */
+  companyGstin?: string;
   comingFrom?: string;
   goingTo?: string;
   tourNo?: string;
