@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Receipt, History } from 'lucide-react';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { usePosModule } from '../context';
+import { PosOrderGstDetails } from '../components/PosOrderGstDetails';
 
 export const PosSettlementAndPaymentModals: React.FC = () => {
   const {
@@ -355,6 +356,8 @@ export const PosSettlementAndPaymentModals: React.FC = () => {
                 </strong>
               </div>
             </div>
+
+            <PosOrderGstDetails order={orderPaymentModal} onSaved={(o) => setOrderPaymentModal(o)} />
 
             {/* Payment History */}
             <div>

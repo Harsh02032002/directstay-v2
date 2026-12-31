@@ -240,7 +240,7 @@ export default function StaffAttendanceView({
           <span className="text-[10px] font-mono text-luxury-brown-400">Date: {selectedDate}</span>
         </div>
 
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${simpleMode ? 'md:grid-cols-3' : 'md:grid-cols-5'} gap-3 text-xs`}>
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${simpleMode ? 'md:grid-cols-4' : 'md:grid-cols-5'} gap-3 text-xs`}>
           <div>
             <label className="font-mono font-bold text-[10px] uppercase text-luxury-brown-600 block mb-1">Employee</label>
             <select
@@ -255,6 +255,20 @@ export default function StaffAttendanceView({
               ))}
             </select>
           </div>
+
+          {simpleMode && (
+          <div>
+            <label className="font-mono font-bold text-[10px] uppercase text-luxury-brown-600 block mb-1">Date</label>
+            <input
+              type="date"
+              value={selectedDate}
+              max={todayStr}
+              onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+              data-testid="attendance-form-date"
+              className="w-full bg-white border border-luxury-brown-200 rounded-xl px-3 py-2 font-mono"
+            />
+          </div>
+          )}
 
           {!simpleMode && (<>
           <div>

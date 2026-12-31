@@ -10,7 +10,13 @@ export interface EventBillInfo {
   days?: number;
   timing: string;
   guests: number;
+  /** Food menu / dishes chosen for the event (free text). */
+  menu?: string;
+  /** Remarks: decoration, DJ, sound, special requests. */
+  remarks?: string;
 }
+
+const oneLine = (v?: string) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join(', ');
 
 /** [label, value] rows for the "details" box of an event invoice. */
 export function eventBillRows(e: EventBillInfo): Array<[string, string]> {
@@ -27,5 +33,7 @@ export function eventBillRows(e: EventBillInfo): Array<[string, string]> {
     ],
     ['Timing', e.timing],
     ['Guests', e.guests > 0 ? String(e.guests) : ''],
+    ['Menu', oneLine(e.menu)],
+    ['Remarks', oneLine(e.remarks)],
   ];
 }

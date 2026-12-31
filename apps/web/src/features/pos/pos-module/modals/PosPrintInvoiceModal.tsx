@@ -6,6 +6,7 @@ import { cleanOrderItemBaseName } from '@directstay/shared/billing/posBilling';
 import { buildPosA4InvoiceHtml, downloadPosA4InvoicePdf, printPosA4Invoice, resolvePosHotelInfo } from '../../posA4Invoice';
 import { escapeHtml, printThermalDocument } from '../utils/posHelpers';
 import { usePosModule } from '../context';
+import { PosOrderGstDetails } from '../components/PosOrderGstDetails';
 
 export const PosPrintInvoiceModal: React.FC = () => {
   const {
@@ -251,12 +252,15 @@ export const PosPrintInvoiceModal: React.FC = () => {
               )}
 
               {isViewingA4 ? (
+                <div className="space-y-2">
+                <PosOrderGstDetails key={printingFoodOrder.id} order={printingFoodOrder} onSaved={(o) => setPrintingFoodOrder(o)} />
                 <div className="rounded-xl border border-slate-200 bg-slate-100 p-2 overflow-hidden">
                   <iframe
                     title={`A4 Food Invoice ${printingFoodOrder.orderNumber}`}
                     srcDoc={a4PreviewHtml}
                     className="w-full h-[64vh] bg-white rounded-lg border border-slate-200"
                   />
+                </div>
                 </div>
               ) : (
                 <>

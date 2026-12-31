@@ -459,7 +459,7 @@ function BanquetBookingWizard({
                 <input className={input} type="number" min={0} value={focPax} onChange={(e) => setFocPax(e.target.value)} placeholder="0" data-field="foc" />
               </Field>
             </div>
-            <Field label="Menu">
+            <Field label="Event Menu / Food Items">
               <textarea className={input} rows={3} value={menu} onChange={(e) => setMenu(e.target.value)} placeholder="e.g. Welcome drink, 2 starters, veg buffet, sweets" data-field="menu" />
             </Field>
             <div className="text-slate-700 font-bold" id="banquet-food-line">
@@ -517,8 +517,8 @@ function BanquetBookingWizard({
             <Field label="GSTIN">
               <input className={input} value={gstNumber} onChange={(e) => setGstNumber(e.target.value)} />
             </Field>
-            <Field label="Notes (decoration, DJ, sound...)" span>
-              <input className={input} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Field label="Remarks (decoration, DJ, sound...)" span>
+              <input className={input} value={notes} onChange={(e) => setNotes(e.target.value)} data-field="notes" />
             </Field>
           </div>
         )}

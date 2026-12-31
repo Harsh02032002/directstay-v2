@@ -45,6 +45,7 @@ export function finalizeNewPosOrder(ctx: any) {
     appliedCouponCode,
     settlementReason,
     gstEnabled,
+    pricesIncludeGst,
     customerGstin,
     companyName,
     customerAddress,
@@ -262,7 +263,7 @@ export function finalizeNewPosOrder(ctx: any) {
         advanceBookingId: linkedAdvanceId || undefined,
         advanceDepositApplied: advanceDepositCredit > 0 ? advanceDepositCredit : undefined,
         isWithoutGst: !gstEnabled,
-        pricesIncludeGst: gstEnabled && Boolean(posCapabilities.posPricesIncludeGst),
+        pricesIncludeGst: gstEnabled && Boolean(pricesIncludeGst),
         gstRate: effectiveGstPct,
         customerGstin:
           customerGstin.trim() ||

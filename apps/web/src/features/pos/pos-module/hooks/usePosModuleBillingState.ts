@@ -102,6 +102,8 @@ export function usePosModuleBillingState(ctx: any): any {
   const [settlementFinal, setSettlementFinal] = useState<number | ''>('');
   const [settlementReason, setSettlementReason] = useState('');
   const [gstEnabled, setGstEnabled] = useState(true);
+  // Per-bill GST mode: null = follow the order (when editing) or the POS 'prices include GST' setting.
+  const [gstInclusiveChoice, setGstInclusiveChoice] = useState<boolean | null>(null);
   const [customerGstin, setCustomerGstin] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
@@ -223,9 +225,18 @@ export function usePosModuleBillingState(ctx: any): any {
   const extraPkg = orderType === 'Takeaway' ? Math.max(0, r2(Number(packagingCharge) || 0)) : 0;
 
   // Existing orders keep the pricing mode they were billed with; new orders follow the POS setting.
-  const pricesIncludeGst = editingOrder
-    ? Boolean((editingOrder as any).pricesIncludeGst)
-    : Boolean(posCapabilities.posPricesIncludeGst);
+  const pricesIncludeGst =
+    gstInclusiveChoice !== null
+      ? gstInclusiveChoice
+      : editingOrder
+      ? Boolean((editingOrder as any).pricesIncludeGst)
+      : Boolean(posCapabilities.posPricesIncludeGst);
+  // 3 GST modes, like room check-in: Non-GST, Extra GST (added on top), Including GST (back-calculated).
+  const gstMode: 'none' | 'extra' | 'inclusive' = !gstEnabled ? 'none' : pricesIncludeGst ? 'inclusive' : 'extra';
+  const setGstMode = (mode: 'none' | 'extra' | 'inclusive') => {
+    setGstEnabled(mode !== 'none');
+    if (mode !== 'none') setGstInclusiveChoice(mode === 'inclusive');
+  };
   const bill = computePosBill({
     lines: [
       ...cart.map((c) => ({ unitPrice: getEffectiveLineUnitPrice(c), qty: c.qty })),
@@ -469,6 +480,10 @@ export function usePosModuleBillingState(ctx: any): any {
     setSettlementReason,
     gstEnabled,
     setGstEnabled,
+    gstMode,
+    setGstMode,
+    setGstInclusiveChoice,
+    pricesIncludeGst,
     customerGstin,
     setCustomerGstin,
     companyName,

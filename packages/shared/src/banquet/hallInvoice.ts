@@ -196,6 +196,8 @@ export function buildHallInvoiceRecord(params: {
     ...(eventEndDate > eventDate ? { eventEndDate, days } : {}),
     timing,
     guests: Number(b.pax) || 0,
+    menu: String(b.menuCuisine || b.menuSummary || '').trim() || undefined,
+    remarks: String(b.eventRemarks || '').trim() || undefined,
   };
   const paid = bill.paymentStatus === 'Paid';
   return buildInvoiceRecord({

@@ -43,6 +43,7 @@ export function finalizeEditPosOrder(ctx: any) {
     appliedCouponCode,
     settlementReason,
     gstEnabled,
+    pricesIncludeGst,
     customerGstin,
     companyName,
     customerAddress,
@@ -281,7 +282,7 @@ export function finalizeEditPosOrder(ctx: any) {
           isOpenCheck: isOpenCheckEdit,
           pickupTime: orderType === 'Takeaway' ? pickupTime || undefined : undefined,
           isWithoutGst: !gstEnabled,
-          pricesIncludeGst: gstEnabled && Boolean((editingOrder as any).pricesIncludeGst),
+          pricesIncludeGst: gstEnabled && Boolean(pricesIncludeGst),
           gstRate: effectiveGstPct,
           customerGstin:
             customerGstin.trim() ||

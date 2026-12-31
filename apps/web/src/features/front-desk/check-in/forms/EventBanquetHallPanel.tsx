@@ -161,8 +161,8 @@ export default function EventBanquetHallPanel({ model }: { model: any }) {
                 <input className={input} type="number" min={0} value={hallPlate} onChange={e => setHallPlate(e.target.value)} placeholder="0" data-field="hallPlate" />
               </div>
               <div className="md:col-span-2">
-                <label className="text-[11px] font-bold text-[#263449] block">Menu (optional)</label>
-                <input className={input} value={hallMenu} onChange={e => setHallMenu(e.target.value)} placeholder="Veg buffet, 2 sweets" />
+                <label className="text-[11px] font-bold text-[#263449] block">Event Menu / Food Items &amp; Remarks (optional)</label>
+                <textarea className={input} rows={3} value={hallMenu} onChange={e => setHallMenu(e.target.value)} placeholder={'e.g. Welcome drink, Paneer tikka, Dal makhani, Naan, 2 sweets\nRemarks: stage decoration, DJ'} data-testid="hall-event-menu" />
               </div>
             </div>
             {hallObj && (

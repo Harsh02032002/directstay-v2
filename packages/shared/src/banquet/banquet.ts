@@ -273,6 +273,7 @@ export function buildHallBookingRecord(input: {
     phone: input.mobile,
     guestsCount: input.guests,
     menuSummary: input.menu,
+    eventRemarks: input.notes || undefined,
   };
 }
 

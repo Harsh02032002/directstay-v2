@@ -175,6 +175,27 @@ export const Part5Section: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 bg-rose-50 px-2 py-1 rounded-xl border border-rose-200 text-xs" data-testid="record-advance-bar">
+                  <span className="font-bold text-rose-800">Advance Salary:</span>
+                  <select
+                    defaultValue=""
+                    data-testid="record-advance-staff"
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      e.target.value = '';
+                      if (!id) return;
+                      setSalaryFilter('All');
+                      if (advanceFor !== id) openAdvanceForm(id);
+                      setTimeout(() => document.querySelector('[data-testid="advance-amount"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+                    }}
+                    className="bg-white border border-rose-200 rounded-lg px-2 py-1 text-xs font-bold text-rose-900 cursor-pointer"
+                  >
+                    <option value="">+ Record advance for…</option>
+                    {staff.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                </div>
                 <div className="flex items-center gap-2 bg-luxury-beige-50 px-3 py-1.5 rounded-xl border border-luxury-brown-200 text-xs">
                   <span className="font-bold text-luxury-brown-700">Month:</span>
                   <input

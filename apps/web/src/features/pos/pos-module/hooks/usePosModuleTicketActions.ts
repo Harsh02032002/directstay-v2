@@ -56,6 +56,7 @@ export function usePosModuleTicketActions(ctx: any): any {
     setSettlementFinal,
     setSettlementReason,
     setGstEnabled,
+    setGstInclusiveChoice,
     setCustomerGstin,
     setCompanyName,
     setCustomerAddress,
@@ -108,6 +109,7 @@ export function usePosModuleTicketActions(ctx: any): any {
     setSettlementFinal('');
     setSettlementReason('');
     setGstEnabled(true);
+    setGstInclusiveChoice(null);
     setCustomerGstin('');
     setCompanyName('');
     setCustomerAddress('');
@@ -165,6 +167,7 @@ export function usePosModuleTicketActions(ctx: any): any {
     setLinkedAdvanceId(ord.advanceBookingId || '');
     setAdvanceDepositCredit(Math.max(0, Number(ord.advanceDepositApplied) || 0));
     setGstEnabled(!ord.isWithoutGst);
+    setGstInclusiveChoice(Boolean((ord as any).pricesIncludeGst));
     setCustomerGstin(ord.customerGstin || '');
     setCompanyName(ord.companyName || '');
     setCustomerAddress(ord.customerAddress || '');

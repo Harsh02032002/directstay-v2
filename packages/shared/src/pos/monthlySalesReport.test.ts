@@ -55,3 +55,13 @@ test('month helpers', () => {
   assert.equal(shiftMonth('2027-01', -1), '2026-12');
   assert.equal(shiftMonth('2026-12', 1), '2027-01');
 });
+
+test('monthly POS report: an Including-GST bill of 450 shows taxable 428.57 + CGST 10.71 + SGST 10.72 = 450', () => {
+  const incl = [o('I1', '2026-12-10 13:00', { subtotal: 428.57, taxAmount: 21.43, grandTotal: 450, gstRate: 5, pricesIncludeGst: true, paymentStatus: 'Paid', paymentMethod: 'Cash' })];
+  const r = buildPosMonthlySalesReport({ orders: incl, month: '2026-12', upTo: '2026-12-29' });
+  assert.equal(r.netSales, 450);
+  assert.equal(r.taxable, 428.57);
+  assert.equal(r.tax, 21.43);
+  assert.equal(Math.round((r.taxable + r.cgst + r.sgst) * 100) / 100, 450);
+  assert.deepEqual(r.gstRates.map((x) => [x.rate, x.taxable, x.tax, x.total]), [[5, 428.57, 21.43, 450]]);
+});

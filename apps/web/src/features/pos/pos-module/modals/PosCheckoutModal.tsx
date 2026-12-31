@@ -44,8 +44,10 @@ export const PosCheckoutModal: React.FC = () => {
     setSettlementFinal,
     settlementReason,
     setSettlementReason,
+    gstMode,
+    setGstMode,
     gstEnabled,
-    setGstEnabled,
+    grandTotal,
     customerGstin,
     setCustomerGstin,
     companyName,
@@ -422,22 +424,39 @@ export const PosCheckoutModal: React.FC = () => {
 
               {/* GST Toggle + Optional Customer / A4 Invoice Details */}
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <label className="flex items-center justify-between cursor-pointer">
-                  <div>
-                    <div className="font-bold text-slate-800">
-                      Apply F&amp;B GST ({configuredFnbGst}% = {taxSettings.fnbCgst}% CGST + {taxSettings.fnbSgst}% SGST)
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      Turn OFF only for non-GST Bill of Supply where legally applicable
-                    </div>
+                <div data-testid="pos-gst-mode">
+                  <div className="font-bold text-slate-800 mb-1.5">
+                    F&amp;B GST ({configuredFnbGst}% = {taxSettings.fnbCgst}% CGST + {taxSettings.fnbSgst}% SGST)
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={gstEnabled}
-                    onChange={(e) => setGstEnabled(e.target.checked)}
-                    className="w-4 h-4 accent-amber-500"
-                  />
-                </label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {([
+                      ['none', 'Non-GST (0%)', 'Bill of Supply'],
+                      ['extra', `Extra GST (+${configuredFnbGst}%)`, 'GST added on top'],
+                      ['inclusive', `Including GST (${configuredFnbGst}%)`, 'Price already has GST'],
+                    ] as const).map(([mode, label, hint]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        data-testid={`pos-gst-mode-${mode}`}
+                        aria-pressed={gstMode === mode}
+                        onClick={() => setGstMode(mode)}
+                        className={`px-2 py-1.5 rounded-lg border text-left cursor-pointer ${
+                          gstMode === mode
+                            ? 'bg-amber-500 border-amber-500 text-white'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400'
+                        }`}
+                      >
+                        <div className="text-[11px] font-extrabold leading-tight">{label}</div>
+                        <div className={`text-[9.5px] ${gstMode === mode ? 'text-amber-50' : 'text-slate-400'}`}>{hint}</div>
+                      </button>
+                    ))}
+                  </div>
+                  {gstMode === 'inclusive' && (
+                    <div className="mt-1.5 text-[10px] text-slate-600" data-testid="pos-gst-inclusive-note">
+                      Taxable {formatCurrency(subtotal)} + GST {formatCurrency(taxAmount)} = Net {formatCurrency(grandTotal)}
+                    </div>
+                  )}
+                </div>
 
                 <div className="pt-2 border-t border-slate-200/80 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">

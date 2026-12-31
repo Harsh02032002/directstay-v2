@@ -130,6 +130,16 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
                   {b.eventName || b.eventType} · {b.guestOrGroupName} ({b.mobile}) · {b.pax} guests{b.focPax ? ` (${b.focPax} FOC)` : ''}
                   {Array.isArray(b.linkedRoomBookingIds) && b.linkedRoomBookingIds.length ? ` · Rooms booking: ${b.linkedRoomBookingIds.join(', ')}` : ''}
                 </div>
+                {String(b.menuCuisine || b.menuSummary || '').trim() && (
+                  <div className="text-slate-700 whitespace-pre-line" data-testid="hall-booking-menu">
+                    <b>Menu:</b> {String(b.menuCuisine || b.menuSummary).trim()}
+                  </div>
+                )}
+                {String(b.eventRemarks || '').trim() && (
+                  <div className="text-slate-600 whitespace-pre-line" data-testid="hall-booking-remarks">
+                    <b>Remarks:</b> {String(b.eventRemarks).trim()}
+                  </div>
+                )}
                 <div className="text-slate-500">
                   Hall {inr(b.hallRent)} + Food {inr(b.foodAmount)}
                   {Array.isArray(b.extraCharges) && b.extraCharges.length
