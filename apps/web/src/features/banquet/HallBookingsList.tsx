@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, FileText } from 'lucide-react';
+import { CheckCircle2, ChefHat, ClipboardList, FileText, Users } from 'lucide-react';
 import { useAppShell } from '../../app/app-shell/context';
 import { showToast } from '@directstay/shared/lib/toast';
 import { getTodayIst } from '@directstay/shared/dates/reportingDates';
@@ -7,6 +7,8 @@ import { type BanquetSlot, SLOT_LABEL, isHallBooking } from '@directstay/shared/
 import { buildHallInvoiceRecord, findHallInvoice, hasOwnHallBill } from '@directstay/shared/banquet/hallInvoice';
 import { Modal, PAY_METHODS } from './BanquetModal';
 import HallInvoiceModal from './HallInvoiceModal';
+import { finalizeFunctionGuestCount, functionHallLines, functionModuleEnabled, renderFunctionProspectusHtml, renderKitchenSheetHtml } from '@directstay/shared/banquet/functionMenu';
+import { openPrintWindow } from '@directstay/shared/print/printDocument';
 
 const inr = (n: number) => `₹${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-IN')}`;
 const btn = 'px-3 py-2 rounded-xl font-bold text-xs disabled:opacity-50';
@@ -31,6 +33,9 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
   const [settleMethod, setSettleMethod] = useState('Cash');
   const [show, setShow] = useState<'upcoming' | 'all'>('upcoming');
   const [invoiceFor, setInvoiceFor] = useState<any | null>(null);
+  const [countFor, setCountFor] = useState<any | null>(null);
+  const [actualGuests, setActualGuests] = useState('');
+  const fnOn = functionModuleEnabled(shell.activeHotelObj);
   const today = getTodayIst();
 
   const audit = (action: string, details: string) => {
@@ -85,6 +90,36 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
     audit('Banquet Hall Booking Cancelled', `${b.bookingNumber} ${b.hallName} ${b.eventDate}`);
   };
 
+  const saveGuestCount = () => {
+    const b = countFor;
+    if (!b) return;
+    const n = Math.round(Number(actualGuests) || 0);
+    if (!(n > 0)) return showToast('Enter how many guests actually came.', 'error');
+    const updated = finalizeFunctionGuestCount(b, n, new Date().toISOString(), shell.loggedInUser || 'Admin', shell.activeHotelObj);
+    updateBooking(b.id, () => updated);
+    replaceInvoice(b.id, (inv) =>
+      buildHallInvoiceRecord({ booking: updated, hotel: shell.activeHotelObj, hotelId, id: inv.id, invoiceNumber: inv.invoiceNumber, dateCreated: inv.dateCreated })
+    );
+    audit(
+      'Function Final Guest Count',
+      `${b.bookingNumber}: ${n} guests came (expected ${b.expectedGuests ?? b.pax}${b.minGuaranteePax ? `, guarantee ${b.minGuaranteePax}` : ''}). Plates ${updated.chargeablePax}, total ${inr(b.totalAmount)} → ${inr(updated.totalAmount)}, balance ${inr(updated.balanceAmount)}`
+    );
+    showToast(`${b.bookingNumber}: final bill ${inr(updated.totalAmount)}, balance ${inr(updated.balanceAmount)}.`, 'success', 6000);
+    setCountFor(null);
+  };
+
+  const functionButtons = (b: any) =>
+    fnOn && b.isFunctionBooking ? (
+      <>
+        <button type="button" className={`${btn} bg-white border border-slate-200 text-slate-800`} onClick={() => openPrintWindow(renderFunctionProspectusHtml({ hotel: shell.activeHotelObj, booking: b }), false)} data-prospectus={b.bookingNumber}>
+          <ClipboardList className="w-3.5 h-3.5 inline mr-1" /> Prospectus
+        </button>
+        <button type="button" className={`${btn} bg-white border border-slate-200 text-slate-800`} onClick={() => openPrintWindow(renderKitchenSheetHtml({ hotel: shell.activeHotelObj, booking: b }), false)} data-kitchen={b.bookingNumber}>
+          <ChefHat className="w-3.5 h-3.5 inline mr-1" /> Kitchen Sheet
+        </button>
+      </>
+    ) : null;
+
   const list = show === 'upcoming' ? hallBookings.filter((b) => String(b.eventDate || '') >= today && statusOf(b) !== 'Cancelled') : hallBookings;
 
   const invoiceButton = (b: any) => (
@@ -126,6 +161,14 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
                       : `Total ${inr(b.totalAmount)} · Paid ${inr(b.advanceAmount)} · Balance ${inr(bal)}`}
                   </span>
                 </div>
+                {b.isFunctionBooking && (
+                  <div className="text-slate-700" data-testid="function-booking-line">
+                    {[b.mealType, b.menuType, b.packageName ? `Package ${b.packageName}` : '', b.minGuaranteePax ? `Min guarantee ${b.minGuaranteePax}` : '', b.actualGuests ? `Final count ${b.actualGuests}` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                    {Array.isArray(b.extraHalls) && b.extraHalls.length > 0 && <div className="text-slate-500">{functionHallLines(b).join(' | ')}</div>}
+                  </div>
+                )}
                 <div className="text-slate-600">
                   {b.eventName || b.eventType} · {b.guestOrGroupName} ({b.mobile}) · {b.pax} guests{b.focPax ? ` (${b.focPax} FOC)` : ''}
                   {Array.isArray(b.linkedRoomBookingIds) && b.linkedRoomBookingIds.length ? ` · Rooms booking: ${b.linkedRoomBookingIds.join(', ')}` : ''}
@@ -157,9 +200,15 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
                       Cancel
                     </button>
                     {invoiceButton(b)}
+                    {functionButtons(b)}
+                    {fnOn && b.isFunctionBooking && (
+                      <button type="button" className={`${btn} bg-amber-50 border border-amber-200 text-amber-900`} onClick={() => { setCountFor(b); setActualGuests(String(b.actualGuests || b.pax || '')); }} data-final-count={b.bookingNumber}>
+                        <Users className="w-3.5 h-3.5 inline mr-1" /> Final Guest Count
+                      </button>
+                    )}
                   </div>
                 )}
-                {hasOwnHallBill(b) && st === 'Completed' && <div className="flex gap-2 pt-1">{invoiceButton(b)}</div>}
+                {hasOwnHallBill(b) && st === 'Completed' && <div className="flex gap-2 pt-1">{invoiceButton(b)}{functionButtons(b)}</div>}
               </div>
             );
           })}
@@ -187,6 +236,34 @@ export default function HallBookingsList({ hideWhenEmpty = false }: { hideWhenEm
       )}
 
       {invoiceFor && <HallInvoiceModal booking={invoiceFor} onClose={() => setInvoiceFor(null)} />}
+
+      {countFor && (
+        <Modal title={`Final guest count · ${countFor.bookingNumber}`} onClose={() => setCountFor(null)}>
+          <div className="text-xs space-y-3" id="function-final-count">
+            <div className="text-slate-600">
+              Expected {countFor.expectedGuests ?? countFor.pax} guests{countFor.minGuaranteePax ? ` · minimum guarantee ${countFor.minGuaranteePax}` : ''} · {inr(countFor.ratePerPax)} per plate. Plates are never billed below the guarantee. Payments already received stay.
+            </div>
+            <label className="block space-y-1">
+              <span className="font-bold text-slate-600">Guests who actually came *</span>
+              <input className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" type="number" min={1} value={actualGuests} onChange={(e) => setActualGuests(e.target.value)} data-field="actualGuests" />
+            </label>
+            {Number(actualGuests) > 0 && (() => {
+              const p = finalizeFunctionGuestCount(countFor, Number(actualGuests), '', '', shell.activeHotelObj);
+              return (
+                <div className="bg-slate-50 rounded-xl p-3 space-y-1" id="function-final-preview">
+                  <div className="flex justify-between"><span>Plates billed</span><b>{p.chargeablePax}</b></div>
+                  <div className="flex justify-between"><span>New total</span><b>{inr(p.totalAmount)}</b></div>
+                  <div className="flex justify-between"><span>Paid so far</span><span>{inr(p.advanceAmount)}</span></div>
+                  <div className="flex justify-between font-extrabold"><span>Balance</span><span>{inr(p.balanceAmount)}</span></div>
+                </div>
+              );
+            })()}
+            <button type="button" className={`${btn} bg-emerald-600 text-white w-full py-2.5`} onClick={saveGuestCount} data-testid="function-final-save">
+              Save final count
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

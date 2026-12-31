@@ -118,6 +118,19 @@ export const SuperAdminEditAndAssignModals: React.FC<any> = () => {
                     </span>
                   </label>
 
+                  <label className="flex items-center gap-2 rounded-xl border border-luxury-brown-100 bg-luxury-beige-100/50 px-4 py-2 text-sm text-luxury-brown-950" data-sa-function-toggle>
+                    <input
+                      type="checkbox"
+                      checked={editingHotel.functionMenuEnabled === true}
+                      onChange={(e) => setEditingHotel({ ...editingHotel, functionMenuEnabled: e.target.checked })}
+                      data-testid="sa-function-menu-toggle"
+                    />
+                    <span>
+                      <span className="font-semibold">Function / Banquet Menu Module ON</span>
+                      <span className="block text-[11px] text-luxury-brown-600">Paid add-on: banquet menu, packages, menu selection on hall bookings, Function Prospectus and Kitchen Sheet. Hidden for this hotel when OFF.</span>
+                    </span>
+                  </label>
+
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-luxury-brown-700 block">Logo (upload or URL)</label>
                     <div className="flex items-center gap-2">

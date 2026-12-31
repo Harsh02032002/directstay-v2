@@ -169,7 +169,12 @@ export function enforceSyncTenantAndValidation(params: {
             dailySalesReportSchedule: ph.dailySalesReportSchedule,
             // Channel Manager access and the details form are written only by their own endpoints / SuperAdmin.
             ...(lockStatusForTenant
-              ? { channelManagerEnabled: ph.channelManagerEnabled, channelManagerDetails: ph.channelManagerDetails }
+              ? {
+                  channelManagerEnabled: ph.channelManagerEnabled,
+                  channelManagerDetails: ph.channelManagerDetails,
+                  // Function / Banquet Menu module is a paid add-on switched ON only by SuperAdmin.
+                  functionMenuEnabled: ph.functionMenuEnabled,
+                }
               : {}),
             status: lockStatusForTenant
               ? ph.status === "Approved"

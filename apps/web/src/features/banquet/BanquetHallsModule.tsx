@@ -17,7 +17,25 @@ import {
   slotHours,
   timeToMin,
 } from '@directstay/shared/banquet/banquet';
+import {
+  MEAL_TYPES,
+  MENU_TYPES,
+  type ExtraHallUse,
+  buildSelectedMenu,
+  chargeablePlates,
+  extraHallRent,
+  functionModuleEnabled,
+  hotelAdvancePercent,
+  hotelFunctionMenu,
+  hotelFunctionPackages,
+  packageLimitIssues,
+  selectedItemCount,
+  selectedMenuText,
+  suggestedAdvance,
+} from '@directstay/shared/banquet/functionMenu';
 import HallForm, { canEditHalls } from './HallForm';
+import FunctionMenuSettings, { type FunctionSettingsTab } from './FunctionMenuSettings';
+import FunctionMenuPicker from './FunctionMenuPicker';
 import HallBookingsList from './HallBookingsList';
 import { Modal, PAY_METHODS } from './BanquetModal';
 
@@ -49,6 +67,8 @@ export default function BanquetHallsModule() {
 
   const [editing, setEditing] = useState<BanquetHall | 'new' | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const fnOn = functionModuleEnabled(hotel);
+  const [view, setView] = useState<'halls' | FunctionSettingsTab>('halls');
 
   const audit = (action: string, details: string) => {
     try {
@@ -93,6 +113,25 @@ export default function BanquetHallsModule() {
         </div>
       </div>
 
+      {fnOn && (
+        <div className="flex flex-wrap gap-2 text-xs" id="function-module-tabs">
+          {([
+            ['halls', 'Halls & Bookings'],
+            ['menu', 'Function Menu'],
+            ['packages', 'Packages'],
+            ['terms', 'Terms & Advance'],
+          ] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setView(k)} className={`${btn} ${view === k ? 'bg-slate-900 text-amber-400' : 'bg-white border border-slate-200 text-slate-700'}`} data-function-tab={k}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {fnOn && view !== 'halls' ? (
+        <FunctionMenuSettings tab={view} canEdit={canEdit} />
+      ) : (
+      <>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="banquet-hall-list">
         {halls.length === 0 && <div className="bg-white p-6 rounded-2xl border text-xs text-slate-500">No hall added yet.</div>}
         {halls.map((h) => (
@@ -124,6 +163,8 @@ export default function BanquetHallsModule() {
       </div>
 
       <HallBookingsList />
+      </>
+      )}
 
       {editing && (
         <Modal title={editing === 'new' ? 'Add Banquet Hall' : `Edit ${editing.name}`} onClose={() => setEditing(null)}>
@@ -131,7 +172,7 @@ export default function BanquetHallsModule() {
         </Modal>
       )}
 
-      {wizardOpen && <BanquetBookingWizard halls={halls.filter((h) => h.active)} hotel={hotel} hotelId={hotelId} existing={allAdvance} onClose={() => setWizardOpen(false)} onAudit={audit} />}
+      {wizardOpen && <BanquetBookingWizard halls={halls.filter((h) => h.active)} hotel={hotel} hotelId={hotelId} existing={allAdvance} onClose={() => setWizardOpen(false)} onAudit={audit} functionOn={fnOn} />}
     </div>
   );
 }
@@ -152,6 +193,7 @@ function BanquetBookingWizard({
   existing,
   onClose,
   onAudit,
+  functionOn = false,
 }: {
   halls: BanquetHall[];
   hotel: any;
@@ -159,6 +201,7 @@ function BanquetBookingWizard({
   existing: any[];
   onClose: () => void;
   onAudit: (action: string, details: string) => void;
+  functionOn?: boolean;
 }) {
   const shell = useAppShell();
   const today = getTodayIst();
@@ -185,23 +228,59 @@ function BanquetBookingWizard({
   const [discount, setDiscount] = useState('');
   const [advance, setAdvance] = useState('');
   const [payMethod, setPayMethod] = useState('UPI');
+  // Function / Banquet Menu module (SuperAdmin switch).
+  const [mealType, setMealType] = useState('Dinner');
+  const [menuType, setMenuType] = useState('Veg');
+  const [minGuarantee, setMinGuarantee] = useState('');
+  const [hallRentIncluded, setHallRentIncluded] = useState(false);
+  const [mainPurpose, setMainPurpose] = useState('');
+  const [extraHalls, setExtraHalls] = useState<ExtraHallUse[]>([]);
+  const [packageId, setPackageId] = useState('');
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [guestAddress, setGuestAddress] = useState('');
+  const fnMenu = useMemo(() => (functionOn ? hotelFunctionMenu(hotel) : []), [functionOn, hotel]);
+  const fnPackages = useMemo(() => (functionOn ? hotelFunctionPackages(hotel).filter((p) => p.active) : []), [functionOn, hotel]);
+  const pkg = fnPackages.find((p) => p.id === packageId) || null;
+  const selectedMenu = useMemo(() => (functionOn ? buildSelectedMenu(fnMenu, picked, itemNotes) : []), [functionOn, fnMenu, picked, itemNotes]);
+  const limitIssues = useMemo(() => packageLimitIssues(pkg, fnMenu, selectedMenu), [pkg, fnMenu, selectedMenu]);
+  const minG = functionOn ? Math.max(0, Math.round(Number(minGuarantee) || 0)) : 0;
 
   const rooms: any[] = useMemo(() => (Array.isArray(shell.rooms) ? shell.rooms : []).filter((r: any) => !r.hotelId || r.hotelId === hotelId), [shell.rooms, hotelId]);
   const bookings: any[] = useMemo(() => (Array.isArray(shell.bookings) ? shell.bookings : []), [shell.bookings]);
   const checkins: any[] = useMemo(() => (Array.isArray(shell.checkins) ? shell.checkins : []), [shell.checkins]);
 
   const hall = halls.find((h) => h.id === hallId);
+  const hallsMaxCapacity = halls.reduce((m, h) => Math.max(m, h.capacity || 0), 0);
   const guestCount = Math.max(0, Math.round(Number(guests) || 0));
   const hours = slot === 'hourly' ? slotHours(startTime, endTime) : 0;
 
   const hallStatus = (h: BanquetHall) => {
-    const price = hallRentFor(h, slot, hours);
-    if (price <= 0) return { ok: false, why: `No ${SLOT_LABEL[slot].toLowerCase()} rent set`, price };
+    const price = functionOn && hallRentIncluded ? 0 : hallRentFor(h, slot, hours);
+    if (price <= 0 && !(functionOn && hallRentIncluded)) return { ok: false, why: `No ${SLOT_LABEL[slot].toLowerCase()} rent set`, price };
     if (guestCount > h.capacity) return { ok: false, why: `Holds only ${h.capacity} guests`, price };
     const clash = findHallClash(existing, { hallId: h.id, date: eventDate, slot, start: startTime, end: endTime });
     if (clash) return { ok: false, why: `Booked: ${clash.bookingNumber} (${clash.eventTime})`, price };
     return { ok: true, why: '', price };
   };
+
+  /** Problem with one extra hall (wrong time, same as main hall, or already booked), or ''. */
+  const extraHallProblem = (x: ExtraHallUse): string => {
+    if (!x.hallId) return 'Choose the hall.';
+    if (x.hallId === hallId) return 'This is already the main hall.';
+    const a = timeToMin(x.startTime);
+    const b = timeToMin(x.endTime);
+    if (a === null || b === null || b <= a) return 'Enter From and To time (To after From).';
+    const clash = findHallClash(existing, { hallId: x.hallId, date: eventDate, slot: 'hourly', start: x.startTime, end: x.endTime });
+    if (clash) return `Booked: ${clash.bookingNumber} (${clash.eventTime})`;
+    const dup = extraHalls.filter((y) => y !== x && y.hallId === x.hallId).some((y) => {
+      const c = timeToMin(y.startTime);
+      const d = timeToMin(y.endTime);
+      return c !== null && d !== null && a < d && c < b;
+    });
+    return dup ? 'Same hall twice at the same time.' : '';
+  };
+  const extraRentTotal = extraHalls.reduce((s, x) => s + (Number(x.rent) || 0), 0);
 
   const checkOut = addDaysIst(eventDate, Math.max(1, Math.round(Number(roomNights) || 1)));
   const busyList = useMemo(() => {
@@ -213,14 +292,18 @@ function BanquetBookingWizard({
   const freeRooms = useMemo(() => freeRoomsFor(rooms, busyList, eventDate, checkOut, today), [rooms, busyList, eventDate, checkOut, today]);
   const roomRateTotal = pickedRooms.reduce((s, n) => s + (Number(rooms.find((x) => String(x.number) === n)?.rate) || 0), 0);
 
+  const mainRent = hall ? (functionOn && hallRentIncluded ? 0 : hallRentFor(hall, slot, hours)) : 0;
   const bill = banquetBill({
-    hallRent: hall ? hallRentFor(hall, slot, hours) : 0,
+    hallRent: mainRent + (functionOn && !hallRentIncluded ? extraRentTotal : 0),
     guests: guestCount,
     focPax: Number(focPax) || 0,
     plateRate: Number(plateRate) || 0,
     discount: Number(discount) || 0,
     gstRate: hall?.gstRate ?? 18,
+    minGuaranteePax: minG,
   });
+  const plates = chargeablePlates(guestCount, Number(focPax) || 0, minG);
+  const advancePct = hotelAdvancePercent(hotel);
 
   const validate = (s: number): string => {
     if (s === 0) {
@@ -232,11 +315,18 @@ function BanquetBookingWizard({
         if (b <= a) return 'End time must be after the start time.';
       }
       if (guestCount <= 0) return 'Enter how many guests will come.';
+      if (functionOn && minG > 0 && hallsMaxCapacity > 0 && minG > hallsMaxCapacity) return `Minimum guarantee ${minG} is more than the biggest hall holds (${hallsMaxCapacity}).`;
     }
     if (s === 1) {
       if (!hall) return 'Choose a hall.';
       const hs = hallStatus(hall);
       if (!hs.ok) return `${hall.name}: ${hs.why}.`;
+      if (functionOn) {
+        for (const x of extraHalls) {
+          const p = extraHallProblem(x);
+          if (p) return `${x.hallName || 'Extra hall'}: ${p}`;
+        }
+      }
     }
     if (s === 2 && (Number(focPax) || 0) > guestCount) return 'FOC guests cannot be more than total guests.';
     if (s === 3 && wantRooms && pickedRooms.length === 0) return 'Pick at least one room, or untick "Add rooms".';
@@ -254,7 +344,8 @@ function BanquetBookingWizard({
   const next = () => {
     const err = validate(step);
     if (err) return showToast(err, 'error');
-    if (step === 1 && hall && !plateRate) setPlateRate(hall.perPlateRate ? String(hall.perPlateRate) : '');
+    if (step === 2 && functionOn && limitIssues.length && !window.confirm(`${limitIssues.join('\n')}\n\nContinue anyway?`)) return;
+    if (step === 1 && hall && !plateRate) setPlateRate(pkg ? String(pkg.ratePerPlate) : hall.perPlateRate ? String(hall.perPlateRate) : '');
     setStep((s) => Math.min(STEPS.length - 1, s + 1));
   };
 
@@ -351,7 +442,7 @@ function BanquetBookingWizard({
       guests: guestCount,
       focPax: Number(focPax) || 0,
       plateRate: Number(plateRate) || 0,
-      menu: menu.trim(),
+      menu: functionOn && selectedMenu.length ? selectedMenuText(selectedMenu) : menu.trim(),
       bill,
       hostName: hostName.trim(),
       mobile: mobile.trim(),
@@ -361,6 +452,24 @@ function BanquetBookingWizard({
       advanceAmount: Number(advance) || 0,
       paymentMethod: payMethod,
     } as any);
+    if (functionOn) {
+      Object.assign(record, {
+        isFunctionBooking: true,
+        mealType,
+        menuType,
+        minGuaranteePax: minG || undefined,
+        expectedGuests: guestCount,
+        chargeablePax: bill.chargeablePax,
+        hallRentIncluded: hallRentIncluded || undefined,
+        mainHallPurpose: mainPurpose.trim() || undefined,
+        extraHalls: extraHalls.map((x) => ({ ...x, purpose: x.purpose.trim(), rent: hallRentIncluded ? 0 : Number(x.rent) || 0 })),
+        packageId: pkg?.id,
+        packageName: pkg?.name,
+        selectedMenu,
+        guestAddress: guestAddress.trim() || undefined,
+      });
+      if (extraHalls.length) record.tableNumber = [hall.name, ...extraHalls.map((x) => x.hallName)].join(' + ');
+    }
     let roomMsg = '';
     if (wantRooms && pickedRooms.length > 0) {
       const rb = buildRoomsBooking(record.bookingNumber);
@@ -376,7 +485,7 @@ function BanquetBookingWizard({
   };
 
   return (
-    <Modal title="Book Banquet Hall" onClose={onClose} wide>
+    <Modal title={functionOn ? 'Book Function / Banquet Hall' : 'Book Banquet Hall'} onClose={onClose} wide xwide={functionOn}>
       <div className="flex gap-1 mb-4 text-[11px] font-bold" id="banquet-steps">
         {STEPS.map((s, i) => (
           <span key={s} className={`flex-1 text-center py-1.5 rounded-lg ${i === step ? 'bg-slate-900 text-amber-400' : i < step ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
@@ -423,6 +532,27 @@ function BanquetBookingWizard({
             <Field label="How many guests *">
               <input className={input} type="number" min={1} value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="150" data-field="guests" />
             </Field>
+            {functionOn && (
+              <div className="grid grid-cols-3 gap-3" id="function-details">
+                <Field label="Type of meal">
+                  <select className={input} value={mealType} onChange={(e) => setMealType(e.target.value)} data-field="mealType">
+                    {MEAL_TYPES.map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Type of menu">
+                  <select className={input} value={menuType} onChange={(e) => setMenuType(e.target.value)} data-field="menuType">
+                    {MENU_TYPES.map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Minimum guarantee (pax)">
+                  <input className={input} type="number" min={0} value={minGuarantee} onChange={(e) => setMinGuarantee(e.target.value)} placeholder="e.g. 120" data-field="minGuarantee" />
+                </Field>
+              </div>
+            )}
           </>
         )}
 
@@ -442,10 +572,65 @@ function BanquetBookingWizard({
                   <div className="font-bold text-slate-900">
                     {h.name} <span className="font-normal text-slate-500">· up to {h.capacity} guests</span>
                   </div>
-                  <div className={hs.ok ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'}>{hs.ok ? `Available • ${inr(hs.price)}` : hs.why}</div>
+                  <div className={hs.ok ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'}>{hs.ok ? `Available • ${functionOn && hallRentIncluded ? 'rent included' : inr(hs.price)}` : hs.why}</div>
                 </button>
               );
             })}
+            {functionOn && (
+              <div className="space-y-2 pt-2 border-t border-slate-100" id="function-halls">
+                <label className="flex items-center gap-2 font-bold">
+                  <input type="checkbox" checked={hallRentIncluded} onChange={(e) => setHallRentIncluded(e.target.checked)} data-field="rentIncluded" /> Hall rent included in plate rate (no separate hall rent)
+                </label>
+                <Field label={`What happens in ${hall?.name || 'the main hall'} (optional)`}>
+                  <input className={input} value={mainPurpose} onChange={(e) => setMainPurpose(e.target.value)} placeholder="e.g. Engagement" data-field="mainPurpose" />
+                </Field>
+                {extraHalls.map((x, i) => {
+                  const problem = extraHallProblem(x);
+                  const setX = (patch: Partial<ExtraHallUse>) => setExtraHalls(extraHalls.map((y, j) => (j === i ? { ...y, ...patch } : y)));
+                  const withRent = (patch: Partial<ExtraHallUse>) => {
+                    const merged = { ...x, ...patch };
+                    const h2 = halls.find((h) => h.id === merged.hallId);
+                    return { ...patch, hallName: h2?.name || '', rent: h2 ? extraHallRent(h2, slot, merged.startTime, merged.endTime) : 0 };
+                  };
+                  return (
+                    <div key={i} className="grid grid-cols-12 gap-2 items-end bg-slate-50 rounded-xl p-2" data-extra-hall={i}>
+                      <label className="col-span-3 space-y-1 block">
+                        <span className="font-bold text-slate-600">Also use hall</span>
+                        <select className={input} value={x.hallId} onChange={(e) => setX(withRent({ hallId: e.target.value }))} data-field="extraHall">
+                          <option value="">Choose…</option>
+                          {halls.filter((h) => h.id !== hallId).map((h) => (
+                            <option key={h.id} value={h.id}>{h.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="col-span-3 space-y-1 block">
+                        <span className="font-bold text-slate-600">For</span>
+                        <input className={input} value={x.purpose} onChange={(e) => setX({ purpose: e.target.value })} placeholder="e.g. Dinner" data-field="extraPurpose" />
+                      </label>
+                      <label className="col-span-2 space-y-1 block">
+                        <span className="font-bold text-slate-600">From</span>
+                        <input className={input} type="time" value={x.startTime} onChange={(e) => setX(withRent({ startTime: e.target.value }))} data-field="extraStart" />
+                      </label>
+                      <label className="col-span-2 space-y-1 block">
+                        <span className="font-bold text-slate-600">To</span>
+                        <input className={input} type="time" value={x.endTime} onChange={(e) => setX(withRent({ endTime: e.target.value }))} data-field="extraEnd" />
+                      </label>
+                      <label className="col-span-1 space-y-1 block">
+                        <span className="font-bold text-slate-600">Rent ₹</span>
+                        <input className={input} type="number" min={0} disabled={hallRentIncluded} value={hallRentIncluded ? 0 : x.rent} onChange={(e) => setX({ rent: Math.max(0, Number(e.target.value) || 0) })} />
+                      </label>
+                      <button type="button" className="col-span-1 text-rose-600 font-bold pb-2" onClick={() => setExtraHalls(extraHalls.filter((_, j) => j !== i))}>✕</button>
+                      {problem && <div className="col-span-12 text-rose-700 font-bold">{problem}</div>}
+                    </div>
+                  );
+                })}
+                {halls.length > 1 && (
+                  <button type="button" className={`${btn} bg-white border border-slate-200 text-slate-700`} onClick={() => setExtraHalls([...extraHalls, { hallId: '', hallName: '', purpose: '', startTime: endTime || '19:00', endTime: '22:00', rent: 0 }])} id="function-add-hall">
+                    + Add another hall for this function
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -459,11 +644,57 @@ function BanquetBookingWizard({
                 <input className={input} type="number" min={0} value={focPax} onChange={(e) => setFocPax(e.target.value)} placeholder="0" data-field="foc" />
               </Field>
             </div>
-            <Field label="Event Menu / Food Items">
-              <textarea className={input} rows={3} value={menu} onChange={(e) => setMenu(e.target.value)} placeholder="e.g. Welcome drink, 2 starters, veg buffet, sweets" data-field="menu" />
-            </Field>
+            {functionOn ? (
+              <>
+                {fnPackages.length > 0 && (
+                  <Field label="Menu package (optional)">
+                    <select
+                      className={input}
+                      value={packageId}
+                      onChange={(e) => {
+                        setPackageId(e.target.value);
+                        const p = fnPackages.find((x) => x.id === e.target.value);
+                        if (p) {
+                          setPlateRate(String(p.ratePerPlate));
+                          if (p.menuType === 'Veg' && menuType !== 'Veg') setMenuType('Veg');
+                        }
+                      }}
+                      data-field="package"
+                    >
+                      <option value="">No package (any items)</option>
+                      {fnPackages.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} · {inr(p.ratePerPlate)}/plate · {p.menuType}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+                <FunctionMenuPicker
+                  menu={fnMenu}
+                  menuType={menuType}
+                  pkg={pkg}
+                  picked={picked}
+                  notes={itemNotes}
+                  onToggle={(id, on) => setPicked((p) => ({ ...p, [id]: on }))}
+                  onNote={(id, note) => setItemNotes((n) => ({ ...n, [id]: note }))}
+                />
+                {limitIssues.length > 0 && (
+                  <div className="bg-rose-50 border border-rose-200 rounded-xl p-2 text-rose-800 font-bold" id="function-limit-warning">
+                    {limitIssues.map((t) => (
+                      <div key={t}>⚠ {t}</div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <Field label="Event Menu / Food Items">
+                <textarea className={input} rows={3} value={menu} onChange={(e) => setMenu(e.target.value)} placeholder="e.g. Welcome drink, 2 starters, veg buffet, sweets" data-field="menu" />
+              </Field>
+            )}
             <div className="text-slate-700 font-bold" id="banquet-food-line">
-              Food: {Math.max(0, guestCount - (Number(focPax) || 0))} × {inr(Number(plateRate) || 0)} = {inr(bill.foodAmount)}
+              Food: {plates} × {inr(Number(plateRate) || 0)} = {inr(bill.foodAmount)}
+              {minG > 0 && plates > Math.max(0, guestCount - (Number(focPax) || 0)) ? ` (minimum guarantee ${minG})` : ''}
             </div>
           </>
         )}
@@ -517,6 +748,11 @@ function BanquetBookingWizard({
             <Field label="GSTIN">
               <input className={input} value={gstNumber} onChange={(e) => setGstNumber(e.target.value)} />
             </Field>
+            {functionOn && (
+              <Field label="Address" span>
+                <input className={input} value={guestAddress} onChange={(e) => setGuestAddress(e.target.value)} data-field="address" />
+              </Field>
+            )}
             <Field label="Remarks (decoration, DJ, sound...)" span>
               <input className={input} value={notes} onChange={(e) => setNotes(e.target.value)} data-field="notes" />
             </Field>
@@ -526,8 +762,9 @@ function BanquetBookingWizard({
         {step === 5 && (
           <>
             <div className="bg-slate-50 rounded-xl p-3 space-y-1" id="banquet-bill">
-              <Row k={`Hall rent (${hall?.name || ''}, ${SLOT_LABEL[slot]})`} v={inr(bill.hallRent)} />
-              <Row k={`Food (${Math.max(0, guestCount - (Number(focPax) || 0))} × ${inr(Number(plateRate) || 0)})`} v={inr(bill.foodAmount)} />
+              <Row k={`Hall rent (${[hall?.name, ...extraHalls.map((x) => x.hallName)].filter(Boolean).join(' + ')}, ${SLOT_LABEL[slot]})${functionOn && hallRentIncluded ? ' – included' : ''}`} v={inr(bill.hallRent)} />
+              <Row k={`Food (${plates} × ${inr(Number(plateRate) || 0)})${minG > 0 && plates > Math.max(0, guestCount - (Number(focPax) || 0)) ? ' – minimum guarantee' : ''}`} v={inr(bill.foodAmount)} />
+              {functionOn && selectedItemCount(selectedMenu) > 0 && <Row k="Menu items ticked" v={String(selectedItemCount(selectedMenu))} />}
               {bill.discount > 0 && <Row k="Discount" v={`− ${inr(bill.discount)}`} />}
               <Row k="Taxable" v={inr(bill.subtotal)} />
               <Row k={`CGST (${(bill.gstRate / 2).toFixed(1)}%)`} v={inr(bill.cgst)} />
@@ -543,6 +780,11 @@ function BanquetBookingWizard({
                 <input className={input} type="number" min={0} value={advance} onChange={(e) => setAdvance(e.target.value)} data-field="advance" />
               </Field>
             </div>
+            {functionOn && advancePct > 0 && bill.total > 0 && (
+              <button type="button" className={`${btn} bg-amber-50 border border-amber-200 text-amber-900`} onClick={() => setAdvance(String(suggestedAdvance(bill.total, advancePct)))} data-testid="function-suggested-advance">
+                Use {advancePct}% advance: {inr(suggestedAdvance(bill.total, advancePct))}
+              </button>
+            )}
             <div className="flex gap-2 flex-wrap">
               {PAY_METHODS.map((m) => (
                 <button key={m} type="button" onClick={() => setPayMethod(m)} className={`${btn} ${payMethod === m ? 'bg-slate-900 text-amber-400' : 'bg-slate-100 text-slate-700'}`}>
