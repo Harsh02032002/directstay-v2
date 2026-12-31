@@ -144,6 +144,25 @@ a[role="button"] .whitespace-normal {
 aside:not([class*="bg-white"]):not([class*="bg-transparent"]) {
   background-color: var(--ds-primary,#17120F) !important;
 }
+/* Dark design of /admin: the sidebar, mobile bars and drawer are pure black, with neutral
+   dark-grey panels instead of espresso brown. Light design (Aurelia) is unchanged. */
+@media screen {
+  html.ds-night body aside:not([class*="bg-white"]):not([class*="bg-transparent"]),
+  html.ds-night body :is(div, nav)[class*="bg-[color:var(--ds-primary,#17120F)]"]:not(main *):not(.fixed.inset-0) {
+    background-color: #000 !important;
+    border-color: #222226 !important;
+  }
+  html.ds-night body aside :is([class*="bg-[#211913]"], [class*="bg-[#1E1610]"], [class*="bg-[#241C16]"], [class*="bg-[color:var(--ds-primary,#201813)]"]) {
+    background-color: #141417 !important;
+    border-color: #2c2c31 !important;
+  }
+  html.ds-night aside :is([class*="bg-[#261D16]"], [class*="bg-[#2A2018]"]) {
+    background-color: #1c1c20 !important;
+  }
+  html.ds-night aside [class*="border-[#2"], html.ds-night aside [class*="border-[#3"] {
+    border-color: #222226 !important;
+  }
+}
 
 /* Pure White (#FFFFFF) Cards, Tables, Forms & Modal Backgrounds */
 main .bg-white,
