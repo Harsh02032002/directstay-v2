@@ -2,6 +2,7 @@ import React from 'react';
 import { LogOut, Clock, CalendarPlus } from 'lucide-react';
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import type { ScreenModel } from '../types';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export default function InHouseRooms({ model }: { model: ScreenModel }) {
   const {
@@ -84,7 +85,9 @@ export default function InHouseRooms({ model }: { model: ScreenModel }) {
                   <button
                     type="button"
                     onClick={() => onQuickCheckOut(ib)}
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                    data-checkout-due={String(ib.checkOutDate || '').slice(0, 10) <= getTodayIst() ? 'today' : 'later'}
+                    title={String(ib.checkOutDate || '').slice(0, 10) <= getTodayIst() ? 'Check-out is due today' : `Check-out due on ${ib.checkOutDate}`}
+                    className={`px-2.5 py-1.5 rounded-lg ${String(ib.checkOutDate || '').slice(0, 10) <= getTodayIst() ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-amber-400 hover:bg-amber-500 text-slate-900'} font-bold text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0`}
                   >
                     <LogOut className="w-3 h-3 shrink-0" />
                     <span>Checkout</span>

@@ -3,6 +3,7 @@ import { BedDouble, Plus, LogIn, LogOut, Ban, Utensils, Eye, ClipboardList } fro
 import { formatCurrency } from '../../../../shared/lib/formatters';
 import { normalizeCategory } from '../../../../shared/lib/roomCategory';
 import { useDashboardModule } from '../context';
+import { getTodayIst } from '@directstay/shared/dates/reportingDates';
 
 export const Part3Section: React.FC = () => {
   const {
@@ -261,7 +262,8 @@ export const Part3Section: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => onQuickCheckOut(activeBooking)}
-                                      className="flex-1 min-w-0 py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer shadow-sm whitespace-nowrap"
+                                      data-checkout-due={String(activeBooking.checkOutDate || '').slice(0, 10) <= getTodayIst() ? 'today' : 'later'}
+                                      className={`flex-1 min-w-0 py-1.5 px-2 rounded-lg ${String(activeBooking.checkOutDate || '').slice(0, 10) <= getTodayIst() ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-amber-400 hover:bg-amber-500 text-slate-900'} font-bold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer shadow-sm whitespace-nowrap`}
                                       title="Check-Out Guest & Settle Folio"
                                     >
                                       <LogOut className="w-3 h-3 shrink-0" />
